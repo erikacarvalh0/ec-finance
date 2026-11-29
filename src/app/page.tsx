@@ -16,7 +16,7 @@ import { getMonthlyFixedExpenses } from '@/modules/finance/monthly';
 import { getUserCashflowForecast } from '@/modules/forecast/repository';
 import { getOverdueExpenseTotals } from '@/modules/forecast/overdue';
 import { getCategoryBudgetReport } from '@/modules/budgets/service';
-import { MarkFixedButton } from '@/components/finance/forms';
+import { summarizeCardPurchases, previewFixedExpenses } from '@/modules/finance/dashboard-previews';
 import { Calendar, CreditCard } from '@erikacarvalho/react/Icons';
 import overviewStyles from '@/components/dashboard/overview-details.module.css';
 
@@ -60,13 +60,14 @@ export default async function DashboardPage({
                 },
             },
             orderBy: { occurredAt: 'desc' },
-            take: 25,
             select: {
                 id: true,
                 description: true,
                 amountInCents: true,
                 isFixed: true,
                 occurredAt: true,
+                cardId: true,
+                card: { select: { name: true } },
             },
         }),
         getUserCashflowForecast(prisma, userId, selectedMonth, 6),
@@ -80,6 +81,9 @@ export default async function DashboardPage({
         getFinancialIndicators(prisma, userId, selectedMonth),
         getUserMonthlyCashflowReport(prisma, userId, selectedMonth, 1),
     ]);
+    const monthKey = selectedMonth.toISOString().slice(0, 7);
+    const fixedPreview = previewFixedExpenses(fixed);
+    const cardPreview = summarizeCardPurchases(transactions);
     const categoryMetadata = await listManagedCategories(prisma, userId);
     const recorded = summarizeDashboardRecordedCashflow(recordedMonths);
     const overdue = getOverdueExpenseTotals(
@@ -189,67 +193,36 @@ export default async function DashboardPage({
                             )}
                             <Link href="/budgets" className={`${dashboardStyles.actionLink} ${overviewStyles['dashboard-overview__footer-link']}`}>Gerenciar limites e categorias →</Link>
                         </Card>
-                        <Card padding="lg" className={`${dashboardStyles.card} ${overviewStyles['dashboard-overview__card']} ${overviewStyles['dashboard-overview__card--tracking']}`}>
-                            <h2>Despesas fixas do mês</h2>
-                            {fixed.expenses.length + fixed.cardTransactions.length === 0 ? (
-                                <div className={overviewStyles['dashboard-overview__empty-state']}>
+                        <Card padding="lg" className={`${dashboardStyles.card} ${overviewStyles['dashboard-overview__card']} ${overviewStyles[fixedPreview.count ? 'dashboard-overview__preview' : 'dashboard-overview__card--tracking']}`}>
+                            {fixedPreview.count === 0 ? (<><h2>Despesas fixas do mês</h2><div className={overviewStyles['dashboard-overview__empty-state']}>
                                     <span className={overviewStyles['dashboard-overview__empty-icon']} aria-hidden="true"><Calendar /></span>
                                     <p>Nenhuma despesa fixa neste mês.</p>
                                     <Link href="/expenses" className={overviewStyles['dashboard-overview__outline-action']}>Adicionar despesa fixa</Link>
                                 </div>
-                            ) : (
-                                <ul className={overviewStyles['dashboard-overview__scroll-list']}>
-                                    {fixed.expenses.map((expense) => (
-                                        <li key={expense.id}>
-                                            {expense.description}: {formatCents(expense.amountInCents)}
-                                        </li>
-                                    ))}
-                                    {fixed.cardTransactions.map((expense) => (
-                                        <li key={expense.id}>
-                                            {expense.description} (cartão): {formatCents(expense.amountInCents)}
-                                        </li>
-                                    ))}
-                                </ul>
+</>) : (
+                                <section aria-label="Despesas fixas do mês" className={overviewStyles['preview']}>
+                                    <h2><span aria-hidden="true"><Calendar /></span>Despesas fixas do mês</h2>
+                                    <p>Compromissos recorrentes em um só lugar</p>
+                                    <div className={overviewStyles['preview__summary']}><div><small>Total registrado no mês</small><strong>{formatCents(fixed.totalInCents)}</strong></div><small>{fixedPreview.count} {fixedPreview.count === 1 ? 'despesa' : 'despesas'}</small></div>
+                                    <ul>{fixedPreview.rows.map(row => <li key={row.key}><div><strong>{row.description}</strong><small>Despesa fixa{row.card ? ' · cartão' : ''}</small></div><strong>{formatCents(row.amountInCents)}</strong></li>)}</ul>
+                                    <Link className={overviewStyles['preview__footer']} href={`/expenses?type=FIXED&month=${monthKey}`}>Ver {fixedPreview.count === 1 ? 'a despesa fixa' : 'todas as despesas fixas'} ({fixedPreview.count}) <span aria-hidden="true">→</span></Link>
+                                </section>
                             )}
                         </Card>
-                        <Card padding="lg" className={`${dashboardStyles.card} ${overviewStyles['dashboard-overview__card']} ${overviewStyles['dashboard-overview__card--tracking']}`}>
-                            <div className={overviewStyles['dashboard-overview__header']}>
-                                <h2>Compras do cartão</h2>
-                                <Link href="/cards" className={overviewStyles['dashboard-overview__link']}>Ver todas →</Link>
-                            </div>
-                            {transactions.length === 0 ? (
-                                <div className={overviewStyles['dashboard-overview__empty-state']}>
+                        <Card padding="lg" className={`${dashboardStyles.card} ${overviewStyles['dashboard-overview__card']} ${overviewStyles[cardPreview.count ? 'dashboard-overview__preview' : 'dashboard-overview__card--tracking']}`}>
+                            {cardPreview.count === 0 ? (<><div className={overviewStyles['dashboard-overview__header']}><h2>Compras do cartão</h2><Link href="/cards" className={overviewStyles['dashboard-overview__link']}>Ver todas →</Link></div><div className={overviewStyles['dashboard-overview__empty-state']}>
                                     <span className={overviewStyles['dashboard-overview__empty-icon']} aria-hidden="true"><CreditCard /></span>
                                     <p>Nenhuma compra de cartão registrada neste mês.</p>
                                     <Link href="/expenses" className={overviewStyles['dashboard-overview__outline-action']}>Registrar compra</Link>
                                 </div>
-                            ) : (
-                                <div className={`table-scroll ${overviewStyles['dashboard-overview__scroll-list']}`}>
-                                    <table>
-                                        <thead>
-                                            <tr>
-                                                <th>Descrição</th>
-                                                <th>Valor</th>
-                                                <th>Classificação</th>
-                                                <th>Ação</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {transactions.map((transaction) => (
-                                                <tr key={transaction.id}>
-                                                    <td>{transaction.description}</td>
-                                                    <td>{formatCents(transaction.amountInCents)}</td>
-                                                    <td>{transaction.isFixed ? 'Fixa' : 'Variável'}</td>
-                                                    <td>
-                                                        {!transaction.isFixed && (
-                                                            <MarkFixedButton transactionId={transaction.id} />
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+</>) : (
+                                <section aria-label="Compras por cartão" className={overviewStyles['preview']}>
+                                    <h2><span aria-hidden="true"><CreditCard /></span>Compras por cartão</h2>
+                                    <p>Acompanhe as compras registradas neste mês</p>
+                                    <div className={overviewStyles['preview__summary']}><div><small>Total de compras</small><strong>{formatCents(cardPreview.total)}</strong></div><small>{cardPreview.count} {cardPreview.count === 1 ? 'compra' : 'compras'} · {cardPreview.cardCount} {cardPreview.cardCount === 1 ? 'cartão' : 'cartões'}</small></div>
+                                    <ul>{cardPreview.rows.map(row => <li key={row.id} className={overviewStyles['preview__card-row']}><Link href={`/cards?month=${monthKey}&cardId=${encodeURIComponent(row.id)}`}><span aria-hidden="true"><CreditCard /></span><div><strong>{row.name}</strong><small>{row.count} {row.count === 1 ? 'compra' : 'compras'} no mês</small></div><strong>{formatCents(row.total)}</strong></Link></li>)}</ul>
+                                    <Link className={overviewStyles['preview__footer']} href={`/cards?month=${monthKey}`}>Ver todos os cartões ({cardPreview.cardCount}) <span aria-hidden="true">→</span></Link>
+                                </section>
                             )}
                         </Card>
                     </div>
