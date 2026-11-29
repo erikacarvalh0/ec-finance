@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ecds-v1/compat';
 import styles from './index.module.css';
 
-export function InvestmentRegistration({ institutions }: { institutions: string[] }) {
+export function InvestmentRegistration({ institutions, onSuccess }: { institutions: string[]; onSuccess?: () => void }) {
     const router = useRouter();
     const pending = useRef(false);
     const [saving, setSaving] = useState(false);
@@ -29,7 +29,7 @@ export function InvestmentRegistration({ institutions }: { institutions: string[
             const payload = Object.fromEntries(Object.entries(data).filter(([key,value]) => key !== 'amount' && value !== ''));
             const response = await fetch('/api/investments', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({...payload, amountInCents:cents}) });
             if (!response.ok) throw new Error('Não foi possível salvar o investimento.');
-            form.reset(); setAmount(''); router.refresh();
+            form.reset(); setAmount(''); onSuccess?.(); router.refresh();
         } catch (error) { setErrors({ form: error instanceof Error ? error.message : 'Falha ao salvar.' }); }
         finally { pending.current = false; setSaving(false); }
     }

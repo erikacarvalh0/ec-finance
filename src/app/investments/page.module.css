@@ -16,10 +16,10 @@
     & th, & td { padding:var(--finance-space-12); white-space:nowrap; }
     & td { height:52px; border-bottom:1px solid var(--finance-color-e7ecf2); }
     & tbody tr:hover { background:var(--finance-color-f0f7f8); }
-    & td:nth-child(5), & th:nth-child(5) { text-align:right; font-variant-numeric:tabular-nums; }
+    & td:nth-child(4), & th:nth-child(4) { text-align:right; font-variant-numeric:tabular-nums; }
     & .filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--finance-space-20); margin-bottom:var(--finance-space-24); }
     & .filters label { display:grid; font-size:var(--finance-font-12); color:var(--finance-color-279eae); text-transform:uppercase; }
-    & .filters select { min-width:0; height:56px; background:transparent; border:0; border-bottom:2px solid var(--finance-color-50c8d6); color:var(--finance-ink); font-size:var(--finance-font-14); }
+    & .filters select, & .filters input { min-width:0; height:56px; background:transparent; border:0; border-bottom:2px solid var(--finance-color-50c8d6); color:var(--finance-ink); font-size:var(--finance-font-14); }
     & .filters button { grid-column:1/-1; justify-self:end; }
     @media(max-width:1200px) { & .metrics, & .filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media(max-width:700px) { padding:var(--finance-space-16); & .metrics, & .filters { grid-template-columns:1fr; } }
@@ -31,3 +31,6 @@
 .badge[data-type="Renda Variável"] { background:var(--finance-color-ede4fc); color:var(--finance-color-7040ab); }
 .badge[data-status="Vencendo"] { background:var(--finance-color-fff2cd); color:var(--finance-color-856000); }
 .action { display:inline-grid; place-items:center; width:40px; height:40px; color:var(--finance-color-008b8e); font-size:var(--finance-font-22); }
+
+.header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--finance-space-16); }
+.product { display:block; color:var(--grey3); }
