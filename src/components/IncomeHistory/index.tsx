@@ -1,4 +1,5 @@
-import { Button } from '@/components/ecds-v1/compat';
+import { MonthSelector } from '@/components/MonthSelector';
+import { Button, Input, Select } from '@/components/ecds-v1/compat';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { HistoryQuery } from '@/modules/income/paged-history';
@@ -28,14 +29,14 @@ export function IncomeHistory({ filters, categories, rows, page, pages }: {
         <section className={styles['income-history']} aria-labelledby="income-history-title">
             <header>
                 <h2 id="income-history-title">Histórico de entradas</h2>
-                <Link href={filters.archived ? '/incomes' : '/incomes?view=archived'}>{filters.archived ? 'Ver entradas ativas' : 'Ver entradas arquivadas'}</Link>
+                <Link href={filters.archived ? '/incomes' : '/incomes?view=archived'}>{filters.archived ? 'Entradas ativas' : 'Entradas arquivadas'}</Link>
             </header>
             <form action="/incomes" className={styles['income-history__filters']}>
                 {filters.archived && <input type="hidden" name="view" value="archived" />}
-                <label>Mês<input type="month" name="month" defaultValue={filters.month ?? ''} /></label>
-                <label>Tipo<select name="type" defaultValue={filters.type ?? ''}><option value="">Todos</option><option value="SALARY">Salário</option><option value="RECURRING">Recorrente</option><option value="OTHER">Eventual</option></select></label>
-                <label>Categoria<select name="categoryId" defaultValue={filters.categoryId ?? ''}><option value="">Todas</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
-                <label className={styles['income-history__search']}><span>Buscar</span><input name="search" type="search" maxLength={100} defaultValue={filters.search ?? ''} placeholder="Responsável ou descrição" /><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg></label>
+                <MonthSelector key={filters.month ?? ""} month={filters.month ?? ""} filter />
+                <label>Tipo<Select name="type" defaultValue={filters.type ?? ''}><option value="">Todos</option><option value="SALARY">Salário</option><option value="RECURRING">Recorrente</option><option value="OTHER">Eventual</option></Select></label>
+                <label>Categoria<Select name="categoryId" defaultValue={filters.categoryId ?? ''}><option value="">Todas</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</Select></label>
+                <label>Pesquisar descrição<Input name="search" type="search" maxLength={100} defaultValue={filters.search ?? ""} /></label>
                 <Button type="submit">Aplicar filtros</Button>
             </form>
             {rows.length ? <div className={styles['income-history__scroll']}><table>
