@@ -14,7 +14,7 @@ export async function PATCH(
         const { id } = await params;
         const card = await configureCardCycle(prisma, userId, id, await request.json());
 
-        return Response.json({ card }, { headers: { 'Cache-Control': 'no-store' } });
+        return Response.json({ card: {...card, creditLimitInCents: card.creditLimitInCents?.toString() ?? null} }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
         if (error instanceof UnauthorizedError) {
             return Response.json({ error: 'Unauthorized' }, { status: 401 });
