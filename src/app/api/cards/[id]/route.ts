@@ -24,6 +24,7 @@ export async function PATCH(
             return Response.json({ error: 'Card not found' }, { status: 404 });
         }
 
+        if(error instanceof Error && error.message === 'Billing cycle change requires historical preservation') return Response.json({error:'Não é possível alterar o ciclo de um cartão com lançamentos sem preservar o histórico.'},{status:409});
         if (error instanceof z.ZodError || error instanceof SyntaxError) {
             return Response.json({ error: 'Invalid billing cycle' }, { status: 400 });
         }
