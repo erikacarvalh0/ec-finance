@@ -54,7 +54,26 @@ test('category changes reach financial forms and dashboard', async ({ page, cont
         await expect(page.getByRole('cell', { name: 'E2E Income', exact: true }).first()).toBeVisible();
         await db.expense.create({ data: { userId, description: 'E2E Housing', amountInCents: BigInt(10000), type: 'VARIABLE', paymentMethod: 'PIX', categoryId: expenseCategory.id, date: new Date('2020-01-10T00:00:00Z') } });
         await page.goto('/?month=2020-01');
-        await expect(page.getByText(/Moradia: R\$/).first()).toBeVisible();
+        const distribution = page.getByRole('region', { name: 'Distribuição por categoria' });
+        const housing = distribution.getByRole('listitem').filter({
+            has: page.getByText('Moradia', { exact: true }),
+        });
+        await expect(distribution.getByRole('tab', { name: 'Despesas' })).toHaveAttribute('aria-selected', 'true');
+        await expect(housing).toHaveCount(1);
+        await expect(housing).toBeVisible();
+        await expect(housing).toContainText(/R\$\s*100,00\s*·\s*100,00%/);
+
+        const flow = page.getByRole('region', { name: 'Fluxo de caixa do mês' });
+        await expect(flow).toBeVisible();
+        const flowBefore = await flow.innerText();
+        await distribution.getByRole('tab', { name: 'Entradas' }).click();
+        await expect(distribution.getByRole('tab', { name: 'Entradas' })).toHaveAttribute('aria-selected', 'true');
+        await expect(distribution.getByText('Nenhuma entrada categorizada neste período')).toBeVisible();
+        await expect(housing).toHaveCount(0);
+        await expect(flow).toHaveText(flowBefore);
+        await distribution.getByRole('tab', { name: 'Despesas' }).click();
+        await expect(housing).toBeVisible();
+        await expect(flow).toHaveText(flowBefore);
         await page.goto('/settings');
         await expect(page.getByRole('heading', { name: 'Categorias', exact: true })).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
