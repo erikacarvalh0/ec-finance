@@ -98,7 +98,6 @@ export default async function DashboardPage({
                     balance={Number(recorded.netInCents)}
                     fixed={Number(fixed.totalInCents)}
                     overdue={Number(overdue.totalInCents)}
-                    count={overdue.count}
                 />
                 <section className={dashboardStyles.charts} aria-label="Gráficos financeiros">
                 <CashflowChart

@@ -14,10 +14,9 @@ type FinancialOverviewProps = {
     balance: number;
     fixed: number;
     overdue: number;
-    count: number;
 };
 
-export function FinancialOverview({ balance, fixed, overdue, count }: FinancialOverviewProps) {
+export function FinancialOverview({ balance, fixed, overdue }: FinancialOverviewProps) {
     return (
         <section aria-label="Resumo financeiro" className={dashboardStyles.metrics}>
             <MetricCard title="Saldo do mês" value={money.format(balance / 100)} icon={<Wallet />} />
@@ -27,9 +26,7 @@ export function FinancialOverview({ balance, fixed, overdue, count }: FinancialO
                 value={money.format(overdue / 100)}
                 icon={<Calendar />}
                 footer={<Link className={dashboardStyles.actionLink} href="/forecast">Revisar pagamentos →</Link>}
-            >
-                <p>{count} {count === 1 ? 'ocorrência pendente' : 'ocorrências pendentes'}</p>
-            </MetricCard>
+            />
         </section>
     );
 }
