@@ -1,8 +1,10 @@
 import { listManagedCategories } from '@/modules/categories/management';
 import dashboardStyles from '@/components/DashboardLayout/index.module.css';
 import Link from 'next/link';
-import { CashflowChart } from '@/components/CashflowChart';
-import { ExpensesByCategory } from '@/components/ExpensesByCategory';
+import { FinancialIndicators } from '@/components/FinancialIndicators';
+import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
+import { summarizeDashboardRecordedCashflow } from '@/modules/reports/dashboard-cashflow';
+import { getFinancialIndicators } from '@/modules/reports/financial-indicators';
 import { FinancialOverview } from '@/components/FinancialOverview';
 import { DashboardHeader } from '@/components/DashboardHeader';
 import { Page } from '@/components/Page';
@@ -17,8 +19,6 @@ import { getCategoryBudgetReport } from '@/modules/budgets/service';
 import { MarkFixedButton } from '@/components/finance/forms';
 import { Calendar, CreditCard } from '@erikacarvalho/react/Icons';
 import overviewStyles from '@/components/dashboard/overview-details.module.css';
-import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
-import { summarizeDashboardRecordedCashflow } from '@/modules/reports/dashboard-cashflow';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,7 +49,7 @@ export default async function DashboardPage({
     const year = valid ? Number(requested.slice(0, 4)) : now.getUTCFullYear();
     const month = valid ? Number(requested.slice(5)) : now.getUTCMonth() + 1;
     const selectedMonth = new Date(Date.UTC(year, month - 1, 1));
-    const [fixed, transactions, forecast, recentMonths, budgetReport, recordedMonths] = await Promise.all([
+    const [fixed, transactions, forecast, recentMonths, budgetReport, indicators, recordedMonths] = await Promise.all([
         getMonthlyFixedExpenses(prisma, userId, year, month),
         prisma.transaction.findMany({
             where: {
@@ -77,10 +77,10 @@ export default async function DashboardPage({
             7,
         ),
         getCategoryBudgetReport(prisma, userId, `${year}-${String(month).padStart(2, '0')}`),
-        getUserMonthlyCashflowReport(prisma, userId, new Date(Date.UTC(year, month - 1, 1)), 1),
+        getFinancialIndicators(prisma, userId, selectedMonth),
+        getUserMonthlyCashflowReport(prisma, userId, selectedMonth, 1),
     ]);
     const categoryMetadata = await listManagedCategories(prisma, userId);
-    const colors = new Map(categoryMetadata.filter(category => category.type === 'EXPENSE').map(category => [category.id, category.color]));
     const recorded = summarizeDashboardRecordedCashflow(recordedMonths);
     const overdue = getOverdueExpenseTotals(
         recentMonths.flatMap((item) => item.expenses),
@@ -99,19 +99,7 @@ export default async function DashboardPage({
                     fixed={Number(fixed.totalInCents)}
                     overdue={Number(overdue.totalInCents)}
                 />
-                <section className={dashboardStyles.charts} aria-label="Gráficos financeiros">
-                <CashflowChart
-                    income={Number(recorded.incomeInCents)}
-                    expenses={Number(recorded.expenseInCents)}
-                />
-                <ExpensesByCategory
-                    categories={budgetReport.categories.map(category => ({
-                        name: category.name,
-                        color: colors.get(category.categoryId),
-                        cents: Number(category.spentInCents),
-                    }))}
-                />
-                </section>
+                <FinancialIndicators data={indicators} />
                 <section className={overviewStyles['dashboard-overview']} aria-label="Planejamento e acompanhamento financeiro">
                     <Card padding="lg" className={`${dashboardStyles.card} ${overviewStyles['dashboard-overview__card']} ${overviewStyles['dashboard-overview__card--forecast']}`}>
                         <div className={overviewStyles['dashboard-overview__header']}>
