@@ -27,7 +27,7 @@ export async function POST(request: Request) {
         const userId = await requireCurrentUserId();
         const card = await createManualCard(prisma, userId, await request.json());
 
-        return Response.json({ card }, { status: 201 });
+        return Response.json({ card: {...card, creditLimitInCents: card.creditLimitInCents?.toString() ?? null} }, { status: 201 });
     } catch (error) {
         if (error instanceof UnauthorizedError) {
             return Response.json({ error: 'Unauthorized' }, { status: 401 });

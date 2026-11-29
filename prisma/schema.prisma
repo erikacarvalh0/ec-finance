@@ -96,6 +96,7 @@ model CreditCard {
   closingDay        Int?
   dueDay            Int?
   creditLimitInCents BigInt?
+  archivedAt        DateTime?
   expenses          Expense[]
   invoicePayments   InvoicePayment[]
 

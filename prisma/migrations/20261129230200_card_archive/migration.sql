@@ -1,0 +1,1 @@
+ALTER TABLE "CreditCard" ADD COLUMN "archivedAt" TIMESTAMP(3);
