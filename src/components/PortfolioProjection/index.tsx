@@ -1,4 +1,6 @@
 'use client';
+import { Select } from '@erikacarvalho/react/Select';
+import { Accordion } from '@erikacarvalho/react/Accordion';
 import { useState } from 'react';
 import { projectPortfolio } from '@/modules/investments/projection-engine';
 import { ProjectionEditor } from './Editor';
@@ -19,15 +21,15 @@ export function PortfolioProjection({items,today}:{items:Item[];today:string}){
  const x=(i:number)=>90+i*620/Math.max(1,points.length-1),y=(n:number)=>220-(n-min)*190/(max-min);
  return <section className={styles.panel}><h2>Projeção de ganhos e perdas</h2>
  <div className={styles.controls}>
- <label>Escopo<select value={scope} onChange={e=>setScope(e.target.value)}><option value="all">Carteira inteira</option><option value="selection">Selecionar investimentos</option></select></label>
- <label>Horizonte<select value={horizon} onChange={e=>setHorizon(e.target.value)}>{[3,6,12,24].map(n=><option key={n} value={n}>{n} meses</option>)}<option value="custom">Data personalizada</option></select></label>
- <label>Cenário<select value={scenario} onChange={e=>setScenario(e.target.value)}><option value="CONSERVATIVE">Conservador</option><option value="BASE">Base</option><option value="OPTIMISTIC">Otimista</option></select></label>
+ <Select name="projection-scope" label="Escopo" defaultValue={scope} options={[{value:"all",label:"Carteira inteira"},{value:"selection",label:"Selecionar investimentos"}]} onValueChange={setScope} />
+ <Select name="projection-horizon" label="Horizonte" defaultValue={horizon} options={[...[3,6,12,24].map(n=>({value:String(n),label:n+" meses"})),{value:"custom",label:"Data personalizada"}]} onValueChange={setHorizon} />
+ <Select name="projection-scenario" label="Cenário" defaultValue={scenario} options={[{value:"CONSERVATIVE",label:"Conservador"},{value:"BASE",label:"Base"},{value:"OPTIMISTIC",label:"Otimista"}]} onValueChange={setScenario} />
  <button type="button" onClick={()=>setEditor(true)} disabled={!data.length}>Editar premissas</button></div>
  {scope==='selection'&&<fieldset><legend>Investimentos incluídos</legend>{data.map(i=><label key={i.id}><input type="checkbox" checked={selected.includes(i.id)} onChange={e=>setSelected(s=>e.target.checked?[...s,i.id]:s.filter(id=>id!==i.id))}/>{i.name}</label>)}</fieldset>}
  {horizon==='custom'&&<label>Data final<input type="date" min={month(0)} max={month(120)} value={custom} onChange={e=>setCustom(e.target.value)}/></label>}
  {!valid&&<p>Informe uma data futura em até dez anos.</p>}
  {result&&<p>Projeção de {result.included.length} de {result.total} investimentos. {result.excluded.length} excluídos por premissas ou condições insuficientes.</p>}
- {!!result?.excluded.length&&<details><summary>Consultar exclusões</summary><ul>{result.excluded.map(i=><li key={i.id}>{data.find(d=>d.id===i.id)?.name}: {i.reason}</li>)}</ul></details>}
+ {!!result?.excluded.length&&<div className={styles.exclusions}><Accordion title="Consultar exclusões" hasArrow><ul>{result.excluded.map(i=><li key={i.id}>{data.find(d=>d.id===i.id)?.name}: {i.reason}</li>)}</ul></Accordion></div>}
  {last?<><p>{result?.gross?'Projeção bruta ou mista (inclui valores brutos)':'Projeção com custos e tributos estimados'}</p><div className={styles.metrics}><div>Patrimônio projetado<strong>{money(last.projected)}</strong></div><div>Aportes previstos<strong>{money(last.deposits)}</strong></div><div>{last.gain<0?'Perda estimada':'Ganho estimado'}<strong data-loss={last.gain<0}>{last.gain>0?'+':''}{money(last.gain)}</strong></div></div>
  <svg viewBox="0 0 740 260" role="img" aria-label="Comparação entre patrimônio projetado e base sem rendimento">
  {[0,1,2,3,4].map(i=><g key={i}><line x1="90" x2="710" y1={y(min+(max-min)*i/4)} y2={y(min+(max-min)*i/4)} stroke="currentColor" opacity=".15"/><text x="84" y={y(min+(max-min)*i/4)+4} textAnchor="end">{money(min+(max-min)*i/4)}</text></g>)}
