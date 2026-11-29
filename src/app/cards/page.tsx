@@ -11,13 +11,18 @@ import { getCardLimitOverview } from '@/modules/cards/limits';
 
 export const dynamic = 'force-dynamic';
 
-export default async function CardsPage() {
+export default async function CardsPage({ searchParams }: { searchParams: Promise<{ month?: string; cardId?: string }> }) {
     const session = await auth();
 
     if (!session?.user?.id) {
         redirect('/sign-in');
     }
 
+    const query = await searchParams;
+    const month = typeof query.month === 'string' && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(query.month) ? query.month : undefined;
+    const start = month ? new Date(month + '-01T00:00:00Z') : null;
+    const end = start ? new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth()+1, 1)) : null;
+    const purchases = start && end ? await prisma.transaction.findMany({ where: { userId: session.user.id, occurredAt: { gte: start, lt: end }, ...(query.cardId ? { cardId: query.cardId } : {}) }, orderBy: { occurredAt: 'desc' }, select: { id: true, description: true, amountInCents: true, card: { select: { name: true } } } }) : [];
     const cards = await listUserCards(prisma, session.user.id);
     const limitEstimates = await Promise.all(cards.map(card =>
         getCardLimitOverview(prisma, session.user.id, card.id),
@@ -41,6 +46,7 @@ export default async function CardsPage() {
                 Configure as datas de fechamento e vencimento. O valor da fatura é calculado
                 a partir das compras registradas e das parcelas manuais vinculadas ao cartão.
             </p>
+            {month && <Card padding="lg"><h2>Compras registradas · {month}</h2>{purchases.length === 0 ? <p>Nenhuma compra registrada neste período.</p> : <ul className="record-list">{purchases.map(row => <li key={row.id}><strong>{row.description}</strong><span>{row.card.name}</span><span>{new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'}).format(Number(row.amountInCents)/100)}</span></li>)}</ul>}</Card>}
             <Card padding="lg">
                 <h2>Adicionar cartão manualmente</h2>
                 <CardSettingsForm />
