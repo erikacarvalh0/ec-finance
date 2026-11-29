@@ -157,7 +157,7 @@ export function RecordEditForm({
                                 <>
                                     <option value="SALARY">Salário</option>
                                     <option value="RECURRING">Recorrente</option>
-                                    <option value="OTHER">Outros</option>
+                                    <option value="OTHER">Eventual</option>
                                 </>
                             )}
                         </Select>
@@ -202,7 +202,7 @@ export function RecordEditForm({
                             </label>
                         </>
                     )}
-                    {record.kind === 'income' && (
+                    {record.kind === 'income' && type !== 'SALARY' && (
                         <label>Categoria (opcional)
                             <Select name="categoryId" defaultValue={record.categoryId ?? ''}>
                                 <option value="">Sem categoria</option>
