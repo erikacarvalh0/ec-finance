@@ -105,7 +105,7 @@ export function InvoicePaymentForm({
             <Button type="submit" disabled={busy}>
                 Registrar pagamento
             </Button>
-            <span role="status">{message}</span>
+            <span role="alert">{message}</span>
             <FormFeedback message={confirmation.message} />
         </form>
     );

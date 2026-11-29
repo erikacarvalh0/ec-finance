@@ -30,7 +30,8 @@ describe('PreferencesSettings', () => {
         render(<PreferencesSettings initialPreferences={initial} />);
         fireEvent.click(screen.getByRole('switch', { name: 'Resumo mensal' }));
         fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }));
-        await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Não foi possível'));
+        await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Não foi possível'));
         expect(screen.getByRole('switch', { name: 'Resumo mensal' }).getAttribute('aria-checked')).toBe('false');
+        expect(screen.getByRole('status').textContent).toBe('');
     });
 });

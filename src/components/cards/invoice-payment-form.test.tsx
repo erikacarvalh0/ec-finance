@@ -59,7 +59,8 @@ describe('invoice payment form', () => {
         await user.click(screen.getByRole('button', { name: 'Registrar pagamento' }));
 
         expect(fetchMock).not.toHaveBeenCalled();
-        expect(await screen.findByRole('status')).toBeTruthy();
+        expect((await screen.findByRole('alert')).textContent).toBe('O pagamento deve ser maior que zero e não ultrapassar o saldo.');
+        expect(screen.getByRole('status').textContent).toBe('');
     });
 
     it('uses the same key to retry a payment after a network failure', async () => {

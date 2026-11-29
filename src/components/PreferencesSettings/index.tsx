@@ -74,7 +74,7 @@ export function PreferencesSettings({ initialPreferences }: { initialPreferences
                 </div>
             </fieldset>
             <small>As escolhas são salvas na sua conta. A aplicação de temas, conversão de moedas e envio de notificações serão disponibilizados separadamente.</small>
-            <p role="status">{message}</p>
+            <p role="alert">{message}</p>
             <SettingsFormActions onCancel={cancel} onSave={() => void save()} disabled={!changed} saving={saving} />
             <FormFeedback message={confirmation.message} />
         </div>
