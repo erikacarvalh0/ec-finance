@@ -5,6 +5,8 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getPagedIncomeHistory } from '@/modules/income/paged-history';
 import { IncomeHistory } from '@/components/IncomeHistory';
+import { IncomeCharts } from '@/components/IncomeCharts';
+import { getIncomeCharts } from '@/modules/income/charts';
 import { IncomeSummary } from '@/components/IncomeSummary';
 import { getIncomeSummary } from '@/modules/income/summary';
 import { IncomeHeader } from '@/components/IncomeHeader';
@@ -39,9 +41,10 @@ export default async function IncomesPage({
     const filters = { type: validType, search, archived, month: /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month ?? '') ? params.month : undefined, categoryId: params.categoryId?.slice(0, 200), page: params.page };
     const { incomes, page, pages } = await getPagedIncomeHistory(prisma, session.user.id, filters);
 
-    const [categories, summary] = await Promise.all([
+    const [categories, summary, charts] = await Promise.all([
         listCategories(prisma, session.user.id, 'INCOME'),
         getIncomeSummary(prisma, session.user.id),
+        getIncomeCharts(prisma, session.user.id),
     ]);
 
     return (
@@ -49,6 +52,7 @@ export default async function IncomesPage({
             <div className={`finance-page ${styles['incomes-page']}`}>
             <IncomeHeader categories={categories.map(({ id, name }) => ({ id, name }))} />
             <IncomeSummary summary={summary} />
+            <IncomeCharts data={charts} />
             <IncomeHistory filters={filters} categories={categories} page={page} pages={pages} rows={incomes.map(income => ({
                 id: income.id,
                 date: (income.date ?? income.createdAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
