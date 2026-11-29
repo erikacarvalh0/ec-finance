@@ -63,3 +63,20 @@ export async function PUT(request: Request) {
         throw error;
     }
 }
+
+export async function POST(request: Request) {
+    try {
+        const userId=await requireCurrentUserId();
+        const {period,limits}=z.object({period:z.string().regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/),limits:z.array(z.object({categoryId:z.string().trim().min(1),limitInCents:z.string().regex(/^[1-9]\d{0,17}$/)})).min(1).max(1000)}).parse(await request.json());
+        if(new Set(limits.map(l=>l.categoryId)).size!==limits.length)return Response.json({error:'Duplicate categories'},{status:400});
+        await prisma.$transaction(async tx=>{
+            for(const limit of limits)await setCategoryBudget(tx,userId,{period,...limit});
+        });
+        return Response.json({saved:limits.length});
+    } catch(error){
+        if(error instanceof UnauthorizedError)return Response.json({error:'Unauthorized'},{status:401});
+        if(error instanceof z.ZodError||error instanceof SyntaxError)return Response.json({error:'Invalid budget request'},{status:400});
+        if(error instanceof Error&&error.message==='Category not found')return Response.json({error:'Category not found'},{status:404});
+        throw error;
+    }
+}
