@@ -1,4 +1,5 @@
 'use client';
+import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -14,6 +15,7 @@ type CardSettings = {
 export function CardSettingsForm({ card }: { card?: CardSettings }) {
     const router = useRouter();
     const [message, setMessage] = useState('');
+    const confirmation = useFormConfirmation();
     const [saving, setSaving] = useState(false);
 
     async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -27,7 +29,7 @@ export function CardSettingsForm({ card }: { card?: CardSettings }) {
         };
 
         setSaving(true);
-        setMessage('');
+        setMessage(''); confirmation.clear();
 
         try {
             const response = await fetch(card ? `/api/cards/${card.id}` : '/api/cards', {
@@ -42,7 +44,7 @@ export function CardSettingsForm({ card }: { card?: CardSettings }) {
                 throw new Error(result.error ?? 'Não foi possível salvar o cartão.');
             }
 
-            setMessage('Configurações salvas.');
+            confirmation.confirm('Configurações salvas.');
             if (!card) {
                 targetForm.reset();
             }
@@ -56,7 +58,7 @@ export function CardSettingsForm({ card }: { card?: CardSettings }) {
     }
 
     return (
-        <form className="finance-form" onSubmit={onSubmit}>
+        <form onChange={confirmation.clear} className="finance-form" onSubmit={onSubmit}>
             {!card && (
                 <label>
                     Nome do cartão
@@ -89,6 +91,7 @@ export function CardSettingsForm({ card }: { card?: CardSettings }) {
                 {card ? 'Atualizar datas' : 'Adicionar cartão'}
             </Button>
             <span role="status">{message}</span>
+            <FormFeedback message={confirmation.message} />
         </form>
     );
 }
@@ -102,13 +105,14 @@ export function LinkImportedTransactionForm({
 }) {
     const router = useRouter();
     const [message, setMessage] = useState('');
+    const confirmation = useFormConfirmation();
     const [busy, setBusy] = useState(false);
 
     async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const values = new FormData(event.currentTarget);
         setBusy(true);
-        setMessage('');
+        setMessage(''); confirmation.clear();
 
         try {
             const response = await fetch(
@@ -126,7 +130,7 @@ export function LinkImportedTransactionForm({
                 throw new Error(result.error ?? 'Não foi possível vincular.');
             }
 
-            setMessage('Compra vinculada à transação. A duplicidade foi removida da fatura.');
+            confirmation.confirm('Compra vinculada à transação. A duplicidade foi removida da fatura.');
             router.refresh();
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Erro ao vincular.');
@@ -140,7 +144,7 @@ export function LinkImportedTransactionForm({
     }
 
     return (
-        <form className="finance-form" onSubmit={onSubmit}>
+        <form onChange={confirmation.clear} className="finance-form" onSubmit={onSubmit}>
             <label>
                 Vincular à compra importada (se for a mesma transação)
                 <select name="transactionId" required defaultValue="">
@@ -154,6 +158,7 @@ export function LinkImportedTransactionForm({
             </label>
             <Button size="sm" type="submit" disabled={busy}>Vincular compra</Button>
             <span role="status">{message}</span>
+            <FormFeedback message={confirmation.message} />
         </form>
     );
 }

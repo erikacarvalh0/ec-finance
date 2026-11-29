@@ -1,4 +1,5 @@
 'use client';
+import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
@@ -56,6 +57,7 @@ export function RecordEditForm({
     const [expanded, setExpanded] = useState(false);
     const [type, setType] = useState<string>(record.type);
     const [feedback, setFeedback] = useState('');
+    const confirmation = useFormConfirmation();
     const [saving, setSaving] = useState(false);
 
     async function save(event: FormEvent<HTMLFormElement>) {
@@ -91,7 +93,7 @@ export function RecordEditForm({
         };
 
         setSaving(true);
-        setFeedback('');
+        setFeedback(''); confirmation.clear();
 
         try {
             const route = record.kind === 'expense' ? 'expenses' : 'incomes';
@@ -111,7 +113,7 @@ export function RecordEditForm({
             }
 
             setExpanded(false);
-            setFeedback('Alterações salvas.');
+            confirmation.confirm('Alterações salvas.');
             onSuccess?.();
             router.refresh();
         } catch (error) {
@@ -123,11 +125,11 @@ export function RecordEditForm({
 
     return (
         <div className={inline ? styles['record-editor'] : "record-editor"}>
-            {!inline && <Button type="button" variant="secondary" size="sm" onClick={() => setExpanded(!expanded)}>
+            {!inline && <Button type="button" variant="secondary" size="sm" onClick={() => { confirmation.clear(); setExpanded(!expanded); }}>
                 {expanded ? 'Fechar' : 'Editar'}
             </Button>}
             {(inline || expanded) && (
-                <form className={inline ? styles['record-editor__form'] : "finance-form"} onSubmit={save}>
+                <form onChange={confirmation.clear} className={inline ? styles['record-editor__form'] : "finance-form"} onSubmit={save}>
                     {(
                         <label className={inline ? styles['record-editor__description'] : undefined}>
                             Descrição
@@ -221,6 +223,7 @@ export function RecordEditForm({
                 </form>
             )}
             <span role="status">{feedback}</span>
+            <FormFeedback message={confirmation.message} />
         </div>
     );
 }

@@ -1,4 +1,5 @@
 'use client';
+import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
 import { useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
@@ -16,6 +17,7 @@ export function InvoicePaymentForm({
     const router = useRouter();
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
+    const confirmation = useFormConfirmation();
     const requestKey = useRef<string | null>(null);
 
     function toCents(value: string) {
@@ -39,7 +41,7 @@ export function InvoicePaymentForm({
         event.preventDefault();
         const form = event.currentTarget;
         setBusy(true);
-        setMessage('');
+        setMessage(''); confirmation.clear();
 
         try {
             const values = new FormData(form);
@@ -71,7 +73,7 @@ export function InvoicePaymentForm({
 
             requestKey.current = null;
             form.reset();
-            setMessage('Pagamento registrado.');
+            confirmation.confirm('Pagamento registrado.');
             router.refresh();
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Erro ao salvar pagamento.');
@@ -81,7 +83,7 @@ export function InvoicePaymentForm({
     }
 
     return (
-        <form onSubmit={submit} className="finance-form">
+        <form onChange={confirmation.clear} onSubmit={submit} className="finance-form">
             <label>
                 Valor pago (R$)
                 <Input
@@ -104,6 +106,7 @@ export function InvoicePaymentForm({
                 Registrar pagamento
             </Button>
             <span role="status">{message}</span>
+            <FormFeedback message={confirmation.message} />
         </form>
     );
 }

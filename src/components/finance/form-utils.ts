@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 export function toCents(value: string): string {
@@ -30,26 +30,34 @@ export async function submitJson(url: string, body: unknown) {
     }
 }
 
-export function useFeedback() {
+export function useFeedback(successMessage = 'Salvo com sucesso.') {
     const router = useRouter();
     const [message, setMessage] = useState('');
     const [saving, setSaving] = useState(false);
 
+    const [success, setSuccess] = useState('');
+    const pending = useRef(false);
+    function clear() { setSuccess(''); }
+
     async function save(action: () => Promise<void>) {
+        if (pending.current) return;
+        pending.current = true;
+        setSuccess('');
         setSaving(true);
         setMessage('');
 
         try {
             await action();
-            setMessage('Salvo com sucesso.');
+            setSuccess(successMessage);
             router.refresh();
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Erro inesperado.');
         } finally {
+            pending.current = false;
             setSaving(false);
         }
     }
 
-    return { message, saving, save };
+    return { message: message || success, error: message, success, clear, saving, save };
 }
 

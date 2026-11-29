@@ -1,4 +1,5 @@
 'use client';
+import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
@@ -8,13 +9,14 @@ export function FinancialGoalForm() {
     const router = useRouter();
     const [saving, setSaving] = useState(false);
     const [feedback, setFeedback] = useState('');
+    const confirmation = useFormConfirmation();
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const form = event.currentTarget;
         const data = new FormData(form);
         setSaving(true);
-        setFeedback('');
+        setFeedback(''); confirmation.clear();
 
         try {
             const response = await fetch('/api/goals', {
@@ -32,7 +34,7 @@ export function FinancialGoalForm() {
                 throw new Error('Não foi possível cadastrar a meta.');
             }
             form.reset();
-            setFeedback('Meta cadastrada.');
+            confirmation.confirm('Meta cadastrada.');
             router.refresh();
         } catch (error) {
             setFeedback(error instanceof Error ? error.message : 'Erro ao salvar.');
@@ -42,13 +44,14 @@ export function FinancialGoalForm() {
     }
 
     return (
-        <form onSubmit={submit} className="finance-form">
+        <form onChange={confirmation.clear} onSubmit={submit} className="finance-form">
             <label>Nome da meta<Input name="name" maxLength={100} required /></label>
             <label>Valor-alvo (centavos)<Input name="targetInCents" inputMode="numeric" pattern="[0-9]+" required /></label>
             <label>Valor já reservado (centavos)<Input name="savedInCents" inputMode="numeric" pattern="[0-9]+" defaultValue="0" required /></label>
             <label>Prazo opcional<Input name="deadline" type="date" /></label>
             <Button type="submit" disabled={saving}>Criar meta</Button>
             <span role="status">{feedback}</span>
+            <FormFeedback message={confirmation.message} />
         </form>
     );
 }

@@ -1,4 +1,5 @@
 'use client';
+import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -7,13 +8,14 @@ export function GoalMovementForm({ goalId }: { goalId: string }) {
     const router = useRouter();
     const [saving, setSaving] = useState(false);
     const [feedback, setFeedback] = useState('');
+    const confirmation = useFormConfirmation();
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const form = event.currentTarget;
         const data = new FormData(form);
         setSaving(true);
-        setFeedback('');
+        setFeedback(''); confirmation.clear();
         try {
             const response = await fetch(`/api/goals/${encodeURIComponent(goalId)}/movements`, {
                 method: 'POST',
@@ -26,7 +28,7 @@ export function GoalMovementForm({ goalId }: { goalId: string }) {
             });
             if (!response.ok) throw new Error('Não foi possível registrar a movimentação.');
             form.reset();
-            setFeedback('Movimentação registrada.');
+            confirmation.confirm('Movimentação registrada.');
             router.refresh();
         } catch (error) {
             setFeedback(error instanceof Error ? error.message : 'Erro ao registrar.');
@@ -36,7 +38,7 @@ export function GoalMovementForm({ goalId }: { goalId: string }) {
     }
 
     return (
-        <form onSubmit={submit} className="finance-form">
+        <form onChange={confirmation.clear} onSubmit={submit} className="finance-form">
             <label>Movimentação
                 <select name="type" defaultValue="DEPOSIT">
                     <option value="DEPOSIT">Aporte</option>
@@ -48,6 +50,7 @@ export function GoalMovementForm({ goalId }: { goalId: string }) {
             </label>
             <button type="submit" disabled={saving}>Registrar</button>
             <span role="status">{feedback}</span>
+            <FormFeedback message={confirmation.message} />
         </form>
     );
 }

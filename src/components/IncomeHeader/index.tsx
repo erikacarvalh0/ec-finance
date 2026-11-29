@@ -1,4 +1,5 @@
 'use client';
+import { FormFeedback } from '@/components/FormFeedback';
 
 import { useEffect, useRef, useState } from 'react';
 import { IncomeForm } from '@/components/finance/forms';
@@ -9,6 +10,7 @@ export function IncomeHeader({ categories }: {
     categories: Array<{ id: string; name: string }>;
 }) {
     const [open, setOpen] = useState(false);
+    const [success, setSuccess] = useState('');
 
     const dialog = useRef<HTMLDialogElement>(null);
     useEffect(() => {
@@ -54,7 +56,7 @@ export function IncomeHeader({ categories }: {
                 <h1>Entradas</h1>
                 <p>Registre e acompanhe todas as suas receitas.</p>
             </div>
-            <Button type="button" outline className={styles['income-header__action']} onClick={event => { trigger.current = event.currentTarget; setOpen(true); }} icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <Button type="button" outline className={styles['income-header__action']} onClick={event => { trigger.current = event.currentTarget; setSuccess(''); setOpen(true); }} icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                     <path d="M12 5v14M5 12h14" />
                 </svg>}>Nova entrada</Button>
             {open && (
@@ -66,9 +68,10 @@ export function IncomeHeader({ categories }: {
                         <h2 id="income-dialog-title">Nova entrada</h2>
                         <Button variant="ghost" type="button" aria-label="Fechar" onClick={requestClose}>×</Button>
                     </header>
-                    <IncomeForm categories={categories} onSuccess={closeDialog} onCancel={requestClose} onDirty={() => { dirty.current = true; }} />
+                    <IncomeForm categories={categories} onSuccess={() => { closeDialog(); setSuccess('Entrada registrada com sucesso.'); }} onCancel={requestClose} onDirty={() => { dirty.current = true; }} />
                 </dialog>
             )}
+            <FormFeedback message={success} />
         </header>
     );
 }

@@ -1,4 +1,5 @@
 'use client';
+import { FormFeedback } from '@/components/FormFeedback';
 
 import { useRef, useState, type ComponentProps } from 'react';
 import { Accordion } from '@erikacarvalho/react/Accordion';
@@ -28,7 +29,7 @@ export function ExpenseForm({
     cards?: Array<{ id: string; name: string }>;
     categories?: Array<{ id: string; name: string }>;
 }) {
-    const feedback = useFeedback();
+    const feedback = useFeedback('Despesa registrada com sucesso.');
     const [paymentMethod, setPaymentMethod] = useState('PIX');
     const [revision, setRevision] = useState(0);
     const saving = useRef(false);
@@ -64,7 +65,7 @@ export function ExpenseForm({
         <Card padding="lg">
             <Accordion title="Nova despesa" size="large" hasArrow defaultOpen={monthlyExpenseCount < 5}>
                 <div aria-busy={feedback.saving}>
-                    <fieldset disabled={feedback.saving} className={styles['expense-form__fields']}>
+                    <fieldset onChange={feedback.clear} disabled={feedback.saving} className={styles['expense-form__fields']}>
                         <Form key={revision} customClass={styles['expense-form']} handleSubmit={handleSubmit} buttonText="Salvar">
                             <Input name="amount" label="Valor (R$)" isRequired validate={validateAmount} />
                             <Input name="description" label="Descrição" isRequired validate={validateDescription} customClass={styles['expense-form__description']} />
@@ -80,7 +81,8 @@ export function ExpenseForm({
                             ) : <></>}
                         </Form>
                     </fieldset>
-                    <p className={styles['expense-form__feedback']} role="status">{feedback.message}</p>
+                    <p className={styles['expense-form__feedback']} role="status">{feedback.error}</p>
+                    <FormFeedback message={feedback.success} />
                 </div>
             </Accordion>
         </Card>

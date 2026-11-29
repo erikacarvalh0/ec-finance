@@ -1,4 +1,5 @@
 'use client';
+import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
@@ -15,6 +16,7 @@ export function EndRecurrenceForm({
 }) {
     const router = useRouter();
     const [feedback, setFeedback] = useState('');
+    const confirmation = useFormConfirmation();
     const [saving, setSaving] = useState(false);
 
     async function submit(event: FormEvent<HTMLFormElement>) {
@@ -22,7 +24,7 @@ export function EndRecurrenceForm({
         const values = new FormData(event.currentTarget);
         const endsOn = String(values.get('endsOn') ?? '');
         setSaving(true);
-        setFeedback('');
+        setFeedback(''); confirmation.clear();
 
         try {
             const response = await fetch(
@@ -40,7 +42,7 @@ export function EndRecurrenceForm({
                 throw new Error(result.error ?? 'Não foi possível encerrar.');
             }
 
-            setFeedback('Recorrência encerrada.');
+            confirmation.confirm('Recorrência encerrada.');
             router.refresh();
         } catch (error) {
             setFeedback(error instanceof Error ? error.message : 'Erro ao encerrar.');
@@ -50,7 +52,7 @@ export function EndRecurrenceForm({
     }
 
     return (
-        <form onSubmit={submit} className="recurrence-end-form">
+        <form onChange={confirmation.clear} onSubmit={submit} className="recurrence-end-form">
             <label>
                 Encerrar recorrência em
                 <Input
@@ -64,6 +66,7 @@ export function EndRecurrenceForm({
                 Encerrar
             </Button>
             <span role="status">{feedback}</span>
+            <FormFeedback message={confirmation.message} />
         </form>
     );
 }

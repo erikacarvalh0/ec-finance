@@ -1,4 +1,5 @@
 'use client';
+import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
 import { useRef, useState, type ComponentProps } from 'react';
 import { useRouter } from 'next/navigation';
@@ -15,6 +16,7 @@ export function ProfileSettings({ name, email }: { name: string | null; email: s
     const [revision, setRevision] = useState(0);
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState('');
+    const confirmation = useFormConfirmation();
     const pending = useRef(false);
     const changed = draft.trim() !== savedName;
 
@@ -22,7 +24,7 @@ export function ProfileSettings({ name, email }: { name: string | null; email: s
         if (pending.current) return;
         setDraft(savedName);
         setRevision(value => value + 1);
-        setMessage('');
+        setMessage(''); confirmation.clear();
     }
 
     const save: NonNullable<ComponentProps<typeof Form>['handleSubmit']> = async values => {
@@ -30,7 +32,7 @@ export function ProfileSettings({ name, email }: { name: string | null; email: s
         if (pending.current || nextName === savedName || validateProfileName(nextName)) return;
         pending.current = true;
         setSaving(true);
-        setMessage('');
+        setMessage(''); confirmation.clear();
         try {
             const response = await fetch('/api/settings/profile', {
                 method: 'PATCH',
@@ -43,7 +45,7 @@ export function ProfileSettings({ name, email }: { name: string | null; email: s
             setSavedName(profile.name);
             setDraft(profile.name);
             setRevision(value => value + 1);
-            setMessage('Perfil atualizado.');
+            confirmation.confirm('Perfil atualizado.');
             router.refresh();
         } catch {
             setMessage('Não foi possível salvar o perfil. Tente novamente.');
@@ -57,7 +59,7 @@ export function ProfileSettings({ name, email }: { name: string | null; email: s
         <div className={styles['profile-settings']} aria-busy={saving}>
             <fieldset disabled={saving} className={styles['profile-settings__fields']}>
                 <Form key={revision} customClass={styles['profile-settings__form']} handleSubmit={save} buttonText="Salvar alterações">
-                    <Input name="name" label="Nome" defaultValue={savedName} isRequired validate={validateProfileName} onValueChange={setDraft} />
+                    <Input name="name" label="Nome" defaultValue={savedName} isRequired validate={validateProfileName} onValueChange={value => { if (value !== draft) confirmation.clear(); setDraft(value); }} />
                     <div className={styles['profile-settings__email']}>
                         <span>E-mail</span>
                         <p>{email ?? 'Não informado'}</p>
@@ -69,6 +71,7 @@ export function ProfileSettings({ name, email }: { name: string | null; email: s
                 </Form>
             </fieldset>
             <p className={styles['profile-settings__status']} role="status">{message}</p>
+            <FormFeedback message={confirmation.message} />
         </div>
     );
 }

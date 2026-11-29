@@ -1,4 +1,5 @@
 'use client';
+import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Input } from '@/components/ecds-v1/compat';
@@ -13,6 +14,7 @@ export function CardLimitForm({
     const router = useRouter();
     const [busy, setBusy] = useState(false);
     const [feedback, setFeedback] = useState('');
+    const confirmation = useFormConfirmation();
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -30,7 +32,7 @@ export function CardLimitForm({
             return;
         }
         setBusy(true);
-        setFeedback('');
+        setFeedback(''); confirmation.clear();
         try {
             const response = await fetch(`/api/cards/${encodeURIComponent(cardId)}/limit`, {
                 method: 'PATCH',
@@ -39,7 +41,7 @@ export function CardLimitForm({
                 body: JSON.stringify({ creditLimitInCents: amountInCents.toString() }),
             });
             if (!response.ok) throw new Error('Não foi possível salvar o limite.');
-            setFeedback('Limite atualizado.');
+            confirmation.confirm('Limite atualizado.');
             router.refresh();
         } catch (error) {
             setFeedback(error instanceof Error ? error.message : 'Erro ao salvar.');
@@ -49,7 +51,7 @@ export function CardLimitForm({
     }
 
     return (
-        <form className="finance-form" onSubmit={submit}>
+        <form onChange={confirmation.clear} className="finance-form" onSubmit={submit}>
             <label>
                 Limite informado do cartão (R$)
                 <Input name="amount" inputMode="decimal"
@@ -58,6 +60,7 @@ export function CardLimitForm({
             </label>
             <Button size="sm" type="submit" disabled={busy}>Salvar limite</Button>
             <span role="status">{feedback}</span>
+            <FormFeedback message={confirmation.message} />
         </form>
     );
 }

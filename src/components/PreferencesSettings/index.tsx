@@ -1,4 +1,5 @@
 'use client';
+import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
 import { useRef, useState } from 'react';
 import { Select } from '@erikacarvalho/react/Select';
@@ -16,26 +17,27 @@ export function PreferencesSettings({ initialPreferences }: { initialPreferences
     const [revision, setRevision] = useState(0);
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState('');
+    const confirmation = useFormConfirmation();
     const pending = useRef(false);
     const changed = draft.currency !== saved.currency || draft.theme !== saved.theme ||
         draft.billReminders !== saved.billReminders || draft.monthlySummary !== saved.monthlySummary;
 
     function update<K extends keyof Preferences>(key: K, value: Preferences[K]) {
-        if (!pending.current) setDraft(previous => ({ ...previous, [key]: value }));
+        if (!pending.current && draft[key] !== value) { confirmation.clear(); setDraft(previous => ({ ...previous, [key]: value })); }
     }
 
     function cancel() {
         if (pending.current) return;
         setDraft(saved);
         setRevision(value => value + 1);
-        setMessage('');
+        setMessage(''); confirmation.clear();
     }
 
     async function save() {
         if (pending.current || !changed) return;
         pending.current = true;
         setSaving(true);
-        setMessage('');
+        setMessage(''); confirmation.clear();
         try {
             const response = await fetch('/api/settings/preferences', {
                 method: 'PUT',
@@ -48,7 +50,7 @@ export function PreferencesSettings({ initialPreferences }: { initialPreferences
             setSaved(preferences);
             setDraft(preferences);
             setRevision(value => value + 1);
-            setMessage('Preferências atualizadas.');
+            confirmation.confirm('Preferências atualizadas.');
         } catch {
             setMessage('Não foi possível salvar as preferências. Tente novamente.');
         } finally {
@@ -74,6 +76,7 @@ export function PreferencesSettings({ initialPreferences }: { initialPreferences
             <small>As escolhas são salvas na sua conta. A aplicação de temas, conversão de moedas e envio de notificações serão disponibilizados separadamente.</small>
             <p role="status">{message}</p>
             <SettingsFormActions onCancel={cancel} onSave={() => void save()} disabled={!changed} saving={saving} />
+            <FormFeedback message={confirmation.message} />
         </div>
     );
 }
