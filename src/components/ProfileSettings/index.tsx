@@ -1,7 +1,7 @@
 'use client';
 import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
-import { useRef, useState, type ComponentProps } from 'react';
+import { useId, useRef, useState, type ComponentProps } from 'react';
 import { useRouter } from 'next/navigation';
 import { Input } from '@erikacarvalho/react/Input';
 import { Form } from '@erikacarvalho/react/Form';
@@ -11,6 +11,7 @@ import styles from './index.module.css';
 
 export function ProfileSettings({ name, email }: { name: string | null; email: string | null }) {
     const router = useRouter();
+    const emailId = useId();
     const [savedName, setSavedName] = useState(name ?? '');
     const [draft, setDraft] = useState(name ?? '');
     const [revision, setRevision] = useState(0);
@@ -60,10 +61,10 @@ export function ProfileSettings({ name, email }: { name: string | null; email: s
             <fieldset disabled={saving} className={styles['profile-settings__fields']}>
                 <Form key={revision} customClass={styles['profile-settings__form']} handleSubmit={save} buttonText="Salvar alterações">
                     <Input name="name" label="Nome" defaultValue={savedName} isRequired validate={validateProfileName} onValueChange={value => { if (value !== draft) confirmation.clear(); setDraft(value); }} />
-                    <div className={styles['profile-settings__email']}>
-                        <span>E-mail</span>
-                        <p>{email ?? 'Não informado'}</p>
-                        <small>Gerenciado pela sua conta Google.</small>
+                    <div className={`input-container ${styles['profile-settings__email']}`}>
+                        <input id={emailId} className="input text filled" type="text" value={email ?? 'Não informado'} readOnly aria-describedby={`${emailId}-hint`} />
+                        <label className="label" htmlFor={emailId}>E-mail</label>
+                        <small id={`${emailId}-hint`}>Gerenciado pela sua conta Google.</small>
                     </div>
                     <div className={styles['profile-settings__cancel']}>
                         <Button rounded type="button" theme="neutral" action={cancel} isDisabled={!changed || saving}>Cancelar</Button>
