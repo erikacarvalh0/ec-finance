@@ -7,12 +7,14 @@ import styles from './index.module.css';
 
 export type IncomeHistoryRow = { id: string; date: string; description: string; type: string; category: string; amount: string; actions: ReactNode };
 
-export function IncomeHistory({ filters, categories, rows, page, pages }: {
+export function IncomeHistory({ filters, categories, rows, page, pages, hasActive, hasArchived }: {
     filters: HistoryQuery;
     categories: Array<{ id: string; name: string }>;
     rows: IncomeHistoryRow[];
     page: number;
     pages: number;
+    hasActive: boolean;
+    hasArchived: boolean;
 }) {
     function href(target: number) {
         const query = new URLSearchParams();
@@ -28,8 +30,8 @@ export function IncomeHistory({ filters, categories, rows, page, pages }: {
     return (
         <section className={styles['income-history']} aria-labelledby="income-history-title">
             <header>
-                <h2 id="income-history-title">Histórico de entradas</h2>
-                <Link href={filters.archived ? '/incomes' : '/incomes?view=archived'}>{filters.archived ? 'Entradas ativas' : 'Entradas arquivadas'}</Link>
+                <h2 id="income-history-title">{filters.archived ? 'Entradas arquivadas' : 'Histórico de entradas'}</h2>
+                {(filters.archived ? hasActive : hasArchived) && <Link href={filters.archived ? '/incomes' : '/incomes?view=archived'}>{filters.archived ? 'Entradas ativas' : 'Entradas arquivadas'}</Link>}
             </header>
             <form action="/incomes" className={styles['income-history__filters']}>
                 {filters.archived && <input type="hidden" name="view" value="archived" />}
