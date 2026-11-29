@@ -1,4 +1,5 @@
 import { Button } from '@/components/ecds-v1/compat';
+import { PortfolioProjection } from '@/components/PortfolioProjection';
 import { Page } from '@/components/Page';
 import { redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
@@ -26,6 +27,8 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
 
     const now = new Date();
     const investments = (await listInvestments(prisma, session.user.id)).map(i => ({...i, snapshots: i.snapshots.filter(s => s.recordedAt <= now), cashflows: i.cashflows.filter(c => c.occurredAt <= now)}));
+    const assumptions = await prisma.investmentProjectionAssumption.findMany({where:{userId:session.user.id},select:{investmentId:true,scenario:true,assumptions:true}});
+    const projectionItems = investments.map(i=>({id:i.id,name:i.name,assumptions:Object.fromEntries(assumptions.filter(a=>a.investmentId===i.id).map(a=>[a.scenario,a.assumptions]))}));
     const portfolio = summarizeInvestmentPortfolio(investments);
     const historyStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
     const portfolioHistory = summarizePortfolioMonthlyHistory(
@@ -55,6 +58,7 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
                     ['Investimentos ativos',String(investments.filter(i=>status(i)!=='Vencido').length),'Sem vencimento ou ainda não vencidos','◎'],
                 ].map(([label,value,detail,icon])=><article key={label} className={styles.metric}><span className={styles.icon} aria-hidden="true">{icon}</span><div><h2>{label}</h2><strong>{value}</strong><small>{detail}</small></div></article>)}
             </section>
+            <PortfolioProjection items={projectionItems} today={now.toISOString().slice(0,10)}/>
             <section className={styles.panel}><h2>Carteira de investimentos</h2>
                 <form action="/investments" className={styles.filters}>
                     <label>Buscar<input name="q" defaultValue={filters.q??''} placeholder="Nome ou produto"/></label>
