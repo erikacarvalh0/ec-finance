@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { Button } from '@/components/ecds-v1/compat';
 import styles from './index.module.css';
 
-export type ExpenseAction = 'details' | 'edit' | 'pay' | 'reopen' | 'installments' | 'duplicate' | 'archive' | 'restore' | 'delete';
+export type ExpenseAction = 'details' | 'edit' | 'pay' | 'reopen' | 'installments' | 'duplicate' | 'archive' | 'restore' | 'delete' | 'end';
 
 export function ExpenseActions({
     description,
@@ -13,7 +13,9 @@ export function ExpenseActions({
     paid,
     installments,
     handlers,
+    entity = 'expense',
 }: {
+    entity?: 'expense' | 'income';
     description: string;
     archived: boolean;
     paid: boolean;
@@ -60,7 +62,7 @@ export function ExpenseActions({
             document.removeEventListener('pointerdown', handleOutside);
         };
     }, [open]);
-    const actions: Array<[ExpenseAction, string]> = [
+    const actions: Array<[ExpenseAction, string]> = entity === 'income' ? (archived ? [['restore', 'Restaurar entrada']] : [['edit', 'Editar entrada'], ['end', 'Encerrar recorrência'], ['archive', 'Arquivar entrada']]) : [
         ['details', 'Ver detalhes'],
         ...(!archived ? [
             ['edit', 'Editar despesa'],
