@@ -223,6 +223,7 @@ model Investment {
     appliedAt DateTime? @db.Date
     maturityAt DateTime? @db.Date
     contractedRate String?
+    archivedAt DateTime?
     createdAt DateTime             @default(now())
     user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
     snapshots InvestmentSnapshot[]
