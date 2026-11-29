@@ -27,3 +27,11 @@
 
 .coverage { margin-top:var(--finance-space-24); }
 .coverage :global(.accordion__item) { overflow:auto; }
+
+.distribution :global(.pie__wrapper) { flex-direction:column; align-items:center; gap:var(--finance-space-16); }
+.distribution :global(.pie__chart) { max-width:220px; --pie-surface:var(--finance-color-fafbfd); }
+.distribution :global(.pie__labels) { width:100%; font-size:var(--finance-font-12); margin-block:var(--finance-space-16); padding:0; }
+.distribution :global(.pie__label-item) { align-items:center; }
+.distribution :global(.pie__center) { font-size:var(--finance-font-12); }
+.distribution :global(.chart__container) { margin-bottom:0; }
+.distribution :global(.chart__title) { display:none; }
