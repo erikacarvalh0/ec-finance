@@ -46,10 +46,14 @@ test('category changes reach financial forms and dashboard', async ({ page, cont
         await expect(page.locator('section[aria-labelledby="income-history-title"] select[name="categoryId"] option', { hasText: 'E2E Income' })).toHaveCount(1);
         await dialog.getByRole('button', { name: 'Cancelar' }).click();
         await expect(dialog).not.toBeVisible();
-        const created = await page.request.post('/api/incomes', { data: { type: 'SALARY', amountInCents: '10000', categoryId: incomeCategory.id } });
+        const created = await page.request.post('/api/incomes', { data: { type: 'OTHER', amountInCents: '10000', categoryId: incomeCategory.id } });
         expect(created.status()).toBe(201);
-        const rejected = await page.request.post('/api/incomes', { data: { type: 'SALARY', amountInCents: '10000', categoryId: expenseCategory.id } });
+        const rejected = await page.request.post('/api/incomes', { data: { type: 'OTHER', amountInCents: '10000', categoryId: expenseCategory.id } });
         expect(rejected.status()).toBe(404);
+        const salary = await page.request.post('/api/incomes', { data: { type: 'SALARY', amountInCents: '10000', categoryId: expenseCategory.id, description: 'E2E Salary' } });
+        expect(salary.status()).toBe(201);
+        const salaryRecord = await db.income.findFirstOrThrow({ where: { userId, description: 'E2E Salary' }, include: { category: true } });
+        expect(salaryRecord.category).toMatchObject({ userId, type: 'INCOME', name: 'Salário' });
         await page.reload();
         await expect(page.getByRole('cell', { name: 'E2E Income', exact: true }).first()).toBeVisible();
         await db.expense.create({ data: { userId, description: 'E2E Housing', amountInCents: BigInt(10000), type: 'VARIABLE', paymentMethod: 'PIX', categoryId: expenseCategory.id, date: new Date('2020-01-10T00:00:00Z') } });
