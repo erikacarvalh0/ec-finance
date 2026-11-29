@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getInvoicePaymentSummary } from '@/modules/cards/payment-service';
+import { getCardLimitOverview } from '@/modules/cards/limits';
 import { CardsManager } from '@/components/cards/cards-manager';
 import styles from './page.module.css';
 
@@ -15,6 +16,7 @@ export default async function CardsPage({searchParams}:{searchParams:Promise<{mo
  const userId=session.user.id,query=await searchParams;
  const month=typeof query.month==='string'&&/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(query.month)?query.month:new Date().toISOString().slice(0,7);
  const cards=await prisma.creditCard.findMany({where:{userId},select:{id:true,name:true,closingDay:true,dueDay:true,creditLimitInCents:true,archivedAt:true},orderBy:[{name:'asc'},{id:'asc'}]});
+ const estimates=await Promise.all(cards.map(c=>c.creditLimitInCents===null?null:getCardLimitOverview(prisma,userId,c.id)));
  const ids=Array.isArray(query.cardId)?query.cardId:query.cardId?[query.cardId]:[];
  const selected=cards.filter(c=>!ids.length||ids.includes(c.id));
  const rows: {id:string;name:string;total:bigint|null;balance:bigint|null;due:string|null;status:string}[]=[];
@@ -32,7 +34,7 @@ export default async function CardsPage({searchParams}:{searchParams:Promise<{mo
  const pages=Math.max(1,Math.ceil(rows.length/10)),page=Math.min(pages,Math.max(1,Math.trunc(Number(query.invoicePage)||1)));
  const href=(p:number)=>{const q=new URLSearchParams({month,invoicePage:String(p)});ids.forEach(id=>q.append('cardId',id));return '/cards?'+q;};
  return <Page><div className={`finance-page ${styles.page}`}>
- <CardsManager cards={cards.map(c=>({...c,creditLimitInCents:c.creditLimitInCents?.toString()??null,archivedAt:c.archivedAt?.toISOString()??null}))} month={month} selected={ids}>
+ <CardsManager cards={cards.map((c,i)=>({...c,creditLimitInCents:c.creditLimitInCents?.toString()??null,archivedAt:c.archivedAt?.toISOString()??null,estimate:estimates[i]?{used:estimates[i]!.estimatedUsedInCents.toString(),available:estimates[i]!.estimatedAvailableInCents.toString()}:null}))} month={month} selected={ids}>
  <section className={styles.metrics}>
  <article className={styles.card}><h2>{known.length<rows.length?'Total parcial das faturas':'Total das faturas'}</h2><strong>{known.length?money(total):'Não disponível'}</strong><p>{known.length} de {rows.length} faturas com valor</p></article>
  <article className={styles.card}><h2>Valor em aberto</h2><strong>{paid.length?money(open):'Não disponível'}</strong><p>{paid.length} de {rows.length} faturas com pagamentos registrados</p></article>

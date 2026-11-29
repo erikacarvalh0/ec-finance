@@ -36,28 +36,25 @@ export default async function ForecastPage() {
         prisma,
         session.user.id,
         start,
-        12,
+        24,
     );
 
     return (
         <Page>
             <div className="finance-page">
-            <h1>Planejamento financeiro</h1>
-            <p>
-                Histórico dos últimos seis meses e planejamento dos próximos seis meses,
-                Valores previstos não representam pagamentos ou recebimentos confirmados.
-            </p>
-
-            <Card padding="lg">
-                <ForecastScenario months={months.map(month => ({
-                    period: `${month.year}-${String(month.month).padStart(2, '0')}`,
-                    incomeInCents: month.incomeTotalInCents.toString(),
-                    expenseInCents: month.expenseTotalInCents.toString(),
-                }))} />
-            </Card>
+            <ForecastScenario history={months.slice(0,6).map(month => ({
+                period: `${month.year}-${String(month.month).padStart(2,'0')}`,
+                incomeInCents: month.incomeTotalInCents.toString(),
+                expenseInCents: month.expenseTotalInCents.toString(),
+            }))} months={months.slice(6).map(month => ({
+                period: `${month.year}-${String(month.month).padStart(2,'0')}`,
+                incomeInCents: month.incomeTotalInCents.toString(),
+                expenseInCents: month.expenseTotalInCents.toString(),
+            }))}/>
+            <details><summary>Detalhamento dos lançamentos e conciliação</summary>
 
             <div className="investment-grid">
-                {months.map((month) => (
+                {months.slice(0,12).map((month) => (
                     <Card
                         key={`${month.year}-${month.month}`}
                         padding="lg"
@@ -112,6 +109,7 @@ export default async function ForecastPage() {
                     </Card>
                 ))}
             </div>
+            </details>
             </div>
         </Page>
     );
