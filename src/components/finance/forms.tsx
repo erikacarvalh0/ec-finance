@@ -36,7 +36,7 @@ export function IncomeForm({ categories = [], onSuccess, onCancel, onDirty }: {
             nextErrors.amount = 'Informe um valor maior que zero.';
         }
         if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) nextErrors.date = 'Informe uma data válida.';
-        if (!categoryId) nextErrors.categoryId = 'Selecione uma categoria.';
+        if (type !== 'SALARY' && !categoryId) nextErrors.categoryId = 'Selecione uma categoria.';
         if (!type) nextErrors.type = 'Selecione o tipo de entrada.';
         setErrors(nextErrors);
         if (Object.keys(nextErrors).length) {
@@ -46,7 +46,7 @@ export function IncomeForm({ categories = [], onSuccess, onCancel, onDirty }: {
         submitting.current = true;
         try {
             await feedback.save(async () => {
-                await submitJson('/api/incomes', { type, categoryId, amountInCents, description, date });
+                await submitJson('/api/incomes', { type, ...(type !== 'SALARY' ? { categoryId } : {}), amountInCents, description, date });
                 onSuccess?.();
             });
         } finally {
@@ -90,23 +90,24 @@ export function IncomeForm({ categories = [], onSuccess, onCancel, onDirty }: {
                 <input name="date" type="date" {...attributes('date')} />
                 {error('date')}
             </label>
-            <label className={styles['income-form__wide']}>
+            {type !== 'SALARY' && <label className={styles['income-form__wide']}>
                 <span id="income-label-categoryId">Categoria <b aria-hidden="true">*</b></span>
                 <select name="categoryId" defaultValue="" {...attributes('categoryId')}>
                     <option value="" disabled>Selecione</option>
                     {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
                 </select>
                 {error('categoryId')}
-            </label>
+            </label>}
             <label className={styles['income-form__wide']}>
                 <span id="income-label-type">Tipo <b aria-hidden="true">*</b></span>
                 <select name="type" value={type} onChange={event => setType(event.target.value)} {...attributes('type')}>
                     <option value="" disabled>Selecione</option>
+                    <option value="SALARY">Salário</option>
                     <option value="RECURRING">Recorrente</option>
                     <option value="OTHER">Eventual</option>
                 </select>
                 {error('type')}
-                {type && <small className={styles['income-form__hint']}>{type === 'RECURRING' ? 'Se repete todos os meses.' : 'Acontece uma única vez.'}</small>}
+                {type && <small className={styles['income-form__hint']}>{type !== 'OTHER' ? 'Se repete todos os meses.' : 'Acontece uma única vez.'}</small>}
             </label>
             <div className={styles['income-form__actions']}>
                 <Button variant="secondary" type="button" disabled={feedback.saving} onClick={onCancel}>Cancelar</Button>
