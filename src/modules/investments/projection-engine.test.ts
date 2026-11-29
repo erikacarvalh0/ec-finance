@@ -25,4 +25,12 @@ describe('projection engine',()=>{
   expect(projectInvestment({...base,costsAndTaxes:'EXPLICIT',annualCostRate:0,gainTaxRate:20},start,[end])).toMatchObject({points:[{projected:109600,gain:9600}],gross:false});
   expect(projectInvestment(base,'2026-02-01',[end])).toHaveProperty('reason');
  });
+ it('rejects withdrawals exceeding projected funds',()=>{
+  expect(projectInvestment({...base,flows:[{date:'2026-02-01',type:'WITHDRAWAL',amountInCents:'200000'}]},start,[end])).toHaveProperty('reason');
+ });
+ it('preserves common dates and accounting identity',()=>{
+  const p=projectPortfolio([{id:'a',assumptions:base}],start,[start,'2026-07-01',end]);
+  expect(p.points.map(x=>x.date)).toEqual([start,'2026-07-01',end]);
+  for(const point of p.points) expect(point.projected-point.baseline).toBe(point.gain);
+ });
 });
