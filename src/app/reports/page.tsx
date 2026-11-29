@@ -1,7 +1,7 @@
 import { Page } from '@/components/Page';
-import Link from 'next/link';
+import { ReportControls, ExportControls } from '@/components/reports/controls';
+import styles from './page.module.css';
 import { redirect } from 'next/navigation';
-import { Card } from '@/components/ecds-v1/compat';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
@@ -21,10 +21,12 @@ export default async function ReportsPage({ searchParams }: {
 
     const now = new Date();
     const filters = await searchParams;
+    let invalid=false;
     let range: ReturnType<typeof parseReportMonthRange>;
     try {
         range = parseReportMonthRange(filters, now);
     } catch {
+        invalid=true;
         range = parseReportMonthRange({}, now);
     }
     const { from, count } = range;
@@ -35,10 +37,11 @@ export default async function ReportsPage({ searchParams }: {
         || categories.some(item => item.id === filters.category)) ? filters.category : undefined;
     const period = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
     const annualFrom = new Date(Date.UTC(now.getUTCFullYear() - 1, 0, 1));
-    const [months, annualMonths, categoryReport] = await Promise.all([
+    const [months, annualMonths, categoryReport, currentMonth] = await Promise.all([
         getUserMonthlyCashflowReport(prisma, session.user.id, from, count, category),
         getUserMonthlyCashflowReport(prisma, session.user.id, annualFrom, 24),
         getCategoryBudgetReport(prisma, session.user.id, period),
+        getUserMonthlyCashflowReport(prisma, session.user.id, new Date(period+'-01T00:00:00Z'), 1),
     ]);
     const breakdown = summarizeCategorySpending(categoryReport.categories);
     const annual = [now.getUTCFullYear() - 1, now.getUTCFullYear()].map((year) =>
@@ -50,108 +53,22 @@ export default async function ReportsPage({ searchParams }: {
         return value > max ? value : max;
     }, BigInt(1));
 
-    return (
-        <Page>
-            <div className="finance-page">
-            <h1>Relatórios financeiros</h1>
-            <p>Receitas e despesas registradas no período selecionado, sem projeções futuras.</p>
-            <form method="get" action="/reports">
-                <label>De (AAAA-MM) <input name="from" type="month" defaultValue={range.from.toISOString().slice(0, 7)} required /></label>
-                <label>Até (AAAA-MM) <input name="to" type="month" defaultValue={range.lastPeriod} required /></label>
-                <label>Categoria <select name="category" defaultValue={category ?? ''}>
-                    <option value="">Todas</option>
-                    <option value="uncategorized">Sem categoria</option>
-                    {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select></label>
-                <button type="submit">Filtrar relatório (máximo 12 meses)</button>
-            </form>
-            <Card padding="lg">
-                <h2>{category ? 'Despesas da categoria selecionada' : 'Receitas versus despesas'}</h2>
-                {category && <p>Receitas não possuem categoria e não entram neste recorte. O comparativo anual permanece geral.</p>}
-                <p><Link href={`/api/reports/cashflow?period=${period}${category ? `&category=${encodeURIComponent(category)}` : ''}`}>Exportar mês atual em CSV</Link></p>
-                <div className="cashflow-chart" role="img" aria-label="Gráfico comparativo mensal de receitas e despesas">
-                    {months.map((item) => (
-                        <div key={item.period} className="cashflow-chart-month">
-                            <div className="cashflow-chart-bars">
-                                <div
-                                    className="cashflow-bar-income"
-                                    title={`Receitas: ${money(item.incomeInCents)}`}
-                                    style={{ height: `${Number(item.incomeInCents * BigInt(100) / maximum)}%` }}
-                                />
-                                <div
-                                    className="cashflow-bar-expense"
-                                    title={`Despesas: ${money(item.expenseInCents)}`}
-                                    style={{ height: `${Number(item.expenseInCents * BigInt(100) / maximum)}%` }}
-                                />
-                            </div>
-                            <small>{item.period.slice(5)}</small>
-                        </div>
-                    ))}
-                </div>
-                <p>Verde: receitas · Laranja: despesas</p>
-                <div className="table-scroll">
-                    <table>
-                        <thead>
-                            <tr><th>Mês</th><th>Receitas</th><th>Despesas</th><th>Saldo</th></tr>
-                        </thead>
-                        <tbody>
-                            {months.map((item) => (
-                                <tr key={item.period}>
-                                    <td>{item.period}</td>
-                                    <td>{money(item.incomeInCents)}</td>
-                                    <td>{money(item.expenseInCents)}</td>
-                                    <td>{money(item.netInCents)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </Card>
-            <Card padding="lg">
-                <h2>Comparativo anual</h2>
-                <p>Valores registrados por ano, sem projeções e sem considerar investimentos como renda.</p>
-                <p><Link href={`/api/reports/annual?year=${now.getUTCFullYear()}`}>Exportar ano atual em CSV</Link></p>
-                <div className="table-scroll">
-                    <table>
-                        <thead>
-                            <tr><th>Ano</th><th>Receitas</th><th>Despesas</th><th>Saldo</th></tr>
-                        </thead>
-                        <tbody>
-                            {annual.map((item) => (
-                                <tr key={item.year}>
-                                    <td>{item.year}</td>
-                                    <td>{money(item.incomeInCents)}</td>
-                                    <td>{money(item.expenseInCents)}</td>
-                                    <td>{money(item.netInCents)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            </Card>
-            <Card padding="lg">
-                <h2>Despesas por categoria — {period}</h2>
-                {breakdown.categories.length === 0 ? (
-                    <p>Nenhum gasto categorizado registrado neste mês.</p>
-                ) : (
-                    <>
-                        <p><strong>Total categorizado: {money(breakdown.totalInCents)}</strong></p>
-                        {breakdown.categories.map((category) => (
-                            <div key={category.categoryId} className="category-spending-row">
-                                <strong>{category.name}</strong>
-                                <span>{money(category.spentInCents)} — {category.percentage}%</span>
-                                <progress
-                                    max={100}
-                                    value={category.percentage}
-                                    aria-label={`Participação de ${category.name} nos gastos categorizados`}
-                                />
-                            </div>
-                        ))}
-                    </>
-                )}
-                <p>Gastos sem categoria não entram nesta distribuição.</p>
-            </Card>
-            </div>
-        </Page>
-    );
+    const income=months.reduce((sum,m)=>sum+m.incomeInCents,BigInt(0));
+    const expense=months.reduce((sum,m)=>sum+m.expenseInCents,BigInt(0));
+    const net=income-expense;
+    const rate=income===BigInt(0)?'—':(Number(net)/Number(income)*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+    const difference=currentMonth[0].expenseInCents-breakdown.totalInCents;
+    const monthLabel=(p:string)=>new Date(p+'-01T00:00:00Z').toLocaleDateString('pt-BR',{month:'short',year:'numeric',timeZone:'UTC'});
+    return <Page><div className={`finance-page ${styles.page}`}>
+        <header><h1>Relatórios financeiros</h1><p>Analise entradas e despesas registradas, sem projeções futuras ou investimentos como renda.</p></header>
+        <ReportControls key={range.from.toISOString()+range.lastPeriod+category} from={range.from.toISOString().slice(0,7)} to={range.lastPeriod} category={category??''} categories={categories} invalid={invalid}/>
+        <p>Período aplicado: {monthLabel(range.from.toISOString().slice(0,7))} a {monthLabel(range.lastPeriod)} · {category?category==='uncategorized'?'Sem categoria':categories.find(c=>c.id===category)?.name:'Todas as categorias'}</p>
+        {category&&<p>Entradas não fazem parte do recorte por categoria de despesa. Resultado e taxa refletem esse recorte; comparativo anual e distribuição mensal permanecem gerais.</p>}
+        <section className={styles.metrics}>{[['Entradas',money(income)],['Despesas',money(expense)],['Resultado',money(net)],['Taxa de economia',rate]].map(([label,value])=><article key={label} className={styles.card}><h2>{label}</h2><strong className={styles.metric}>{value}</strong>{label==='Taxa de economia'&&income===BigInt(0)&&<p>Não calculada sem entradas.</p>}</article>)}</section>
+        <section className={styles.card}><h2>Evolução mensal — entradas e despesas</h2><p><span className={styles.incomeKey}/> Entradas · <span className={styles.expenseKey}/> Despesas</p>
+        <div className={styles.scroll}><div className={styles.chart} role="img" aria-label="Barras agrupadas de entradas e despesas, escala comum a partir de zero. Dados na tabela seguinte."><div className={styles.axis}>{[4,3,2,1,0].map(n=><span key={n}>{money(maximum*BigInt(n)/BigInt(4))}</span>)}</div><div className={styles.groups}>{months.map(m=><div key={m.period} className={styles.group}><div className={styles.bars}><div className={styles.income} title={'Entradas: '+money(m.incomeInCents)} style={{height:Math.max(0,Number(m.incomeInCents)/Number(maximum)*100)+'%'}}/><div className={styles.expense} title={'Despesas: '+money(m.expenseInCents)} style={{height:Math.max(0,Number(m.expenseInCents)/Number(maximum)*100)+'%'}}/></div><small>{monthLabel(m.period)}</small></div>)}</div></div></div></section>
+        <section className={styles.card}><header className={styles.header}><h2>Dados do período</h2><ExportControls kind="monthly" initial={range.lastPeriod} category={category}/></header><div className={styles.scroll}><table><thead><tr><th>Mês</th><th>Entradas</th><th>Despesas</th><th>Resultado</th></tr></thead><tbody>{months.map(m=><tr key={m.period}><td>{monthLabel(m.period)}</td><td>{money(m.incomeInCents)}</td><td>{money(m.expenseInCents)}</td><td>{money(m.netInCents)}</td></tr>)}</tbody><tfoot><tr><th>Total</th><td>{money(income)}</td><td>{money(expense)}</td><td>{money(net)}</td></tr></tfoot></table></div></section>
+        <div className={styles.panels}><section className={styles.card}><h2>Comparativo anual</h2><p>Escopo: {now.getUTCFullYear()-1} e {now.getUTCFullYear()}, todas as categorias, independente do filtro principal.</p><ExportControls kind="annual" initial={String(now.getUTCFullYear())}/><div className={styles.scroll}><table><thead><tr><th>Ano</th><th>Entradas</th><th>Despesas</th><th>Resultado</th></tr></thead><tbody>{annual.map(a=><tr key={a.year}><td>{a.year}</td><td>{money(a.incomeInCents)}</td><td>{money(a.expenseInCents)}</td><td>{money(a.netInCents)}</td></tr>)}</tbody></table></div></section>
+        <section className={styles.card}><h2>Despesas por categoria</h2><p>Competência: {monthLabel(period)} · todas as categorias</p><p>Total categorizado: <strong>{money(breakdown.totalInCents)}</strong></p>{breakdown.categories.length===0&&<p>Nenhum gasto categorizado registrado.</p>}{breakdown.categories.map(c=>{const share=Number(c.spentInCents)/Number(breakdown.totalInCents)*100;return <div key={c.categoryId} className={styles.category}><p>{c.name} · {money(c.spentInCents)} · {share.toLocaleString('pt-BR',{maximumFractionDigits:2})}%</p><progress max={100} value={share} aria-label={'Participação de '+c.name}/></div>})}<p>Despesas totais da competência: {money(currentMonth[0].expenseInCents)}.</p>{difference>BigInt(0)?<p>{money(difference)} fora da distribuição apresentada; a classificação dessa diferença não foi confirmada.</p>:difference<BigInt(0)?<p>A distribuição supera o relatório mensal em {money(-difference)}. Os critérios de apropriação são distintos.</p>:<p>Os totais coincidem neste mês.</p>}</section></div>
+    </div></Page>;
 }
