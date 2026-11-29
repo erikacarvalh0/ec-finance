@@ -166,17 +166,18 @@ export async function updateOwnedIncome(
         throw new Error('Settled occurrences prevent editing');
     }
 
-    if (data.categoryId && !await database.category.findFirst({
+    if (data.type !== 'SALARY' && data.categoryId && !await database.category.findFirst({
         where: { id: data.categoryId, userId, type: 'INCOME' },
         select: { id: true },
     })) throw new Error('Category not found');
 
+    const salaryCategory = data.type === 'SALARY' ? await database.category.upsert({ where: { userId_type_name: { userId, type: 'INCOME', name: 'Salário' } }, create: { userId, type: 'INCOME', name: 'Salário' }, update: {}, select: { id: true } }) : null;
     return database.income.update({
         where: { id: incomeId, userId },
         data: {
             amountInCents,
             type: data.type,
-            ...(data.categoryId !== undefined ? { categoryId: data.categoryId } : {}),
+            ...(salaryCategory ? { categoryId: salaryCategory.id } : data.categoryId !== undefined ? { categoryId: data.categoryId } : {}),
             responsible: data.type === 'RECURRING' ? data.responsible ?? null : null,
             ...(data.description !== undefined ? { description: data.description } : {}),
             ...(data.date !== undefined ? { date: toDate(data.date) } : {}),
