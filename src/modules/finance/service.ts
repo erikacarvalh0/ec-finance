@@ -96,9 +96,9 @@ export async function createIncome(
             type: data.type,
             amountInCents: parseMoney(data.amountInCents),
             ...(data.categoryId ? { categoryId: data.categoryId } : {}),
-            responsible: data.type === 'RECURRING' ? data.responsible : null,
-            description: data.type === 'RECURRING' ? data.description : null,
-            date: data.type === 'RECURRING' ? toDate(data.date) : null,
+            responsible: data.type === 'RECURRING' ? data.responsible ?? null : null,
+            description: data.type !== 'SALARY' ? data.description ?? null : null,
+            date: data.type !== 'SALARY' && data.date ? toDate(data.date) : null,
         },
     });
 }
@@ -115,6 +115,13 @@ export async function createInvestment(
         data: {
             userId,
             name: data.name,
+            ...(data.type ? { type: data.type } : {}),
+            ...(data.institution ? { institution: data.institution } : {}),
+            ...(data.product ? { product: data.product } : {}),
+            ...(data.appliedAt ? { appliedAt: toDate(data.appliedAt) } : {}),
+            ...(data.maturityAt ? { maturityAt: toDate(data.maturityAt) } : {}),
+            ...(data.contractedRate ? { contractedRate: data.contractedRate } : {}),
+            ...(data.amountInCents && data.appliedAt ? { snapshots: { create: { amountInCents: parseMoney(data.amountInCents), recordedAt: toDate(data.appliedAt) } } } : {}),
         },
     });
 }
