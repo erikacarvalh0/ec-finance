@@ -70,10 +70,10 @@ test('category changes reach financial forms and dashboard', async ({ page, cont
         await expect(distribution.getByRole('tab', { name: 'Entradas' })).toHaveAttribute('aria-selected', 'true');
         await expect(distribution.getByText('Nenhuma entrada categorizada neste período')).toBeVisible();
         await expect(housing).toHaveCount(0);
-        await expect(flow).toHaveText(flowBefore);
+        await expect(flow).toHaveText(flowBefore, { useInnerText: true });
         await distribution.getByRole('tab', { name: 'Despesas' }).click();
         await expect(housing).toBeVisible();
-        await expect(flow).toHaveText(flowBefore);
+        await expect(flow).toHaveText(flowBefore, { useInnerText: true });
         await page.goto('/settings');
         await expect(page.getByRole('heading', { name: 'Categorias', exact: true })).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
