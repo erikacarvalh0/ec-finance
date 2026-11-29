@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/ecds-v1/compat';
 
-export function CopyPreviousMonthBudgets({ targetPeriod }: { targetPeriod: string }) {
+export function CopyPreviousMonthBudgets({ targetPeriod, categoryCount }: { targetPeriod: string; categoryCount?: number }) {
     const router = useRouter();
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState('');
@@ -21,7 +21,7 @@ export function CopyPreviousMonthBudgets({ targetPeriod }: { targetPeriod: strin
             });
             if (!response.ok) throw new Error('Não foi possível copiar os orçamentos.');
             const result: { copied: number; found: number } = await response.json();
-            setMessage(`${result.copied} orçamento(s) copiado(s). Limites já configurados foram preservados.`);
+            setMessage(`${result.copied} orçamento(s) copiado(s). ${Math.max(0,result.found-result.copied)} ignorado(s). ${categoryCount===undefined?'':Math.max(0,categoryCount-result.found)+' sem origem disponível.'} Limites já configurados foram preservados.`);
             router.refresh();
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Erro ao copiar orçamentos.');
@@ -33,7 +33,7 @@ export function CopyPreviousMonthBudgets({ targetPeriod }: { targetPeriod: strin
     return (
         <div>
             <Button type="button" onClick={copy} disabled={saving}>
-                Copiar limites do mês anterior
+                Copiar mês anterior
             </Button>
             <p role="status">{message}</p>
         </div>
