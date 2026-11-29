@@ -1,89 +1,46 @@
 import { Page } from '@/components/Page';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Card } from '@/components/ecds-v1/compat';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { listUserCards } from '@/modules/cards/service';
-import { CardSettingsForm } from '@/components/cards/card-forms';
-import { CardLimitForm } from '@/components/cards/card-limit-form';
-import { getCardLimitOverview } from '@/modules/cards/limits';
+import { getInvoicePaymentSummary } from '@/modules/cards/payment-service';
+import { CardsManager } from '@/components/cards/cards-manager';
+import styles from './page.module.css';
 
 export const dynamic = 'force-dynamic';
-
-export default async function CardsPage({ searchParams }: { searchParams: Promise<{ month?: string; cardId?: string }> }) {
-    const session = await auth();
-
-    if (!session?.user?.id) {
-        redirect('/sign-in');
-    }
-
-    const query = await searchParams;
-    const month = typeof query.month === 'string' && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(query.month) ? query.month : undefined;
-    const start = month ? new Date(month + '-01T00:00:00Z') : null;
-    const end = start ? new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth()+1, 1)) : null;
-    const purchases = start && end ? await prisma.transaction.findMany({ where: { userId: session.user.id, occurredAt: { gte: start, lt: end }, ...(query.cardId ? { cardId: query.cardId } : {}) }, orderBy: { occurredAt: 'desc' }, select: { id: true, description: true, amountInCents: true, card: { select: { name: true } } } }) : [];
-    const cards = await listUserCards(prisma, session.user.id);
-    const limitEstimates = await Promise.all(cards.map(card =>
-        getCardLimitOverview(prisma, session.user.id, card.id),
-    ));
-    const current = new Date();
-    const periods = Array.from({ length: 4 }, (_, index) => {
-        const period = new Date(Date.UTC(
-            current.getUTCFullYear(),
-            current.getUTCMonth() + index,
-            1,
-        ));
-
-        return `${period.getUTCFullYear()}-${String(period.getUTCMonth() + 1).padStart(2, '0')}`;
-    });
-
-    return (
-        <Page>
-            <div className="finance-page">
-            <h1>Cartões e faturas</h1>
-            <p>
-                Configure as datas de fechamento e vencimento. O valor da fatura é calculado
-                a partir das compras registradas e das parcelas manuais vinculadas ao cartão.
-            </p>
-            {month && <Card padding="lg"><h2>Compras registradas · {month}</h2>{purchases.length === 0 ? <p>Nenhuma compra registrada neste período.</p> : <ul className="record-list">{purchases.map(row => <li key={row.id}><strong>{row.description}</strong><span>{row.card.name}</span><span>{new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'}).format(Number(row.amountInCents)/100)}</span></li>)}</ul>}</Card>}
-            <Card padding="lg">
-                <h2>Adicionar cartão manualmente</h2>
-                <CardSettingsForm />
-            </Card>
-            {cards.length === 0 && (
-                <p>Nenhum cartão cadastrado. Adicione um cartão para visualizar faturas.</p>
-            )}
-            <div className="investment-grid">
-                {cards.map((card, index) => (
-                    <Card key={card.id} padding="lg">
-                        <h2>{card.name}</h2>
-                        <CardSettingsForm card={card} />
-                        <h3>Limite e utilização estimada</h3>
-                        <CardLimitForm cardId={card.id}
-                            currentLimit={limitEstimates[index]?.creditLimitInCents.toString() ?? null} />
-                        {limitEstimates[index] && (
-                            <div>
-                                <p>Limite informado: R$ {(Number(limitEstimates[index].creditLimitInCents) / 100).toFixed(2)}</p>
-                                <p>Uso estimado: R$ {(Number(limitEstimates[index].estimatedUsedInCents) / 100).toFixed(2)}</p>
-                                <p>Disponível estimado: R$ {(Number(limitEstimates[index].estimatedAvailableInCents) / 100).toFixed(2)}</p>
-                                <p>O banco pode informar valores diferentes, pois este cálculo usa apenas registros da aplicação.</p>
-                            </div>
-                        )}
-                        <h3>Faturas</h3>
-                        <ul className="valuation-history">
-                            {periods.map((period) => (
-                                <li key={period}>
-                                    <Link href={`/cards/${card.id}/invoices/${period}`}>
-                                        Fatura {period}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    </Card>
-                ))}
-            </div>
-            </div>
-        </Page>
-    );
+const money=(v:bigint)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(v)/100);
+const label=(period:string)=>new Date(period+'-01T00:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
+export default async function CardsPage({searchParams}:{searchParams:Promise<{month?:string;cardId?:string|string[];invoicePage?:string}>}){
+ const session=await auth();if(!session?.user?.id)redirect('/sign-in');
+ const userId=session.user.id,query=await searchParams;
+ const month=typeof query.month==='string'&&/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(query.month)?query.month:new Date().toISOString().slice(0,7);
+ const cards=await prisma.creditCard.findMany({where:{userId},select:{id:true,name:true,closingDay:true,dueDay:true,creditLimitInCents:true},orderBy:[{name:'asc'},{id:'asc'}]});
+ const ids=Array.isArray(query.cardId)?query.cardId:query.cardId?[query.cardId]:[];
+ const selected=cards.filter(c=>!ids.length||ids.includes(c.id));
+ const rows: {id:string;name:string;total:bigint|null;balance:bigint|null;due:string|null;status:string}[]=[];
+ // Bound concurrent queries while retaining totals across the complete filtered set.
+ for(let offset=0;offset<selected.length;offset+=8){
+ const batch=await Promise.all(selected.slice(offset,offset+8).map(async c=>{
+ if(!c.closingDay||!c.dueDay)return {id:c.id,name:c.name,total:null,balance:null,due:null,status:'Não disponível'};
+ const {invoice,payments,summary}=await getInvoicePaymentSummary(prisma,userId,c.id,month);
+ if(!invoice.lines.length&&!payments.length)return null;
+ return {id:c.id,name:c.name,total:invoice.totalInCents,balance:payments.length?summary.balanceInCents:null,due:invoice.dueDate.toLocaleDateString('pt-BR',{timeZone:'UTC'}),status:payments.length?({OPEN:'Aberta',CLOSED:'Fechada',PARTIALLY_PAID:'Parcialmente paga',PAID:'Quitada'}[summary.status]):'Não disponível'};
+ }));for(const row of batch)if(row)rows.push(row);
+ }
+ const known=rows.filter(r=>r.total!==null),paid=rows.filter(r=>r.balance!==null);
+ const total=known.reduce((n,r)=>n+(r.total??BigInt(0)),BigInt(0)),open=paid.reduce((n,r)=>n+(r.balance??BigInt(0)),BigInt(0));
+ const pages=Math.max(1,Math.ceil(rows.length/10)),page=Math.min(pages,Math.max(1,Math.trunc(Number(query.invoicePage)||1)));
+ const href=(p:number)=>{const q=new URLSearchParams({month,invoicePage:String(p)});ids.forEach(id=>q.append('cardId',id));return '/cards?'+q;};
+ return <Page><div className={`finance-page ${styles.page}`}>
+ <CardsManager cards={cards.map(c=>({...c,creditLimitInCents:c.creditLimitInCents?.toString()??null}))} month={month} selected={ids}>
+ <section className={styles.metrics}>
+ <article className={styles.card}><h2>{known.length<rows.length?'Total parcial das faturas':'Total das faturas'}</h2><strong>{known.length?money(total):'Não disponível'}</strong><p>{known.length} de {rows.length} faturas com valor</p></article>
+ <article className={styles.card}><h2>Valor em aberto</h2><strong>{paid.length?money(open):'Não disponível'}</strong><p>{paid.length} de {rows.length} faturas com pagamentos registrados</p></article>
+ <article className={styles.card}><h2>Cartões no período</h2><strong>{known.length}</strong><p>Com faturas calculadas</p></article>
+ </section>
+ </CardsManager>
+ <section className={styles.card}><h2>Faturas · {label(month)}</h2>{!rows.length?<p>Nenhuma fatura com lançamentos neste recorte.</p>:<div className={styles.scroll}><table><thead><tr><th>Cartão</th><th>Competência</th><th>Vencimento</th><th>Total</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.slice((page-1)*10,page*10).map(row=><tr key={row.id}><td>{row.name}</td><td>{label(month)}</td><td>{row.due??'Não disponível'}</td><td className={styles.amount}>{row.total===null?'A consultar':money(row.total)}</td><td>{row.status}</td><td><Link href={`/cards/${row.id}/invoices/${month}`}>Ver fatura</Link></td></tr>)}</tbody></table></div>}
+ {pages>1&&<nav className={styles.pagination} aria-label="Paginação das faturas">{page>1&&<Link href={href(page-1)}>Anterior</Link>}<span>{page} de {pages}</span>{page<pages&&<Link href={href(page+1)}>Próxima</Link>}</nav>}
+ </section><section className={styles.card}><h2>Compras e parcelas</h2><p>Selecione uma fatura para consultar os lançamentos.</p></section>
+ </div></Page>;
 }
