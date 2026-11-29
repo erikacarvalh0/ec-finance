@@ -16,7 +16,7 @@
         gap: var(--gridSize2x, var(--finance-space-16));
         align-items: start;
 
-        & > :global(.input-container) {
+        & > :global(.input-container):not(.profile-settings__email) {
             grid-column: 1;
             grid-row: 1;
             min-width: 0;
@@ -47,30 +47,11 @@
     & .profile-settings__email {
         grid-column: 2 / -1;
         grid-row: 1;
-        position: relative;
         min-width: 0;
-        padding-top: var(--finance-space-12);
-        overflow-wrap: anywhere;
+        width: 100%;
 
-        & span {
-            position: absolute;
-            top: 0;
-            left: 0;
-            transform: translate(8px, 1px);
-            font-weight: 700;
-            font-size: var(--gridSizeDefault);
-            color: var(--finance-color-58c9d4);
-            text-transform: uppercase;
-            transition: all .3s ease;
-        }
-
-        & p {
-            margin: 7px 0 var(--finance-space-4);
-            box-sizing: border-box;
-            border: none;
-            border-bottom: 2px solid var(--finance-color-58c9d4);
-            padding: var(--gridSizeSmall) var(--gridSize3x) var(--gridSizeSmall) var(--gridSizeDefault);
-            color: var(--finance-ink);
+        & :global(.input) {
+            width: 100%;
         }
 
         & small {
