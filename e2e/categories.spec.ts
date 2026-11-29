@@ -65,6 +65,19 @@ test('category changes reach financial forms and dashboard', async ({ page, cont
 
         const flow = page.getByRole('region', { name: 'Fluxo de caixa do mês' });
         await expect(flow).toBeVisible();
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await expect.poll(async () => {
+            const left = await flow.boundingBox();
+            const right = await distribution.boundingBox();
+            return !!left && !!right && Math.abs(left.y - right.y) < 2 && right.x >= left.x + left.width;
+        }).toBe(true);
+        await page.setViewportSize({ width: 390, height: 900 });
+        await expect.poll(async () => {
+            const top = await flow.boundingBox();
+            const bottom = await distribution.boundingBox();
+            return !!top && !!bottom && bottom.y >= top.y + top.height;
+        }).toBe(true);
+        await page.setViewportSize({ width: 1440, height: 900 });
         const flowBefore = await flow.innerText();
         await distribution.getByRole('tab', { name: 'Entradas' }).click();
         await expect(distribution.getByRole('tab', { name: 'Entradas' })).toHaveAttribute('aria-selected', 'true');

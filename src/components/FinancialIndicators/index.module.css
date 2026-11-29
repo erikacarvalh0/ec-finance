@@ -29,7 +29,7 @@
 .notice { margin-top: auto; background: #FFF7E7; color: #86500A; border-left: 3px solid; border-radius: 10px; padding: 12px; font-size: 12px; }
 .notice strong { font-size: 13px; }
 .expand { min-height: 44px; color: #006E6B; background: transparent; border: 0; cursor: pointer; }
-@container (max-width: 1199px) { .grid { grid-template-columns: minmax(0,1fr); } .grid .card { min-height: auto; padding: 24px; } .card .summary { margin-top: 40px; } }
-@container (max-width: 767px) { .grid { gap: 16px; } .grid .card { padding: 20px; } .balance strong, .total { font-size: 28px; } }
+@container (max-width: 1199px) { .grid .card { padding: 24px; } .line { flex-wrap: wrap; } .line strong { min-width: 0; overflow-wrap: anywhere; } }
+@container (max-width: 767px) { .grid { grid-template-columns: minmax(0, 1fr); gap: 16px; } .grid .card { min-height: auto; padding: 20px; } .card .summary { margin-top: 40px; } .balance strong, .total { font-size: 28px; } }
 @container (max-width: 480px) { .line { flex-direction: column; } .line strong { text-align: left; overflow-wrap: anywhere; } }
 @media (prefers-reduced-motion: reduce) { .fill { animation: none; } }
