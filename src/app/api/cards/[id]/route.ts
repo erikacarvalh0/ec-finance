@@ -31,3 +31,17 @@ export async function PATCH(
         throw error;
     }
 }
+
+export async function PUT(request:Request,{params}:{params:Promise<{id:string}>}){
+    try {
+        const userId=await requireCurrentUserId();
+        const {id}=await params;
+        const {archived}=z.object({archived:z.boolean()}).parse(await request.json());
+        const result=await prisma.creditCard.updateMany({where:{id,userId},data:{archivedAt:archived?new Date():null}});
+        return result.count?Response.json({ok:true}):Response.json({error:'Card not found'},{status:404});
+    } catch(error){
+        if(error instanceof UnauthorizedError)return Response.json({error:'Unauthorized'},{status:401});
+        if(error instanceof z.ZodError||error instanceof SyntaxError)return Response.json({error:'Invalid archive request'},{status:400});
+        throw error;
+    }
+}
