@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createExpense, createIncome, addInvestmentSnapshot } from './service';
 
 const categoryFind = vi.fn();
+const categoryUpsert = vi.fn();
 const expenseCreate = vi.fn();
 const cardFind = vi.fn();
 const incomeCreate = vi.fn();
@@ -9,7 +10,7 @@ const investmentFind = vi.fn();
 const snapshotCreate = vi.fn();
 
 const database = {
-    category: { findFirst: categoryFind },
+    category: { findFirst: categoryFind, upsert: categoryUpsert },
     expense: { create: expenseCreate },
     creditCard: { findFirst: cardFind },
     income: { create: incomeCreate },
@@ -43,11 +44,18 @@ describe('finance records ownership', () => {
 
     it('validates category owner and income type before saving', async () => {
         categoryFind.mockResolvedValue({ id: 'income-cat' });
-        await createIncome(database, 'owner-a', { type: 'SALARY', amountInCents: '100', categoryId: 'income-cat' });
+        await createIncome(database, 'owner-a', { type: 'OTHER', amountInCents: '100', categoryId: 'income-cat' });
         expect(categoryFind).toHaveBeenCalledWith({ where: { id: 'income-cat', userId: 'owner-a', type: 'INCOME' }, select: { id: true } });
         expect(incomeCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ categoryId: 'income-cat' }) });
         categoryFind.mockResolvedValue(null);
-        await expect(createIncome(database, 'owner-a', { type: 'SALARY', amountInCents: '100', categoryId: 'foreign' })).rejects.toThrow('Category not found');
+        await expect(createIncome(database, 'owner-a', { type: 'OTHER', amountInCents: '100', categoryId: 'foreign' })).rejects.toThrow('Category not found');
+    });
+
+    it('assigns the owned salary category regardless of supplied category', async () => {
+        categoryUpsert.mockResolvedValue({ id: 'salary-cat' });
+        await createIncome(database, 'owner-a', { type: 'SALARY', amountInCents: '100', categoryId: 'foreign', description: 'Salary', date: '2026-11-01' });
+        expect(categoryUpsert).toHaveBeenCalledWith({ where: { userId_type_name: { userId: 'owner-a', type: 'INCOME', name: 'Salário' } }, create: { userId: 'owner-a', type: 'INCOME', name: 'Salário' }, update: {}, select: { id: true } });
+        expect(incomeCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ userId: 'owner-a', categoryId: 'salary-cat', description: 'Salary', date: new Date('2026-11-01T00:00:00Z') }) });
     });
 
     it('persists recurring income fields', async () => {
