@@ -1,0 +1,13 @@
+.dialog {
+    width: min(900px, 92vw);
+    max-height: 90vh;
+    overflow: auto;
+    margin: auto;
+    padding: var(--finance-space-24);
+    border: 1px solid var(--finance-color-e1e7f0);
+    border-radius: 18px;
+    background: var(--finance-color-fafbfd);
+    color: var(--finance-ink);
+    & header { display: flex; justify-content: space-between; align-items: center; }
+    &::backdrop { background: rgb(0 0 0 / 35%); }
+}
