@@ -34,3 +34,5 @@
 
 .header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--finance-space-16); }
 .product { display:block; color:var(--grey3); }
+
+.menu { & summary { cursor:pointer; list-style:none; min-height:40px; display:grid; place-items:center; } & div { display:grid; gap:var(--finance-space-8); padding:var(--finance-space-8); } & a { white-space:nowrap; color:var(--finance-color-007f82); } }

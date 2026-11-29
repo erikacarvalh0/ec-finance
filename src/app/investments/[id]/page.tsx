@@ -1,10 +1,10 @@
-import { Button } from '@/components/ecds-v1/compat';
+
 import { Page } from '@/components/Page';
 import { redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { listInvestments } from '@/modules/finance/service';
+import { manageInvestment } from './actions';
 import { InvestmentForm } from '@/components/finance/forms';
 import { InvestmentChart } from '@/components/finance/investment-chart';
 import { InvestmentSnapshotEditor } from '@/components/finance/investment-snapshot-editor';
@@ -17,19 +17,25 @@ import { calculateMoneyWeightedReturn } from '@/modules/investments/money-weight
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 export const dynamic = 'force-dynamic';
-export default async function InvestmentDetail({params}: {params: Promise<{id:string}>}) {
+export default async function InvestmentDetail({params,searchParams}: {params: Promise<{id:string}>; searchParams: Promise<{tab?:string}>}) {
     const session = await auth();
     if (!session?.user?.id) redirect('/sign-in');
     const {id} = await params;
-    const investment = (await listInvestments(prisma, session.user.id)).find(item => item.id === id);
+    const investment = await prisma.investment.findFirst({where:{id,userId:session.user.id},include:{snapshots:{orderBy:{recordedAt:'asc'}},cashflows:{orderBy:{occurredAt:'asc'}}}});
+    const tab=(await searchParams).tab??'evolution';
+    const action=manageInvestment.bind(null,id);
     if (!investment) notFound();
     return <Page><div className="finance-page"><Link href="/investments">Voltar à carteira</Link><Card padding="lg">
                         <h2>{investment.name}</h2>
+                        {investment.archivedAt&&<p>Arquivado — saldo e histórico preservados na carteira.</p>}
+                        <nav aria-label="Detalhe do investimento">{[['evolution','Evolução'],['movements','Movimentações'],['valuations','Avaliações'],['edit','Editar'],['archive',investment.archivedAt?'Restaurar':'Arquivar']].map(([key,label])=><Link key={key} aria-current={tab===key?'page':undefined} href={'?tab='+key} style={{marginRight:16}}>{label}</Link>)}</nav>
+                        {tab==='evolution'&&<>
                         <InvestmentChart
                             name={investment.name}
                             snapshots={investment.snapshots}
                         />
-                        <h3>Histórico e correções</h3>
+                        </>}
+                        {tab==='valuations'&&<><h3>Histórico e correções</h3>
                         <ul className="valuation-history">
                             {investment.snapshots.map((snapshot) => (
                                 <li key={snapshot.id}>
@@ -47,7 +53,8 @@ export default async function InvestmentDetail({params}: {params: Promise<{id:st
                                 </li>
                             ))}
                         </ul>
-                        <h3>Aportes e resgates</h3>
+                        <h3>Atualizar saldo</h3><InvestmentForm investmentId={investment.id}/></>}
+                        {tab==='movements'&&<><h3>Aportes e resgates</h3>
                         <InvestmentCashflowForm investmentId={investment.id} />
                         <ul className="valuation-history">
                             {investment.cashflows.map((cashflow) => (
@@ -60,7 +67,8 @@ export default async function InvestmentDetail({params}: {params: Promise<{id:st
                                 </li>
                             ))}
                         </ul>
-                        {(() => {
+                        </>}
+                        {tab==='evolution'&&(() => {
                             const performance = summarizeInvestmentPerformance(
                                 investment.snapshots,
                                 investment.cashflows,
@@ -105,8 +113,8 @@ export default async function InvestmentDetail({params}: {params: Promise<{id:st
                                 </div>
                             );
                         })()}
-                        <h3>Atualizar valor</h3>
-                        <InvestmentForm investmentId={investment.id} />
+                        {tab==='edit'&&<form action={action}><input type="hidden" name="action" value="edit"/>{([['name','Nome'],['type','Tipo'],['institution','Instituição'],['product','Produto'],['contractedRate','Taxa contratada']] as const).map(([key,label])=><label key={key}>{label}<input name={key} defaultValue={investment[key]??''} required={key==='name'} maxLength={120}/></label>)}<button type="submit">Salvar alterações</button></form>}
+                        {tab==='archive'&&<form action={action}><p>{investment.archivedAt?'Restaurar este investimento?':'Arquivar este investimento? O saldo continuará nos totais e o histórico será preservado.'}</p><input type="hidden" name="action" value={investment.archivedAt?'restore':'archive'}/><button type="submit">Confirmar</button></form>}
 
     </Card></div></Page>;
 }
