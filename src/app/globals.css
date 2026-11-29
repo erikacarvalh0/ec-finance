@@ -106,7 +106,8 @@
     --finance-space-28: 28px;
     --finance-space-32: 32px;
     --finance-space-40: 40px;
-    --finance-button-radius: 6px;
+    --button-radius: 6px;
+    --finance-button-radius: var(--button-radius);
 
     --finance-page-background: var(--finance-color-f4f7fa);
     --finance-card-background: var(--finance-color-fafbfd);
@@ -329,3 +330,6 @@ body { color: var(--finance-ink); font-family: var(--fontPrimary); font-size: va
 body h1 { font-family: var(--fontSecondary) !important; font-size: var(--finance-page-title-size) !important; font-style: normal; font-weight: 700; line-height: 1.15em !important; text-transform: uppercase; color: var(--finance-ink); }
 body button, body [role="button"], body .button, body .finance-ds-button { border-radius: var(--finance-button-radius) !important; font-family: var(--fontPrimary); }
 header p, h1 + p { color: var(--grey3); }
+
+/* Preserve the ECDS ghost action appearance from staging. */
+body .button.finance-ds-button-ghost { background: transparent; color: inherit; }
