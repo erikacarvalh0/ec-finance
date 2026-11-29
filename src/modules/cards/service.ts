@@ -98,6 +98,10 @@ export async function configureCardCycle(
         throw new Error('Card not found');
     }
 
+    if ((card.closingDay !== data.closingDay || card.dueDay !== data.dueDay) && card.closingDay && card.dueDay) {
+        const [transactions, expenses] = await Promise.all([database.transaction.count({where:{userId,cardId}}),database.expense.count({where:{userId,cardId,paymentMethod:'CREDIT'}})]);
+        if (transactions || expenses) throw new Error('Billing cycle change requires historical preservation');
+    }
     return database.creditCard.update({
         where: { id: cardId, userId },
         data,
@@ -166,6 +170,7 @@ export async function getUserCardInvoice(
                 date: true,
                 createdAt: true,
                 linkedTransactionId: true,
+                category: { select: { name: true } },
             },
         }),
     ]);
