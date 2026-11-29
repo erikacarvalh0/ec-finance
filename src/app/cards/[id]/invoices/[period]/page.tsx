@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import styles from '../../../page.module.css';
 import { notFound, redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
 import { auth } from '@/lib/auth';
@@ -56,6 +57,10 @@ export default async function InvoicePage({
     }
 
     const { invoice, payments, summary } = record;
+    const card = await prisma.creditCard.findFirst({where:{id,userId:session.user.id},select:{name:true}});
+    if(!card)notFound();
+    const date=new Date(period+'-01T00:00:00Z');
+    const closing=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),Math.min(invoice.closingDay,new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate())));
     const adjustments = summarizeInvoiceAdjustments(invoice.lines);
     const statusLabels = {
         OPEN: 'Aberta',
@@ -67,7 +72,7 @@ export default async function InvoicePage({
     return (
         <main className="finance-page">
             <Link href="/cards">← Voltar aos cartões</Link>
-            <h1>Fatura {invoice.period}</h1>
+            <h1>{card.name} · {date.toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})}</h1>
             <Card padding="lg">
                 <h2>Total previsto e registrado</h2>
                 <p className="metric">{money(invoice.totalInCents)}</p>
@@ -79,6 +84,7 @@ export default async function InvoicePage({
                 <p><strong>Status: {statusLabels[summary.status]}</strong></p>
                 <p>Total pago: {money(summary.paidInCents)}</p>
                 <p><strong>Saldo devedor: {money(summary.balanceInCents)}</strong></p>
+                <p>Fechamento: {closing.toLocaleDateString('pt-BR',{timeZone:'UTC'})}</p>
                 <p>
                     Vencimento: {invoice.dueDate.toLocaleDateString('pt-BR', {
                         timeZone: 'UTC',
@@ -113,21 +119,7 @@ export default async function InvoicePage({
             <Card padding="lg">
                 <h2>Compras e parcelas</h2>
                 {invoice.lines.length === 0 && <p>Nenhum lançamento neste ciclo.</p>}
-                <ul className="record-list">
-                    {invoice.lines.map((line) => (
-                        <li key={line.id}>
-                            <strong>{line.description}</strong>
-                            <span>{money(line.amountInCents)}</span>
-                            <small>
-                                {line.installmentLabel
-                                    ? `Parcela ${line.installmentLabel}`
-                                    : line.amountInCents < BigInt(0) ? 'Crédito ou estorno importado' : 'Compra registrada'}
-                                {' · '}
-                                {line.source === 'MANUAL' ? 'Manual' : 'Transação do cartão'}
-                            </small>
-                        </li>
-                    ))}
-                </ul>
+                <div className={styles.scroll}><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Parcela</th><th>Valor</th><th>Origem</th></tr></thead><tbody>{invoice.lines.map(line=><tr key={line.id}><td>{line.date.toLocaleDateString('pt-BR',{timeZone:'UTC'})}</td><td>{line.description}</td><td>{line.category??'Não informada'}</td><td>{line.installmentLabel??'—'}</td><td className={styles.amount}>{money(line.amountInCents)}</td><td>{line.source==='MANUAL'?'Manual':'Transação do cartão'}</td></tr>)}</tbody></table></div>
             </Card>
         </main>
     );
