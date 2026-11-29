@@ -1,0 +1,32 @@
+.form-feedback {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+
+    &:empty {
+        height: 0;
+        margin: 0;
+    }
+
+    & .form-feedback__banner {
+        box-sizing: border-box;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        width: 100%;
+        min-height: 44px;
+        margin-top: 12px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        box-shadow: inset 0 0 0 1px var(--finance-feedback-success-border, #B2DFD0);
+        background: var(--finance-feedback-success-surface, #EAF8F5);
+        color: var(--finance-feedback-success-content, #16624E);
+        font-family: Inter, var(--fontPrimary, sans-serif);
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 600;
+
+        & svg { flex: 0 0 20px; }
+        & span { min-width: 0; overflow-wrap: anywhere; }
+    }
+}

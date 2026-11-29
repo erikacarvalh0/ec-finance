@@ -1,4 +1,5 @@
 'use client';
+import { FormFeedback } from '@/components/FormFeedback';
 
 import { useRef, useState, type FormEvent } from 'react';
 import { Button, Input } from '@/components/ecds-v1/compat';
@@ -12,7 +13,7 @@ export function IncomeForm({ categories = [], onSuccess, onCancel, onDirty }: {
     onCancel?: () => void;
     onDirty?: () => void;
 }) {
-    const feedback = useFeedback();
+    const feedback = useFeedback('Entrada registrada com sucesso.');
     const [type, setType] = useState('');
     const [amount, setAmount] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -69,7 +70,7 @@ export function IncomeForm({ categories = [], onSuccess, onCancel, onDirty }: {
     }
 
     return (
-        <form noValidate onSubmit={onSubmit} onChange={onDirty} className={styles['income-form']}>
+        <form noValidate onSubmit={onSubmit} onChange={() => { feedback.clear(); onDirty?.(); }} className={styles['income-form']}>
             <p id="income-dialog-description" className={styles['income-form__intro']}>Registre uma nova receita no seu controle financeiro.</p>
             <label className={styles['income-form__wide']}>
                 <span id="income-label-description">Descrição <b aria-hidden="true">*</b></span>
@@ -107,17 +108,18 @@ export function IncomeForm({ categories = [], onSuccess, onCancel, onDirty }: {
                 {error('type')}
                 {type && <small className={styles['income-form__hint']}>{type === 'RECURRING' ? 'Se repete todos os meses.' : 'Acontece uma única vez.'}</small>}
             </label>
-            <p className={styles['income-form__feedback']} role="status">{feedback.message}</p>
             <div className={styles['income-form__actions']}>
                 <Button variant="secondary" type="button" disabled={feedback.saving} onClick={onCancel}>Cancelar</Button>
                 <Button type="submit" disabled={feedback.saving}>{feedback.saving ? 'Salvando…' : 'Salvar entrada'}</Button>
             </div>
+            <p className={styles['income-form__feedback']} role="status">{feedback.error}</p>
+            <FormFeedback message={feedback.success} />
         </form>
     );
 }
 
 export function InvestmentForm({ investmentId }: { investmentId?: string }) {
-    const feedback = useFeedback();
+    const feedback = useFeedback(investmentId ? 'Saldo do investimento atualizado com sucesso.' : 'Investimento cadastrado com sucesso.');
 
     async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -141,7 +143,7 @@ export function InvestmentForm({ investmentId }: { investmentId?: string }) {
     }
 
     return (
-        <form onSubmit={onSubmit} className="finance-form">
+        <form onChange={feedback.clear} onSubmit={onSubmit} className="finance-form">
             {investmentId ? (
                 <>
                     <label>Valor atualizado (R$)
@@ -159,7 +161,8 @@ export function InvestmentForm({ investmentId }: { investmentId?: string }) {
             <Button type="submit" disabled={feedback.saving}>
                 {investmentId ? 'Registrar saldo atualizado' : 'Criar investimento'}
             </Button>
-            <p role="status">{feedback.message}</p>
+            <p role="status">{feedback.error}</p>
+            <FormFeedback message={feedback.success} />
         </form>
     );
 }

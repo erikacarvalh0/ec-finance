@@ -1,4 +1,5 @@
 'use client';
+import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
@@ -18,13 +19,14 @@ function parseReais(value: string) {
 export function NewCategoryForm() {
     const router = useRouter();
     const [message, setMessage] = useState('');
+    const confirmation = useFormConfirmation();
     const [busy, setBusy] = useState(false);
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const form = event.currentTarget;
         setBusy(true);
-        setMessage('');
+        setMessage(''); confirmation.clear();
 
         try {
             const values = new FormData(form);
@@ -39,7 +41,7 @@ export function NewCategoryForm() {
                 throw new Error(error.error ?? 'Não foi possível cadastrar a categoria.');
             }
             form.reset();
-            setMessage('Categoria criada.');
+            confirmation.confirm('Categoria criada.');
             router.refresh();
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Erro ao salvar.');
@@ -49,13 +51,14 @@ export function NewCategoryForm() {
     }
 
     return (
-        <form className="finance-form" onSubmit={submit}>
+        <form onChange={confirmation.clear} className="finance-form" onSubmit={submit}>
             <label>
                 Nova categoria
                 <Input name="name" placeholder="Mercado" maxLength={100} required />
             </label>
             <Button type="submit" disabled={busy}>Adicionar categoria</Button>
             <span role="status">{message}</span>
+            <FormFeedback message={confirmation.message} />
         </form>
     );
 }
@@ -71,13 +74,14 @@ export function BudgetLimitForm({
 }) {
     const router = useRouter();
     const [message, setMessage] = useState('');
+    const confirmation = useFormConfirmation();
     const [busy, setBusy] = useState(false);
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const values = new FormData(event.currentTarget);
         setBusy(true);
-        setMessage('');
+        setMessage(''); confirmation.clear();
 
         try {
             const response = await fetch('/api/budgets', {
@@ -94,7 +98,7 @@ export function BudgetLimitForm({
                 const result = await response.json().catch(() => ({}));
                 throw new Error(result.error ?? 'Não foi possível atualizar o limite.');
             }
-            setMessage('Limite atualizado.');
+            confirmation.confirm('Limite atualizado.');
             router.refresh();
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Erro ao salvar.');
@@ -104,7 +108,7 @@ export function BudgetLimitForm({
     }
 
     return (
-        <form className="finance-form" onSubmit={submit}>
+        <form onChange={confirmation.clear} className="finance-form" onSubmit={submit}>
             <label>
                 Limite mensal (R$)
                 <Input
@@ -119,6 +123,7 @@ export function BudgetLimitForm({
             </label>
             <Button size="sm" type="submit" disabled={busy}>Salvar limite</Button>
             <span role="status">{message}</span>
+            <FormFeedback message={confirmation.message} />
         </form>
     );
 }

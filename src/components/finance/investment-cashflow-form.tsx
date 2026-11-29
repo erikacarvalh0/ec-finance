@@ -1,4 +1,5 @@
 'use client';
+import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
@@ -19,12 +20,13 @@ export function InvestmentCashflowForm({
     const router = useRouter();
     const [busy, setBusy] = useState(false);
     const [feedback, setFeedback] = useState('');
+    const confirmation = useFormConfirmation();
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const form = event.currentTarget;
         const values = new FormData(form);
-        setFeedback('');
+        setFeedback(''); confirmation.clear();
         setBusy(true);
 
         try {
@@ -46,7 +48,7 @@ export function InvestmentCashflowForm({
                 const data = await response.json().catch(() => ({}));
                 throw new Error(data.error ?? 'Não foi possível registrar o movimento.');
             }
-            setFeedback('Movimento registrado.');
+            confirmation.confirm('Movimento registrado.');
             form.reset();
             router.refresh();
         } catch (error) {
@@ -57,7 +59,7 @@ export function InvestmentCashflowForm({
     }
 
     return (
-        <form className="finance-form" onSubmit={submit}>
+        <form onChange={confirmation.clear} className="finance-form" onSubmit={submit}>
             <label>
                 Movimento
                 <Select name="type" defaultValue="DEPOSIT">
@@ -80,6 +82,7 @@ export function InvestmentCashflowForm({
             </label>
             <Button type="submit" disabled={busy}>Registrar movimento</Button>
             <span role="status">{feedback}</span>
+            <FormFeedback message={confirmation.message} />
         </form>
     );
 }

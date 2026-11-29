@@ -1,4 +1,5 @@
 'use client';
+import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -13,9 +14,10 @@ export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories
     const [preview, setPreview] = useState<Row[] | null>(null);
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
+    const confirmation = useFormConfirmation();
     async function submit(isPreview: boolean) {
         setBusy(true);
-        setMessage('');
+        setMessage(''); confirmation.clear();
         try {
             const response = await fetch('/api/expenses/bulk-category', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -27,7 +29,7 @@ export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories
             else {
                 setIds([]);
                 setPreview(null);
-                setMessage('Despesas atualizadas.');
+                confirmation.confirm('Despesas atualizadas.');
                 router.refresh();
             }
         } catch (error) {
@@ -39,7 +41,7 @@ export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories
     return (
         <section aria-label="Reclassificação em massa">
             <h3>Reclassificar despesas desta página</h3>
-            <fieldset disabled={busy}>
+            <fieldset disabled={busy} onChange={confirmation.clear}>
                 <legend>Selecionar despesas</legend>
                 {rows.map(row => (
                     <label key={row.id}>
@@ -66,6 +68,7 @@ export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories
                 </>}
             </fieldset>
             <p role="status">{message}</p>
+            <FormFeedback message={confirmation.message} />
         </section>
     );
 }
