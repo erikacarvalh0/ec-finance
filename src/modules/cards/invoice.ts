@@ -21,6 +21,7 @@ export interface ManualCardExpense {
     date: Date | null;
     createdAt: Date;
     linkedTransactionId: string | null;
+    category?: { name: string } | null;
 }
 
 interface InvoiceLine {
@@ -29,6 +30,8 @@ interface InvoiceLine {
     amountInCents: bigint;
     installmentLabel: string | null;
     source: 'IMPORTED' | 'MANUAL';
+    date: Date;
+    category?: string | null;
 }
 
 function monthStart(date: Date): Date {
@@ -152,6 +155,7 @@ export function buildCardInvoice(
             amountInCents: purchase.amountInCents,
             installmentLabel: null,
             source: 'IMPORTED',
+            date: purchase.occurredAt,
         });
     }
 
@@ -185,6 +189,8 @@ export function buildCardInvoice(
                 ? `${installment + 1}/${expense.installments}`
                 : null,
             source: 'MANUAL',
+            date: expense.date ?? expense.createdAt,
+            category: expense.category?.name,
         });
     }
 
