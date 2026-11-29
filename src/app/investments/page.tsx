@@ -1,13 +1,13 @@
 import { Button } from '@/components/ecds-v1/compat';
 import { Page } from '@/components/Page';
 import { redirect } from 'next/navigation';
-import { Card } from '@/components/ecds-v1/compat';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { listInvestments } from '@/modules/finance/service';
 import { summarizeInvestmentPerformance } from '@/modules/investments/performance';
 import { summarizeInvestmentPortfolio } from '@/modules/investments/portfolio';
-import { summarizePortfolioMonthlyHistory } from '@/modules/investments/portfolio-history';
+import { portfolioCharts } from '@/modules/investments/portfolio-charts';
+import { PortfolioCharts } from '@/components/PortfolioCharts';
 
 import { InvestmentRegistrationDialog } from '@/components/InvestmentRegistration/Dialog';
 import Link from 'next/link';
@@ -27,11 +27,7 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
     const now = new Date();
     const investments = (await listInvestments(prisma, session.user.id)).map(i => ({...i, snapshots: i.snapshots.filter(s => s.recordedAt <= now), cashflows: i.cashflows.filter(c => c.occurredAt <= now)}));
     const portfolio = summarizeInvestmentPortfolio(investments);
-    const historyStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
-    const portfolioHistory = summarizePortfolioMonthlyHistory(
-        investments, historyStart.getUTCFullYear(), historyStart.getUTCMonth() + 1, 6,
-    );
-
+    const charts = portfolioCharts(investments, now);
     const filters = await searchParams;
     const institutions = [...new Set(investments.flatMap(i=>i.institution ? [i.institution] : []))].sort();
     const start = new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-11,1));
@@ -55,6 +51,7 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
                     ['Investimentos ativos',String(investments.filter(i=>status(i)!=='Vencido').length),'Sem vencimento ou ainda não vencidos','◎'],
                 ].map(([label,value,detail,icon])=><article key={label} className={styles.metric}><span className={styles.icon} aria-hidden="true">{icon}</span><div><h2>{label}</h2><strong>{value}</strong><small>{detail}</small></div></article>)}
             </section>
+            <PortfolioCharts data={charts}/>
             <section className={styles.panel}><h2>Carteira de investimentos</h2>
                 <form action="/investments" className={styles.filters}>
                     <label>Buscar<input name="q" defaultValue={filters.q??''} placeholder="Nome ou produto"/></label>
@@ -67,30 +64,6 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
                 {pages>1&&<nav aria-label="Paginação">{page>1&&<Link href={href(page-1)}>Anterior</Link>} <span>Página {page} de {pages}</span> {page<pages&&<Link href={href(page+1)}>Próxima</Link>}</nav>}
                 {!visible.length&&<p>Nenhum investimento encontrado.</p>}
             </section>
-            <Card padding="lg">
-                <h2>Evolução patrimonial estimada</h2>
-                <p>Última avaliação disponível até o fim de cada mês. Meses sem nova avaliação reutilizam o último saldo conhecido.</p>
-                <div className="table-scroll">
-                    <table>
-                        <thead>
-                            <tr><th>Mês</th><th>Patrimônio estimado</th><th>Com avaliação</th><th>Sem avaliação</th></tr>
-                        </thead>
-                        <tbody>
-                            {portfolioHistory.map((month) => (
-                                <tr key={month.period}>
-                                    <td>{month.period}</td>
-                                    <td>{month.valuedCount > 0
-                                        ? `R$ ${(Number(month.totalInCents) / 100).toFixed(2)}`
-                                        : 'Sem dados'}</td>
-                                    <td>{month.valuedCount}</td>
-                                    <td>{month.unvaluedCount}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-                <p>Valores estimados com avaliações manuais; não representam cotações históricas sincronizadas.</p>
-            </Card>
             {investments.length === 0 && (
                 <p>Cadastre sua primeira caixinha ou outro investimento.</p>
             )}
