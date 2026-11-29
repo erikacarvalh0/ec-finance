@@ -26,13 +26,12 @@ function IncomeSummaryCard({ title, value, icon, tone, detail }: {
 }
 
 export function IncomeSummary({ summary }: { summary: ReturnType<typeof summarizeIncomes> }) {
-    const { total, average, variation, count } = summary;
+    const { total, average, variation } = summary;
     return (
         <section aria-label="Indicadores de entradas" className={styles['income-summary']}>
             <IncomeSummaryCard title="Total do mês" value={currency.format(Number(total) / 100)} icon={<Wallet />} />
             <IncomeSummaryCard title="Média mensal" value={currency.format(Number(average) / 100)} icon={<Calendar />} detail="Últimos 6 meses" />
             <IncomeSummaryCard title="Variação" value={variation === null ? '—' : percent.format(variation / 100)} icon={<ArrowUp />} tone={variation === null || variation === 0 ? undefined : variation > 0 ? 'positive' : 'negative'} detail={variation === null ? 'Sem base de comparação' : 'Versus mês anterior'} />
-            <IncomeSummaryCard title="Entradas no mês" value={count.toLocaleString('pt-BR')} icon={<ArrowUp />} />
         </section>
     );
 }

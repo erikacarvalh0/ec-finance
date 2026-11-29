@@ -3,7 +3,7 @@
     align-items: center;
     gap: var(--finance-space-4);
 
-    & button {
+    & > div button {
         cursor: pointer;
         min-width: 40px;
         min-height: 40px;
@@ -12,6 +12,7 @@
         color: var(--finance-color-008b8e);
         border-radius: 6px;
 
+        &:hover { background: transparent !important; }
         &:focus-visible { outline: 2px solid var(--finance-color-008b8e); }
         &:disabled { opacity: .5; cursor: default; }
     }

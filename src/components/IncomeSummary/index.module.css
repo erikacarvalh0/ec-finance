@@ -1,6 +1,6 @@
 .income-summary {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--finance-space-20);
 
     & .income-summary__card {
@@ -23,14 +23,16 @@
             color: var(--grey3);
         }
 
+        container-type: inline-size;
+        & > div { min-width: 0; }
         & strong {
             display: block;
-            font-size: var(--finance-font-24);
+            font-size: clamp(12px, 7cqi, var(--finance-font-24));
             line-height: 32px;
             font-weight: 700;
             color: var(--finance-ink);
             font-variant-numeric: tabular-nums;
-            overflow-wrap: anywhere;
+            white-space: nowrap;
         }
 
         & small {
@@ -59,7 +61,7 @@
     }
 
     @media (max-width: 1200px) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
     }
 
     @media (max-width: 600px) {

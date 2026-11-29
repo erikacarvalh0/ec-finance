@@ -1,16 +1,19 @@
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import styles from './index.module.css';
 
-export function MonthSelector({ month }: { month: string }) {
+export function MonthSelector({ month, filter = false }: { month: string; filter?: boolean }) {
     const router = useRouter();
 
-    const formattedMonth = new Intl.DateTimeFormat('pt-BR', {
+    const [selected, setSelected] = useState(month);
+    const value = filter ? selected : month;
+    const formattedMonth = value ? new Intl.DateTimeFormat('pt-BR', {
         month: 'long',
         year: 'numeric',
         timeZone: 'UTC',
-    }).format(new Date(`${month}-01T00:00:00Z`));
+    }).format(new Date(`${value}-01T00:00:00Z`)) : 'Todos';
 
     return (
         <label className={styles['month-selector']}>
@@ -22,8 +25,10 @@ export function MonthSelector({ month }: { month: string }) {
                 lang="pt-BR"
                 type="month"
                 aria-label="Mês"
-                value={month}
+                name={filter ? 'month' : undefined}
+                value={value}
                 onChange={event => {
+                    if (filter) { setSelected(event.target.value); return; }
                     if (/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(event.target.value)) {
                         router.push('/?month=' + event.target.value);
                     }
