@@ -23,8 +23,23 @@ export function ExpenseFilters({
     return (
         <form action="/expenses" className={styles['expense-filters']}>
             {archived && <input type="hidden" name="view" value="archived" />}
+            <label>Status
+                <Select name="status" defaultValue={status ?? ''}>
+                    <option value="">Todos</option>
+                    <option value="PENDING">Pendente</option>
+                    <option value="SETTLED">Paga</option>
+                    <option value="CANCELED">Cancelada</option>
+                </Select>
+            </label>
             <label>Mês
                 <Input name="month" type="month" defaultValue={month ?? ''} />
+            </label>
+            <label>Tipo
+                <Select name="type" defaultValue={type ?? ''}>
+                    <option value="">Todos</option>
+                    <option value="FIXED">Fixa</option>
+                    <option value="VARIABLE">Variável</option>
+                </Select>
             </label>
             <label>Categoria
                 <Select name="categoryId" defaultValue={categoryId ?? ''}>
@@ -32,16 +47,6 @@ export function ExpenseFilters({
                     {categories.map(category => (
                         <option key={category.id} value={category.id}>{category.name}</option>
                     ))}
-                </Select>
-            </label>
-            <label>Pesquisar descrição
-                <Input name="search" type="search" maxLength={100} defaultValue={search} />
-            </label>
-            <label>Tipo
-                <Select name="type" defaultValue={type ?? ''}>
-                    <option value="">Todos</option>
-                    <option value="FIXED">Fixa</option>
-                    <option value="VARIABLE">Variável</option>
                 </Select>
             </label>
             <label>Forma de pagamento
@@ -54,13 +59,8 @@ export function ExpenseFilters({
                     <option value="OTHER">Outros</option>
                 </Select>
             </label>
-            <label>Status
-                <Select name="status" defaultValue={status ?? ''}>
-                    <option value="">Todos</option>
-                    <option value="PENDING">Pendente</option>
-                    <option value="SETTLED">Paga</option>
-                    <option value="CANCELED">Cancelada</option>
-                </Select>
+            <label className={styles['expense-filters__search']}>Pesquisar descrição
+                <Input name="search" type="search" maxLength={100} defaultValue={search} />
             </label>
             <Button type="submit">Aplicar filtros</Button>
         </form>
