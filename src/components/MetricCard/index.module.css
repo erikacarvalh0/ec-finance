@@ -83,3 +83,14 @@
         }
     }
 }
+
+.footer {
+    padding-top: var(--gridSize2x, 16px);
+    margin: 0;
+    text-align: center;
+}
+
+.content p {
+    margin: 4px 0 0;
+    font-size: calc(var(--finance-page-subtitle-size, 16px) - 2px);
+}

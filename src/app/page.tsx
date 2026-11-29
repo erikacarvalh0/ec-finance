@@ -3,7 +3,6 @@ import dashboardStyles from '@/components/DashboardLayout/index.module.css';
 import Link from 'next/link';
 import { CashflowChart } from '@/components/CashflowChart';
 import { ExpensesByCategory } from '@/components/ExpensesByCategory';
-import { FinancialSummary } from '@/components/FinancialSummary';
 import { FinancialOverview } from '@/components/FinancialOverview';
 import { DashboardHeader } from '@/components/DashboardHeader';
 import { Page } from '@/components/Page';
@@ -95,10 +94,10 @@ export default async function DashboardPage({
                     name={session.user.name ?? session.user.email}
                     month={`${year}-${String(month).padStart(2, '0')}`}
                 />
-                <FinancialSummary
-                    income={Number(recorded.incomeInCents)}
-                    expenses={Number(recorded.expenseInCents)}
+                <FinancialOverview
                     balance={Number(recorded.netInCents)}
+                    fixed={Number(fixed.totalInCents)}
+                    overdue={Number(overdue.totalInCents)}
                 />
                 <section className={dashboardStyles.charts} aria-label="Gráficos financeiros">
                 <CashflowChart
@@ -113,12 +112,6 @@ export default async function DashboardPage({
                     }))}
                 />
                 </section>
-                <FinancialOverview
-                    fixed={Number(fixed.totalInCents)}
-                    overdue={Number(overdue.totalInCents)}
-                    count={overdue.count}
-                    transactions={transactions.length}
-                />
                 <section className={overviewStyles['dashboard-overview']} aria-label="Planejamento e acompanhamento financeiro">
                     <Card padding="lg" className={`${dashboardStyles.card} ${overviewStyles['dashboard-overview__card']} ${overviewStyles['dashboard-overview__card--forecast']}`}>
                         <div className={overviewStyles['dashboard-overview__header']}>
@@ -206,7 +199,7 @@ export default async function DashboardPage({
                                     })}
                                 </ul>
                             )}
-                            <Link href="/budgets" className={overviewStyles['dashboard-overview__footer-link']}>Gerenciar limites e categorias →</Link>
+                            <Link href="/budgets" className={`${dashboardStyles.actionLink} ${overviewStyles['dashboard-overview__footer-link']}`}>Gerenciar limites e categorias →</Link>
                         </Card>
                         <Card padding="lg" className={`${dashboardStyles.card} ${overviewStyles['dashboard-overview__card']} ${overviewStyles['dashboard-overview__card--tracking']}`}>
                             <h2>Despesas fixas do mês</h2>

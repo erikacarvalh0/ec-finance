@@ -10,11 +10,12 @@ type MetricCardProps = {
     value: string;
     icon: ReactNode;
     children?: ReactNode;
+    footer?: ReactNode;
     alignContent?: 'top-centered';
     variant?: 'upper' | 'lower';
 };
 
-export function MetricCard({ title, value, icon, children, variant = 'upper', alignContent }: MetricCardProps) {
+export function MetricCard({ title, value, icon, children, footer, variant = 'upper', alignContent }: MetricCardProps) {
     return (
         <Card customClass={`${dashboardStyles.card} ${styles.card} ${styles[variant]} ${alignContent === 'top-centered' ? styles['metric-card--top-centered'] : ''}`}>
             <div className={styles.row}>
@@ -25,6 +26,7 @@ export function MetricCard({ title, value, icon, children, variant = 'upper', al
                     {children}
                 </div>
             </div>
+            {footer && <div className={styles.footer}>{footer}</div>}
         </Card>
     );
 }
