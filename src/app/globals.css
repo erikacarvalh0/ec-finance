@@ -346,3 +346,22 @@ body .dialog__title,
 body .dialog__text {
     color: var(--finance-ink);
 }
+
+/* Shared selection indicator, matching MonthSelector. */
+:root {
+    --finance-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 5 5 5 5-5' fill='none' stroke='%2358c9d4' stroke-width='3'/%3E%3C/svg%3E");
+    --finance-dialog-subtitle-size: var(--finance-font-16);
+}
+body select {
+    appearance: none;
+    background-image: var(--finance-select-chevron);
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 14px;
+    padding-inline-end: 28px;
+}
+body dialog .dialog__text,
+body dialog .finance-dialog__subtitle {
+    font-size: var(--finance-dialog-subtitle-size);
+    line-height: 1.5;
+}
