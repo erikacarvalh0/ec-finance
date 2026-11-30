@@ -1,3 +1,4 @@
+import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { Page } from '@/components/Page';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -35,11 +36,11 @@ export default async function CardsPage({searchParams}:{searchParams:Promise<{mo
  const href=(p:number)=>{const q=new URLSearchParams({month,invoicePage:String(p)});ids.forEach(id=>q.append('cardId',id));return '/cards?'+q;};
  return <Page><div className={`finance-page ${styles.page}`}>
  <CardsManager cards={cards.map((c,i)=>({...c,creditLimitInCents:c.creditLimitInCents?.toString()??null,archivedAt:c.archivedAt?.toISOString()??null,estimate:estimates[i]?{used:estimates[i]!.estimatedUsedInCents.toString(),available:estimates[i]!.estimatedAvailableInCents.toString()}:null}))} month={month} selected={ids}>
- <section className={styles.metrics}>
- <article className={styles.card}><h2>{known.length<rows.length?'Total parcial das faturas':'Total das faturas'}</h2><strong>{known.length?money(total):'Não disponível'}</strong><p>{known.length} de {rows.length} faturas com valor</p></article>
- <article className={styles.card}><h2>Valor em aberto</h2><strong>{paid.length?money(open):'Não disponível'}</strong><p>{paid.length} de {rows.length} faturas com pagamentos registrados</p></article>
- <article className={styles.card}><h2>Cartões no período</h2><strong>{known.length}</strong><p>Com faturas calculadas</p></article>
- </section>
+ <IndicatorGrid label="Indicadores de cartões">
+    <IndicatorCard title={known.length < rows.length ? 'Total parcial das faturas' : 'Total das faturas'} value={known.length ? money(total) : 'Não disponível'} icon="card" detail={known.length + ' de ' + rows.length + ' faturas com valor'} />
+    <IndicatorCard title="Valor em aberto" value={paid.length ? money(open) : 'Não disponível'} icon="expense" detail={paid.length + ' de ' + rows.length + ' faturas com pagamentos registrados'} />
+    <IndicatorCard title="Cartões no período" value={known.length} icon="card" detail="Com faturas calculadas" />
+ </IndicatorGrid>
  </CardsManager>
  <section className={styles.card}><h2>Faturas · {label(month)}</h2>{!rows.length?<p>Nenhuma fatura com lançamentos neste recorte.</p>:<div className={styles.scroll}><table><thead><tr><th>Cartão</th><th>Competência</th><th>Vencimento</th><th>Total</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.slice((page-1)*10,page*10).map(row=><tr key={row.id}><td>{row.name}</td><td>{label(month)}</td><td>{row.due??'Não disponível'}</td><td className={styles.amount}>{row.total===null?'A consultar':money(row.total)}</td><td>{row.status}</td><td><Link href={`/cards/${row.id}/invoices/${month}`}>Ver fatura</Link></td></tr>)}</tbody></table></div>}
  {pages>1&&<nav className={styles.pagination} aria-label="Paginação das faturas">{page>1&&<Link href={href(page-1)}>Anterior</Link>}<span>{page} de {pages}</span>{page<pages&&<Link href={href(page+1)}>Próxima</Link>}</nav>}
