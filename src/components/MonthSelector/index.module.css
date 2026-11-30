@@ -10,7 +10,7 @@
 
     & .month-selector__label {
         color: var(--finance-color-58c9d4);
-        font-size: var(--gridSizeDefault, 8px);
+        font-size: var(--finance-font-12);
         font-weight: 700;
         text-transform: uppercase;
     }
