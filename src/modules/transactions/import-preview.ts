@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { reconcileImportedTransactions } from './reconciliation';
+import { NotFoundError, ValidationError } from '@/lib/errors';
 
 type Database = Pick<PrismaClient, 'creditCard' | 'transaction'>;
 const transactionSchema = z.object({
@@ -24,7 +25,7 @@ export async function previewCardTransactionImport(
     const candidates = parsed.map((item) => {
         const amountInCents = BigInt(item.amountInCents);
         if (amountInCents > BigInt('9223372036854775807')) {
-            throw new Error('Transaction amount exceeds the supported range');
+            throw new ValidationError('Transaction amount exceeds the supported range');
         }
         return {
             providerTransactionId: item.providerTransactionId,
@@ -38,7 +39,7 @@ export async function previewCardTransactionImport(
     const card = await database.creditCard.findFirst({
         where: { id: cardId, userId }, select: { id: true },
     });
-    if (!card) throw new Error('Credit card not found');
+    if (!card) throw new NotFoundError('Credit card not found');
 
     if (candidates.length === 0) {
         return { toImport: [], duplicates: [], conflicts: [] };

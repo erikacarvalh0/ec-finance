@@ -1,6 +1,6 @@
-import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
+import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { toErrorResponse } from '@/lib/error-response';
 import { getCategoryBudgetReport, setCategoryBudget } from '@/modules/budgets/service';
 
 export const runtime = 'nodejs';
@@ -23,13 +23,7 @@ export async function GET(request: Request) {
             })),
         }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
-        if (error instanceof UnauthorizedError) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-        if (error instanceof Error && error.message === 'Invalid budget period') {
-            return Response.json({ error: error.message }, { status: 400 });
-        }
-        throw error;
+        return toErrorResponse(error);
     }
 }
 
@@ -47,19 +41,6 @@ export async function PUT(request: Request) {
             },
         }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
-        if (error instanceof UnauthorizedError) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-        if (error instanceof Error && error.message === 'Category not found') {
-            return Response.json({ error: error.message }, { status: 404 });
-        }
-        if (error instanceof z.ZodError || error instanceof SyntaxError
-            || (error instanceof Error && (
-                error.message === 'Invalid budget period'
-                || error.message === 'Budget amount exceeds supported range'
-            ))) {
-            return Response.json({ error: 'Invalid budget request' }, { status: 400 });
-        }
-        throw error;
+        return toErrorResponse(error, { invalidMessage: 'Invalid budget request' });
     }
 }

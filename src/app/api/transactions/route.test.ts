@@ -30,22 +30,12 @@ vi.mock('@/modules/transactions/repository', () => ({
     listUserTransactions: mocks.listUserTransactions,
 }));
 
-vi.mock('@/modules/transactions/create', () => {
-    class MissingOwnedResourceError extends Error {
-        constructor(message: string) {
-            super(message);
-            this.name = 'MissingOwnedResourceError';
-        }
-    }
-
-    return {
-        createManualTransaction: mocks.createManualTransaction,
-        MissingOwnedResourceError,
-    };
-});
+vi.mock('@/modules/transactions/create', () => ({
+    createManualTransaction: mocks.createManualTransaction,
+}));
 
 import { UnauthorizedError } from '@/lib/auth/require-user';
-import { MissingOwnedResourceError } from '@/modules/transactions/create';
+import { NotFoundError } from '@/lib/errors';
 import { GET, POST } from './route';
 
 describe('GET /api/transactions', () => {
@@ -175,7 +165,7 @@ describe('POST /api/transactions', () => {
     it('does not reveal another user card or category', async () => {
         mocks.requireCurrentUserId.mockResolvedValue('owner-a');
         mocks.createManualTransaction.mockRejectedValue(
-            new MissingOwnedResourceError('Credit card not found'),
+            new NotFoundError('Credit card not found'),
         );
 
         const response = await POST(request(payload));

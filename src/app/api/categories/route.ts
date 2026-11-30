@@ -1,7 +1,8 @@
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
+import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { toErrorResponse } from '@/lib/error-response';
 import { createCategory, listCategories } from '@/modules/categories/service';
 
 export const runtime = 'nodejs';
@@ -21,11 +22,7 @@ export async function GET() {
             { headers: { 'Cache-Control': 'no-store' } },
         );
     } catch (error) {
-        if (error instanceof UnauthorizedError) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-
-        throw error;
+        return toErrorResponse(error);
     }
 }
 
@@ -42,10 +39,6 @@ export async function POST(request: Request) {
 
         return Response.json({ category }, { status: 201 });
     } catch (error) {
-        if (error instanceof UnauthorizedError) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
             return Response.json({ error: 'Category already exists' }, { status: 409 });
         }
@@ -54,10 +47,6 @@ export async function POST(request: Request) {
             return Response.json({ error: 'Malformed JSON' }, { status: 400 });
         }
 
-        if (error instanceof Error && error.message.startsWith('Category name must')) {
-            return Response.json({ error: error.message }, { status: 400 });
-        }
-
-        throw error;
+        return toErrorResponse(error);
     }
 }

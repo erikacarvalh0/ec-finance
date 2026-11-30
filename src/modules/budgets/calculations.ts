@@ -1,3 +1,5 @@
+import { ValidationError } from '@/lib/errors';
+
 export interface CategorizedExpense {
     id: string;
     categoryId: string | null;
@@ -15,14 +17,14 @@ export type BudgetStatus = 'NO_BUDGET' | 'ON_TRACK' | 'NEAR_LIMIT' | 'AT_LIMIT' 
 
 export function monthBounds(period: string) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
-        throw new Error('Invalid budget period');
+        throw new ValidationError('Invalid budget period');
     }
 
     const [year, month] = period.split('-').map(Number);
     const start = new Date(Date.UTC(year, month - 1, 1));
 
     if (start.getUTCFullYear() !== year) {
-        throw new Error('Invalid budget period');
+        throw new ValidationError('Invalid budget period');
     }
 
     return {

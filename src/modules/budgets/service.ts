@@ -2,6 +2,7 @@ import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { monthBounds, summarizeCategoryBudgets } from './calculations';
 import { calculateBudgetExpenseAmount } from './expense-allocation';
+import { NotFoundError, ValidationError } from '@/lib/errors';
 
 export type BudgetDatabase = Pick<
     PrismaClient,
@@ -28,7 +29,7 @@ export async function setCategoryBudget(
     const limitInCents = BigInt(parsed.limitInCents);
 
     if (limitInCents > BigInt('9223372036854775807')) {
-        throw new Error('Budget amount exceeds supported range');
+        throw new ValidationError('Budget amount exceeds supported range');
     }
 
     const category = await database.category.findFirst({
@@ -37,7 +38,7 @@ export async function setCategoryBudget(
     });
 
     if (!category) {
-        throw new Error('Category not found');
+        throw new NotFoundError('Category not found');
     }
 
     return database.categoryBudget.upsert({

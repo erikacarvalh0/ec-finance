@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { NotFoundError, ValidationError } from '@/lib/errors';
 
 type Database = Pick<PrismaClient, 'creditCard' | 'transaction' | 'expense' | 'invoicePayment'>;
 
@@ -41,13 +42,13 @@ export async function configureCardLimit(
     const parsed = limitSchema.parse(input);
     const creditLimitInCents = BigInt(parsed.creditLimitInCents);
     if (creditLimitInCents > BigInt('9223372036854775807')) {
-        throw new Error('Card limit exceeds supported range');
+        throw new ValidationError('Card limit exceeds supported range');
     }
     const card = await database.creditCard.findFirst({
         where: { id: cardId, userId },
         select: { id: true, creditLimitInCents: true },
     });
-    if (!card) throw new Error('Card not found');
+    if (!card) throw new NotFoundError('Card not found');
     return database.creditCard.update({
         where: { id: cardId, userId },
         data: { creditLimitInCents },
@@ -64,7 +65,7 @@ export async function getCardLimitOverview(
         where: { id: cardId, userId },
         select: { id: true, creditLimitInCents: true },
     });
-    if (!card) throw new Error('Card not found');
+    if (!card) throw new NotFoundError('Card not found');
     if (card.creditLimitInCents === null) return null;
 
     const [transactions, expenses, payments] = await Promise.all([

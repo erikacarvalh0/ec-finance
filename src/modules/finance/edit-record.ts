@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { expenseInputSchema } from './validation';
+import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
 type Database = Pick<
     PrismaClient,
@@ -61,7 +62,7 @@ function requireValidAmount(value: string): bigint {
     const cents = BigInt(value);
 
     if (cents > BigInt('9223372036854775807')) {
-        throw new Error('Amount exceeds the supported range');
+        throw new ValidationError('Amount exceeds the supported range');
     }
 
     return cents;
@@ -99,7 +100,7 @@ async function applyExpenseUpdate(
     });
 
     if (!existing) {
-        throw new Error('Record not found');
+        throw new NotFoundError('Record not found');
     }
 
     const settledCount = await database.expenseOccurrence.count({
@@ -111,7 +112,7 @@ async function applyExpenseUpdate(
     });
 
     if (settledCount > 0) {
-        throw new Error('Settled occurrences prevent editing');
+        throw new ConflictError('Settled occurrences prevent editing');
     }
 
     if (data.categoryId) {
@@ -121,7 +122,7 @@ async function applyExpenseUpdate(
         });
 
         if (!category) {
-            throw new Error('Category not found');
+            throw new NotFoundError('Category not found');
         }
     }
 
@@ -170,7 +171,7 @@ async function applyIncomeUpdate(
     });
 
     if (!existing) {
-        throw new Error('Record not found');
+        throw new NotFoundError('Record not found');
     }
 
     const settledCount = await database.incomeOccurrence.count({
@@ -182,7 +183,7 @@ async function applyIncomeUpdate(
     });
 
     if (settledCount > 0) {
-        throw new Error('Settled occurrences prevent editing');
+        throw new ConflictError('Settled occurrences prevent editing');
     }
 
     return database.income.update({

@@ -1,6 +1,6 @@
-import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
+import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { toErrorResponse } from '@/lib/error-response';
 import { listGoalMovements, recordGoalMovement } from '@/modules/goals/movements';
 
 export const runtime = 'nodejs';
@@ -17,13 +17,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
             })),
         }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
-        if (error instanceof UnauthorizedError) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-        if (error instanceof Error && error.message === 'Goal not found') {
-            return Response.json({ error: 'Goal not found' }, { status: 404 });
-        }
-        throw error;
+        return toErrorResponse(error);
     }
 }
 
@@ -36,16 +30,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
             movement: { ...movement, amountInCents: movement.amountInCents.toString() },
         }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
-        if (error instanceof UnauthorizedError) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-        if (error instanceof Error && error.message === 'Goal not found or insufficient balance') {
-            return Response.json({ error: error.message }, { status: 409 });
-        }
-        if (error instanceof z.ZodError || error instanceof SyntaxError
-            || (error instanceof Error && error.message === 'Invalid goal movement amount')) {
-            return Response.json({ error: 'Invalid goal movement' }, { status: 400 });
-        }
-        throw error;
+        return toErrorResponse(error, { invalidMessage: 'Invalid goal movement' });
     }
 }

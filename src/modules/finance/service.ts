@@ -6,6 +6,7 @@ import {
     investmentInputSchema,
     investmentSnapshotInputSchema,
 } from './validation';
+import { NotFoundError, ValidationError } from '@/lib/errors';
 
 export type FinanceDatabase = Pick<
     PrismaClient,
@@ -22,7 +23,7 @@ function parseMoney(amount: string): bigint {
     const cents = BigInt(amount);
 
     if (cents > BigInt('9223372036854775807')) {
-        throw new Error('Amount exceeds the supported range');
+        throw new ValidationError('Amount exceeds the supported range');
     }
 
     return cents;
@@ -47,7 +48,7 @@ export async function createExpense(
         });
 
         if (!card) {
-            throw new Error('Card not found');
+            throw new NotFoundError('Card not found');
         }
     }
 
@@ -58,7 +59,7 @@ export async function createExpense(
         });
 
         if (!category) {
-            throw new Error('Category not found');
+            throw new NotFoundError('Category not found');
         }
     }
 
@@ -132,7 +133,7 @@ export async function addInvestmentSnapshot(
     });
 
     if (!investment) {
-        throw new Error('Investment not found');
+        throw new NotFoundError('Investment not found');
     }
 
     return database.investmentSnapshot.create({

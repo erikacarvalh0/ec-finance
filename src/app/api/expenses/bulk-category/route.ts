@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
+import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { toErrorResponse } from '@/lib/error-response';
 import { bulkReclassifyExpenses } from '@/modules/expenses/bulk-category';
 
 const schema = z.object({
@@ -31,13 +32,6 @@ export async function POST(request: Request) {
         const count = await bulkReclassifyExpenses(prisma, userId, input.ids, input.categoryId);
         return Response.json({ count });
     } catch (error) {
-        if (error instanceof UnauthorizedError) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        if (error instanceof z.ZodError || error instanceof SyntaxError) {
-            return Response.json({ error: 'Invalid selection' }, { status: 400 });
-        }
-        if (error instanceof Error && ['Category not found', 'Expense selection not found'].includes(error.message)) {
-            return Response.json({ error: error.message }, { status: 404 });
-        }
-        throw error;
+        return toErrorResponse(error, { invalidMessage: 'Invalid selection' });
     }
 }

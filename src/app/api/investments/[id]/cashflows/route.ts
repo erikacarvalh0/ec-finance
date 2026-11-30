@@ -1,6 +1,6 @@
-import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
+import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { toErrorResponse } from '@/lib/error-response';
 import { recordInvestmentCashflow } from '@/modules/investments/cashflows';
 
 export const runtime = 'nodejs';
@@ -25,16 +25,6 @@ export async function POST(
             },
         }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
-        if (error instanceof UnauthorizedError) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-        if (error instanceof Error && error.message === 'Investment not found') {
-            return Response.json({ error: 'Investment not found' }, { status: 404 });
-        }
-        if (error instanceof SyntaxError || error instanceof z.ZodError
-            || (error instanceof Error && error.message === 'Amount exceeds the supported range')) {
-            return Response.json({ error: 'Invalid investment cashflow' }, { status: 400 });
-        }
-        throw error;
+        return toErrorResponse(error, { invalidMessage: 'Invalid investment cashflow' });
     }
 }

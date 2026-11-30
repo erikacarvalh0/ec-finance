@@ -33,6 +33,7 @@ vi.mock('@/modules/categories/service', () => ({
 }));
 
 import { UnauthorizedError } from '@/lib/auth/require-user';
+import { ValidationError } from '@/lib/errors';
 import { GET, POST } from './route';
 
 describe('/api/categories', () => {
@@ -109,7 +110,7 @@ describe('/api/categories', () => {
     it('rejects whitespace-only names after service validation', async () => {
         mocks.requireCurrentUserId.mockResolvedValue('owner-a');
         mocks.createCategory.mockRejectedValue(
-            new Error('Category name must contain between 1 and 100 characters'),
+            new ValidationError('Category name must contain between 1 and 100 characters'),
         );
 
         const response = await POST(post(JSON.stringify({ name: ' ' })));

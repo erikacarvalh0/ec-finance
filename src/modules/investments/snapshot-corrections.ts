@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { investmentSnapshotInputSchema } from '@/modules/finance/validation';
+import { NotFoundError, ValidationError } from '@/lib/errors';
 
 type Database = Pick<PrismaClient, 'investment' | 'investmentSnapshot'>;
 
@@ -21,7 +22,7 @@ async function requireOwnedSnapshot(
     });
 
     if (!investment) {
-        throw new Error('Investment not found');
+        throw new NotFoundError('Investment not found');
     }
 
     const snapshot = await database.investmentSnapshot.findFirst({
@@ -30,7 +31,7 @@ async function requireOwnedSnapshot(
     });
 
     if (!snapshot) {
-        throw new Error('Snapshot not found');
+        throw new NotFoundError('Snapshot not found');
     }
 }
 
@@ -46,7 +47,7 @@ export async function correctInvestmentSnapshot(
     const amountInCents = BigInt(data.amountInCents);
 
     if (amountInCents > BigInt('9223372036854775807')) {
-        throw new Error('Amount exceeds the supported range');
+        throw new ValidationError('Amount exceeds the supported range');
     }
 
     await requireOwnedSnapshot(database, userId, investmentId, snapshotId);
