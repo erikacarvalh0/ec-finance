@@ -318,10 +318,21 @@
     align-self: stretch;
     min-width: 0;
     border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+
+    & :global(.card__content) {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+    }
 }
 .preview {
     container-type: inline-size;
-    display: grid;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
     gap: var(--finance-space-16);
     min-width: 0;
     & h2 {
@@ -330,13 +341,8 @@
         gap: var(--finance-space-12);
         margin: 0;
     }
-    & h2 span, & .preview__card-row a > span {
-        display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px;
-        border-radius: 9px; background: var(--overview-accent-soft); color: var(--overview-accent);
-        & svg {
-            width: 22px;
-            height: 22px;
-        }
+    & h2 + p {
+        margin-top: calc(var(--finance-space-12) - var(--finance-space-16));
     }
     & p {
         margin: 0;
@@ -375,11 +381,13 @@
         list-style: none;
     }
     & li, & .preview__card-row a {
-        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--finance-space-16);
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+        align-items: center;
+        gap: var(--finance-space-16);
         padding: var(--finance-space-12) var(--finance-space-16); border: 1px solid var(--overview-border);
         border-radius: 12px; background: var(--finance-page-background);
         & div {
-            flex: 1 1 120px;
             min-width: 0;
             overflow-wrap: anywhere;
         }
@@ -387,6 +395,7 @@
             color: var(--overview-accent);
             font-variant-numeric: tabular-nums;
             max-width: 100%;
+            text-align: right;
             overflow-wrap: anywhere;
         }
     }
@@ -407,6 +416,8 @@
         justify-content: space-between;
         gap: var(--finance-space-8);
         min-height: 44px;
+        margin-top: auto;
+        font-size: var(--finance-font-12);
         padding-top: var(--finance-space-12);
         border-top: 1px solid var(--overview-border);
         color: var(--overview-accent);
@@ -418,11 +429,8 @@
     }
 }
 @container (max-width: 399px) {
-    .preview .preview__summary, .preview li:not(.preview__card-row), .preview .preview__card-row a {
+    .preview .preview__summary {
         flex-direction: column;
         align-items: flex-start;
-    }
-    .preview li div {
-        flex: auto;
     }
 }
