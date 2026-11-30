@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { buildMonthlyForecast } from './schedule';
+import { NotFoundError, ValidationError } from '@/lib/errors';
 
 type Database = Pick<
     PrismaClient,
@@ -47,7 +48,7 @@ export async function updateForecastOccurrence(
         });
 
     if (!source) {
-        throw new Error('Forecast source not found');
+        throw new NotFoundError('Forecast source not found');
     }
 
     const forecast = buildMonthlyForecast({
@@ -65,7 +66,7 @@ export async function updateForecastOccurrence(
         : forecast.incomes.some((item) => item.sourceId === sourceId);
 
     if (!exists) {
-        throw new Error('Forecast occurrence not found');
+        throw new NotFoundError('Forecast occurrence not found');
     }
 
     const amount = parsed.actualAmountInCents !== undefined
@@ -73,7 +74,7 @@ export async function updateForecastOccurrence(
         : null;
 
     if (amount !== null && amount > BigInt('9223372036854775807')) {
-        throw new Error('Recorded amount exceeds the supported range');
+        throw new ValidationError('Recorded amount exceeds the supported range');
     }
 
     const data = {

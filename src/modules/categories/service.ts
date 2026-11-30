@@ -1,4 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
+import { ValidationError } from '@/lib/errors';
 
 type CategoryDatabase = Pick<PrismaClient, 'category'>;
 
@@ -38,7 +39,7 @@ export async function createCategory(
     const normalizedName = name.trim();
 
     if (normalizedName.length < 1 || normalizedName.length > 100) {
-        throw new Error('Category name must contain between 1 and 100 characters');
+        throw new ValidationError('Category name must contain between 1 and 100 characters');
     }
 
     return database.category.create({

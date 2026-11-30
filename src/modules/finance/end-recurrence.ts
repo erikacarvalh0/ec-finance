@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { NotFoundError, ValidationError } from '@/lib/errors';
 
 type Database = Pick<PrismaClient, 'expense' | 'income'>;
 type RecurrenceKind = 'expense' | 'income';
@@ -33,11 +34,11 @@ export async function endOwnedRecurrence(
         });
 
         if (!expense) {
-            throw new Error('Record not found');
+            throw new NotFoundError('Record not found');
         }
 
         if (expense.type !== 'FIXED' || expense.installments !== 1) {
-            throw new Error('Not a recurring record');
+            throw new ValidationError('Not a recurring record');
         }
 
         const startsOn = expense.date ?? expense.createdAt;
@@ -47,7 +48,7 @@ export async function endOwnedRecurrence(
             startsOn.getUTCMonth(),
             startsOn.getUTCDate(),
         )) {
-            throw new Error('End date precedes start date');
+            throw new ValidationError('End date precedes start date');
         }
 
         return database.expense.update({
@@ -62,15 +63,15 @@ export async function endOwnedRecurrence(
     });
 
     if (!income) {
-        throw new Error('Record not found');
+        throw new NotFoundError('Record not found');
     }
 
     if (income.type !== 'RECURRING') {
-        throw new Error('Not a recurring record');
+        throw new ValidationError('Not a recurring record');
     }
 
     if (income.date && endsOn < income.date) {
-        throw new Error('End date precedes start date');
+        throw new ValidationError('End date precedes start date');
     }
 
     return database.income.update({
