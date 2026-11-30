@@ -1,3 +1,5 @@
+import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
+import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
 import { Page } from '@/components/Page';
 import { redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
@@ -59,7 +61,7 @@ export default async function ExpensesPage({
         archivedCount,
         parseExpenseArchiveView(query.view),
     );
-    const [history, cards, transactions, categories] = await Promise.all([
+    const [history, cards, transactions, categories, monthlyReport] = await Promise.all([
         listExpenseTableRecords(prisma, session.user.id, {
             type,
             paymentMethod,
@@ -82,7 +84,16 @@ export default async function ExpensesPage({
             take: 100,
         }),
         listCategories(prisma, session.user.id),
+        getUserMonthlyCashflowReport(prisma, session.user.id, new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1)), 6),
     ]);
+
+    const total = monthlyReport[5].expenseInCents;
+    const previous = monthlyReport[4].expenseInCents;
+    const average = (monthlyReport.reduce((sum, item) => sum + item.expenseInCents, BigInt(0)) + BigInt(3)) / BigInt(6);
+    const variation = previous === BigInt(0) ? null : Number(total - previous) / Number(previous);
+    const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+    const money = (value: bigint) => currency.format(Number(value) / 100);
 
     const expenses = history;
     const selectedMonth = month ?? now.toISOString().slice(0, 7);
@@ -116,6 +127,26 @@ export default async function ExpensesPage({
                 <h1>Despesas</h1>
                 <p>Gerencie e acompanhe suas despesas.</p>
             </header>
+            <IndicatorGrid label="Indicadores de despesas">
+                <IndicatorCard
+                    title="Total do mês"
+                    value={money(total)}
+                    icon="expense"
+                />
+                <IndicatorCard
+                    title="Média mensal"
+                    value={money(average)}
+                    icon="average"
+                    detail="Últimos 6 meses"
+                />
+                <IndicatorCard
+                    title="Variação"
+                    value={variation === null ? '—' : percent.format(variation)}
+                    icon="variation"
+                    tone={variation === null || variation === 0 ? undefined : variation > 0 ? 'negative' : 'positive'}
+                    detail={variation === null ? 'Sem base de comparação' : 'Versus mês anterior'}
+                />
+            </IndicatorGrid>
             <ExpenseForm cards={cards} categories={categories} monthlyExpenseCount={monthlyExpenseCount} />
             {visible && (
                 <Card padding="lg">

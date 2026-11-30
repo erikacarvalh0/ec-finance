@@ -1,3 +1,4 @@
+import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { InvestmentFilters } from '@/components/InvestmentFilters';
 import { PortfolioProjection } from '@/components/PortfolioProjection';
 import { Page } from '@/components/Page';
@@ -48,13 +49,25 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
         <Page>
             <div className={`finance-page ${styles.investments}`}>
             <header className={styles.header}><div><h1>Investimentos</h1><p>Acompanhe sua carteira e simule resultados futuros.</p></div><InvestmentRegistrationDialog institutions={institutions}/></header>
-            <section className={styles.metrics} aria-label="Indicadores de investimentos">
-                {[
-                    [portfolio.unvaluedCount?'Patrimônio parcial':'Patrimônio informado',portfolio.valuedCount?money(portfolio.totalInCents):'—','','◈'],
-                    ['Aportes no período',money(sum('DEPOSIT')),'Últimos 12 meses','↗'],
-                    ['Resgates no período',money(sum('WITHDRAWAL')),'Últimos 12 meses','↘'],
-                ].map(([label,value,detail,icon])=><article key={label} className={styles.metric}><span className={styles.icon} aria-hidden="true">{icon}</span><div><h2>{label}</h2><strong>{value}</strong>{detail && <small>{detail}</small>}</div></article>)}
-            </section>
+            <IndicatorGrid label="Indicadores de investimentos">
+                <IndicatorCard
+                    title={portfolio.unvaluedCount ? 'Patrimônio parcial' : 'Patrimônio informado'}
+                    value={portfolio.valuedCount ? money(portfolio.totalInCents) : '—'}
+                    icon="investment"
+                />
+                <IndicatorCard
+                    title="Aportes no período"
+                    value={money(sum('DEPOSIT'))}
+                    icon="deposit"
+                    detail="Últimos 12 meses"
+                />
+                <IndicatorCard
+                    title="Resgates no período"
+                    value={money(sum('WITHDRAWAL'))}
+                    icon="withdrawal"
+                    detail="Últimos 12 meses"
+                />
+            </IndicatorGrid>
             <PortfolioCharts data={charts}/>
             <PortfolioProjection items={projectionItems} today={now.toISOString().slice(0,10)}/>
             <section className={styles.panel}><h2>Carteira de investimentos</h2>

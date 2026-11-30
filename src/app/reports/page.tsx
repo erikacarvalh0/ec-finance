@@ -1,3 +1,4 @@
+import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { Page } from '@/components/Page';
 import { ReportControls, ExportControls } from '@/components/reports/controls';
 import styles from './page.module.css';
@@ -64,7 +65,30 @@ export default async function ReportsPage({ searchParams }: {
         <ReportControls key={range.from.toISOString()+range.lastPeriod+category} from={range.from.toISOString().slice(0,7)} to={range.lastPeriod} category={category??''} categories={categories} invalid={invalid}/>
         <p>Período aplicado: {monthLabel(range.from.toISOString().slice(0,7))} a {monthLabel(range.lastPeriod)} · {category?category==='uncategorized'?'Sem categoria':categories.find(c=>c.id===category)?.name:'Todas as categorias'}</p>
         {category&&<p>Entradas não fazem parte do recorte por categoria de despesa. Resultado e taxa refletem esse recorte; comparativo anual e distribuição mensal permanecem gerais.</p>}
-        <section className={styles.metrics}>{[['Entradas',money(income)],['Despesas',money(expense)],['Resultado',money(net)],['Taxa de economia',rate]].map(([label,value])=><article key={label} className={styles.card}><h2>{label}</h2><strong className={styles.metric}>{value}</strong>{label==='Taxa de economia'&&income===BigInt(0)&&<p>Não calculada sem entradas.</p>}</article>)}</section>
+        <IndicatorGrid label="Indicadores do relatório">
+            <IndicatorCard
+                title="Entradas"
+                value={money(income)}
+                icon="income"
+            />
+            <IndicatorCard
+                title="Despesas"
+                value={money(expense)}
+                icon="expense"
+            />
+            <IndicatorCard
+                title="Resultado"
+                value={money(net)}
+                icon="balance"
+                tone={net < BigInt(0) ? 'negative' : undefined}
+            />
+            <IndicatorCard
+                title="Taxa de economia"
+                value={rate}
+                icon="percentage"
+                detail={income === BigInt(0) ? 'Não calculada sem entradas.' : undefined}
+            />
+        </IndicatorGrid>
         <section className={styles.card}><h2>Evolução mensal — entradas e despesas</h2><p><span className={styles.incomeKey}/> Entradas · <span className={styles.expenseKey}/> Despesas</p>
         <div className={styles.scroll}><div className={styles.chart} role="img" aria-label="Barras agrupadas de entradas e despesas, escala comum a partir de zero. Dados na tabela seguinte."><div className={styles.axis}>{[4,3,2,1,0].map(n=><span key={n}>{money(maximum*BigInt(n)/BigInt(4))}</span>)}</div><div className={styles.groups}>{months.map(m=><div key={m.period} className={styles.group}><div className={styles.bars}><div className={styles.income} title={'Entradas: '+money(m.incomeInCents)} style={{height:Math.max(0,Number(m.incomeInCents)/Number(maximum)*100)+'%'}}/><div className={styles.expense} title={'Despesas: '+money(m.expenseInCents)} style={{height:Math.max(0,Number(m.expenseInCents)/Number(maximum)*100)+'%'}}/></div><small>{monthLabel(m.period)}</small></div>)}</div></div></div></section>
         <section className={styles.card}><header className={styles.header}><h2>Dados do período</h2><ExportControls kind="monthly" initial={range.lastPeriod} category={category}/></header><div className={styles.scroll}><table><thead><tr><th>Mês</th><th>Entradas</th><th>Despesas</th><th>Resultado</th></tr></thead><tbody>{months.map(m=><tr key={m.period}><td>{monthLabel(m.period)}</td><td>{money(m.incomeInCents)}</td><td>{money(m.expenseInCents)}</td><td>{money(m.netInCents)}</td></tr>)}</tbody><tfoot><tr><th>Total</th><td>{money(income)}</td><td>{money(expense)}</td><td>{money(net)}</td></tr></tfoot></table></div></section>
