@@ -1,4 +1,3 @@
-import { Calendar, Wallet } from '@erikacarvalho/react/Icons';
 import type { summarizeIncomeCharts } from '@/modules/income/charts';
 import styles from './index.module.css';
 
@@ -14,7 +13,7 @@ export function IncomeEvolutionChart({ months }: { months: Data['months'] }) {
     const ceiling = Math.ceil(max / (4 * step)) * 4 * step;
     return (
         <article className={styles['income-charts__card']}>
-            <h2><Calendar />Evolução das entradas</h2>
+            <h2>Evolução das entradas</h2>
             <svg viewBox="0 0 520 240" role="img" aria-label="Evolução das receitas registradas nos últimos seis meses" className={styles['income-charts__bars']}>
                 {Array.from({ length: 5 }, (_, index) => {
                     const y = 20 + index * 45;
@@ -47,7 +46,7 @@ export function IncomeDistributionChart({ types, total }: Pick<Data, 'types' | '
     });
     return (
         <article className={styles['income-charts__card']}>
-            <h2><Wallet />Entradas por tipo</h2>
+            <h2>Entradas por tipo</h2>
             <div className={styles['income-charts__distribution']}>
                 <div className={styles['income-charts__donut']}>
                     <svg viewBox="0 0 200 200" aria-hidden="true">
