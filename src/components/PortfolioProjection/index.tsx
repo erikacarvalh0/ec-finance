@@ -5,6 +5,7 @@ import { Accordion } from '@erikacarvalho/react/Accordion';
 import { useState } from 'react';
 import { projectPortfolio } from '@/modules/investments/projection-engine';
 import { ProjectionEditor } from './Editor';
+import fields from '@/components/InvestmentFilterFields/index.module.css';
 import styles from './index.module.css';
 type Item={id:string;name:string;assumptions:Record<string,unknown>};
 const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100);
@@ -21,7 +22,7 @@ export function PortfolioProjection({items,today}:{items:Item[];today:string}){
  const min=Math.min(0,...points.flatMap(p=>[p.projected,p.baseline])),max=Math.max(min+1,...points.flatMap(p=>[p.projected,p.baseline]));
  const x=(i:number)=>90+i*620/Math.max(1,points.length-1),y=(n:number)=>220-(n-min)*190/(max-min);
  return <section className={styles.panel}><h2>Projeção de ganhos e perdas</h2>
- <div className={styles.controls}>
+ <div className={`${styles.controls} ${fields.fields}`}>
  <label>Escopo<Select name="projection-scope" value={scope} onChange={event => { const value = event.target.value; setScope(value); }}><option value="all">Carteira inteira</option><option value="selection">Selecionar investimentos</option></Select></label>
  <label>Horizonte<Select name="projection-horizon" value={horizon} onChange={event => { const value = event.target.value; setHorizon(value); }}>{[3,6,12,24].map(n => <option key={n} value={String(n)}>{n} meses</option>)}<option value="custom">Data personalizada</option></Select></label>
  <label>Cenário<Select name="projection-scenario" value={scenario} onChange={event => { const value = event.target.value; setScenario(value); }}><option value="CONSERVATIVE">Conservador</option><option value="BASE">Base</option><option value="OPTIMISTIC">Otimista</option></Select></label>
