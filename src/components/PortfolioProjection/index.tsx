@@ -1,5 +1,6 @@
 'use client';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
+import { DatePicker } from '@/components/DatePicker';
 import { Select, Button } from '@/components/ecds-v1/compat';
 import { Accordion } from '@erikacarvalho/react/Accordion';
 import { useState } from 'react';
@@ -28,7 +29,7 @@ export function PortfolioProjection({items,today}:{items:Item[];today:string}){
  <label>Cenário<Select name="projection-scenario" value={scenario} onChange={event => { const value = event.target.value; setScenario(value); }}><option value="CONSERVATIVE">Conservador</option><option value="BASE">Base</option><option value="OPTIMISTIC">Otimista</option></Select></label>
  <Button type="button" onClick={()=>setEditor(true)} disabled={!data.length}>Editar premissas</Button></div>
  {scope==='selection'&&<fieldset><legend>Investimentos incluídos</legend>{data.map(i=><label key={i.id}><input type="checkbox" checked={selected.includes(i.id)} onChange={e=>setSelected(s=>e.target.checked?[...s,i.id]:s.filter(id=>id!==i.id))}/>{i.name}</label>)}</fieldset>}
- {horizon==='custom'&&<label>Data final<input type="date" min={month(0)} max={month(120)} value={custom} onChange={e=>setCustom(e.target.value)}/></label>}
+ {horizon==='custom'&&<label>Data final<DatePicker type="date" min={month(0)} max={month(120)} value={custom} onChange={e=>setCustom(e.target.value)}/></label>}
  {!valid&&<p>Informe uma data futura em até dez anos.</p>}
  {result&&<p className={styles.summary}>Projeção de {result.included.length} de {result.total} investimentos. {result.excluded.length} excluídos por premissas ou condições insuficientes.</p>}
  {!!result?.excluded.length&&<div className={styles.exclusions}><Accordion title="Consultar exclusões" hasArrow><ul>{result.excluded.map(i=><li key={i.id}>{data.find(d=>d.id===i.id)?.name}: {i.reason}</li>)}</ul></Accordion></div>}

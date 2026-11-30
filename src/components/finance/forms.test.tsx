@@ -23,7 +23,7 @@ describe('finance forms', () => {
         expect(screen.getByLabelText('Valor (R$)')).toBeTruthy();
         expect(screen.getByLabelText('Forma de pagamento')).toBeTruthy();
         expect(screen.getByLabelText('Tipo')).toBeTruthy();
-        expect((screen.getByLabelText('Data') as HTMLInputElement).value).toBe(new Date().toLocaleDateString('sv-SE'));
+        expect((screen.getByLabelText('Data') as HTMLInputElement).value).toBe(new Date().toLocaleDateString('pt-BR'));
         expect((screen.getByLabelText('Parcelas') as HTMLInputElement).value).toBe('1');
     });
 
