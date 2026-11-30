@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
 import { auth } from '@/lib/auth';
+import { NotFoundError, ValidationError } from '@/lib/errors';
 import { prisma } from '@/lib/prisma';
 import { getInvoicePaymentSummary } from '@/modules/cards/payment-service';
 import { InvoicePaymentForm } from '@/components/cards/invoice-payment-form';
@@ -35,14 +36,11 @@ export default async function InvoicePage({
     try {
         record = await getInvoicePaymentSummary(prisma, session.user.id, id, period);
     } catch (error) {
-        if (error instanceof Error && error.message === 'Card not found') {
+        if (error instanceof NotFoundError) {
             notFound();
         }
 
-        if (error instanceof Error && (
-            error.message === 'Invalid invoice period'
-            || error.message === 'Card billing cycle is not configured'
-        )) {
+        if (error instanceof ValidationError) {
             return (
                 <main className="finance-page">
                     <Link href="/cards">← Voltar aos cartões</Link>
