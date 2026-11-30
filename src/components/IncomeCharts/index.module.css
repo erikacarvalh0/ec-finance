@@ -72,7 +72,7 @@
         font-size: 14px;
 
         & strong {
-            font-size: 20px;
+            font-size: var(--finance-font-18);
             color: var(--finance-ink);
         }
     }
