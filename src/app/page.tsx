@@ -201,10 +201,10 @@ export default async function DashboardPage({
                                 </div>
 </>) : (
                                 <section aria-label="Despesas fixas do mês" className={overviewStyles['preview']}>
-                                    <h2><span aria-hidden="true"><Calendar /></span>Despesas fixas do mês</h2>
+                                    <h2>Despesas fixas do mês</h2>
                                     <p>Compromissos recorrentes em um só lugar</p>
                                     <div className={overviewStyles['preview__summary']}><div><small>Total registrado no mês</small><strong>{formatCents(fixed.totalInCents)}</strong></div><small>{fixedPreview.count} {fixedPreview.count === 1 ? 'despesa' : 'despesas'}</small></div>
-                                    <ul>{fixedPreview.rows.map(row => <li key={row.key}><div><strong>{row.description}</strong><small>Despesa fixa{row.card ? ' · cartão' : ''}</small></div><strong>{formatCents(row.amountInCents)}</strong></li>)}</ul>
+                                    <ul>{fixedPreview.rows.map(row => <li key={row.key}><div><strong>{row.description}</strong></div><strong>{formatCents(row.amountInCents)}</strong></li>)}</ul>
                                     <Link className={overviewStyles['preview__footer']} href={`/expenses?type=FIXED&month=${monthKey}`}>Ver {fixedPreview.count === 1 ? 'a despesa fixa' : 'todas as despesas fixas'} ({fixedPreview.count}) <span aria-hidden="true">→</span></Link>
                                 </section>
                             )}
