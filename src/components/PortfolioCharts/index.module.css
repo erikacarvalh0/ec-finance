@@ -17,3 +17,23 @@
 
 
 .panel header > label { width: min(100%, 160px); }
+
+.portfolio-charts__empty {
+    display: grid;
+    gap: var(--finance-space-16);
+    padding: var(--finance-space-20);
+    margin-block: var(--finance-space-16);
+    border-radius: var(--finance-space-8);
+    background: var(--finance-color-f0f7f8);
+    color: var(--finance-ink);
+}
+
+.portfolio-charts__empty p {
+    margin: 0;
+}
+
+@media (max-width: 1199px) {
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
