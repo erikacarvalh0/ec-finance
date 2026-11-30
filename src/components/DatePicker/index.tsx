@@ -41,8 +41,9 @@ export function DatePicker({ label, customClass, name, value, defaultValue, onCh
             Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set?.call(input,next);
             input.dispatchEvent(new Event('input',{bubbles:true}));
             input.dispatchEvent(new Event('change',{bubbles:true}));
-            onChange?.({ target: input, currentTarget: input } as ChangeEvent<HTMLInputElement>);
         }
+        const eventTarget = input ?? Object.assign(document.createElement('input'), { value: next, name: name ?? '' });
+        onChange?.({ target: eventTarget, currentTarget: eventTarget } as ChangeEvent<HTMLInputElement>);
         if (close) { root.current?.querySelector<HTMLInputElement>('input[type="text"]')?.setCustomValidity(''); setDraft(null); setOpen(false); trigger.current?.focus(); }
     }
     const first = new Date(month.getFullYear(),month.getMonth(),1);
