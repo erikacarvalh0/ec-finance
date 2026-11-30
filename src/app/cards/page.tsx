@@ -7,6 +7,7 @@ import { listUserCards } from '@/modules/cards/service';
 import { CardSettingsForm } from '@/components/cards/card-forms';
 import { CardLimitForm } from '@/components/cards/card-limit-form';
 import { getCardLimitOverview } from '@/modules/cards/limits';
+import { formatCurrency } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,9 +58,9 @@ export default async function CardsPage() {
                             currentLimit={limitEstimates[index]?.creditLimitInCents.toString() ?? null} />
                         {limitEstimates[index] && (
                             <div>
-                                <p>Limite informado: R$ {(Number(limitEstimates[index].creditLimitInCents) / 100).toFixed(2)}</p>
-                                <p>Uso estimado: R$ {(Number(limitEstimates[index].estimatedUsedInCents) / 100).toFixed(2)}</p>
-                                <p>Disponível estimado: R$ {(Number(limitEstimates[index].estimatedAvailableInCents) / 100).toFixed(2)}</p>
+                                <p>Limite informado: {formatCurrency(BigInt(limitEstimates[index].creditLimitInCents))}</p>
+                                <p>Uso estimado: {formatCurrency(BigInt(limitEstimates[index].estimatedUsedInCents))}</p>
+                                <p>Disponível estimado: {formatCurrency(BigInt(limitEstimates[index].estimatedAvailableInCents))}</p>
                                 <p>O banco pode informar valores diferentes, pois este cálculo usa apenas registros da aplicação.</p>
                             </div>
                         )}
