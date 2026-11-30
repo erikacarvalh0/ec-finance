@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
-import { updateProfile } from './profile';
+import { profileUpdateSchema, updateProfile } from './profile';
 import { validateProfileName } from './profile-validation';
 
 describe('profile', () => {
@@ -21,5 +21,10 @@ describe('profile', () => {
     it('shares validation with the ECDS input', () => {
         expect(validateProfileName(' ')).toBeTruthy();
         expect(validateProfileName('Maria Silva')).toBeUndefined();
+    });
+
+    it.each([' ', 'A', ' AB ', 'AB', 'x'.repeat(100), ` ${'x'.repeat(100)} `, 'x'.repeat(101)])('client and server agree on %j', name => {
+        const server = profileUpdateSchema.safeParse({ name });
+        expect(validateProfileName(name)).toBe(server.success ? undefined : server.error.issues[0]?.message);
     });
 });
