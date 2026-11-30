@@ -30,7 +30,7 @@
     font-size: 20px;
     font-weight: 600;
     text-transform: none;
-    color: var(--finance-ink, #11182F);
+    color: var(--finance-ink);
     margin: 0 0 8px;
 }
 .card p {
@@ -57,7 +57,7 @@
     font-size: 24px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    color: var(--finance-ink, #11182F);
+    color: var(--finance-ink);
     overflow-wrap: anywhere;
 }
 .flowRow {
