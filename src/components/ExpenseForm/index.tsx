@@ -2,14 +2,15 @@
 import { FormFeedback } from '@/components/FormFeedback';
 import { DatePicker } from '@/components/DatePicker';
 
-import { useRouter } from 'next/navigation';
 import { useRef, useState, type ComponentProps } from 'react';
 import { Accordion } from '@erikacarvalho/react/Accordion';
 import { Input } from '@erikacarvalho/react/Input';
 import { Select } from '@erikacarvalho/react/Select';
 import { Form } from '@erikacarvalho/react/Form';
 import { Card } from '@/components/ecds-v1/compat';
-import { toCents, submitJson, useFeedback } from '@/components/finance/form-utils';
+import { createExpenseAction, updateExpenseAction } from '@/app/(app)/expenses/actions';
+import { toCents, useFeedback } from '@/components/finance/form-utils';
+import { unwrapActionResult } from '@/lib/action-result';
 import { validateAmount, validateDescription, validateInstallments } from './validation';
 import styles from './index.module.css';
 
@@ -37,7 +38,6 @@ export function ExpenseForm({
     cards?: Array<{ id: string; name: string }>;
     categories?: Array<{ id: string; name: string }>;
 }) {
-    const router = useRouter();
     const feedback = useFeedback(record ? 'Alterações salvas.' : 'Despesa registrada com sucesso.');
     const [paymentMethod, setPaymentMethod] = useState(record?.paymentMethod ?? 'PIX');
     const [type, setType] = useState(record?.type ?? 'VARIABLE');
@@ -75,15 +75,17 @@ export function ExpenseForm({
                     ...(values.date ? { date: String(values.date) } : {}),
                     ...(record ? { endsOn: type === 'FIXED' && installments === 1 ? String(values.endsOn || '') || null : null } : {}),
                 };
+                // Server Actions return the revalidated page with the response,
+                // so no separate router.refresh() is needed.
                 if (record) {
-                    const response = await fetch('/api/expenses/' + encodeURIComponent(record.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-                    if (!response.ok) throw new Error('Não foi possível atualizar a despesa.');
-                } else await submitJson('/api/expenses', payload);
+                    unwrapActionResult(await updateExpenseAction(record.id, payload), 'Não foi possível atualizar a despesa.');
+                } else {
+                    unwrapActionResult(await createExpenseAction(payload), 'Não foi possível salvar a despesa.');
+                }
                 setPaymentMethod('PIX');
                 setRevision(previous => previous + 1);
                 onSuccess?.();
-                if (record) router.refresh();
-            });
+            }, { refresh: false });
         } finally {
             saving.current = false;
         }
