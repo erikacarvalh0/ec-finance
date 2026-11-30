@@ -14,8 +14,8 @@
     & .income-form__intro {
         margin: 0 0 var(--finance-space-8);
         color: var(--grey3);
-        font-size: var(--finance-font-12);
-        line-height: 20px;
+        font-size: var(--finance-dialog-subtitle-size);
+        line-height: 1.5;
     }
 
     & label {
@@ -44,7 +44,7 @@
             border: 0;
             border-bottom: 2px solid var(--acqua, var(--finance-color-50c8d6));
             border-radius: 0;
-            background: transparent;
+            background-color: transparent;
             color: var(--finance-ink);
             font: inherit;
             font-size: var(--finance-font-14);
@@ -59,6 +59,8 @@
                 border-bottom-color: var(--finance-color-ff4141);
             }
         }
+
+        & select { padding-inline-end: 28px; }
 
         &:has([aria-invalid="true"]) {
             color: var(--finance-color-ff4141);

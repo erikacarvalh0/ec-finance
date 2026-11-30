@@ -25,11 +25,10 @@
         position: absolute;
         right: var(--gridSizeDefault, 8px);
         top: 50%;
-        width: 9px;
-        height: 9px;
-        border-right: 3px solid var(--finance-color-58c9d4);
-        border-bottom: 3px solid var(--finance-color-58c9d4);
-        transform: translateY(-50%) rotate(45deg);
+        width: 14px;
+        height: 14px;
+        background: var(--finance-select-chevron) center / contain no-repeat;
+        transform: translateY(-50%);
         pointer-events: none;
     }
 

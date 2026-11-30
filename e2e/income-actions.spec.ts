@@ -19,9 +19,15 @@ test('income actions confirm archive and restore without deleting records', asyn
         await page.getByRole('button', { name: 'Editar entrada', exact: true }).click();
         await expect(page.getByRole('dialog', { name: 'Editar entrada' })).toBeVisible();
         await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog', { name: 'Editar entrada' })).toHaveCount(0);
         await row.getByRole('button', { name: 'Ações de Projeto teste' }).click();
         await page.getByRole('button', { name: 'Arquivar entrada', exact: true }).click();
-        await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+        const archiveDialog = page.getByRole('dialog', { name: 'Deseja arquivar Projeto teste?' });
+        await expect(archiveDialog).toBeVisible();
+        await expect(archiveDialog.getByText('Você poderá consultar essa entrada', { exact: false })).toBeVisible();
+        await archiveDialog.getByRole('button', { name: 'Fechar' }).click();
+        await expect(archiveDialog).toHaveCount(0);
+        expect((await db.income.findUniqueOrThrow({ where: { id: income.id } })).archivedAt).toBeNull();
         await expect(row).toBeVisible();
         await row.getByRole('button', { name: 'Ações de Projeto teste' }).click();
         await page.getByRole('button', { name: 'Arquivar entrada', exact: true }).click();
