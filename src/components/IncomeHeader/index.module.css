@@ -28,10 +28,8 @@
         gap: var(--gridSizeDefault, var(--finance-space-8));
         min-height: 40px;
         padding: 0 var(--finance-space-20);
-        border: 1px solid var(--field-focus, var(--finance-color-008b8e));
+        border: 0;
         border-radius: 6px;
-        background: transparent;
-        color: var(--field-focus, var(--finance-color-008b8e));
         font: inherit;
         font-size: var(--finance-font-14);
         font-weight: 600;
