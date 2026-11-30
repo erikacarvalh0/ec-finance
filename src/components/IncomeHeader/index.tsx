@@ -51,6 +51,7 @@ export function IncomeHeader({ categories }: {
     }
 
     return (
+        <>
         <header className={styles['income-header']}>
             <div>
                 <h1>Entradas</h1>
@@ -71,7 +72,8 @@ export function IncomeHeader({ categories }: {
                     <IncomeForm categories={categories} onSuccess={() => { closeDialog(); setSuccess('Entrada registrada com sucesso.'); }} onCancel={requestClose} onDirty={() => { dirty.current = true; }} />
                 </dialog>
             )}
-            <FormFeedback message={success} />
         </header>
+        <FormFeedback message={success} />
+        </>
     );
 }
