@@ -50,6 +50,7 @@ export function ExpenseRowActions({ row, expense, archived, categories, cards = 
             {action === 'delete' && archived && <ExpenseDelete id={expense.id} description={expense.description} onClose={closeDialog} />}
             {action === 'edit' && <ExpenseForm record={expense} categories={categories} cards={cards} onSuccess={closeDialog} />}
             {action === 'pay' && <p>Após marcar essa despesa como paga, ela sairá da lista de pendências. Você poderá alterar o pagamento posteriormente.</p>}
+            {action === 'reopen' && <p>Após marcar essa despesa como pendente, ela sairá da lista de despesas pagas. Você poderá alterar a pendência posteriormente.</p>}
             {(action === 'pay' || action === 'reopen') && <ExpensePayment id={expense.id} month={row.month} paid={row.state === 'SETTLED'} direct onSuccess={closeDialog} />}
             {action === 'installments' && <ExpenseInstallments expense={expense} occurrences={occurrences} />}
             {(action === 'archive' || action === 'restore') && <ExpenseArchiveButton id={expense.id} archived={archived} direct={action === 'archive'} onSuccess={closeDialog} />}
