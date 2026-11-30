@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { ExpenseForm } from './index';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('@/app/(app)/expenses/actions', () => ({ createExpenseAction: vi.fn(), updateExpenseAction: vi.fn() }));
 afterEach(cleanup);
 
 it('shows installments only for supported payment methods and places card after date', () => {

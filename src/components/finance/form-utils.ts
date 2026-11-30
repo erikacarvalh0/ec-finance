@@ -22,11 +22,11 @@ export async function submitJson(url: string, body: unknown) {
 export function useFeedback(successMessage = 'Salvo com sucesso.') {
     const submit = useSubmitAction();
 
-    function save(action: () => Promise<void>) {
+    function save(action: () => Promise<void>, options?: { refresh?: boolean }) {
         return submit.run(async () => {
             await action();
             return successMessage;
-        });
+        }, options);
     }
 
     return {

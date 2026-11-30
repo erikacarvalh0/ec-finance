@@ -3,6 +3,8 @@ import { FormFeedback } from '@/components/FormFeedback';
 
 import { useRef, useState, type FormEvent } from 'react';
 import { Button, Input } from '@/components/ecds-v1/compat';
+import { createIncomeAction } from '@/app/(app)/incomes/actions';
+import { unwrapActionResult } from '@/lib/action-result';
 import { toCents, submitJson, useFeedback } from './form-utils';
 import styles from './income-form.module.css';
 export { ExpenseForm } from '@/components/ExpenseForm';
@@ -45,9 +47,12 @@ export function IncomeForm({ categories = [], onSuccess, onDirty }: {
         submitting.current = true;
         try {
             await feedback.save(async () => {
-                await submitJson('/api/incomes', { type, ...(type !== 'SALARY' ? { categoryId } : {}), amountInCents, description, date });
+                unwrapActionResult(
+                    await createIncomeAction({ type, ...(type !== 'SALARY' ? { categoryId } : {}), amountInCents, description, date }),
+                    'Não foi possível salvar a entrada.',
+                );
                 onSuccess?.();
-            });
+            }, { refresh: false });
         } finally {
             submitting.current = false;
         }

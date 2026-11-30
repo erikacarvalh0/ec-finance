@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { UnauthorizedError } from '@/lib/auth/require-user';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
-type ErrorResponseOptions = {
+export type ErrorResponseOptions = {
     /** Body for every 400; defaults to the ValidationError message. */
     invalidMessage?: string;
     /** Body for 404; defaults to the NotFoundError message. */
