@@ -301,12 +301,6 @@ th {
     flex-basis: 100%;
 }
 
-.cashflow-chart { display:flex; gap:var(--finance-space-12); height:200px; align-items:end; padding:var(--finance-space-12) 0; }
-.cashflow-chart-month { display:flex; flex:1; flex-direction:column; align-items:center; gap:var(--finance-space-6); min-width:0; }
-.cashflow-chart-bars { height:165px; width:100%; display:flex; align-items:end; justify-content:center; gap:var(--finance-space-4); }
-.cashflow-bar-income, .cashflow-bar-expense { min-height:1px; width:34%; border-radius:4px 4px 0 0; }
-.cashflow-bar-income { background:var(--finance-color-15803d); }
-.cashflow-bar-expense { background:var(--finance-color-ea580c); }
 
 .category-spending-row {
     display: flex;
