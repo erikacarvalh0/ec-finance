@@ -1,0 +1,57 @@
+'use client';
+import { useEffect, useRef, useState, type ComponentPropsWithoutRef, type ChangeEvent } from 'react';
+import styles from './index.module.css';
+
+type Props = ComponentPropsWithoutRef<'input'> & { label?: string; customClass?: string };
+const iso = (date: Date) => [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
+const display = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.split('-').reverse().join('/') : '';
+const monthFormat = new Intl.DateTimeFormat('pt-BR', { month:'long', year:'numeric' });
+export function DatePicker({ label, customClass, name, value, defaultValue, onChange, min, max, required, disabled, id, className, type: _type, ...props }: Props) {
+    const initial = String(value ?? defaultValue ?? '');
+    const [internal, setInternal] = useState(initial);
+    const selected = value === undefined ? internal : String(value);
+    const [open, setOpen] = useState(false);
+    const [month, setMonth] = useState(() => new Date((initial || iso(new Date()))+'T12:00:00'));
+    const root = useRef<HTMLDivElement>(null);
+    const field = useRef<HTMLInputElement>(null);
+    const trigger = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        const form = field.current?.form;
+        const reset = () => { setInternal(String(defaultValue ?? '')); setOpen(false); };
+        form?.addEventListener('reset', reset);
+        return () => form?.removeEventListener('reset', reset);
+    }, [defaultValue]);
+    useEffect(() => {
+        if (!open) return;
+        const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
+        document.addEventListener('pointerdown', outside);
+        return () => document.removeEventListener('pointerdown', outside);
+    }, [open]);
+    function choose(next: string) {
+        if (value === undefined) setInternal(next);
+        const input = field.current;
+        if (input) {
+            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set?.call(input,next);
+            input.dispatchEvent(new Event('input',{bubbles:true}));
+            input.dispatchEvent(new Event('change',{bubbles:true}));
+            onChange?.({ target: input, currentTarget: input } as ChangeEvent<HTMLInputElement>);
+        }
+        setOpen(false);
+        trigger.current?.focus();
+    }
+    const first = new Date(month.getFullYear(),month.getMonth(),1);
+    const days = new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
+    const allowed = (day: string) => (!min || day >= String(min)) && (!max || day <= String(max));
+    return <div ref={root} className={[styles.root,customClass,className].filter(Boolean).join(' ')} lang="pt-BR" onKeyDown={event => { if(event.key==='Escape' && open){event.stopPropagation();event.preventDefault();setOpen(false);trigger.current?.focus();} }}>
+        {label && <label htmlFor={id || name}>{label}</label>}
+        <input ref={field} type="hidden" name={name} value={selected} disabled={disabled} />
+        <button ref={trigger} id={id || name} type="button" className={styles.trigger} disabled={disabled} aria-label={props['aria-label'] || label || 'Selecionar data'} aria-describedby={props['aria-describedby']} aria-invalid={props['aria-invalid']} aria-expanded={open} aria-required={required} onClick={() => { if(!open) setMonth(new Date((selected || iso(new Date()))+'T12:00:00'));setOpen(!open); }}>
+            <span>{display(selected) || 'dd/mm/aaaa'}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>
+        </button>
+        {open && <div className={styles.calendar} role="group" aria-label="Calendário">
+            <div className={styles.header}><button type="button" aria-label="Mês anterior" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))}>‹</button><strong aria-live="polite">{monthFormat.format(month)}</strong><button type="button" aria-label="Próximo mês" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))}>›</button></div>
+            <div className={styles.grid}>{['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(day=><span key={day}>{day}</span>)}{Array.from({length:first.getDay()},(_,i)=><span key={'blank'+i}/>)}{Array.from({length:days},(_,i)=>{const day=iso(new Date(month.getFullYear(),month.getMonth(),i+1));return <button key={day} type="button" disabled={!allowed(day)} aria-pressed={selected===day} aria-label={display(day)} onClick={()=>choose(day)}>{i+1}</button>;})}</div>
+            <div className={styles.header}><button type="button" disabled={required} onClick={()=>choose('')}>Limpar</button><button type="button" disabled={!allowed(iso(new Date()))} onClick={()=>choose(iso(new Date()))}>Hoje</button></div>
+        </div>}
+    </div>;
+}
