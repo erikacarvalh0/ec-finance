@@ -70,7 +70,7 @@ export function IncomeForm({ categories = [], onSuccess, onDirty }: {
 
     return (
         <form noValidate onSubmit={onSubmit} onChange={() => { feedback.clear(); onDirty?.(); }} className={styles['income-form']}>
-            <p id="income-dialog-description" className={styles['income-form__intro']}>Registre uma nova receita no seu controle financeiro.</p>
+            <p id="income-dialog-description" className={styles['income-form__intro'] + ' finance-dialog__subtitle'}>Registre uma nova receita no seu controle financeiro.</p>
             <label className={styles['income-form__wide']}>
                 <span id="income-label-description">Descrição <b aria-hidden="true">*</b></span>
                 <input name="description" autoFocus maxLength={255} placeholder="Ex.: Salário, Freelance, Reembolso" {...attributes('description')} />
@@ -86,7 +86,7 @@ export function IncomeForm({ categories = [], onSuccess, onDirty }: {
             </label>
             <label>
                 <span id="income-label-date">Data da entrada <b aria-hidden="true">*</b></span>
-                <input name="date" type="date" lang="pt-BR" {...attributes('date')} />
+                <Input name="date" type="date" {...attributes('date')} />
                 {error('date')}
             </label>
             {type !== 'SALARY' && <label className={styles['income-form__wide']}>
