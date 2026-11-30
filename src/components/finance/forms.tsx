@@ -7,10 +7,9 @@ import { toCents, submitJson, useFeedback } from './form-utils';
 import styles from './income-form.module.css';
 export { ExpenseForm } from '@/components/ExpenseForm';
 
-export function IncomeForm({ categories = [], onSuccess, onCancel, onDirty }: {
+export function IncomeForm({ categories = [], onSuccess, onDirty }: {
     categories?: Array<{ id: string; name: string }>;
     onSuccess?: () => void;
-    onCancel?: () => void;
     onDirty?: () => void;
 }) {
     const feedback = useFeedback('Entrada registrada com sucesso.');
@@ -87,7 +86,7 @@ export function IncomeForm({ categories = [], onSuccess, onCancel, onDirty }: {
             </label>
             <label>
                 <span id="income-label-date">Data da entrada <b aria-hidden="true">*</b></span>
-                <input name="date" type="date" {...attributes('date')} />
+                <input name="date" type="date" lang="pt-BR" {...attributes('date')} />
                 {error('date')}
             </label>
             {type !== 'SALARY' && <label className={styles['income-form__wide']}>
@@ -110,7 +109,6 @@ export function IncomeForm({ categories = [], onSuccess, onCancel, onDirty }: {
                 {type && <small className={styles['income-form__hint']}>{type !== 'OTHER' ? 'Se repete todos os meses.' : 'Acontece uma única vez.'}</small>}
             </label>
             <div className={styles['income-form__actions']}>
-                <Button variant="secondary" type="button" disabled={feedback.saving} onClick={onCancel}>Cancelar</Button>
                 <Button type="submit" disabled={feedback.saving}>{feedback.saving ? 'Salvando…' : 'Salvar entrada'}</Button>
             </div>
             <p className={styles['income-form__feedback']} role="status">{feedback.error}</p>
