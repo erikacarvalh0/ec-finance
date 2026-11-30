@@ -1,5 +1,6 @@
 'use client';
-import { useRef, useState, useEffect, useId } from 'react';
+import { useRef, useState } from 'react';
+import { Dialog } from '@erikacarvalho/react/Dialog';
 import { ExpenseActions } from '@/components/ExpenseActions';
 import { useRouter } from 'next/navigation';
 import { RecordEditForm } from '@/components/finance/record-edit-form';
@@ -11,15 +12,11 @@ type Record = Extract<Parameters<typeof RecordEditForm>[0]['record'], { kind: 'i
 type Action = 'edit' | 'archive' | 'end';
 export function IncomeActions({ record, categories, archived }: { record: Record; categories: Array<{id: string; name: string}>; archived: boolean }) {
     const router = useRouter();
-    const dialog = useRef<HTMLDialogElement>(null);
     const trigger = useRef<HTMLButtonElement | null>(null);
     const [action, setAction] = useState<Action | null>(null);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
-    const titleId = useId();
-    useEffect(() => { if (action && !dialog.current?.open) dialog.current?.showModal(); }, [action]);
     function close() {
-        dialog.current?.close();
         setAction(null);
         setError('');
         trigger.current?.focus();
@@ -40,11 +37,10 @@ export function IncomeActions({ record, categories, archived }: { record: Record
         <div onClick={event => { const button = event.currentTarget.querySelector('button'); if (button) trigger.current = button; }}>
             <ExpenseActions description={record.description || 'entrada'} archived={archived} paid={false} installments={1} handlers={{ ...(!archived ? { edit: () => setAction('edit'), archive: () => setAction('archive'), ...(record.type === 'RECURRING' ? { end: () => setAction('end') } : {}) } : { restore: () => setAction('archive') }) }} entity="income" />
         </div>
-        {action && <dialog ref={dialog} aria-labelledby={titleId} className={styles.dialog} onCancel={event => { event.preventDefault(); if (!saving) close(); }}>
-            <header><h2 id={titleId}>{action === 'edit' ? 'Editar entrada' : action === 'end' ? 'Encerrar recorrência' : archived ? 'Restaurar entrada?' : 'Arquivar entrada?'}</h2><Button variant="ghost" type="button" aria-label="Fechar" disabled={saving} onClick={close}>×</Button></header>
+        {action && <Dialog isOpen toggleDialog={() => { if (!saving) close(); }} title={action === 'edit' ? 'Editar entrada' : action === 'end' ? 'Encerrar recorrência' : archived ? 'Restaurar entrada?' : `Deseja arquivar ${record.description || 'entrada'}?`} icon={<span className={styles.icon} aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 12h8"/></svg></span>}>
             {action === 'edit' && <RecordEditForm inline record={record} categories={categories} onSuccess={close}/>}
             {action === 'end' && <EndRecurrenceForm kind="income" id={record.id} currentDate={record.endsOn}/>}
-            {action === 'archive' && <><p>{record.description || 'Entrada'} — {archived ? 'voltará ao histórico ativo.' : 'será movida para as entradas arquivadas.'}</p><p role="alert">{error}</p><footer><Button variant="secondary" type="button" disabled={saving} onClick={close}>Cancelar</Button><Button type="button" disabled={saving} onClick={archive}>{saving ? 'Salvando…' : 'Confirmar'}</Button></footer></>}
-        </dialog>}
+            {action === 'archive' && <><p className="finance-dialog__subtitle">{archived ? 'A entrada voltará ao histórico ativo.' : 'Você poderá consultar essa entrada na seção "Entradas Arquivadas" e poderá alterar posteriormente.'}</p><p role="alert">{error}</p><footer className={styles.footer}><Button type="button" disabled={saving} onClick={archive}>{saving ? 'Salvando…' : 'Confirmar'}</Button></footer></>}
+        </Dialog>}
     </div>;
 }
