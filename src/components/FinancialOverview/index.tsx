@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import dashboardStyles from '@/components/DashboardLayout/index.module.css';
-import { MetricCard } from '../MetricCard';
+import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 
 const money = new Intl.NumberFormat('pt-BR', {
     style: 'currency',
@@ -17,23 +17,23 @@ type FinancialOverviewProps = {
 
 export function FinancialOverview({ balance, fixed, overdue }: FinancialOverviewProps) {
     return (
-        <section aria-label="Resumo financeiro" className={dashboardStyles.metrics}>
-            <MetricCard
+        <IndicatorGrid label="Resumo financeiro">
+            <IndicatorCard
                 title="Saldo do mês"
                 value={money.format(balance / 100)}
                 icon="balance"
             />
-            <MetricCard
+            <IndicatorCard
                 title="Despesas fixas"
                 value={money.format(fixed / 100)}
                 icon="expense"
             />
-            <MetricCard
+            <IndicatorCard
                 title="Despesas atrasadas"
                 value={money.format(overdue / 100)}
                 icon="calendar"
                 footer={<Link className={dashboardStyles.actionLink} href="/forecast">Revisar pagamentos →</Link>}
             />
-        </section>
+        </IndicatorGrid>
     );
 }
