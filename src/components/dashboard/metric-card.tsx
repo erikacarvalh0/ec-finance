@@ -2,6 +2,7 @@
 
 import { Card } from '@erikacarvalho/react/Card';
 import type { ReactNode } from 'react';
+import styles from './metric-card.module.css';
 
 type MetricCardProps = {
     title: string;
@@ -13,7 +14,7 @@ type MetricCardProps = {
 export function MetricCard({ title, value, icon, children }: MetricCardProps) {
     return (
         <Card>
-            <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+            <div className={styles.layout}>
                 <span aria-hidden="true">{icon}</span>
                 <div>
                     <h2>{title}</h2>

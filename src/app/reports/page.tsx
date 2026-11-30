@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Card, Select } from '@/components/ecds-v1/compat';
 import { categoryOptions } from '@/components/finance/select-options';
+import { CashflowBars } from '@/components/reports/cashflow-bars';
+import { CashflowTable } from '@/components/reports/cashflow-table';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
@@ -43,11 +45,6 @@ export default async function ReportsPage({ searchParams }: {
     const annual = [now.getUTCFullYear() - 1, now.getUTCFullYear()].map((year) =>
         summarizeAnnualCashflow(year, annualMonths.filter((month) => month.period.startsWith(`${year}-`))),
     );
-    const maximum = months.reduce((max, item) => {
-        const value = item.incomeInCents > item.expenseInCents
-            ? item.incomeInCents : item.expenseInCents;
-        return value > max ? value : max;
-    }, BigInt(1));
 
     return (
         <main className="finance-page">
@@ -73,65 +70,20 @@ export default async function ReportsPage({ searchParams }: {
                 <h2>{category ? 'Despesas da categoria selecionada' : 'Receitas versus despesas'}</h2>
                 {category && <p>Receitas não possuem categoria e não entram neste recorte. O comparativo anual permanece geral.</p>}
                 <p><Link href={`/api/reports/cashflow?period=${period}${category ? `&category=${encodeURIComponent(category)}` : ''}`}>Exportar mês atual em CSV</Link></p>
-                <div className="cashflow-chart" role="img" aria-label="Gráfico comparativo mensal de receitas e despesas">
-                    {months.map((item) => (
-                        <div key={item.period} className="cashflow-chart-month">
-                            <div className="cashflow-chart-bars">
-                                <div
-                                    className="cashflow-bar-income"
-                                    title={`Receitas: ${formatCurrency(item.incomeInCents)}`}
-                                    style={{ height: `${Number(item.incomeInCents * BigInt(100) / maximum)}%` }}
-                                />
-                                <div
-                                    className="cashflow-bar-expense"
-                                    title={`Despesas: ${formatCurrency(item.expenseInCents)}`}
-                                    style={{ height: `${Number(item.expenseInCents * BigInt(100) / maximum)}%` }}
-                                />
-                            </div>
-                            <small>{item.period.slice(5)}</small>
-                        </div>
-                    ))}
-                </div>
-                <p>Verde: receitas · Laranja: despesas</p>
-                <div className="table-scroll">
-                    <table>
-                        <thead>
-                            <tr><th>Mês</th><th>Receitas</th><th>Despesas</th><th>Saldo</th></tr>
-                        </thead>
-                        <tbody>
-                            {months.map((item) => (
-                                <tr key={item.period}>
-                                    <td>{item.period}</td>
-                                    <td>{formatCurrency(item.incomeInCents)}</td>
-                                    <td>{formatCurrency(item.expenseInCents)}</td>
-                                    <td>{formatCurrency(item.netInCents)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <CashflowBars months={months} />
+                <CashflowTable
+                    periodLabel="Mês"
+                    rows={months.map((item) => ({ ...item, label: item.period }))}
+                />
             </Card>
             <Card padding="lg">
                 <h2>Comparativo anual</h2>
                 <p>Valores registrados por ano, sem projeções e sem considerar investimentos como renda.</p>
                 <p><Link href={`/api/reports/annual?year=${now.getUTCFullYear()}`}>Exportar ano atual em CSV</Link></p>
-                <div className="table-scroll">
-                    <table>
-                        <thead>
-                            <tr><th>Ano</th><th>Receitas</th><th>Despesas</th><th>Saldo</th></tr>
-                        </thead>
-                        <tbody>
-                            {annual.map((item) => (
-                                <tr key={item.year}>
-                                    <td>{item.year}</td>
-                                    <td>{formatCurrency(item.incomeInCents)}</td>
-                                    <td>{formatCurrency(item.expenseInCents)}</td>
-                                    <td>{formatCurrency(item.netInCents)}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                <CashflowTable
+                    periodLabel="Ano"
+                    rows={annual.map((item) => ({ ...item, label: String(item.year) }))}
+                />
             </Card>
             <Card padding="lg">
                 <h2>Despesas por categoria — {period}</h2>
