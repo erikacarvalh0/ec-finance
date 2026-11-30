@@ -61,8 +61,39 @@ export function IncomeHeader({ categories }: {
             }
         }
 
+        function handleTab(event: KeyboardEvent) {
+            if (event.key !== 'Tab') return;
+
+            const focusable = Array.from(dialog!.querySelectorAll<HTMLElement>(
+                'button, input, select, textarea, a[href], [tabindex]',
+            )).filter(element =>
+                element.tabIndex >= 0
+                && !element.matches(':disabled')
+                && element.getClientRects().length > 0
+                && getComputedStyle(element).visibility === 'visible'
+            );
+
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+
+            if (!first || !last) return;
+
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+
         dialog.addEventListener('cancel', handleCancel);
-        return () => dialog.removeEventListener('cancel', handleCancel);
+        dialog.addEventListener('keydown', handleTab);
+
+        return () => {
+            dialog.removeEventListener('cancel', handleCancel);
+            dialog.removeEventListener('keydown', handleTab);
+        };
     }, [open]);
 
     return (
