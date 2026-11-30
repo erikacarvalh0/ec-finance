@@ -2,8 +2,8 @@
 .panel { min-width:0; background:var(--finance-color-fafbfd); border:1px solid var(--finance-color-e1e7f0); border-radius:18px; padding:var(--finance-space-24); }
 .panel header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--finance-space-12); }
 .panel h2 { margin:0; font-size:var(--finance-font-20); }
-.panel label { display:grid; color:var(--finance-color-008b8e); font-size:var(--finance-font-12); }
-.panel select { height:56px; background:transparent; border:0; border-bottom:2px solid var(--finance-color-50c8d6); color:var(--finance-ink); }
+.panel header :global(.input-container) { width: min(100%, 160px); }
+.panel header :global(.input) { width:100%; }
 .panel svg { width:100%; height:auto; overflow:visible; }
 .panel svg text { fill:var(--grey3); font-size:10px; font-family:var(--fontPrimary); }
 .gridline { stroke:var(--finance-color-e7ecf2); }
@@ -12,7 +12,7 @@
 .point:focus { stroke:var(--finance-ink); stroke-width:3; }
 .panel p { color:var(--grey3); font-size:var(--finance-font-12); }
 .panel .donut { max-width:220px; display:block; margin:auto; }
-.legend { list-style:none; padding:0; display:grid; gap:var(--finance-space-8); }
+.legend { margin-block:var(--finance-space-16); font-size:var(--finance-font-12); list-style:none; padding:0; display:grid; gap:var(--finance-space-8); }
 .legend li { display:flex; flex-wrap:wrap; align-items:center; gap:var(--finance-space-8); }
 .legend li strong { margin-left:auto; }
 .legend li > span:first-child { width:12px; height:12px; border-radius:50%; }
@@ -24,3 +24,14 @@
 .slice5 {stroke:var(--grey3)} .swatch5 {background:var(--grey3)}
 .scroll { overflow-x:auto; }
 @media(max-width:1000px){.grid{grid-template-columns:1fr}}
+
+.coverage { margin-top:var(--finance-space-24); }
+.coverage :global(.accordion__item) { overflow:auto; }
+
+.distribution :global(.pie__wrapper) { flex-direction:column; align-items:center; gap:var(--finance-space-16); }
+.distribution :global(.pie__chart) { max-width:220px; --pie-surface:var(--finance-color-fafbfd); }
+.distribution :global(.pie__labels) { width:100%; font-size:var(--finance-font-12); margin-block:var(--finance-space-16); padding:0; }
+.distribution :global(.pie__label-item) { align-items:center; }
+.distribution :global(.pie__center) { font-size:var(--finance-font-12); }
+.distribution :global(.chart__container) { margin-bottom:0; }
+.distribution :global(.chart__title) { display:none; }
