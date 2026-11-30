@@ -6,6 +6,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
 import { getCategoryBudgetReport } from '@/modules/budgets/service';
+import { listCategories } from '@/modules/categories/service';
 import { summarizeCategorySpending } from '@/modules/reports/categories';
 import { summarizeAnnualCashflow } from '@/modules/reports/annual';
 import { parseReportMonthRange } from '@/modules/reports/filters';
@@ -28,9 +29,7 @@ export default async function ReportsPage({ searchParams }: {
         range = parseReportMonthRange({}, now);
     }
     const { from, count } = range;
-    const categories = await prisma.category.findMany({
-        where: { userId: session.user.id }, select: { id: true, name: true }, orderBy: { name: 'asc' },
-    });
+    const categories = await listCategories(prisma, session.user.id);
     const category = typeof filters.category === 'string' && (filters.category === 'uncategorized'
         || categories.some(item => item.id === filters.category)) ? filters.category : undefined;
     const period = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;

@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma';
 import { listFilteredExpenses } from '@/modules/expenses/history';
 import { listUserCards } from '@/modules/cards/service';
 import { listCategories } from '@/modules/categories/service';
+import { listRecentCardTransactions } from '@/modules/transactions/queries';
 import { LinkImportedTransactionForm } from '@/components/cards/card-forms';
 import { BulkCategoryForm } from '@/components/finance/bulk-category-form';
 import { ExpenseForm } from '@/components/finance/forms';
@@ -40,7 +41,6 @@ export default async function ExpensesPage({
     const search = (query.search ?? '').trim().slice(0, 100);
     const archived = parseExpenseArchiveView(query.view);
     const [history, cards, transactions, categories] = await Promise.all([
-
         listFilteredExpenses(prisma, session.user.id, {
             type,
             paymentMethod,
@@ -49,17 +49,7 @@ export default async function ExpensesPage({
             archived,
         }),
         listUserCards(prisma, session.user.id),
-        prisma.transaction.findMany({
-            where: { userId: session.user.id },
-            select: {
-                id: true,
-                cardId: true,
-                description: true,
-                amountInCents: true,
-            },
-            orderBy: { occurredAt: 'desc' },
-            take: 100,
-        }),
+        listRecentCardTransactions(prisma, session.user.id),
         listCategories(prisma, session.user.id),
     ]);
 
