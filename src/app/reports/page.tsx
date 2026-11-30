@@ -66,10 +66,28 @@ export default async function ReportsPage({ searchParams }: {
         <p>Período aplicado: {monthLabel(range.from.toISOString().slice(0,7))} a {monthLabel(range.lastPeriod)} · {category?category==='uncategorized'?'Sem categoria':categories.find(c=>c.id===category)?.name:'Todas as categorias'}</p>
         {category&&<p>Entradas não fazem parte do recorte por categoria de despesa. Resultado e taxa refletem esse recorte; comparativo anual e distribuição mensal permanecem gerais.</p>}
         <IndicatorGrid label="Indicadores do relatório">
-            <IndicatorCard title="Entradas" value={money(income)} icon="income" />
-            <IndicatorCard title="Despesas" value={money(expense)} icon="expense" />
-            <IndicatorCard title="Resultado" value={money(net)} icon="balance" tone={net < BigInt(0) ? 'negative' : undefined} />
-            <IndicatorCard title="Taxa de economia" value={rate} icon="percentage" detail={income === BigInt(0) ? 'Não calculada sem entradas.' : undefined} />
+            <IndicatorCard
+                title="Entradas"
+                value={money(income)}
+                icon="income"
+            />
+            <IndicatorCard
+                title="Despesas"
+                value={money(expense)}
+                icon="expense"
+            />
+            <IndicatorCard
+                title="Resultado"
+                value={money(net)}
+                icon="balance"
+                tone={net < BigInt(0) ? 'negative' : undefined}
+            />
+            <IndicatorCard
+                title="Taxa de economia"
+                value={rate}
+                icon="percentage"
+                detail={income === BigInt(0) ? 'Não calculada sem entradas.' : undefined}
+            />
         </IndicatorGrid>
         <section className={styles.card}><h2>Evolução mensal — entradas e despesas</h2><p><span className={styles.incomeKey}/> Entradas · <span className={styles.expenseKey}/> Despesas</p>
         <div className={styles.scroll}><div className={styles.chart} role="img" aria-label="Barras agrupadas de entradas e despesas, escala comum a partir de zero. Dados na tabela seguinte."><div className={styles.axis}>{[4,3,2,1,0].map(n=><span key={n}>{money(maximum*BigInt(n)/BigInt(4))}</span>)}</div><div className={styles.groups}>{months.map(m=><div key={m.period} className={styles.group}><div className={styles.bars}><div className={styles.income} title={'Entradas: '+money(m.incomeInCents)} style={{height:Math.max(0,Number(m.incomeInCents)/Number(maximum)*100)+'%'}}/><div className={styles.expense} title={'Despesas: '+money(m.expenseInCents)} style={{height:Math.max(0,Number(m.expenseInCents)/Number(maximum)*100)+'%'}}/></div><small>{monthLabel(m.period)}</small></div>)}</div></div></div></section>

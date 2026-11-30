@@ -24,9 +24,26 @@ export function ForecastScenario({months,history=[]}:{months:Month[];history?:Mo
     return <div className={styles.planning}>
         <header className={styles.header}><h1>Planejamento financeiro</h1><label className={styles.field}>Horizonte da previsão<Select value={horizon} onChange={e=>setHorizon(e.target.value)}>{[3,6,12,18].filter(n=>n<=months.length).map(n=><option key={n} value={n}>{n} meses</option>)}</Select><small>{source.length?monthLabel(source[0].period)+' a '+monthLabel(source[source.length-1].period):'Sem previsão'}</small></label></header>
         <IndicatorGrid label="Resumo do horizonte">
-            <IndicatorCard title="Saldo projetado" value={format(totals[1])} icon="balance" tone={totals[1] < BigInt(0) ? 'negative' : undefined} detail="Soma dos resultados mensais, não saldo bancário" />
-            <IndicatorCard title="Meses com saldo negativo" value={negatives.length + ' de ' + rows.length} icon="calendar" detail="Cenário A" />
-            <IndicatorCard title="Impacto do cenário B" value={appliedCompare ? format(totals[3]) : '—'} icon="variation" tone={appliedCompare && totals[3] < BigInt(0) ? 'negative' : undefined} detail={appliedCompare ? 'Total B menos total A' : 'Comparação desativada'} />
+            <IndicatorCard
+                title="Saldo projetado"
+                value={format(totals[1])}
+                icon="balance"
+                tone={totals[1] < BigInt(0) ? 'negative' : undefined}
+                detail="Soma dos resultados mensais, não saldo bancário"
+            />
+            <IndicatorCard
+                title="Meses com saldo negativo"
+                value={negatives.length + ' de ' + rows.length}
+                icon="calendar"
+                detail="Cenário A"
+            />
+            <IndicatorCard
+                title="Impacto do cenário B"
+                value={appliedCompare ? format(totals[3]) : '—'}
+                icon="variation"
+                tone={appliedCompare && totals[3] < BigInt(0) ? 'negative' : undefined}
+                detail={appliedCompare ? 'Total B menos total A' : 'Comparação desativada'}
+            />
         </IndicatorGrid>
         <div className={styles.layout}>
         <section className={styles.card}><h2>Simulação de cenários</h2><form noValidate onSubmit={e=>{e.preventDefault();setSubmitted(true);if(draft.slice(0,compare?4:2).every(valid)){setApplied(compare?[...draft]:[...draft.slice(0,2),'0','0']);setAppliedCompare(compare);setSubmitted(false);}}}><h3>Cenário A</h3>{fields(0)}<label className={styles.toggle}><Input type="checkbox" checked={compare} onChange={e=>setCompare(e.target.checked)}/> Comparar cenário B</label>{compare&&<><h3>Cenário B</h3>{fields(2)}</>}<p role="status">{dirty?'Alterações não aplicadas':'Premissas aplicadas'}</p><div className={styles.actions}><Button type="submit">Simular</Button><Button type="button" variant="secondary" onClick={()=>{setDraft(zero);setApplied(zero);setAppliedCompare(compare);setSubmitted(false);}}>Limpar</Button></div></form></section>

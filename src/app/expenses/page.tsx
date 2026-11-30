@@ -128,8 +128,17 @@ export default async function ExpensesPage({
                 <p>Gerencie e acompanhe suas despesas.</p>
             </header>
             <IndicatorGrid label="Indicadores de despesas">
-                <IndicatorCard title="Total do mês" value={money(total)} icon="expense" />
-                <IndicatorCard title="Média mensal" value={money(average)} icon="average" detail="Últimos 6 meses" />
+                <IndicatorCard
+                    title="Total do mês"
+                    value={money(total)}
+                    icon="expense"
+                />
+                <IndicatorCard
+                    title="Média mensal"
+                    value={money(average)}
+                    icon="average"
+                    detail="Últimos 6 meses"
+                />
                 <IndicatorCard
                     title="Variação"
                     value={variation === null ? '—' : percent.format(variation)}

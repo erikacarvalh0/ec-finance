@@ -18,8 +18,16 @@ type FinancialOverviewProps = {
 export function FinancialOverview({ balance, fixed, overdue }: FinancialOverviewProps) {
     return (
         <section aria-label="Resumo financeiro" className={dashboardStyles.metrics}>
-            <MetricCard title="Saldo do mês" value={money.format(balance / 100)} icon="balance" />
-            <MetricCard title="Despesas fixas" value={money.format(fixed / 100)} icon="expense" />
+            <MetricCard
+                title="Saldo do mês"
+                value={money.format(balance / 100)}
+                icon="balance"
+            />
+            <MetricCard
+                title="Despesas fixas"
+                value={money.format(fixed / 100)}
+                icon="expense"
+            />
             <MetricCard
                 title="Despesas atrasadas"
                 value={money.format(overdue / 100)}

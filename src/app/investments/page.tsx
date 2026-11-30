@@ -55,8 +55,18 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
                     value={portfolio.valuedCount ? money(portfolio.totalInCents) : '—'}
                     icon="investment"
                 />
-                <IndicatorCard title="Aportes no período" value={money(sum('DEPOSIT'))} icon="deposit" detail="Últimos 12 meses" />
-                <IndicatorCard title="Resgates no período" value={money(sum('WITHDRAWAL'))} icon="withdrawal" detail="Últimos 12 meses" />
+                <IndicatorCard
+                    title="Aportes no período"
+                    value={money(sum('DEPOSIT'))}
+                    icon="deposit"
+                    detail="Últimos 12 meses"
+                />
+                <IndicatorCard
+                    title="Resgates no período"
+                    value={money(sum('WITHDRAWAL'))}
+                    icon="withdrawal"
+                    detail="Últimos 12 meses"
+                />
             </IndicatorGrid>
             <PortfolioCharts data={charts}/>
             <PortfolioProjection items={projectionItems} today={now.toISOString().slice(0,10)}/>

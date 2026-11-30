@@ -31,11 +31,25 @@ export function PortfolioProjection({items,today}:{items:Item[];today:string}){
  {!valid&&<p>Informe uma data futura em até dez anos.</p>}
  {result&&<p>Projeção de {result.included.length} de {result.total} investimentos. {result.excluded.length} excluídos por premissas ou condições insuficientes.</p>}
  {!!result?.excluded.length&&<div className={styles.exclusions}><Accordion title="Consultar exclusões" hasArrow><ul>{result.excluded.map(i=><li key={i.id}>{data.find(d=>d.id===i.id)?.name}: {i.reason}</li>)}</ul></Accordion></div>}
- {last?<><p>{result?.gross?'Projeção bruta ou mista (inclui valores brutos)':'Projeção com custos e tributos estimados'}</p><IndicatorGrid label="Indicadores da projeção">
-    <IndicatorCard title="Patrimônio projetado" value={money(last.projected)} icon="investment" />
-    <IndicatorCard title="Aportes previstos" value={money(last.deposits)} icon="deposit" />
-    <IndicatorCard title={last.gain < 0 ? 'Perda estimada' : 'Ganho estimado'} value={(last.gain > 0 ? '+' : '') + money(last.gain)} icon="variation" tone={last.gain < 0 ? 'negative' : undefined} />
- </IndicatorGrid>
+ {last?<><p>{result?.gross?'Projeção bruta ou mista (inclui valores brutos)':'Projeção com custos e tributos estimados'}</p>
+            <IndicatorGrid label="Indicadores da projeção">
+                <IndicatorCard
+                    title="Patrimônio projetado"
+                    value={money(last.projected)}
+                    icon="investment"
+                />
+                <IndicatorCard
+                    title="Aportes previstos"
+                    value={money(last.deposits)}
+                    icon="deposit"
+                />
+                <IndicatorCard
+                    title={last.gain < 0 ? 'Perda estimada' : 'Ganho estimado'}
+                    value={(last.gain > 0 ? '+' : '') + money(last.gain)}
+                    icon="variation"
+                    tone={last.gain < 0 ? 'negative' : undefined}
+                />
+            </IndicatorGrid>
  <svg viewBox="0 0 740 260" role="img" aria-label="Comparação entre patrimônio projetado e base sem rendimento">
  {[0,1,2,3,4].map(i=><g key={i}><line x1="90" x2="710" y1={y(min+(max-min)*i/4)} y2={y(min+(max-min)*i/4)} stroke="currentColor" opacity=".15"/><text x="84" y={y(min+(max-min)*i/4)+4} textAnchor="end">{money(min+(max-min)*i/4)}</text></g>)}
  <polyline points={points.map((p,i)=>x(i)+','+y(p.baseline)).join(' ')} className={styles.baseline}/><polyline points={points.map((p,i)=>x(i)+','+y(p.projected)).join(' ')} className={styles.line}/>
