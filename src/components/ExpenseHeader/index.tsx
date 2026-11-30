@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type MouseEvent, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Dialog } from '@erikacarvalho/react/Dialog';
 import { FormFeedback } from '@/components/FormFeedback';
 import { ExpenseForm } from '@/components/ExpenseForm';
@@ -15,6 +15,7 @@ export function ExpenseHeader({ categories, cards }: {
 }) {
     const [open, setOpen] = useState(false);
     const [success, setSuccess] = useState('');
+    const container = useRef<HTMLDivElement>(null);
     const dirty = useRef(false);
     const trigger = useRef<HTMLButtonElement | null>(null);
 
@@ -38,10 +39,34 @@ export function ExpenseHeader({ categories, cards }: {
         requestClose();
     }
 
-    function handleCancel(event: SyntheticEvent<HTMLDivElement>) {
-        event.preventDefault();
-        requestClose();
-    }
+    useEffect(() => {
+        if (!open) return;
+
+        const dialog = container.current?.querySelector('dialog');
+        if (!dialog) return;
+
+        const title = dialog.querySelector('h2');
+        if (title) {
+            title.id = 'expense-dialog-title';
+            dialog.setAttribute('aria-labelledby', title.id);
+        }
+
+        dialog.querySelector('.dialog__close')?.setAttribute('aria-label', 'Fechar');
+
+        function handleCancel(event: Event) {
+            event.preventDefault();
+
+            if (!dirty.current || window.confirm('Descartar alterações não salvas?')) {
+                dirty.current = false;
+                setOpen(false);
+                requestAnimationFrame(() => trigger.current?.focus());
+            }
+        }
+
+        dialog.addEventListener('cancel', handleCancel);
+
+        return () => dialog.removeEventListener('cancel', handleCancel);
+    }, [open]);
 
     return (
         <>
@@ -66,7 +91,7 @@ export function ExpenseHeader({ categories, cards }: {
                 <div
                     className={styles['expense-dialog']}
                     onClickCapture={handleCloseClick}
-                    onCancel={handleCancel}
+                    ref={container}
                 >
                     <Dialog
                         isOpen={open}
@@ -89,7 +114,9 @@ export function ExpenseHeader({ categories, cards }: {
                                 closeDialog();
                                 setSuccess('Despesa registrada com sucesso.');
                             }}
-                            onDirty={() => { dirty.current = true; }}
+                            onDirty={() => {
+                                dirty.current = true;
+                            }}
                         />
                     </Dialog>
                 </div>
