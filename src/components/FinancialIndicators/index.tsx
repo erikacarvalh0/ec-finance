@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from 'react';
 import { Card } from '@erikacarvalho/react/Card';
 import type { getFinancialIndicators } from '@/modules/reports/financial-indicators';
+import { ProgressBar } from '@/components/ProgressBar';
 import styles from './index.module.css';
 
 type Data = Awaited<ReturnType<typeof getFinancialIndicators>>;
@@ -12,9 +13,6 @@ function percent(value: number, total: number, digits: number) {
     const minimum = 10 ** -digits;
     const format = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
     return ratio > 0 && ratio < minimum ? '< ' + format(minimum) + '%' : format(ratio) + '%';
-}
-function Bar({ value, total, color }: { value: number; total: number; color: string }) {
-    return <div className={styles.track} aria-hidden="true"><div className={styles.fill} style={{ width: total > 0 ? value / total * 100 + '%' : '0%', backgroundColor: color }} /></div>;
 }
 export function FinancialIndicators({ data }: { data: Data }) {
     const [active, setActive] = useState<'expense' | 'income'>('expense');
@@ -39,7 +37,15 @@ export function FinancialIndicators({ data }: { data: Data }) {
                         {valid ? <>
                             <div className={styles.balance}><span>Saldo do mês</span><strong>{money(income - expense)}</strong></div>
                             {([{ label: 'Entradas', value: income, color: '#008B88' }, { label: 'Despesas', value: expense, color: '#D9476A' }]).map(row =>
-                                <div className={styles.flowRow} key={row.label}><div className={styles.line}><span>{row.label}</span><strong style={{ color: row.color }}>{money(row.value)}</strong></div><Bar value={row.value} total={scale} color={row.color} /></div>
+                                <div className={styles.flowRow} key={row.label}>
+                                    <ProgressBar
+                                        label={row.label}
+                                        detail={money(row.value)}
+                                        value={row.value}
+                                        total={scale}
+                                        color={row.color}
+                                    />
+                                </div>
                             )}
                             <p className={styles.summary}>{scale === 0 ? 'Nenhuma movimentação neste período' : income === 0 ? 'Sem entradas no período para calcular a proporção' : 'As despesas representam ' + percent(expense, income, 1) + ' das entradas.'}</p>
                         </> : <p>Não foi possível carregar os indicadores.</p>}
@@ -62,7 +68,17 @@ export function FinancialIndicators({ data }: { data: Data }) {
                                 {total === 0 ? <p>Nenhuma {active === 'expense' ? 'despesa' : 'entrada'} categorizada neste período</p> : <ul className={styles.list}>
                                     {selected.categories.slice(0, expanded ? undefined : 5).map(row => {
                                         const color = /^#[0-9a-f]{6}$/i.test(row.color) ? row.color : '#929CAA';
-                                        return <li key={row.id}><div className={styles.line}><span><i aria-hidden="true" style={{ backgroundColor: color }} />{row.name}</span><strong>{money(row.cents)} · {percent(row.cents, total, active === 'expense' ? 2 : 1)}</strong></div><Bar value={row.cents} total={total} color={color} /></li>;
+                                        return (
+                                            <li key={row.id}>
+                                                <ProgressBar
+                                                    label={row.name}
+                                                    detail={money(row.cents) + ' · ' + percent(row.cents, total, active === 'expense' ? 2 : 1)}
+                                                    value={row.cents}
+                                                    total={total}
+                                                    color={color}
+                                                />
+                                            </li>
+                                        );
                                     })}
                                 </ul>}
                                 {selected.categories.length > 5 && <button type="button" className={styles.expand} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? 'Mostrar menos' : 'Ver todas as ' + selected.categories.length + ' categorias'}</button>}
