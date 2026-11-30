@@ -28,6 +28,7 @@ vi.mock('@/modules/cards/payment-service', () => ({
 }));
 
 import { UnauthorizedError } from '@/lib/auth/require-user';
+import { ConflictError } from '@/lib/errors';
 import { GET, POST } from './route';
 
 const params = {
@@ -108,7 +109,7 @@ describe('invoice payment API', () => {
     it('returns a conflict instead of recording an overpayment', async () => {
         mocks.requireCurrentUserId.mockResolvedValue('owner-a');
         mocks.recordInvoicePayment.mockRejectedValue(
-            new Error('Payment exceeds remaining invoice balance'),
+            new ConflictError('Payment exceeds remaining invoice balance'),
         );
 
         const response = await POST(request({}), params);

@@ -20,6 +20,7 @@ vi.mock('@/modules/investments/cashflows', () => ({
 }));
 
 import { UnauthorizedError } from '@/lib/auth/require-user';
+import { NotFoundError } from '@/lib/errors';
 import { POST } from './route';
 
 const context = { params: Promise.resolve({ id: 'investment-a' }) };
@@ -73,7 +74,7 @@ describe('investment cashflow API', () => {
 
     it('conceals cross-user investment IDs as not found', async () => {
         mocks.requireCurrentUserId.mockResolvedValue('owner-a');
-        mocks.recordInvestmentCashflow.mockRejectedValue(new Error('Investment not found'));
+        mocks.recordInvestmentCashflow.mockRejectedValue(new NotFoundError('Investment not found'));
 
         expect((await POST(request({}), context)).status).toBe(404);
     });

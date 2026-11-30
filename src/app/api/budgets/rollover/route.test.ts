@@ -8,6 +8,7 @@ vi.mock('@/lib/auth/require-user', () => ({
 }));
 vi.mock('@/modules/budgets/rollover', () => ({ applyBudgetRollover: mocks.apply }));
 import { UnauthorizedError } from '@/lib/auth/require-user';
+import { NotFoundError } from '@/lib/errors';
 import { POST } from './route';
 
 const input = { categoryId: 'food', period: '2027-01', capInCents: '3000' };
@@ -37,7 +38,7 @@ describe('budget rollover API', () => {
     });
 
     it('returns 404 for missing or foreign targets and 400 for malformed JSON', async () => {
-        mocks.apply.mockRejectedValue(new Error('Budget not found'));
+        mocks.apply.mockRejectedValue(new NotFoundError('Budget not found'));
         expect((await POST(request())).status).toBe(404);
         expect((await POST(new Request('http://localhost/api/budgets/rollover', {
             method: 'POST', body: '{',

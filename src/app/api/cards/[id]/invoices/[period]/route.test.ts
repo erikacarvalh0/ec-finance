@@ -21,6 +21,7 @@ vi.mock('@/modules/cards/service', () => ({
 }));
 
 import { UnauthorizedError } from '@/lib/auth/require-user';
+import { NotFoundError, ValidationError } from '@/lib/errors';
 import { GET } from './route';
 
 const context = {
@@ -75,7 +76,7 @@ describe('GET /api/cards/[id]/invoices/[period]', () => {
 
     it('conceals another user card as not found', async () => {
         mocks.requireCurrentUserId.mockResolvedValue('owner-a');
-        mocks.getUserCardInvoice.mockRejectedValue(new Error('Card not found'));
+        mocks.getUserCardInvoice.mockRejectedValue(new NotFoundError('Card not found'));
 
         const response = await GET(new Request('http://localhost'), context);
 
@@ -84,7 +85,7 @@ describe('GET /api/cards/[id]/invoices/[period]', () => {
 
     it('rejects malformed invoice periods', async () => {
         mocks.requireCurrentUserId.mockResolvedValue('owner-a');
-        mocks.getUserCardInvoice.mockRejectedValue(new Error('Invalid invoice period'));
+        mocks.getUserCardInvoice.mockRejectedValue(new ValidationError('Invalid invoice period'));
 
         const response = await GET(new Request('http://localhost'), context);
 

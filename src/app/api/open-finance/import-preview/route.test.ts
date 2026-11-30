@@ -20,6 +20,7 @@ vi.mock('@/modules/open-finance/owned-card-preview', () => ({
 }));
 
 import { UnauthorizedError } from '@/lib/auth/require-user';
+import { NotFoundError } from '@/lib/errors';
 import { POST } from './route';
 
 const payload = {
@@ -68,7 +69,7 @@ describe('POST /api/open-finance/import-preview', () => {
     });
 
     it('returns 404 for a provider card outside the owned connection', async () => {
-        mocks.previewOwnedProviderCardBatch.mockRejectedValue(new Error('Provider card not found'));
+        mocks.previewOwnedProviderCardBatch.mockRejectedValue(new NotFoundError('Provider card not found'));
         expect((await POST(request(payload))).status).toBe(404);
     });
 

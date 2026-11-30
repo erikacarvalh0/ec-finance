@@ -1,6 +1,6 @@
-import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
+import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { toErrorResponse } from '@/lib/error-response';
 import { previewOwnedProviderCardBatch } from '@/modules/open-finance/owned-card-preview';
 import type { ProviderCardBatch } from '@/modules/open-finance/adapter';
 
@@ -23,16 +23,6 @@ export async function POST(request: Request) {
         );
         return Response.json(result, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
-        if (error instanceof UnauthorizedError) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-        if (error instanceof Error && error.message === 'Provider card not found') {
-            return Response.json({ error: 'Provider card not found' }, { status: 404 });
-        }
-        if (error instanceof z.ZodError || error instanceof SyntaxError
-            || (error instanceof Error && error.message === 'Provider transaction amount is out of range')) {
-            return Response.json({ error: 'Invalid provider preview' }, { status: 400 });
-        }
-        throw error;
+        return toErrorResponse(error, { invalidMessage: 'Invalid provider preview' });
     }
 }

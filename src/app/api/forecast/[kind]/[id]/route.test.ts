@@ -21,6 +21,7 @@ vi.mock('@/modules/forecast/occurrences', () => ({
 }));
 
 import { UnauthorizedError } from '@/lib/auth/require-user';
+import { NotFoundError } from '@/lib/errors';
 import { PATCH } from './route';
 
 const context = {
@@ -92,7 +93,7 @@ describe('PATCH /api/forecast/[kind]/[id]', () => {
     it('responds with 404 for a foreign user occurrence', async () => {
         mocks.requireCurrentUserId.mockResolvedValue('owner-a');
         mocks.updateForecastOccurrence.mockRejectedValue(
-            new Error('Forecast source not found'),
+            new NotFoundError('Forecast source not found'),
         );
 
         const response = await PATCH(request({
