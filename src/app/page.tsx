@@ -16,7 +16,7 @@ import { getMonthlyFixedExpenses } from '@/modules/finance/monthly';
 import { getUserCashflowForecast } from '@/modules/forecast/repository';
 import { getOverdueExpenseTotals } from '@/modules/forecast/overdue';
 import { getCategoryBudgetReport } from '@/modules/budgets/service';
-import { summarizeCardPurchases, previewFixedExpenses } from '@/modules/finance/dashboard-previews';
+import { getDashboardCardPurchases, previewFixedExpenses } from '@/modules/finance/dashboard-previews';
 import { Calendar, CreditCard } from '@erikacarvalho/react/Icons';
 import overviewStyles from '@/components/dashboard/overview-details.module.css';
 
@@ -49,27 +49,9 @@ export default async function DashboardPage({
     const year = valid ? Number(requested.slice(0, 4)) : now.getUTCFullYear();
     const month = valid ? Number(requested.slice(5)) : now.getUTCMonth() + 1;
     const selectedMonth = new Date(Date.UTC(year, month - 1, 1));
-    const [fixed, transactions, forecast, recentMonths, budgetReport, indicators, recordedMonths] = await Promise.all([
+    const [fixed, cardPreview, forecast, recentMonths, budgetReport, indicators, recordedMonths] = await Promise.all([
         getMonthlyFixedExpenses(prisma, userId, year, month),
-        prisma.transaction.findMany({
-            where: {
-                userId,
-                occurredAt: {
-                    gte: new Date(Date.UTC(year, month - 1, 1)),
-                    lt: new Date(Date.UTC(year, month, 1)),
-                },
-            },
-            orderBy: { occurredAt: 'desc' },
-            select: {
-                id: true,
-                description: true,
-                amountInCents: true,
-                isFixed: true,
-                occurredAt: true,
-                cardId: true,
-                card: { select: { name: true } },
-            },
-        }),
+        getDashboardCardPurchases(prisma, userId, selectedMonth),
         getUserCashflowForecast(prisma, userId, selectedMonth, 6),
         getUserCashflowForecast(
             prisma,
@@ -83,7 +65,6 @@ export default async function DashboardPage({
     ]);
     const monthKey = selectedMonth.toISOString().slice(0, 7);
     const fixedPreview = previewFixedExpenses(fixed);
-    const cardPreview = summarizeCardPurchases(transactions);
     const categoryMetadata = await listManagedCategories(prisma, userId);
     const recorded = summarizeDashboardRecordedCashflow(recordedMonths);
     const overdue = getOverdueExpenseTotals(
