@@ -38,13 +38,13 @@ test('category changes reach financial forms and dashboard', async ({ page, cont
         await page.keyboard.press('Escape');
         await expect(dialog).toBeVisible();
         page.once('dialog', confirmation => confirmation.accept());
-        await dialog.getByRole('button', { name: 'Cancelar' }).click();
+        await dialog.getByRole('button', { name: 'Fechar' }).click();
         await expect(dialog).not.toBeVisible();
         await expect(trigger).toBeFocused();
         await trigger.click();
         await expect(dialog.locator('select[name="categoryId"] option', { hasText: 'E2E Income' })).toHaveCount(1);
         await expect(page.locator('section[aria-labelledby="income-history-title"] select[name="categoryId"] option', { hasText: 'E2E Income' })).toHaveCount(1);
-        await dialog.getByRole('button', { name: 'Cancelar' }).click();
+        await dialog.getByRole('button', { name: 'Fechar' }).click();
         await expect(dialog).not.toBeVisible();
         const created = await page.request.post('/api/incomes', { data: { type: 'OTHER', amountInCents: '10000', categoryId: incomeCategory.id } });
         expect(created.status()).toBe(201);
