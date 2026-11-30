@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { Button, Input } from '@/components/ecds-v1/compat';
+import { Button, Input, Select } from '@/components/ecds-v1/compat';
 
 type CardSettings = {
     id: string;
@@ -141,17 +141,16 @@ export function LinkImportedTransactionForm({
 
     return (
         <form className="finance-form" onSubmit={onSubmit}>
-            <label>
-                Vincular à compra importada (se for a mesma transação)
-                <select name="transactionId" required defaultValue="">
-                    <option value="" disabled>Escolha uma compra</option>
-                    {transactions.map((transaction) => (
-                        <option key={transaction.id} value={transaction.id}>
-                            {transaction.description} — R$ {(Number(transaction.amountInCents) / 100).toFixed(2)}
-                        </option>
-                    ))}
-                </select>
-            </label>
+            <Select
+                name="transactionId"
+                label="Vincular à compra importada (se for a mesma transação)"
+                placeholder="Escolha uma compra"
+                options={transactions.map((transaction) => ({
+                    value: transaction.id,
+                    label: `${transaction.description} — R$ ${(Number(transaction.amountInCents) / 100).toFixed(2)}`,
+                }))}
+                required
+            />
             <Button size="sm" type="submit" disabled={busy}>Vincular compra</Button>
             <span role="status">{message}</span>
         </form>

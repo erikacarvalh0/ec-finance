@@ -58,13 +58,16 @@ export function InvestmentCashflowForm({
 
     return (
         <form className="finance-form" onSubmit={submit}>
-            <label>
-                Movimento
-                <Select name="type" defaultValue="DEPOSIT">
-                    <option value="DEPOSIT">Aporte</option>
-                    <option value="WITHDRAWAL">Resgate</option>
-                </Select>
-            </label>
+            <Select
+                name="type"
+                label="Movimento"
+                options={[
+                    { value: 'DEPOSIT', label: 'Aporte' },
+                    { value: 'WITHDRAWAL', label: 'Resgate' },
+                ]}
+                defaultValue="DEPOSIT"
+                required
+            />
             <label>
                 Valor (R$)
                 <Input name="amount" inputMode="decimal" placeholder="100,00" required />

@@ -35,7 +35,7 @@ export function OccurrenceControl({
     initialStatus: Status;
 }) {
     const router = useRouter();
-    const [status, setStatus] = useState<Status>(initialStatus);
+    const [status, setStatus] = useState<Status | ''>(initialStatus);
     const [amount, setAmount] = useState('');
     const [message, setMessage] = useState('');
     const [saving, setSaving] = useState(false);
@@ -81,14 +81,17 @@ export function OccurrenceControl({
     return (
         <div className="occurrence-control">
             <Select
+                name="status"
                 aria-label="Status do lançamento"
+                options={[
+                    { value: 'PENDING', label: 'Pendente' },
+                    { value: 'SETTLED', label: kind === 'expense' ? 'Pago' : 'Recebido' },
+                    { value: 'CANCELED', label: 'Cancelado' },
+                ]}
                 value={status}
-                onChange={(event) => setStatus(event.target.value as Status)}
-            >
-                <option value="PENDING">Pendente</option>
-                <option value="SETTLED">{kind === 'expense' ? 'Pago' : 'Recebido'}</option>
-                <option value="CANCELED">Cancelado</option>
-            </Select>
+                onValueChange={(value) => setStatus(value as Status | '')}
+                required
+            />
             {status === 'SETTLED' && (
                 <Input
                     aria-label="Valor realizado em reais (opcional)"
@@ -98,7 +101,7 @@ export function OccurrenceControl({
                     onChange={(event) => setAmount(event.target.value)}
                 />
             )}
-            <Button type="button" size="sm" disabled={saving} onClick={submit}>
+            <Button type="button" size="sm" disabled={saving || !status} onClick={submit}>
                 Salvar
             </Button>
             <span role="status">{message}</span>

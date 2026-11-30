@@ -3,6 +3,13 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Input, Select } from '@/components/ecds-v1/compat';
+import {
+    categoryOptions,
+    EXPENSE_TYPE_OPTIONS,
+    INCOME_TYPE_OPTIONS,
+    NO_CATEGORY_OPTION,
+    PAYMENT_METHOD_OPTIONS,
+} from './select-options';
 
 type ExpenseRecord = {
     kind: 'expense';
@@ -134,46 +141,29 @@ export function RecordEditForm({
                             required
                         />
                     </label>
-                    <label>
-                        Tipo
-                        <Select value={type} onChange={(event) => setType(event.target.value)}>
-                            {record.kind === 'expense' ? (
-                                <>
-                                    <option value="FIXED">Fixa</option>
-                                    <option value="VARIABLE">Variável</option>
-                                </>
-                            ) : (
-                                <>
-                                    <option value="SALARY">Salário</option>
-                                    <option value="RECURRING">Recorrente</option>
-                                    <option value="OTHER">Outros</option>
-                                </>
-                            )}
-                        </Select>
-                    </label>
+                    <Select
+                        name="type"
+                        label="Tipo"
+                        options={record.kind === 'expense' ? EXPENSE_TYPE_OPTIONS : INCOME_TYPE_OPTIONS}
+                        value={type}
+                        onValueChange={setType}
+                        required
+                    />
                     {record.kind === 'expense' && (
                         <>
-                            <label>
-                                Categoria (opcional)
-                                <Select name="categoryId" defaultValue={record.categoryId ?? ''}>
-                                    <option value="">Sem categoria</option>
-                                    {categories.map((category) => (
-                                        <option key={category.id} value={category.id}>
-                                            {category.name}
-                                        </option>
-                                    ))}
-                                </Select>
-                            </label>
-                            <label>
-                                Forma de pagamento
-                                <Select name="paymentMethod" defaultValue={record.paymentMethod}>
-                                    <option value="PIX">Pix</option>
-                                    <option value="CREDIT">Crédito</option>
-                                    <option value="DEBIT">Débito</option>
-                                    <option value="AUTOMATIC_DEBIT">Débito automático</option>
-                                    <option value="OTHER">Outros</option>
-                                </Select>
-                            </label>
+                            <Select
+                                name="categoryId"
+                                label="Categoria (opcional)"
+                                options={[NO_CATEGORY_OPTION, ...categoryOptions(categories)]}
+                                defaultValue={record.categoryId ?? ''}
+                            />
+                            <Select
+                                name="paymentMethod"
+                                label="Forma de pagamento"
+                                options={PAYMENT_METHOD_OPTIONS}
+                                defaultValue={record.paymentMethod}
+                                required
+                            />
                             <label>
                                 Data
                                 <Input type="date" name="date" defaultValue={record.date} />

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Card } from '@/components/ecds-v1/compat';
+import { Card, Select } from '@/components/ecds-v1/compat';
+import { INCOME_TYPE_OPTIONS } from '@/components/finance/select-options';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { listFilteredIncomes } from '@/modules/income/history';
@@ -67,15 +68,12 @@ export default async function IncomesPage({
                             placeholder="Ex.: aluguel"
                         />
                     </label>
-                    <label>
-                        Tipo de entrada
-                        <select name="type" defaultValue={validType ?? ''}>
-                            <option value="">Todos os tipos</option>
-                            <option value="SALARY">Salário</option>
-                            <option value="RECURRING">Recorrente</option>
-                            <option value="OTHER">Outros</option>
-                        </select>
-                    </label>
+                    <Select
+                        name="type"
+                        label="Tipo de entrada"
+                        options={[{ value: '', label: 'Todos os tipos' }, ...INCOME_TYPE_OPTIONS]}
+                        defaultValue={validType ?? ''}
+                    />
                     <button type="submit">Aplicar filtros</button>
                 </form>
                 {incomes.length === 0 && <p>Nenhuma entrada registrada.</p>}
