@@ -18,3 +18,8 @@
 .forecast-details__overdue { display:block; color:var(--finance-color-bd3847,#bd3847); }
 .forecast-details :focus-visible { outline:2px solid var(--finance-color-007f82,#007f82); outline-offset:2px; }
 @media(max-width:767px) { .forecast-details { padding:16px; } .forecast-details__summary { grid-template-columns:1fr; } .forecast-details__scroll table { min-width:0; } .forecast-details__scroll thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } .forecast-details__scroll tbody,.forecast-details__scroll tr,.forecast-details__scroll td,.forecast-details__scroll th { display:block; width:auto!important; text-align:left!important; } .forecast-details__scroll tr { border:1px solid var(--finance-color-e1e7f0,#e1e7f0); margin-bottom:12px; } .forecast-details__scroll td:nth-child(2)::before { content:'Previsto: '; } }
+
+.forecast-details__scroll :global(.occurrence-control) { display:grid; grid-template-columns:minmax(120px,1fr) minmax(140px,1.3fr) minmax(96px,auto); align-items:center; gap:12px; }
+.forecast-details__scroll :global(.occurrence-control) > [role=status] { grid-column:1/-1; }
+.forecast-details__scroll :global(.occurrence-control) > button { min-width:96px; min-height:40px; }
+@media(max-width:767px){.forecast-details__scroll :global(.occurrence-control){grid-template-columns:1fr;}.forecast-details__scroll :global(.occurrence-control) > button{width:100%;min-height:44px;}}
