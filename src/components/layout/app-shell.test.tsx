@@ -7,8 +7,8 @@ import { signOut } from 'next-auth/react';
 
 vi.mock('next-auth/react', () => ({ signOut: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@erikacarvalho/react/Button', () => ({ Button: ({ children, action }: { children: ReactNode; action: () => void }) => <button type="button" onClick={action}>{children}</button> }));
-const { push, pathname } = vi.hoisted(() => ({ push: vi.fn(), pathname: { value: '/expenses' } }));
-vi.mock('next/navigation', () => ({ usePathname: () => pathname.value, useRouter: () => ({ push }) }));
+const { push, prefetch, pathname } = vi.hoisted(() => ({ push: vi.fn(), prefetch: vi.fn(), pathname: { value: '/expenses' } }));
+vi.mock('next/navigation', () => ({ usePathname: () => pathname.value, useRouter: () => ({ push, prefetch }) }));
 vi.mock('@erikacarvalho/react/Header', () => ({
     Header: ({ links, footerContent, isFixed, logo, routerContext }: {
         links: { href: string; text: string; isActive: boolean; icon: ReactNode }[];
@@ -32,6 +32,12 @@ describe('AppShell', () => {
         expect(within(screen.getByRole('navigation')).getByRole('button', { name: 'Sair' })).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Despesas' }).getAttribute('aria-current')).toBe('page');
         expect(within(screen.getByRole('main')).getByRole('heading', { name: 'Despesas' })).toBeTruthy();
+    });
+    it('prefetches every navigation route', () => {
+        render(<AppShell>Conteúdo</AppShell>);
+        expect(prefetch).toHaveBeenCalledWith('/');
+        expect(prefetch).toHaveBeenCalledWith('/expenses');
+        expect(prefetch).toHaveBeenCalledWith('/settings');
     });
     it('navigates using the Next router', () => {
         render(<AppShell>Conteúdo</AppShell>);

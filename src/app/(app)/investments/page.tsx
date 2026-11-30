@@ -2,7 +2,6 @@ import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { InvestmentPageSize } from '@/components/InvestmentFilters/PageSize';
 import { InvestmentFilters } from '@/components/InvestmentFilters';
 import { PortfolioProjection } from '@/components/PortfolioProjection';
-import { AppShell } from '@/components/layout/app-shell';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -50,7 +49,7 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
     const page = Math.min(pages,Math.max(1,Math.floor(Number(filters.page)||1)));
     const href = (p:number) => '/investments?'+new URLSearchParams({...Object.fromEntries(Object.entries(filters).filter(([,v])=>typeof v==='string')) as Record<string,string>,page:String(p),size:String(size)}).toString();
     return (
-        <AppShell>
+        <>
             <div className={`finance-page ${styles.investments}`}>
             <header className={styles.header}><div><h1>Investimentos</h1><p>Acompanhe sua carteira de investimentos.</p></div><InvestmentRegistrationDialog institutions={institutions}/></header>
             <IndicatorGrid label="Indicadores de investimentos">
@@ -91,6 +90,6 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
                 <p>Cadastre sua primeira caixinha ou outro investimento.</p>
             )}
             </div>
-        </AppShell>
+        </>
     );
 }

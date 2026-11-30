@@ -1,4 +1,7 @@
 {
   "buildCommand": "npm run vercel-build",
-  "installCommand": "npm ci --include=dev"
+  "installCommand": "npm ci --include=dev",
+  "regions": [
+    "gru1"
+  ]
 }

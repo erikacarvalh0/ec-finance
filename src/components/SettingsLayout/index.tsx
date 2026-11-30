@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import { AppShell } from '@/components/layout/app-shell';
 import styles from './index.module.css';
 
 export function SettingsLayout({ children }: { children: ReactNode }) {
-    return <AppShell mainClassName={styles.main}>{children}</AppShell>;
+    return <div data-full-bleed className={styles.main}>{children}</div>;
 }
 
 export function SettingsGrid({ children }: { children: ReactNode }) {

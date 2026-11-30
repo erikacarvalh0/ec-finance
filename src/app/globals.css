@@ -139,6 +139,12 @@ main {
     padding: var(--finance-space-40) var(--finance-space-24);
 }
 
+/* Pages with their own full-width surface (dashboard, settings) opt out of the centered column. */
+main:has(> [data-full-bleed]) {
+    max-width: none;
+    padding: 0;
+}
+
 h1 {
     font-size: var(--finance-page-title-size);
 }
@@ -405,4 +411,13 @@ body dialog .dialog__title {
     min-width: 0;
     margin: 0;
     text-align: left;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }

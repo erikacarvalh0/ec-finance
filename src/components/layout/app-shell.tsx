@@ -1,5 +1,5 @@
 'use client';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Button } from '@erikacarvalho/react/Button';
 import { signOut } from 'next-auth/react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -18,9 +18,14 @@ const navigation = [
     { href: '/settings', label: 'Configurações', Icon: User },
 ];
 
-export function AppShell({ children, mainClassName }: { children: ReactNode; mainClassName?: string }) {
+export function AppShell({ children }: { children: ReactNode }) {
     const pathname = usePathname() ?? '';
     const router = useRouter();
+    // Header links navigate with router.push (no <Link>), so prefetch the
+    // routes up to their loading boundary to make clicks feel instant.
+    useEffect(() => {
+        navigation.forEach(({ href }) => router.prefetch(href));
+    }, [router]);
     const items = navigation.map(({ Icon, href, label }) => ({
         href, text: label, icon: <Icon />,
         isActive: href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/'),
@@ -40,7 +45,7 @@ export function AppShell({ children, mainClassName }: { children: ReactNode; mai
                     </Button>
                 }
             />
-            <main className={mainClassName}>{children}</main>
+            <main>{children}</main>
         </div>
     );
 }

@@ -1,5 +1,4 @@
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
-import { AppShell } from '@/components/layout/app-shell';
 import { ReportControls, ExportControls } from '@/components/reports/controls';
 import styles from './page.module.css';
 import { redirect } from 'next/navigation';
@@ -59,7 +58,7 @@ export default async function ReportsPage({ searchParams }: {
     const rate=income===BigInt(0)?'—':(Number(net)/Number(income)*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
     const difference=currentMonth[0].expenseInCents-breakdown.totalInCents;
     const monthLabel=(p:string)=>new Date(p+'-01T00:00:00Z').toLocaleDateString('pt-BR',{month:'short',year:'numeric',timeZone:'UTC'});
-    return <AppShell><div className={`finance-page ${styles.page}`}>
+    return <><div className={`finance-page ${styles.page}`}>
         <header><h1>Relatórios financeiros</h1><p>Analise entradas e despesas registradas, sem projeções futuras ou investimentos como renda.</p></header>
         <ReportControls key={range.from.toISOString()+range.lastPeriod+category} from={range.from.toISOString().slice(0,7)} to={range.lastPeriod} category={category??''} categories={categories} invalid={invalid}/>
         <p>Período aplicado: {monthLabel(range.from.toISOString().slice(0,7))} a {monthLabel(range.lastPeriod)} · {category?category==='uncategorized'?'Sem categoria':categories.find(c=>c.id===category)?.name:'Todas as categorias'}</p>
@@ -93,5 +92,5 @@ export default async function ReportsPage({ searchParams }: {
         <section className={styles.card}><header className={styles.header}><h2>Dados do período</h2><ExportControls kind="monthly" initial={range.lastPeriod} category={category}/></header><div className={styles.scroll}><table><thead><tr><th>Mês</th><th>Entradas</th><th>Despesas</th><th>Resultado</th></tr></thead><tbody>{months.map(m=><tr key={m.period}><td>{monthLabel(m.period)}</td><td>{formatCurrency(m.incomeInCents)}</td><td>{formatCurrency(m.expenseInCents)}</td><td>{formatCurrency(m.netInCents)}</td></tr>)}</tbody><tfoot><tr><th>Total</th><td>{formatCurrency(income)}</td><td>{formatCurrency(expense)}</td><td>{formatCurrency(net)}</td></tr></tfoot></table></div></section>
         <div className={styles.panels}><section className={styles.card}><h2>Comparativo anual</h2><p>Escopo: {now.getUTCFullYear()-1} e {now.getUTCFullYear()}, todas as categorias, independente do filtro principal.</p><ExportControls kind="annual" initial={String(now.getUTCFullYear())}/><div className={styles.scroll}><table><thead><tr><th>Ano</th><th>Entradas</th><th>Despesas</th><th>Resultado</th></tr></thead><tbody>{annual.map(a=><tr key={a.year}><td>{a.year}</td><td>{formatCurrency(a.incomeInCents)}</td><td>{formatCurrency(a.expenseInCents)}</td><td>{formatCurrency(a.netInCents)}</td></tr>)}</tbody></table></div></section>
         <section className={styles.card}><h2>Despesas por categoria</h2><p>Competência: {monthLabel(period)} · todas as categorias</p><p>Total categorizado: <strong>{formatCurrency(breakdown.totalInCents)}</strong></p>{breakdown.categories.length===0&&<p>Nenhum gasto categorizado registrado.</p>}{breakdown.categories.map(c=>{const share=Number(c.spentInCents)/Number(breakdown.totalInCents)*100;return <div key={c.categoryId} className={styles.category}><p>{c.name} · {formatCurrency(c.spentInCents)} · {share.toLocaleString('pt-BR',{maximumFractionDigits:2})}%</p><progress max={100} value={share} aria-label={'Participação de '+c.name}/></div>})}<p>Despesas totais da competência: {formatCurrency(currentMonth[0].expenseInCents)}.</p>{difference>BigInt(0)?<p>{formatCurrency(difference)} fora da distribuição apresentada; a classificação dessa diferença não foi confirmada.</p>:difference<BigInt(0)?<p>A distribuição supera o relatório mensal em {formatCurrency(-difference)}. Os critérios de apropriação são distintos.</p>:<p>Os totais coincidem neste mês.</p>}</section></div>
-    </div></AppShell>;
+    </div></>;
 }

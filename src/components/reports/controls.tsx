@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {Button,Input,Select} from '@/components/ecds-v1/compat';
 import {parseReportMonthRange} from '@/modules/reports/filters';
-import styles from '@/app/reports/page.module.css';
+import styles from '@/app/(app)/reports/page.module.css';
 import { categoryOptions } from '@/components/finance/select-options';
 export function ReportControls({from,to,category,categories,invalid}:{from:string;to:string;category:string;categories:{id:string;name:string}[];invalid:boolean}){
  const router=useRouter(),[start,setStart]=useState(from),[end,setEnd]=useState(to),[selected,setSelected]=useState(category),[error,setError]=useState(invalid?'Período inválido. Exibindo o período padrão.':'');

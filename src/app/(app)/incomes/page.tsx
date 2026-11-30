@@ -1,5 +1,4 @@
 import { listCategories } from '@/modules/categories/service';
-import { AppShell } from '@/components/layout/app-shell';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -48,7 +47,7 @@ export default async function IncomesPage({
     ]);
 
     return (
-        <AppShell>
+        <>
             <div className={`finance-page ${styles['incomes-page']}`}>
             <IncomeHeader categories={categories.map(({ id, name }) => ({ id, name }))} />
             <IncomeSummary summary={summary} />
@@ -68,6 +67,6 @@ export default async function IncomesPage({
                 }} />,
             }))} />
             </div>
-        </AppShell>
+        </>
     );
 }
