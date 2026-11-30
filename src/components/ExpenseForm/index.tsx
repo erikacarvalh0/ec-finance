@@ -24,8 +24,12 @@ export function ExpenseForm({
     cards = [],
     categories = [],
     monthlyExpenseCount = 0,
+    onSuccess,
+    onDirty,
 }: {
     monthlyExpenseCount?: number;
+    onSuccess?: () => void;
+    onDirty?: () => void;
     cards?: Array<{ id: string; name: string }>;
     categories?: Array<{ id: string; name: string }>;
 }) {
@@ -36,6 +40,7 @@ export function ExpenseForm({
 
     function handlePaymentChange(value: string) {
         setPaymentMethod(value);
+        onDirty?.();
     }
 
     const handleSubmit: NonNullable<ComponentProps<typeof Form>['handleSubmit']> = async (values) => {
@@ -55,17 +60,16 @@ export function ExpenseForm({
                 });
                 setPaymentMethod('PIX');
                 setRevision(previous => previous + 1);
+                onSuccess?.();
             });
         } finally {
             saving.current = false;
         }
     };
 
-    return (
-        <Card padding="lg">
-            <Accordion title="Nova despesa" size="large" hasArrow defaultOpen={monthlyExpenseCount < 5}>
+    const fields = (
                 <div aria-busy={feedback.saving}>
-                    <fieldset onChange={feedback.clear} disabled={feedback.saving} className={styles['expense-form__fields']}>
+                    <fieldset onChange={() => { feedback.clear(); onDirty?.(); }} disabled={feedback.saving} className={styles['expense-form__fields']}>
                         <Form key={revision} customClass={styles['expense-form']} handleSubmit={handleSubmit} buttonText="Salvar">
                             <Input name="amount" label="Valor (R$)" isRequired validate={validateAmount} />
                             <Input name="description" label="Descrição" isRequired validate={validateDescription} customClass={styles['expense-form__description']} />
@@ -84,6 +88,14 @@ export function ExpenseForm({
                     <p className={styles['expense-form__feedback']} role="status">{feedback.error}</p>
                     <FormFeedback message={feedback.success} />
                 </div>
+    );
+
+    if (onSuccess) return fields;
+
+    return (
+        <Card padding="lg">
+            <Accordion title="Nova despesa" size="large" hasArrow defaultOpen={monthlyExpenseCount < 5}>
+                {fields}
             </Accordion>
         </Card>
     );

@@ -1,4 +1,5 @@
 import { Button, Input, Select } from '@/components/ecds-v1/compat';
+import { MonthSelector } from '@/components/MonthSelector';
 import styles from './index.module.css';
 
 export function ExpenseFilters({
@@ -31,9 +32,7 @@ export function ExpenseFilters({
                     <option value="CANCELED">Cancelada</option>
                 </Select>
             </label>
-            <label>Mês
-                <Input name="month" type="month" defaultValue={month ?? ''} />
-            </label>
+            <MonthSelector month={month ?? ''} filter />
             <label>Tipo
                 <Select name="type" defaultValue={type ?? ''}>
                     <option value="">Todos</option>
