@@ -1,5 +1,6 @@
 'use client';
 import { FormFeedback } from '@/components/FormFeedback';
+import { DatePicker } from '@/components/DatePicker';
 
 import { useRouter } from 'next/navigation';
 import { useRef, useState, type ComponentProps } from 'react';
@@ -100,11 +101,11 @@ export function ExpenseForm({
                             {['PIX', 'CREDIT', 'OTHER'].includes(paymentMethod) ? (
                                 <Input name="installments" label="Parcelas" type="number" defaultValue={String(record?.installments ?? 1)} isRequired validate={validateInstallments} />
                             ) : <></>}
-                            <Input name="date" label="Data" type="date" defaultValue={record?.date || today} customClass={styles['expense-form__date']} />
+                            <DatePicker name="date" label="Data" type="date" defaultValue={record?.date || today} customClass={styles['expense-form__date']} />
                             {paymentMethod === 'CREDIT' ? (
                                 <Select name="cardId" label="Cartão (opcional)" options={[{ value: '', label: 'Sem cartão associado' }, ...cards.map(card => ({ value: card.id, label: card.name }))]} defaultValue={record?.cardId ?? ""} />
                             ) : <></>}
-                            {record && type === 'FIXED' && installments === 1 ? <Input name="endsOn" label="Encerrar recorrência em" type="date" defaultValue={record.endsOn || end.toISOString().slice(0, 10)} /> : <></>}
+                            {record && type === 'FIXED' && installments === 1 ? <DatePicker name="endsOn" label="Encerrar recorrência em" type="date" defaultValue={record.endsOn || end.toISOString().slice(0, 10)} /> : <></>}
                         </Form>
                     </fieldset>
                     <p className={styles['expense-form__feedback']} role="status">{feedback.error}</p>
