@@ -1,23 +1,27 @@
 'use client';
 import { useEffect,useRef,useState } from 'react';
 import { DatePicker } from '@/components/DatePicker';
-import { assumptionsSchema } from '@/modules/investments/projection-assumptions';
+import type { ProjectionAssumptions } from '@/modules/investments/projection-assumptions';
 import styles from './index.module.css';
-type Item={id:string;name:string;assumptions:Record<string,unknown>};
-export function ProjectionEditor({items,scenario,today,onClose,onSaved}:{items:Item[];scenario:string;today:string;onClose:()=>void;onSaved:(id:string,value:unknown)=>void}){
+type Item={id:string;name:string;assumptions:Partial<Record<string,ProjectionAssumptions|null>>};
+type Issue={path:(string|number)[];message:string};
+// Validation happens in the API (same zod schema); its issues are shown as-is.
+const formatIssues=(issues:Issue[])=>issues.map(i=>i.path.join('.')+': '+i.message).join(' · ');
+export function ProjectionEditor({items,scenario,today,onClose,onSaved}:{items:Item[];scenario:string;today:string;onClose:()=>void;onSaved:(id:string,value:ProjectionAssumptions)=>void}){
  const [id,setId]=useState(items[0]?.id??'');
  const dialog=useRef<HTMLDialogElement>(null);
  useEffect(()=>{dialog.current?.showModal();},[]);
  return <dialog ref={dialog} className={styles.dialog} onCancel={e=>{e.preventDefault();onClose();}} aria-labelledby="projection-editor-title"><header><h2 id="projection-editor-title">Editar premissas</h2><button type="button" onClick={onClose} aria-label="Fechar">×</button></header><label>Investimento<select value={id} onChange={e=>setId(e.target.value)}>{items.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></label><Fields key={id} id={id} scenario={scenario} today={today} initial={items.find(i=>i.id===id)?.assumptions[scenario]} onSaved={onSaved}/></dialog>;
 }
-function Fields({id,scenario,today,initial,onSaved}:{id:string;scenario:string;today:string;initial:unknown;onSaved:(id:string,value:unknown)=>void}){
- const parsed=assumptionsSchema.safeParse(initial),a=parsed.success?parsed.data:null;
+function Fields({id,scenario,today,initial,onSaved}:{id:string;scenario:string;today:string;initial:ProjectionAssumptions|null|undefined;onSaved:(id:string,value:ProjectionAssumptions)=>void}){
+ const a=initial??null;
  const [kind,setKind]=useState(a?.rateKind??'FIXED'),[cost,setCost]=useState(a?.costsAndTaxes??'GROSS'),[flows,setFlows]=useState<{date:string;type:string;amountInCents:string}[]>(a?.flows??[]),[message,setMessage]=useState(''),[pending,setPending]=useState(false);
  return <form noValidate onSubmit={async e=>{
  e.preventDefault();if(pending)return;const f=new FormData(e.currentTarget);const str=(k:string)=>String(f.get(k)??'');const num=(k:string)=>str(k).trim()?Number(str(k)):undefined;
  const value={initialBalanceInCents:str('balance'),referenceDate:str('reference'),expectedRate:num('rate'),periodicity:kind==='INDEXED'?'ANNUAL':str('period'),rateKind:kind,indexer:kind==='INDEXED'?str('indexer'):undefined,indexerAnnualRate:kind==='INDEXED'?num('indexRate'):undefined,maturityDate:str('maturity')||null,reinvestmentAnnualRate:num('reinvest')??null,costsAndTaxes:cost,annualCostRate:cost==='EXPLICIT'?num('cost'):undefined,gainTaxRate:cost==='EXPLICIT'?num('tax'):undefined,flows};
- const check=assumptionsSchema.safeParse(value);if(!check.success){setMessage(check.error.issues.map(i=>i.path.join('.')+': '+i.message).join(' · '));return;}
- setPending(true);setMessage('');try{const res=await fetch('/api/investments/'+encodeURIComponent(id)+'/projection-assumptions',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({scenario,assumptions:check.data})});if(!res.ok)throw new Error();onSaved(id,check.data);setMessage('Premissas salvas.');}catch{setMessage('Não foi possível salvar as premissas.');}finally{setPending(false);}
+ setPending(true);setMessage('');try{const res=await fetch('/api/investments/'+encodeURIComponent(id)+'/projection-assumptions',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({scenario,assumptions:value})});const payload=await res.json().catch(()=>null);
+ if(res.status===400&&Array.isArray(payload?.issues)&&payload.issues.length){setMessage(formatIssues(payload.issues));return;}
+ if(!res.ok||!payload?.assumptions)throw new Error();onSaved(id,payload.assumptions);setMessage('Premissas salvas.');}catch{setMessage('Não foi possível salvar as premissas.');}finally{setPending(false);}
  }}>
  <p>Cenário: {({BASE:'Base',CONSERVATIVE:'Conservador',OPTIMISTIC:'Otimista'} as Record<string,string>)[scenario]}</p>
  <div className={styles.controls}>

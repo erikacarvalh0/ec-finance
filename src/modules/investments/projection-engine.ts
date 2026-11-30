@@ -1,5 +1,9 @@
-import { assumptionsSchema } from './projection-assumptions';
+// Runs in the browser (the projection recalculates as the user changes scenario
+// or horizon), so it takes assumptions already validated on the server by
+// parseProjectionAssumptions and must not import zod at runtime.
 import type { ProjectionAssumptions } from './projection-assumptions';
+
+type Assumptions = ProjectionAssumptions | null | undefined;
 
 const day = 86400000;
 const timestamp = (date: string) => Date.parse(date + 'T00:00:00Z');
@@ -17,10 +21,8 @@ function annualRate(a: ProjectionAssumptions) {
     if (a.rateKind === 'INDEXED') return (a.indexerAnnualRate ?? 0) * a.expectedRate / 100;
     return a.periodicity === 'ANNUAL' ? a.expectedRate : Math.expm1(12 * Math.log1p(a.expectedRate / 100)) * 100;
 }
-export function projectInvestment(input: unknown, start: string, dates: string[]): Result | Failure {
-    const parsed = assumptionsSchema.safeParse(input);
-    if (!parsed.success) return failure('Premissas insuficientes ou inválidas');
-    const a = parsed.data;
+export function projectInvestment(a: Assumptions, start: string, dates: string[]): Result | Failure {
+    if (!a) return failure('Premissas insuficientes ou inválidas');
     const origin = timestamp(start);
     if (!Number.isFinite(origin) || iso(origin) !== start || !dates.length || dates.length > 600 ||
         dates.some((d,i) => !Number.isFinite(timestamp(d)) || iso(timestamp(d)) !== d || d < start || (i > 0 && d <= dates[i-1]))) return failure('Horizonte inválido');
@@ -61,7 +63,7 @@ export function projectInvestment(input: unknown, start: string, dates: string[]
     }
     return {points,gross};
 }
-export function projectPortfolio(items: {id:string; assumptions:unknown}[], start:string, dates:string[]) {
+export function projectPortfolio(items: {id:string; assumptions:Assumptions}[], start:string, dates:string[]) {
     const excluded: {id:string;reason:string}[] = [];
     const included: string[] = [];
     let gross = false;

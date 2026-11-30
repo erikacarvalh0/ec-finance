@@ -2,6 +2,7 @@ import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { InvestmentPageSize } from '@/components/InvestmentFilters/PageSize';
 import { InvestmentFilters } from '@/components/InvestmentFilters';
 import { PortfolioProjection } from '@/components/PortfolioProjection';
+import { parseProjectionAssumptions } from '@/modules/investments/projection-assumptions';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -32,7 +33,7 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
     const now = new Date();
     const investments = (await listInvestments(prisma, session.user.id)).map(i => ({...i, snapshots: i.snapshots.filter(s => s.recordedAt <= now), cashflows: i.cashflows.filter(c => c.occurredAt <= now)}));
     const assumptions = projectionEnabled ? await prisma.investmentProjectionAssumption.findMany({where:{userId:session.user.id},select:{investmentId:true,scenario:true,assumptions:true}}) : [];
-    const projectionItems = investments.map(i=>({id:i.id,name:i.name,assumptions:Object.fromEntries(assumptions.filter(a=>a.investmentId===i.id).map(a=>[a.scenario,a.assumptions]))}));
+    const projectionItems = investments.map(i=>({id:i.id,name:i.name,assumptions:Object.fromEntries(assumptions.filter(a=>a.investmentId===i.id).map(a=>[a.scenario,parseProjectionAssumptions(a.assumptions)]))}));
     const portfolio = summarizeInvestmentPortfolio(investments);
     const charts = portfolioCharts(investments, now);
     const filters = await searchParams;
