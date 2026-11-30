@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Card } from '@/components/ecds-v1/compat';
+import { Card, Select } from '@/components/ecds-v1/compat';
+import { categoryOptions } from '@/components/finance/select-options';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
@@ -57,11 +58,16 @@ export default async function ReportsPage({ searchParams }: {
             <form method="get" action="/reports">
                 <label>De (AAAA-MM) <input name="from" type="month" defaultValue={range.from.toISOString().slice(0, 7)} required /></label>
                 <label>Até (AAAA-MM) <input name="to" type="month" defaultValue={range.lastPeriod} required /></label>
-                <label>Categoria <select name="category" defaultValue={category ?? ''}>
-                    <option value="">Todas</option>
-                    <option value="uncategorized">Sem categoria</option>
-                    {categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select></label>
+                <Select
+                    name="category"
+                    label="Categoria"
+                    options={[
+                        { value: '', label: 'Todas' },
+                        { value: 'uncategorized', label: 'Sem categoria' },
+                        ...categoryOptions(categories),
+                    ]}
+                    defaultValue={category ?? ''}
+                />
                 <button type="submit">Filtrar relatório (máximo 12 meses)</button>
             </form>
             <Card padding="lg">

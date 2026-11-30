@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Select } from '@/components/ecds-v1/compat';
+import { categoryOptions, NO_CATEGORY_OPTION } from './select-options';
 
 type Row = { id: string; description: string; categoryId: string | null };
 type Category = { id: string; name: string };
@@ -49,15 +51,17 @@ export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories
                         }} /> {row.description}
                     </label>
                 ))}
-                <label>Nova categoria
-                    <select value={categoryId} onChange={event => {
-                        setCategoryId(event.target.value);
+                <Select
+                    name="categoryId"
+                    label="Nova categoria"
+                    options={[NO_CATEGORY_OPTION, ...categoryOptions(categories)]}
+                    value={categoryId}
+                    onValueChange={value => {
+                        setCategoryId(value);
                         setPreview(null);
-                    }}>
-                        <option value="">Sem categoria</option>
-                        {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
-                    </select>
-                </label>
+                    }}
+                    disabled={busy}
+                />
                 <button type="button" disabled={!ids.length} onClick={() => void submit(true)}>Visualizar alterações</button>
                 {preview && <>
                     <p>Alterar {preview.length} despesas para {categories.find(item => item.id === categoryId)?.name ?? 'Sem categoria'}?</p>

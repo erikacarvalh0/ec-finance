@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { chooseOption } from '@/test/select';
 import { RecordEditForm } from './record-edit-form';
 import { EndRecurrenceForm } from './end-recurrence-form';
 
@@ -55,7 +56,7 @@ describe('finance editing interface', () => {
         }} />);
 
         await user.click(screen.getByRole('button', { name: 'Editar' }));
-        await user.selectOptions(screen.getByLabelText('Tipo'), 'RECURRING');
+        await chooseOption(user, screen.getByLabelText('Tipo'), 'Recorrente');
 
         expect(screen.getByLabelText('Responsável')).toBeTruthy();
         expect(screen.getByLabelText('Data inicial')).toBeTruthy();

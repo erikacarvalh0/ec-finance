@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Card } from '@/components/ecds-v1/compat';
+import { Card, Select } from '@/components/ecds-v1/compat';
+import { EXPENSE_TYPE_OPTIONS, PAYMENT_METHOD_OPTIONS } from '@/components/finance/select-options';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { listFilteredExpenses } from '@/modules/expenses/history';
@@ -94,25 +95,18 @@ export default async function ExpensesPage({
                             placeholder="Ex.: mercado"
                         />
                     </label>
-                    <label>
-                        Tipo de despesa
-                        <select name="type" defaultValue={type ?? ''}>
-                            <option value="">Todos os tipos</option>
-                            <option value="FIXED">Fixa</option>
-                            <option value="VARIABLE">Variável</option>
-                        </select>
-                    </label>
-                    <label>
-                        Forma de pagamento
-                        <select name="paymentMethod" defaultValue={paymentMethod ?? ''}>
-                            <option value="">Todas</option>
-                            <option value="PIX">Pix</option>
-                            <option value="CREDIT">Crédito</option>
-                            <option value="DEBIT">Débito</option>
-                            <option value="AUTOMATIC_DEBIT">Débito automático</option>
-                            <option value="OTHER">Outros</option>
-                        </select>
-                    </label>
+                    <Select
+                        name="type"
+                        label="Tipo de despesa"
+                        options={[{ value: '', label: 'Todos os tipos' }, ...EXPENSE_TYPE_OPTIONS]}
+                        defaultValue={type ?? ''}
+                    />
+                    <Select
+                        name="paymentMethod"
+                        label="Forma de pagamento"
+                        options={[{ value: '', label: 'Todas' }, ...PAYMENT_METHOD_OPTIONS]}
+                        defaultValue={paymentMethod ?? ''}
+                    />
                     <button type="submit">Aplicar filtros</button>
                 </form>
                 {expenses.length === 0 && <p>Nenhuma despesa registrada.</p>}

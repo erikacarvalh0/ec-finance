@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { chooseOption } from '@/test/select';
 import { OccurrenceControl } from './occurrence-control';
 
 vi.mock('next/navigation', () => ({
@@ -29,10 +30,7 @@ describe('forecast occurrence control', () => {
             />,
         );
 
-        await user.selectOptions(
-            screen.getByLabelText('Status do lançamento'),
-            'SETTLED',
-        );
+        await chooseOption(user, screen.getByLabelText('Status do lançamento'), 'Pago');
         await user.type(
             screen.getByLabelText('Valor realizado em reais (opcional)'),
             '29,50',
@@ -68,10 +66,7 @@ describe('forecast occurrence control', () => {
             />,
         );
 
-        await user.selectOptions(
-            screen.getByLabelText('Status do lançamento'),
-            'CANCELED',
-        );
+        await chooseOption(user, screen.getByLabelText('Status do lançamento'), 'Cancelado');
         expect(screen.queryByLabelText('Valor realizado em reais (opcional)'))
             .toBeNull();
 

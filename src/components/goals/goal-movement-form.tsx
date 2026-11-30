@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { Select } from '@/components/ecds-v1/compat';
 
 export function GoalMovementForm({ goalId }: { goalId: string }) {
     const router = useRouter();
@@ -37,12 +38,16 @@ export function GoalMovementForm({ goalId }: { goalId: string }) {
 
     return (
         <form onSubmit={submit} className="finance-form">
-            <label>Movimentação
-                <select name="type" defaultValue="DEPOSIT">
-                    <option value="DEPOSIT">Aporte</option>
-                    <option value="WITHDRAWAL">Retirada</option>
-                </select>
-            </label>
+            <Select
+                name="type"
+                label="Movimentação"
+                options={[
+                    { value: 'DEPOSIT', label: 'Aporte' },
+                    { value: 'WITHDRAWAL', label: 'Retirada' },
+                ]}
+                defaultValue="DEPOSIT"
+                required
+            />
             <label>Valor em centavos
                 <input name="amountInCents" inputMode="numeric" pattern="[1-9][0-9]*" required />
             </label>

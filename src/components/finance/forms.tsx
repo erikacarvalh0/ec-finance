@@ -3,6 +3,13 @@
 import { useState, type FormEvent } from 'react';
 import { Button, Card, Input, Select } from '@/components/ecds-v1/compat';
 import { useRouter } from 'next/navigation';
+import {
+    categoryOptions,
+    EXPENSE_TYPE_OPTIONS,
+    INCOME_TYPE_OPTIONS,
+    NO_CATEGORY_OPTION,
+    PAYMENT_METHOD_OPTIONS,
+} from './select-options';
 
 function toCents(value: string): string {
     const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
@@ -100,43 +107,39 @@ export function ExpenseForm({
                 <label>Valor (R$)
                     <Input name="amount" inputMode="decimal" placeholder="150,00" required />
                 </label>
-                <label>Forma de pagamento
-                    <Select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
-                        <option value="PIX">Pix</option>
-                        <option value="CREDIT">Crédito</option>
-                        <option value="DEBIT">Débito</option>
-                        <option value="AUTOMATIC_DEBIT">Débito automático</option>
-                        <option value="OTHER">Outros</option>
-                    </Select>
-                </label>
+                <Select
+                    name="paymentMethod"
+                    label="Forma de pagamento"
+                    options={PAYMENT_METHOD_OPTIONS}
+                    value={paymentMethod}
+                    onValueChange={setPaymentMethod}
+                    required
+                />
                 {paymentMethod === 'CREDIT' && (
-                    <label>
-                        Cartão (opcional)
-                        <Select name="cardId" defaultValue="">
-                            <option value="">Sem cartão associado</option>
-                            {cards.map((card) => (
-                                <option key={card.id} value={card.id}>{card.name}</option>
-                            ))}
-                        </Select>
-                    </label>
+                    <Select
+                        name="cardId"
+                        label="Cartão (opcional)"
+                        options={[
+                            { value: '', label: 'Sem cartão associado' },
+                            ...cards.map((card) => ({ value: card.id, label: card.name })),
+                        ]}
+                        defaultValue=""
+                    />
                 )}
-                <label>
-                    Categoria (opcional)
-                    <Select name="categoryId" defaultValue="">
-                        <option value="">Sem categoria</option>
-                        {categories.map((category) => (
-                            <option key={category.id} value={category.id}>
-                                {category.name}
-                            </option>
-                        ))}
-                    </Select>
-                </label>
-                <label>Tipo
-                    <Select value={type} onChange={(event) => setType(event.target.value)}>
-                        <option value="VARIABLE">Variável</option>
-                        <option value="FIXED">Fixa</option>
-                    </Select>
-                </label>
+                <Select
+                    name="categoryId"
+                    label="Categoria (opcional)"
+                    options={[NO_CATEGORY_OPTION, ...categoryOptions(categories)]}
+                    defaultValue=""
+                />
+                <Select
+                    name="type"
+                    label="Tipo"
+                    options={EXPENSE_TYPE_OPTIONS}
+                    value={type}
+                    onValueChange={setType}
+                    required
+                />
                 <label>Data (opcional)
                     <Input name="date" type="date" />
                 </label>
@@ -181,13 +184,14 @@ export function IncomeForm() {
                 <label>Valor (R$)
                     <Input name="amount" inputMode="decimal" placeholder="4500,00" required />
                 </label>
-                <label>Tipo
-                    <Select value={type} onChange={(event) => setType(event.target.value)}>
-                        <option value="SALARY">Salário</option>
-                        <option value="RECURRING">Recorrente</option>
-                        <option value="OTHER">Outros</option>
-                    </Select>
-                </label>
+                <Select
+                    name="type"
+                    label="Tipo"
+                    options={INCOME_TYPE_OPTIONS}
+                    value={type}
+                    onValueChange={setType}
+                    required
+                />
                 {type === 'RECURRING' && (
                     <>
                         <label>Responsável

@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { chooseOption } from '@/test/select';
 import { ExpenseForm, IncomeForm, InvestmentForm, MarkFixedButton } from './forms';
 
 vi.mock('next/navigation', () => ({
@@ -34,7 +35,7 @@ describe('finance forms', () => {
 
         expect(screen.queryByLabelText('Responsável')).toBeNull();
 
-        await user.selectOptions(screen.getByLabelText('Tipo'), 'RECURRING');
+        await chooseOption(user, screen.getByLabelText('Tipo'), 'Recorrente');
 
         expect(screen.getByLabelText('Responsável')).toBeTruthy();
         expect(screen.getByLabelText('Descrição')).toBeTruthy();
