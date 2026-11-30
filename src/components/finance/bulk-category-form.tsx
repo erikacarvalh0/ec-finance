@@ -1,45 +1,44 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Select } from '@/components/ecds-v1/compat';
+import { useSubmitAction } from '@/components/shared/use-submit-action';
+import { sendJson } from '@/lib/send-json';
+import { categoryOptions, NO_CATEGORY_OPTION } from './select-options';
 
 type Row = { id: string; description: string; categoryId: string | null };
 type Category = { id: string; name: string };
 
 export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories: Category[] }) {
-    const router = useRouter();
     const [ids, setIds] = useState<string[]>([]);
     const [categoryId, setCategoryId] = useState('');
     const [preview, setPreview] = useState<Row[] | null>(null);
-    const [busy, setBusy] = useState(false);
-    const [message, setMessage] = useState('');
-    async function submit(isPreview: boolean) {
-        setBusy(true);
-        setMessage('');
-        try {
-            const response = await fetch('/api/expenses/bulk-category', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ids, categoryId: categoryId || null, preview: isPreview }),
+    const submit = useSubmitAction();
+
+    function reclassify(isPreview: boolean) {
+        return submit.run(async () => {
+            const response = await sendJson('/api/expenses/bulk-category', {
+                body: { ids, categoryId: categoryId || null, preview: isPreview },
+                errorMessage: 'Não foi possível reclassificar as despesas.',
+                preferApiError: false,
             });
-            if (!response.ok) throw new Error('Não foi possível reclassificar as despesas.');
             const data = await response.json();
-            if (isPreview) setPreview(data.rows);
-            else {
-                setIds([]);
-                setPreview(null);
-                setMessage('Despesas atualizadas.');
-                router.refresh();
+
+            if (isPreview) {
+                setPreview(data.rows);
+                return;
             }
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Erro inesperado.');
-        } finally {
-            setBusy(false);
-        }
+
+            setIds([]);
+            setPreview(null);
+            return 'Despesas atualizadas.';
+        }, { refresh: !isPreview });
     }
+
     return (
         <section aria-label="Reclassificação em massa">
             <h3>Reclassificar despesas desta página</h3>
-            <fieldset disabled={busy}>
+            <fieldset disabled={submit.pending}>
                 <legend>Selecionar despesas</legend>
                 {rows.map(row => (
                     <label key={row.id}>
@@ -49,23 +48,25 @@ export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories
                         }} /> {row.description}
                     </label>
                 ))}
-                <label>Nova categoria
-                    <select value={categoryId} onChange={event => {
-                        setCategoryId(event.target.value);
+                <Select
+                    name="categoryId"
+                    label="Nova categoria"
+                    options={[NO_CATEGORY_OPTION, ...categoryOptions(categories)]}
+                    value={categoryId}
+                    onValueChange={value => {
+                        setCategoryId(value);
                         setPreview(null);
-                    }}>
-                        <option value="">Sem categoria</option>
-                        {categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
-                    </select>
-                </label>
-                <button type="button" disabled={!ids.length} onClick={() => void submit(true)}>Visualizar alterações</button>
+                    }}
+                    disabled={submit.pending}
+                />
+                <button type="button" disabled={!ids.length} onClick={() => void reclassify(true)}>Visualizar alterações</button>
                 {preview && <>
                     <p>Alterar {preview.length} despesas para {categories.find(item => item.id === categoryId)?.name ?? 'Sem categoria'}?</p>
                     <ul>{preview.map(row => <li key={row.id}>{row.description}</li>)}</ul>
-                    <button type="button" onClick={() => void submit(false)}>Confirmar reclassificação</button>
+                    <button type="button" onClick={() => void reclassify(false)}>Confirmar reclassificação</button>
                 </>}
             </fieldset>
-            <p role="status">{message}</p>
+            <p role="status">{submit.message}</p>
         </section>
     );
 }

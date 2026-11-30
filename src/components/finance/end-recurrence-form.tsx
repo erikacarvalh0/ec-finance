@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
+import type { FormEvent } from 'react';
 import { Button, Input } from '@/components/ecds-v1/compat';
+import { useSubmitAction } from '@/components/shared/use-submit-action';
+import { sendJson } from '@/lib/send-json';
 
 export function EndRecurrenceForm({
     kind,
@@ -13,44 +14,25 @@ export function EndRecurrenceForm({
     id: string;
     currentDate: string;
 }) {
-    const router = useRouter();
-    const [feedback, setFeedback] = useState('');
-    const [saving, setSaving] = useState(false);
+    const submit = useSubmitAction();
 
-    async function submit(event: FormEvent<HTMLFormElement>) {
+    async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const values = new FormData(event.currentTarget);
         const endsOn = String(values.get('endsOn') ?? '');
-        setSaving(true);
-        setFeedback('');
 
-        try {
-            const response = await fetch(
-                `/api/recurrences/${kind}/${encodeURIComponent(id)}/end`,
-                {
-                    method: 'PATCH',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ endsOn }),
-                },
-            );
-
-            if (!response.ok) {
-                const result = await response.json().catch(() => ({}));
-                throw new Error(result.error ?? 'Não foi possível encerrar.');
-            }
-
-            setFeedback('Recorrência encerrada.');
-            router.refresh();
-        } catch (error) {
-            setFeedback(error instanceof Error ? error.message : 'Erro ao encerrar.');
-        } finally {
-            setSaving(false);
-        }
+        await submit.run(async () => {
+            await sendJson(`/api/recurrences/${kind}/${encodeURIComponent(id)}/end`, {
+                method: 'PATCH',
+                body: { endsOn },
+                errorMessage: 'Não foi possível encerrar.',
+            });
+            return 'Recorrência encerrada.';
+        });
     }
 
     return (
-        <form onSubmit={submit} className="recurrence-end-form">
+        <form onSubmit={onSubmit} className="recurrence-end-form">
             <label>
                 Encerrar recorrência em
                 <Input
@@ -60,10 +42,10 @@ export function EndRecurrenceForm({
                     required
                 />
             </label>
-            <Button type="submit" size="sm" disabled={saving}>
+            <Button type="submit" size="sm" disabled={submit.pending}>
                 Encerrar
             </Button>
-            <span role="status">{feedback}</span>
+            <span role="status">{submit.message}</span>
         </form>
     );
 }

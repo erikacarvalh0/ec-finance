@@ -8,6 +8,16 @@ type Database = Pick<
 >;
 
 export async function markCardTransactionFixed(
+    database: Pick<PrismaClient, '$transaction'>,
+    userId: string,
+    transactionId: string,
+) {
+    return database.$transaction(
+        (tx) => applyFixedMark(tx, userId, transactionId),
+    );
+}
+
+async function applyFixedMark(
     database: Database,
     userId: string,
     transactionId: string,

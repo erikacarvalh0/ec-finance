@@ -1,61 +1,37 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { Button, Input } from '@/components/ecds-v1/compat';
-
-function parseReais(value: string) {
-    const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
-    if (!match) throw new Error('Informe um valor válido com até duas casas decimais.');
-
-    const cents = BigInt(match[1]) * BigInt(100)
-        + BigInt((match[2] ?? '').padEnd(2, '0') || '0');
-
-    if (cents <= BigInt(0)) throw new Error('O limite deve ser maior que zero.');
-    return cents.toString();
-}
+import { useSubmitAction } from '@/components/shared/use-submit-action';
+import { centsToReaisInput, reaisInputToCents } from '@/lib/money';
+import { sendJson } from '@/lib/send-json';
 
 export function NewCategoryForm() {
-    const router = useRouter();
-    const [message, setMessage] = useState('');
-    const [busy, setBusy] = useState(false);
+    const submit = useSubmitAction();
 
-    async function submit(event: FormEvent<HTMLFormElement>) {
+    async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const form = event.currentTarget;
-        setBusy(true);
-        setMessage('');
 
-        try {
+        await submit.run(async () => {
             const values = new FormData(form);
-            const response = await fetch('/api/categories', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name: String(values.get('name')) }),
+            await sendJson('/api/categories', {
+                body: { name: String(values.get('name')) },
+                errorMessage: 'Não foi possível cadastrar a categoria.',
             });
-            if (!response.ok) {
-                const error = await response.json().catch(() => ({}));
-                throw new Error(error.error ?? 'Não foi possível cadastrar a categoria.');
-            }
             form.reset();
-            setMessage('Categoria criada.');
-            router.refresh();
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Erro ao salvar.');
-        } finally {
-            setBusy(false);
-        }
+            return 'Categoria criada.';
+        });
     }
 
     return (
-        <form className="finance-form" onSubmit={submit}>
+        <form className="finance-form" onSubmit={onSubmit}>
             <label>
                 Nova categoria
                 <Input name="name" placeholder="Mercado" maxLength={100} required />
             </label>
-            <Button type="submit" disabled={busy}>Adicionar categoria</Button>
-            <span role="status">{message}</span>
+            <Button type="submit" disabled={submit.pending}>Adicionar categoria</Button>
+            <span role="status">{submit.message}</span>
         </form>
     );
 }
@@ -69,56 +45,43 @@ export function BudgetLimitForm({
     period: string;
     currentLimitInCents: string | null;
 }) {
-    const router = useRouter();
-    const [message, setMessage] = useState('');
-    const [busy, setBusy] = useState(false);
+    const submit = useSubmitAction();
 
-    async function submit(event: FormEvent<HTMLFormElement>) {
+    async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const values = new FormData(event.currentTarget);
-        setBusy(true);
-        setMessage('');
 
-        try {
-            const response = await fetch('/api/budgets', {
+        await submit.run(async () => {
+            await sendJson('/api/budgets', {
                 method: 'PUT',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+                body: {
                     categoryId,
                     period,
-                    limitInCents: parseReais(String(values.get('limit'))),
-                }),
+                    limitInCents: reaisInputToCents(String(values.get('limit')), {
+                        invalid: 'Informe um valor válido com até duas casas decimais.',
+                        notPositive: 'O limite deve ser maior que zero.',
+                    }),
+                },
+                errorMessage: 'Não foi possível atualizar o limite.',
             });
-            if (!response.ok) {
-                const result = await response.json().catch(() => ({}));
-                throw new Error(result.error ?? 'Não foi possível atualizar o limite.');
-            }
-            setMessage('Limite atualizado.');
-            router.refresh();
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Erro ao salvar.');
-        } finally {
-            setBusy(false);
-        }
+            return 'Limite atualizado.';
+        });
     }
 
     return (
-        <form className="finance-form" onSubmit={submit}>
+        <form className="finance-form" onSubmit={onSubmit}>
             <label>
                 Limite mensal (R$)
                 <Input
                     name="limit"
                     inputMode="decimal"
-                    defaultValue={currentLimitInCents
-                        ? (Number(currentLimitInCents) / 100).toFixed(2)
-                        : ''}
+                    defaultValue={currentLimitInCents ? centsToReaisInput(currentLimitInCents) : ''}
                     placeholder="500,00"
                     required
                 />
             </label>
-            <Button size="sm" type="submit" disabled={busy}>Salvar limite</Button>
-            <span role="status">{message}</span>
+            <Button size="sm" type="submit" disabled={submit.pending}>Salvar limite</Button>
+            <span role="status">{submit.message}</span>
         </form>
     );
 }

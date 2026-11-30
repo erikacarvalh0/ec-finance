@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { chooseOption } from '@/test/select';
 import { RecordEditForm } from './record-edit-form';
 import { EndRecurrenceForm } from './end-recurrence-form';
 
@@ -55,10 +56,63 @@ describe('finance editing interface', () => {
         }} />);
 
         await user.click(screen.getByRole('button', { name: 'Editar' }));
-        await user.selectOptions(screen.getByLabelText('Tipo'), 'RECURRING');
+        await chooseOption(user, screen.getByLabelText('Tipo'), 'Recorrente');
 
         expect(screen.getByLabelText('Responsável')).toBeTruthy();
         expect(screen.getByLabelText('Data inicial')).toBeTruthy();
+    });
+
+    it('shows an invalid amount as feedback without calling the API', async () => {
+        const user = userEvent.setup();
+        const mockedFetch = vi.fn();
+        vi.stubGlobal('fetch', mockedFetch);
+
+        render(<RecordEditForm record={{
+            kind: 'income',
+            id: 'income-a',
+            amountInCents: '40000',
+            type: 'OTHER',
+            responsible: '',
+            description: '',
+            date: '',
+            endsOn: '',
+        }} />);
+
+        await user.click(screen.getByRole('button', { name: 'Editar' }));
+        const amount = screen.getByLabelText('Valor (R$)');
+        await user.clear(amount);
+        await user.type(amount, '12,345');
+        await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+        expect(await screen.findByText('Informe um valor monetário válido.')).toBeTruthy();
+        expect(mockedFetch).not.toHaveBeenCalled();
+    });
+
+    it('saves an income edit and closes the form', async () => {
+        const user = userEvent.setup();
+        const mockedFetch = vi.fn().mockResolvedValue({ ok: true });
+        vi.stubGlobal('fetch', mockedFetch);
+
+        render(<RecordEditForm record={{
+            kind: 'income',
+            id: 'income-a',
+            amountInCents: '40000',
+            type: 'OTHER',
+            responsible: '',
+            description: '',
+            date: '',
+            endsOn: '',
+        }} />);
+
+        await user.click(screen.getByRole('button', { name: 'Editar' }));
+        await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+
+        expect(await screen.findByText('Alterações salvas.')).toBeTruthy();
+        expect(mockedFetch).toHaveBeenCalledWith('/api/incomes/income-a', expect.objectContaining({
+            method: 'PATCH',
+            body: JSON.stringify({ type: 'OTHER', amountInCents: '40000' }),
+        }));
+        expect(screen.queryByRole('button', { name: 'Salvar alterações' })).toBeNull();
     });
 
     it('ends a recurring expense through the dedicated endpoint', async () => {

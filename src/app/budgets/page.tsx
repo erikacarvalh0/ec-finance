@@ -4,28 +4,12 @@ import { Card } from '@/components/ecds-v1/compat';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getCategoryBudgetReport } from '@/modules/budgets/service';
-import { NewCategoryForm, BudgetLimitForm } from '@/components/budgets/forms';
+import { BudgetCategoryCard } from '@/components/budgets/budget-category-card';
+import { NewCategoryForm } from '@/components/budgets/forms';
 import { CopyPreviousMonthBudgets } from '@/components/budgets/copy-previous';
-import { calculateBudgetCarryover, previousBudgetPeriod } from '@/modules/budgets/carryover';
+import { previousBudgetPeriod } from '@/modules/budgets/carryover';
 
 export const dynamic = 'force-dynamic';
-
-const currency = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
-
-function money(cents: bigint) {
-    return currency.format(Number(cents) / 100);
-}
-
-const labels = {
-    NO_BUDGET: 'Sem orçamento',
-    ON_TRACK: 'Dentro do orçamento',
-    NEAR_LIMIT: 'Próximo do limite (80% ou mais)',
-    AT_LIMIT: 'Limite atingido',
-    OVER_LIMIT: 'Orçamento ultrapassado',
-};
 
 export default async function BudgetsPage({
     searchParams,
@@ -82,53 +66,12 @@ export default async function BudgetsPage({
             )}
             <div className="investment-grid">
                 {report.categories.map((category) => (
-                    <Card key={category.categoryId} padding="lg">
-                        <h2>{category.name}</h2>
-                        <p><strong>{labels[category.status]}</strong></p>
-                        <p>Gasto registrado: {money(category.spentInCents)}</p>
-                        {category.limitInCents !== null && (
-                            <>
-                                <p>Limite: {money(category.limitInCents)}</p>
-                                <p>
-                                    {category.remainingInCents !== null
-                                        && category.remainingInCents >= BigInt(0)
-                                        ? 'Disponível'
-                                        : 'Acima do limite'}:
-                                    {' '}
-                                    {money(category.remainingInCents! >= BigInt(0)
-                                        ? category.remainingInCents!
-                                        : -category.remainingInCents!)}
-                                </p>
-                                {!category.rolloverApplied && (() => {
-                                    const previous = previousCategories.get(category.categoryId);
-                                    const carryover = calculateBudgetCarryover({
-                                        previousLimitInCents: previous?.limitInCents ?? null,
-                                        previousSpentInCents: previous?.spentInCents ?? BigInt(0),
-                                        currentLimitInCents: category.limitInCents!,
-                                        currentSpentInCents: category.spentInCents,
-                                    });
-                                    return (
-                                        <p>
-                                            Saldo com sobra do mês anterior (simulação):{' '}
-                                            {money(carryover.combinedAvailableInCents)}
-                                            {' '}— sobra anterior: {money(carryover.previousUnusedInCents)}
-                                        </p>
-                                    );
-                                })()}
-                                <progress
-                                    max={100}
-                                    value={Math.max(0, Math.min(category.percentage ?? 0, 100))}
-                                    aria-label={`Consumo do orçamento ${category.name}`}
-                                />
-                                <p>{category.percentage}% utilizado</p>
-                            </>
-                        )}
-                        <BudgetLimitForm
-                            categoryId={category.categoryId}
-                            period={period}
-                            currentLimitInCents={category.limitInCents?.toString() ?? null}
-                        />
-                    </Card>
+                    <BudgetCategoryCard
+                        key={category.categoryId}
+                        category={category}
+                        previous={previousCategories.get(category.categoryId)}
+                        period={period}
+                    />
                 ))}
             </div>
         </main>

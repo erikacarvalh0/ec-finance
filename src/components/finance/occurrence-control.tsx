@@ -1,26 +1,23 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button, Input, Select } from '@/components/ecds-v1/compat';
+import { useSubmitAction } from '@/components/shared/use-submit-action';
+import { reaisInputToCents } from '@/lib/money';
+import { sendJson } from '@/lib/send-json';
 
-type Status = 'PENDING' | 'SETTLED' | 'CANCELED';
+import {
+    OCCURRENCE_STATUSES,
+    occurrenceStatusLabel,
+    type OccurrenceKind as Kind,
+    type OccurrenceStatus as Status,
+} from './occurrence-status';
 
-function toCents(value: string): string | undefined {
-    if (!value.trim()) {
-        return undefined;
-    }
-
-    const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
-
-    if (!match) {
-        throw new Error('Informe um valor válido com até duas casas decimais.');
-    }
-
-    return (
-        BigInt(match[1]) * BigInt(100)
-        + BigInt((match[2] ?? '').padEnd(2, '0') || '0')
-    ).toString();
+/** The actual amount is optional: an empty field keeps the forecast amount. */
+function optionalCents(value: string): string | undefined {
+    return value.trim()
+        ? reaisInputToCents(value, { invalid: 'Informe um valor válido com até duas casas decimais.' })
+        : undefined;
 }
 
 export function OccurrenceControl({
@@ -29,66 +26,47 @@ export function OccurrenceControl({
     month,
     initialStatus,
 }: {
-    kind: 'expense' | 'income';
+    kind: Kind;
     sourceId: string;
     month: string;
     initialStatus: Status;
 }) {
-    const router = useRouter();
-    const [status, setStatus] = useState<Status>(initialStatus);
+    const [status, setStatus] = useState<Status | ''>(initialStatus);
     const [amount, setAmount] = useState('');
-    const [message, setMessage] = useState('');
-    const [saving, setSaving] = useState(false);
+    const submit = useSubmitAction();
 
-    async function submit() {
-        setSaving(true);
-        setMessage('');
-
-        try {
+    function save() {
+        return submit.run(async () => {
             const actualAmountInCents = status === 'SETTLED'
-                ? toCents(amount)
+                ? optionalCents(amount)
                 : undefined;
 
-            const response = await fetch(
-                `/api/forecast/${kind}/${encodeURIComponent(sourceId)}`,
-                {
-                    method: 'PATCH',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        month,
-                        status,
-                        ...(actualAmountInCents !== undefined
-                            ? { actualAmountInCents }
-                            : {}),
-                    }),
+            await sendJson(`/api/forecast/${kind}/${encodeURIComponent(sourceId)}`, {
+                method: 'PATCH',
+                body: {
+                    month,
+                    status,
+                    ...(actualAmountInCents !== undefined
+                        ? { actualAmountInCents }
+                        : {}),
                 },
-            );
-
-            if (!response.ok) {
-                throw new Error('Não foi possível atualizar este lançamento.');
-            }
-
-            setMessage('Atualizado.');
-            router.refresh();
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Erro inesperado.');
-        } finally {
-            setSaving(false);
-        }
+                errorMessage: 'Não foi possível atualizar este lançamento.',
+                preferApiError: false,
+            });
+            return 'Atualizado.';
+        });
     }
 
     return (
         <div className="occurrence-control">
             <Select
+                name="status"
                 aria-label="Status do lançamento"
+                options={OCCURRENCE_STATUSES.map((value) => ({ value, label: occurrenceStatusLabel(kind, value) }))}
                 value={status}
-                onChange={(event) => setStatus(event.target.value as Status)}
-            >
-                <option value="PENDING">Pendente</option>
-                <option value="SETTLED">{kind === 'expense' ? 'Pago' : 'Recebido'}</option>
-                <option value="CANCELED">Cancelado</option>
-            </Select>
+                onValueChange={(value) => setStatus(value as Status | '')}
+                required
+            />
             {status === 'SETTLED' && (
                 <Input
                     aria-label="Valor realizado em reais (opcional)"
@@ -98,10 +76,10 @@ export function OccurrenceControl({
                     onChange={(event) => setAmount(event.target.value)}
                 />
             )}
-            <Button type="button" size="sm" disabled={saving} onClick={submit}>
+            <Button type="button" size="sm" disabled={submit.pending || !status} onClick={save}>
                 Salvar
             </Button>
-            <span role="status">{message}</span>
+            <span role="status">{submit.message}</span>
         </div>
     );
 }

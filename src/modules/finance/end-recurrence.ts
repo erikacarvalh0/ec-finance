@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 
@@ -7,7 +7,22 @@ type RecurrenceKind = 'expense' | 'income';
 
 const dateSchema = z.iso.date();
 
+// Serializable: the "is a recurring record" checks must still hold when endsOn
+// is written, even if the record is edited concurrently (updateOwnedExpense).
 export async function endOwnedRecurrence(
+    database: Pick<PrismaClient, '$transaction'>,
+    userId: string,
+    kind: RecurrenceKind,
+    sourceId: string,
+    endDate: string,
+) {
+    return database.$transaction(
+        (tx) => applyRecurrenceEnd(tx, userId, kind, sourceId, endDate),
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+}
+
+async function applyRecurrenceEnd(
     database: Database,
     userId: string,
     kind: RecurrenceKind,

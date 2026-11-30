@@ -1,21 +1,18 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Card } from '@/components/ecds-v1/compat';
+import { Card, Select } from '@/components/ecds-v1/compat';
+import { INCOME_TYPE_OPTIONS } from '@/components/finance/select-options';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { listFilteredIncomes } from '@/modules/income/history';
 import { IncomeForm } from '@/components/finance/forms';
 import { RecordEditForm } from '@/components/finance/record-edit-form';
 import { EndRecurrenceForm } from '@/components/finance/end-recurrence-form';
-import { IncomeArchiveButton } from '@/components/finance/income-archive-button';
+import { ArchiveButton } from '@/components/finance/archive-button';
 import { parseIncomeArchiveView } from '@/modules/income/archive-view';
+import { formatCurrency } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
-
-const currency = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
 
 export default async function IncomesPage({
     searchParams,
@@ -67,15 +64,12 @@ export default async function IncomesPage({
                             placeholder="Ex.: aluguel"
                         />
                     </label>
-                    <label>
-                        Tipo de entrada
-                        <select name="type" defaultValue={validType ?? ''}>
-                            <option value="">Todos os tipos</option>
-                            <option value="SALARY">Salário</option>
-                            <option value="RECURRING">Recorrente</option>
-                            <option value="OTHER">Outros</option>
-                        </select>
-                    </label>
+                    <Select
+                        name="type"
+                        label="Tipo de entrada"
+                        options={[{ value: '', label: 'Todos os tipos' }, ...INCOME_TYPE_OPTIONS]}
+                        defaultValue={validType ?? ''}
+                    />
                     <button type="submit">Aplicar filtros</button>
                 </form>
                 {incomes.length === 0 && <p>Nenhuma entrada registrada.</p>}
@@ -85,7 +79,7 @@ export default async function IncomesPage({
                             <strong>{income.description ?? (
                                 income.type === 'SALARY' ? 'Salário' : 'Outra entrada'
                             )}</strong>
-                            <span>{currency.format(Number(income.amountInCents) / 100)}</span>
+                            <span>{formatCurrency(income.amountInCents)}</span>
                             <small>{income.type === 'RECURRING' ? 'Recorrente' : income.type}</small>
                             {!archived && income.type === 'RECURRING' && (
                                 <EndRecurrenceForm
@@ -104,7 +98,7 @@ export default async function IncomesPage({
                                 date: income.date?.toISOString().slice(0, 10) ?? '',
                                 endsOn: income.endsOn?.toISOString().slice(0, 10) ?? '',
                             }} />}
-                            <IncomeArchiveButton id={income.id} archived={archived} />
+                            <ArchiveButton kind="income" id={income.id} archived={archived} />
                         </li>
                     ))}
                 </ul>

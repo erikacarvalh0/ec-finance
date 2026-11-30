@@ -1,25 +1,23 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Card } from '@/components/ecds-v1/compat';
+import { Card, Select } from '@/components/ecds-v1/compat';
+import { EXPENSE_TYPE_OPTIONS, PAYMENT_METHOD_OPTIONS } from '@/components/finance/select-options';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { listFilteredExpenses } from '@/modules/expenses/history';
 import { listUserCards } from '@/modules/cards/service';
 import { listCategories } from '@/modules/categories/service';
+import { listRecentCardTransactions } from '@/modules/transactions/queries';
 import { LinkImportedTransactionForm } from '@/components/cards/card-forms';
 import { BulkCategoryForm } from '@/components/finance/bulk-category-form';
 import { ExpenseForm } from '@/components/finance/forms';
 import { RecordEditForm } from '@/components/finance/record-edit-form';
 import { EndRecurrenceForm } from '@/components/finance/end-recurrence-form';
-import { ExpenseArchiveButton } from '@/components/finance/expense-archive-button';
+import { ArchiveButton } from '@/components/finance/archive-button';
 import { parseExpenseArchiveView } from '@/modules/expenses/archive-view';
+import { formatCurrency } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
-
-const currency = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
 
 export default async function ExpensesPage({
     searchParams,
@@ -43,7 +41,6 @@ export default async function ExpensesPage({
     const search = (query.search ?? '').trim().slice(0, 100);
     const archived = parseExpenseArchiveView(query.view);
     const [history, cards, transactions, categories] = await Promise.all([
-
         listFilteredExpenses(prisma, session.user.id, {
             type,
             paymentMethod,
@@ -52,17 +49,7 @@ export default async function ExpensesPage({
             archived,
         }),
         listUserCards(prisma, session.user.id),
-        prisma.transaction.findMany({
-            where: { userId: session.user.id },
-            select: {
-                id: true,
-                cardId: true,
-                description: true,
-                amountInCents: true,
-            },
-            orderBy: { occurredAt: 'desc' },
-            take: 100,
-        }),
+        listRecentCardTransactions(prisma, session.user.id),
         listCategories(prisma, session.user.id),
     ]);
 
@@ -94,25 +81,18 @@ export default async function ExpensesPage({
                             placeholder="Ex.: mercado"
                         />
                     </label>
-                    <label>
-                        Tipo de despesa
-                        <select name="type" defaultValue={type ?? ''}>
-                            <option value="">Todos os tipos</option>
-                            <option value="FIXED">Fixa</option>
-                            <option value="VARIABLE">Variável</option>
-                        </select>
-                    </label>
-                    <label>
-                        Forma de pagamento
-                        <select name="paymentMethod" defaultValue={paymentMethod ?? ''}>
-                            <option value="">Todas</option>
-                            <option value="PIX">Pix</option>
-                            <option value="CREDIT">Crédito</option>
-                            <option value="DEBIT">Débito</option>
-                            <option value="AUTOMATIC_DEBIT">Débito automático</option>
-                            <option value="OTHER">Outros</option>
-                        </select>
-                    </label>
+                    <Select
+                        name="type"
+                        label="Tipo de despesa"
+                        options={[{ value: '', label: 'Todos os tipos' }, ...EXPENSE_TYPE_OPTIONS]}
+                        defaultValue={type ?? ''}
+                    />
+                    <Select
+                        name="paymentMethod"
+                        label="Forma de pagamento"
+                        options={[{ value: '', label: 'Todas' }, ...PAYMENT_METHOD_OPTIONS]}
+                        defaultValue={paymentMethod ?? ''}
+                    />
                     <button type="submit">Aplicar filtros</button>
                 </form>
                 {expenses.length === 0 && <p>Nenhuma despesa registrada.</p>}
@@ -121,7 +101,7 @@ export default async function ExpensesPage({
                     {expenses.map((expense) => (
                         <li key={expense.id}>
                             <strong>{expense.description}</strong>
-                            <span>{currency.format(Number(expense.amountInCents) / 100)}</span>
+                            <span>{formatCurrency(expense.amountInCents)}</span>
                             <small>
                                 {expense.type === 'FIXED' ? 'Fixa' : 'Variável'}
                                 {' · '}
@@ -163,7 +143,7 @@ export default async function ExpensesPage({
                                 endsOn: expense.endsOn?.toISOString().slice(0, 10) ?? '',
                                 categoryId: expense.categoryId ?? '',
                             }} />}
-                            <ExpenseArchiveButton id={expense.id} archived={archived} />
+                            <ArchiveButton kind="expense" id={expense.id} archived={archived} />
                         </li>
                     ))}
                 </ul>

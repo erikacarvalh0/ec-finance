@@ -1,8 +1,17 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
 import { Button, Input, Select } from '@/components/ecds-v1/compat';
+import { useSubmitAction } from '@/components/shared/use-submit-action';
+import { centsToReaisInput, reaisInputToCents } from '@/lib/money';
+import { sendJson } from '@/lib/send-json';
+import {
+    categoryOptions,
+    EXPENSE_TYPE_OPTIONS,
+    INCOME_TYPE_OPTIONS,
+    NO_CATEGORY_OPTION,
+    PAYMENT_METHOD_OPTIONS,
+} from './select-options';
 
 type ExpenseRecord = {
     kind: 'expense';
@@ -28,39 +37,14 @@ type IncomeRecord = {
     endsOn: string;
 };
 
-function parseCurrency(value: string): string {
-    const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
+/** Builds the PATCH payload expected by /api/expenses/:id or /api/incomes/:id. */
+function buildUpdate(kind: 'expense' | 'income', type: string, values: FormData) {
+    const amountInCents = reaisInputToCents(String(values.get('amount')), {
+        invalid: 'Informe um valor monetário válido.',
+    });
 
-    if (!match) {
-        throw new Error('Informe um valor monetário válido.');
-    }
-
-    return (BigInt(match[1]) * BigInt(100)
-        + BigInt((match[2] ?? '').padEnd(2, '0') || '0')).toString();
-}
-
-export function RecordEditForm({
-    record,
-    categories = [],
-}: {
-    record: ExpenseRecord | IncomeRecord;
-    categories?: Array<{ id: string; name: string }>;
-}) {
-    const router = useRouter();
-    const [expanded, setExpanded] = useState(false);
-    const [type, setType] = useState<string>(record.type);
-    const [feedback, setFeedback] = useState('');
-    const [saving, setSaving] = useState(false);
-
-    async function save(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-
-        const form = event.currentTarget;
-        const values = new FormData(form);
-        const amountInCents = parseCurrency(String(values.get('amount')));
-        const recurring = record.kind === 'income' && type === 'RECURRING';
-
-        const input = record.kind === 'expense' ? {
+    if (kind === 'expense') {
+        return {
             description: String(values.get('description')),
             amountInCents,
             paymentMethod: String(values.get('paymentMethod')),
@@ -71,45 +55,46 @@ export function RecordEditForm({
             endsOn: type === 'FIXED' && Number(values.get('installments')) === 1
                 ? String(values.get('endsOn')) || null
                 : null,
-        } : {
-            type,
-            amountInCents,
-            ...(recurring ? {
-                responsible: String(values.get('responsible')),
-                description: String(values.get('description')),
-                date: String(values.get('date')),
-                endsOn: String(values.get('endsOn')) || null,
-            } : {}),
         };
+    }
 
-        setSaving(true);
-        setFeedback('');
+    return {
+        type,
+        amountInCents,
+        ...(type === 'RECURRING' ? {
+            responsible: String(values.get('responsible')),
+            description: String(values.get('description')),
+            date: String(values.get('date')),
+            endsOn: String(values.get('endsOn')) || null,
+        } : {}),
+    };
+}
 
-        try {
-            const route = record.kind === 'expense' ? 'expenses' : 'incomes';
-            const response = await fetch(
-                `/api/${route}/${encodeURIComponent(record.id)}`,
-                {
-                    method: 'PATCH',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(input),
-                },
-            );
+export function RecordEditForm({
+    record,
+    categories = [],
+}: {
+    record: ExpenseRecord | IncomeRecord;
+    categories?: Array<{ id: string; name: string }>;
+}) {
+    const [expanded, setExpanded] = useState(false);
+    const [type, setType] = useState<string>(record.type);
+    const submit = useSubmitAction();
 
-            if (!response.ok) {
-                const result = await response.json().catch(() => ({}));
-                throw new Error(result.error ?? 'Não foi possível atualizar.');
-            }
+    async function save(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const values = new FormData(event.currentTarget);
+        const route = record.kind === 'expense' ? 'expenses' : 'incomes';
 
+        await submit.run(async () => {
+            await sendJson(`/api/${route}/${encodeURIComponent(record.id)}`, {
+                method: 'PATCH',
+                body: buildUpdate(record.kind, type, values),
+                errorMessage: 'Não foi possível atualizar.',
+            });
             setExpanded(false);
-            setFeedback('Alterações salvas.');
-            router.refresh();
-        } catch (error) {
-            setFeedback(error instanceof Error ? error.message : 'Erro ao atualizar.');
-        } finally {
-            setSaving(false);
-        }
+            return 'Alterações salvas.';
+        });
     }
 
     return (
@@ -129,51 +114,34 @@ export function RecordEditForm({
                         Valor (R$)
                         <Input
                             name="amount"
-                            defaultValue={(Number(record.amountInCents) / 100).toFixed(2)}
+                            defaultValue={centsToReaisInput(record.amountInCents)}
                             inputMode="decimal"
                             required
                         />
                     </label>
-                    <label>
-                        Tipo
-                        <Select value={type} onChange={(event) => setType(event.target.value)}>
-                            {record.kind === 'expense' ? (
-                                <>
-                                    <option value="FIXED">Fixa</option>
-                                    <option value="VARIABLE">Variável</option>
-                                </>
-                            ) : (
-                                <>
-                                    <option value="SALARY">Salário</option>
-                                    <option value="RECURRING">Recorrente</option>
-                                    <option value="OTHER">Outros</option>
-                                </>
-                            )}
-                        </Select>
-                    </label>
+                    <Select
+                        name="type"
+                        label="Tipo"
+                        options={record.kind === 'expense' ? EXPENSE_TYPE_OPTIONS : INCOME_TYPE_OPTIONS}
+                        value={type}
+                        onValueChange={setType}
+                        required
+                    />
                     {record.kind === 'expense' && (
                         <>
-                            <label>
-                                Categoria (opcional)
-                                <Select name="categoryId" defaultValue={record.categoryId ?? ''}>
-                                    <option value="">Sem categoria</option>
-                                    {categories.map((category) => (
-                                        <option key={category.id} value={category.id}>
-                                            {category.name}
-                                        </option>
-                                    ))}
-                                </Select>
-                            </label>
-                            <label>
-                                Forma de pagamento
-                                <Select name="paymentMethod" defaultValue={record.paymentMethod}>
-                                    <option value="PIX">Pix</option>
-                                    <option value="CREDIT">Crédito</option>
-                                    <option value="DEBIT">Débito</option>
-                                    <option value="AUTOMATIC_DEBIT">Débito automático</option>
-                                    <option value="OTHER">Outros</option>
-                                </Select>
-                            </label>
+                            <Select
+                                name="categoryId"
+                                label="Categoria (opcional)"
+                                options={[NO_CATEGORY_OPTION, ...categoryOptions(categories)]}
+                                defaultValue={record.categoryId ?? ''}
+                            />
+                            <Select
+                                name="paymentMethod"
+                                label="Forma de pagamento"
+                                options={PAYMENT_METHOD_OPTIONS}
+                                defaultValue={record.paymentMethod}
+                                required
+                            />
                             <label>
                                 Data
                                 <Input type="date" name="date" defaultValue={record.date} />
@@ -214,10 +182,10 @@ export function RecordEditForm({
                             <Input name="endsOn" type="date" defaultValue={record.endsOn} />
                         </label>
                     )}
-                    <Button type="submit" disabled={saving}>Salvar alterações</Button>
+                    <Button type="submit" disabled={submit.pending}>Salvar alterações</Button>
                 </form>
             )}
-            <span role="status">{feedback}</span>
+            <span role="status">{submit.message}</span>
         </div>
     );
 }

@@ -4,9 +4,6 @@ import type { ComponentPropsWithoutRef } from 'react';
 export function Input(props: ComponentPropsWithoutRef<'input'>) {
     return <input {...props} />;
 }
-export function Select(props: ComponentPropsWithoutRef<'select'>) {
-    return <select {...props} />;
-}
 export function Button({type = 'button', ...props}: ComponentPropsWithoutRef<'button'>) {
     return <button type={type} {...props} />;
 }

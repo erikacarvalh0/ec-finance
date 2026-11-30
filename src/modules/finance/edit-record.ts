@@ -1,6 +1,6 @@
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
-import { expenseInputSchema, incomeInputSchema } from './validation';
+import { expenseInputSchema } from './validation';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
 type Database = Pick<
@@ -68,7 +68,21 @@ function requireValidAmount(value: string): bigint {
     return cents;
 }
 
+// Serializable: the "no settled occurrences" check and the update must not
+// interleave with a concurrent settlement (updateForecastOccurrence).
 export async function updateOwnedExpense(
+    database: Pick<PrismaClient, '$transaction'>,
+    userId: string,
+    expenseId: string,
+    input: z.input<typeof expenseEditSchema>,
+) {
+    return database.$transaction(
+        (tx) => applyExpenseUpdate(tx, userId, expenseId, input),
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+}
+
+async function applyExpenseUpdate(
     database: Database,
     userId: string,
     expenseId: string,
@@ -128,6 +142,18 @@ export async function updateOwnedExpense(
 }
 
 export async function updateOwnedIncome(
+    database: Pick<PrismaClient, '$transaction'>,
+    userId: string,
+    incomeId: string,
+    input: z.input<typeof incomeEditSchema>,
+) {
+    return database.$transaction(
+        (tx) => applyIncomeUpdate(tx, userId, incomeId, input),
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+}
+
+async function applyIncomeUpdate(
     database: Database,
     userId: string,
     incomeId: string,
