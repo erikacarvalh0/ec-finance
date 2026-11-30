@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { UnauthorizedError } from '@/lib/auth/require-user';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
@@ -24,6 +25,11 @@ export function toErrorResponse(error: unknown, options: ErrorResponseOptions = 
 
     if (error instanceof ConflictError) {
         return Response.json({ error: error.message }, { status: 409 });
+    }
+
+    // Serializable transactions that collide; the client may retry.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+        return Response.json({ error: 'Update conflict; retry the request' }, { status: 409 });
     }
 
     if (error instanceof ValidationError || error instanceof z.ZodError || error instanceof SyntaxError) {

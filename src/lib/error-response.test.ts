@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { UnauthorizedError } from '@/lib/auth/require-user';
@@ -40,6 +41,18 @@ describe('toErrorResponse', () => {
         ))).toEqual({ status: 409, body: { error: 'Settled occurrences prevent editing' } });
     });
 
+    it('maps Prisma serialization conflicts (P2034) to 409', async () => {
+        const error = new Prisma.PrismaClientKnownRequestError('Transaction failed', {
+            code: 'P2034',
+            clientVersion: 'test',
+        });
+
+        expect(await read(toErrorResponse(error))).toEqual({
+            status: 409,
+            body: { error: 'Update conflict; retry the request' },
+        });
+    });
+
     it('maps ValidationError to 400 with its message unless an invalid message is given', async () => {
         const error = new ValidationError('Invalid invoice period');
 
@@ -72,5 +85,11 @@ describe('toErrorResponse', () => {
 
         expect(() => toErrorResponse(unexpected)).toThrow(unexpected);
         expect(() => toErrorResponse('boom')).toThrow('boom');
+
+        const uniqueViolation = new Prisma.PrismaClientKnownRequestError('Unique constraint', {
+            code: 'P2002',
+            clientVersion: 'test',
+        });
+        expect(() => toErrorResponse(uniqueViolation)).toThrow(uniqueViolation);
     });
 });
