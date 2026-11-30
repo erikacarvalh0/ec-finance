@@ -14,7 +14,6 @@ import { LinkImportedTransactionForm } from '@/components/cards/card-forms';
 import { ExpenseHistoryHeader } from '@/components/ExpenseHistoryHeader';
 import { ExpenseFilters } from '@/components/ExpenseFilters';
 import { ExpenseHeader } from '@/components/ExpenseHeader';
-import { EndRecurrenceForm } from '@/components/finance/end-recurrence-form';
 import { resolveExpenseHistoryView } from '@/modules/expenses/history-visibility';
 import { parseExpenseArchiveView } from '@/modules/expenses/archive-view';
 
@@ -105,12 +104,12 @@ export default async function ExpensesPage({
                 type: expense.type, paymentMethod: expense.paymentMethod, date: expense.date?.toISOString().slice(0, 10) ?? '',
                 firstDueDate: (expense.date ?? expense.createdAt).toISOString().slice(0, 10),
                 installments: expense.installments, endsOn: expense.endsOn?.toISOString().slice(0, 10) ?? '',
-                categoryId: expense.categoryId ?? '',
+                categoryId: expense.categoryId ?? '', cardId: expense.cardId ?? '',
             }}
+            cards={cards}
             categories={categories.map(({ id, name }) => ({ id, name }))}
             occurrences={expense.occurrences.map(item => ({ month: item.dueMonth.toISOString().slice(0, 7), status: item.status, actualAmountInCents: item.actualAmountInCents?.toString() ?? null }))}
             additionalActions={<>
-                {!archived && expense.type === 'FIXED' && expense.installments === 1 && <EndRecurrenceForm kind="expense" id={expense.id} currentDate={expense.endsOn?.toISOString().slice(0, 10) ?? ''} />}
                 {!archived && expense.paymentMethod === 'CREDIT' && expense.cardId && !expense.linkedTransactionId && <LinkImportedTransactionForm expenseId={expense.id} transactions={transactions.filter(transaction => transaction.cardId === expense.cardId).map(transaction => ({ id: transaction.id, description: transaction.description, amountInCents: transaction.amountInCents.toString() }))} />}
                 {expense.linkedTransactionId && <small>Vinculada à compra importada</small>}
             </>}

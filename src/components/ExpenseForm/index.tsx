@@ -1,6 +1,7 @@
 'use client';
 import { FormFeedback } from '@/components/FormFeedback';
 
+import { useRouter } from 'next/navigation';
 import { useRef, useState, type ComponentProps } from 'react';
 import { Accordion } from '@erikacarvalho/react/Accordion';
 import { Input } from '@erikacarvalho/react/Input';
@@ -24,22 +25,36 @@ export function ExpenseForm({
     cards = [],
     categories = [],
     monthlyExpenseCount = 0,
+    record,
     onSuccess,
     onDirty,
 }: {
+    record?: { id: string; description: string; amountInCents: string; type: string; paymentMethod: string; date: string; firstDueDate: string; installments: number; endsOn: string; categoryId: string; cardId?: string };
     monthlyExpenseCount?: number;
     onSuccess?: () => void;
     onDirty?: () => void;
     cards?: Array<{ id: string; name: string }>;
     categories?: Array<{ id: string; name: string }>;
 }) {
-    const feedback = useFeedback('Despesa registrada com sucesso.');
-    const [paymentMethod, setPaymentMethod] = useState('PIX');
+    const router = useRouter();
+    const feedback = useFeedback(record ? 'Alterações salvas.' : 'Despesa registrada com sucesso.');
+    const [paymentMethod, setPaymentMethod] = useState(record?.paymentMethod ?? 'PIX');
+    const [type, setType] = useState(record?.type ?? 'VARIABLE');
+    const [installments, setInstallments] = useState(record?.installments ?? 1);
+    const today = new Date().toLocaleDateString('sv-SE');
+    const first = record?.firstDueDate || today;
+    const end = new Date(first + 'T00:00:00Z');
+    const day = end.getUTCDate();
+    end.setUTCDate(1);
+    end.setUTCFullYear(end.getUTCFullYear() + 2);
+    const last = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
+    end.setUTCDate(Math.min(day, last));
     const [revision, setRevision] = useState(0);
     const saving = useRef(false);
 
     function handlePaymentChange(value: string) {
         setPaymentMethod(value);
+        if (!['PIX', 'CREDIT', 'OTHER'].includes(value)) setInstallments(1);
         onDirty?.();
     }
 
@@ -48,19 +63,25 @@ export function ExpenseForm({
         saving.current = true;
         try {
             await feedback.save(async () => {
-                await submitJson('/api/expenses', {
+                const payload = {
                     description: String(values.description).trim(),
                     amountInCents: toCents(String(values.amount)),
                     paymentMethod: String(values.paymentMethod),
                     type: String(values.type),
-                    installments: Number(values.installments || 1),
+                    installments: ['PIX', 'CREDIT', 'OTHER'].includes(String(values.paymentMethod)) ? Number(values.installments || 1) : 1,
                     ...(values.categoryId ? { categoryId: String(values.categoryId) } : {}),
                     ...(values.paymentMethod === 'CREDIT' && values.cardId ? { cardId: String(values.cardId) } : {}),
                     ...(values.date ? { date: String(values.date) } : {}),
-                });
+                    ...(record ? { endsOn: type === 'FIXED' && installments === 1 ? String(values.endsOn || '') || null : null } : {}),
+                };
+                if (record) {
+                    const response = await fetch('/api/expenses/' + encodeURIComponent(record.id), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                    if (!response.ok) throw new Error('Não foi possível atualizar a despesa.');
+                } else await submitJson('/api/expenses', payload);
                 setPaymentMethod('PIX');
                 setRevision(previous => previous + 1);
                 onSuccess?.();
+                if (record) router.refresh();
             });
         } finally {
             saving.current = false;
@@ -69,20 +90,21 @@ export function ExpenseForm({
 
     const fields = (
                 <div aria-busy={feedback.saving}>
-                    <fieldset onChange={() => { feedback.clear(); onDirty?.(); }} disabled={feedback.saving} className={styles['expense-form__fields']}>
-                        <Form key={revision} customClass={styles['expense-form']} handleSubmit={handleSubmit} buttonText="Salvar">
-                            <Input name="amount" label="Valor (R$)" isRequired validate={validateAmount} />
-                            <Input name="description" label="Descrição" isRequired validate={validateDescription} customClass={styles['expense-form__description']} />
-                            <Select name="type" label="Tipo" options={typeOptions} defaultValue="VARIABLE" isRequired />
-                            <Select name="paymentMethod" label="Forma de pagamento" options={paymentOptions} defaultValue="PIX" isRequired onValueChange={handlePaymentChange} />
-                            <Select name="categoryId" label="Categoria (opcional)" options={[{ value: '', label: 'Sem categoria' }, ...categories.map(category => ({ value: category.id, label: category.name }))]} defaultValue="" />
-                            <Input name="date" label="Data (opcional)" type="date" />
+                    <fieldset onChange={event => { feedback.clear(); onDirty?.(); if (event.target instanceof HTMLInputElement && event.target.name === 'installments') setInstallments(Number(event.target.value)); }} disabled={feedback.saving} className={styles['expense-form__fields']}>
+                        <Form key={revision} customClass={styles['expense-form']} handleSubmit={handleSubmit} buttonText={record ? "Salvar alterações" : "Salvar"}>
+                            <Input name="description" label="Descrição" defaultValue={record?.description ?? ''} isRequired validate={validateDescription} customClass={styles['expense-form__description']} />
+                            <Input name="amount" label="Valor (R$)" defaultValue={record ? (Number(record.amountInCents) / 100).toFixed(2) : ''} isRequired validate={validateAmount} />
+                            <Select name="type" label="Tipo" options={typeOptions} defaultValue={record?.type ?? "VARIABLE"} isRequired onValueChange={setType} />
+                            <Select name="categoryId" label="Categoria (opcional)" options={[{ value: '', label: 'Sem categoria' }, ...categories.map(category => ({ value: category.id, label: category.name }))]} defaultValue={record?.categoryId ?? ""} />
+                            <Select name="paymentMethod" label="Forma de pagamento" options={paymentOptions} defaultValue={record?.paymentMethod ?? "PIX"} isRequired onValueChange={handlePaymentChange} />
                             {['PIX', 'CREDIT', 'OTHER'].includes(paymentMethod) ? (
-                                <Input name="installments" label="Parcelas" type="number" defaultValue="1" isRequired validate={validateInstallments} />
+                                <Input name="installments" label="Parcelas" type="number" defaultValue={String(record?.installments ?? 1)} isRequired validate={validateInstallments} />
                             ) : <></>}
+                            <Input name="date" label="Data" type="date" defaultValue={record?.date || today} customClass={styles['expense-form__date']} />
                             {paymentMethod === 'CREDIT' ? (
-                                <Select name="cardId" label="Cartão (opcional)" options={[{ value: '', label: 'Sem cartão associado' }, ...cards.map(card => ({ value: card.id, label: card.name }))]} defaultValue="" />
+                                <Select name="cardId" label="Cartão (opcional)" options={[{ value: '', label: 'Sem cartão associado' }, ...cards.map(card => ({ value: card.id, label: card.name }))]} defaultValue={record?.cardId ?? ""} />
                             ) : <></>}
+                            {record && type === 'FIXED' && installments === 1 ? <Input name="endsOn" label="Encerrar recorrência em" type="date" defaultValue={record.endsOn || end.toISOString().slice(0, 10)} /> : <></>}
                         </Form>
                     </fieldset>
                     <p className={styles['expense-form__feedback']} role="status">{feedback.error}</p>

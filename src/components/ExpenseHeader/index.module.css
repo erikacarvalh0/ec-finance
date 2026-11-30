@@ -9,6 +9,9 @@
     & :global(.dialog__close) {
         background-color: transparent;
         border: 0;
+        width: 32px;
+        height: 32px;
+        & svg { width: 24px; height: 24px; }
 
         &:hover,
         &:focus-visible {

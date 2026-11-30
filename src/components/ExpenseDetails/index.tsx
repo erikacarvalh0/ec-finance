@@ -24,8 +24,7 @@ export function ExpenseDetails({ expense, children, footer }: { expense: Expense
 
     return (
         <section className={styles['expense-details']}>
-            <h3>{expense.description}</h3>
-            <strong className={styles['expense-details__amount']}>{expense.amount}</strong>
+            <div className={styles['expense-details__summary']}><strong>{expense.description}</strong><strong className={styles['expense-details__amount']}>{expense.amount}</strong></div>
             <dl className={styles['expense-details__fields']}>
                 {fields.map(([label, value]) => (
                     <div key={label}>

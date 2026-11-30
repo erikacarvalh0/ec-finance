@@ -7,11 +7,11 @@
 
 .expense-form:global(.form) {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--finance-space-24);
     align-items: start;
 
-    & .expense-form__description { grid-column: span 3; }
+    & .expense-form__description { grid-column: 1 / -1; }
 
     & > :global(.input-container) {
         width: 100%;
@@ -63,6 +63,8 @@
         & > :global(.input__btn-select) { right: 12px; top: 26px; }
     }
 
+    & .expense-form__date { grid-column: 3; }
+
     & > button[type="submit"] {
         grid-column: 1 / -1;
         justify-self: end;
@@ -78,10 +80,10 @@
     }
 
     @media (max-width: 900px) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        & .expense-form__description { grid-column: span 1; }
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        & .expense-form__description { grid-column: 1 / -1; }
     }
-    @media (max-width: 480px) { grid-template-columns: 1fr; }
+    @media (max-width: 480px) { grid-template-columns: 1fr; & .expense-form__date { grid-column: auto; } }
 }
 
 .expense-form__feedback {

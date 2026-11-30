@@ -39,6 +39,8 @@ export async function PATCH(
             return Response.json({ error: error.message }, { status: 409 });
         }
 
+        if (error instanceof Error && error.message === 'Card not found') return Response.json({ error: 'Card not found' }, { status: 404 });
+
         if (error instanceof Error && error.message === 'Category not found') {
             return Response.json({ error: 'Category not found' }, { status: 404 });
         }
