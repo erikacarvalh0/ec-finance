@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect, useId } from 'react';
 import { Dialog } from '@erikacarvalho/react/Dialog';
 import { ExpenseActions } from '@/components/ExpenseActions';
 import { useRouter } from 'next/navigation';
@@ -16,10 +16,33 @@ export function IncomeActions({ record, categories, archived }: { record: Record
     const [action, setAction] = useState<Action | null>(null);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const container = useRef<HTMLDivElement>(null);
+    const titleId = useId();
+    useEffect(() => {
+        if (!action) return;
+        const dialog = container.current?.querySelector('dialog');
+        if (!dialog) return;
+        const title = dialog.querySelector('h2');
+        if (title) {
+            title.id = titleId;
+            dialog.setAttribute('aria-labelledby', titleId);
+        }
+        dialog.querySelector('.dialog__close')?.setAttribute('aria-label', 'Fechar');
+        function handleCancel(event: Event) {
+            event.preventDefault();
+            if (!saving) {
+                setAction(null);
+                setError('');
+                requestAnimationFrame(() => trigger.current?.focus());
+            }
+        }
+        dialog.addEventListener('cancel', handleCancel);
+        return () => dialog.removeEventListener('cancel', handleCancel);
+    }, [action, saving, titleId]);
     function close() {
         setAction(null);
         setError('');
-        trigger.current?.focus();
+        requestAnimationFrame(() => trigger.current?.focus());
     }
     async function archive() {
         if (saving) return;
@@ -33,7 +56,7 @@ export function IncomeActions({ record, categories, archived }: { record: Record
         } catch (e) { setError(e instanceof Error ? e.message : 'Falha ao atualizar.'); }
         finally { setSaving(false); }
     }
-    return <div className={styles.actions}>
+    return <div className={styles.actions} ref={container}>
         <div onClick={event => { const button = event.currentTarget.querySelector('button'); if (button) trigger.current = button; }}>
             <ExpenseActions description={record.description || 'entrada'} archived={archived} paid={false} installments={1} handlers={{ ...(!archived ? { edit: () => setAction('edit'), archive: () => setAction('archive'), ...(record.type === 'RECURRING' ? { end: () => setAction('end') } : {}) } : { restore: () => setAction('archive') }) }} entity="income" />
         </div>
