@@ -3,11 +3,9 @@ import { useMemo, useState } from 'react';
 import { Input } from '@/components/ecds-v1/compat';
 import { simulateCashflow } from '@/modules/forecast/scenarios';
 import { compareCashflowScenarios } from '@/modules/forecast/comparison';
+import { formatCurrency } from '@/lib/money';
 
 type Month = { period: string; incomeInCents: string; expenseInCents: string };
-const format = (amount: bigint) => new Intl.NumberFormat('pt-BR', {
-    style: 'currency', currency: 'BRL',
-}).format(Number(amount) / 100);
 
 export function ForecastScenario({ months }: { months: Month[] }) {
     const [incomeChangePercent, setIncomeChangePercent] = useState(0);
@@ -75,9 +73,9 @@ export function ForecastScenario({ months }: { months: Month[] }) {
                         {comparison.map(month => (
                             <tr key={month.period}>
                                 <td>{month.period}</td>
-                                <td>{format(month.firstBalanceInCents)}</td>
-                                <td>{format(month.secondBalanceInCents)}</td>
-                                <td>{format(month.differenceInCents)}</td>
+                                <td>{formatCurrency(month.firstBalanceInCents)}</td>
+                                <td>{formatCurrency(month.secondBalanceInCents)}</td>
+                                <td>{formatCurrency(month.differenceInCents)}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -92,9 +90,9 @@ export function ForecastScenario({ months }: { months: Month[] }) {
                         {scenario.map(month => (
                             <tr key={month.period}>
                                 <td>{month.period}</td>
-                                <td>{format(month.baselineBalanceInCents)}</td>
-                                <td>{format(month.simulatedBalanceInCents)}</td>
-                                <td>{format(month.cumulativeImpactInCents)}</td>
+                                <td>{formatCurrency(month.baselineBalanceInCents)}</td>
+                                <td>{formatCurrency(month.simulatedBalanceInCents)}</td>
+                                <td>{formatCurrency(month.cumulativeImpactInCents)}</td>
                             </tr>
                         ))}
                     </tbody>

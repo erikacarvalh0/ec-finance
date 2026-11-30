@@ -1,41 +1,30 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
 import { Button } from '@/components/ecds-v1/compat';
+import { useSubmitAction } from '@/components/shared/use-submit-action';
+import { sendJson } from '@/lib/send-json';
 
 export function CopyPreviousMonthBudgets({ targetPeriod }: { targetPeriod: string }) {
-    const router = useRouter();
-    const [saving, setSaving] = useState(false);
-    const [message, setMessage] = useState('');
+    const submit = useSubmitAction();
 
-    async function copy() {
-        setSaving(true);
-        setMessage('');
-        try {
-            const response = await fetch('/api/budgets/copy-previous', {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ targetPeriod }),
+    function copy() {
+        return submit.run(async () => {
+            const response = await sendJson('/api/budgets/copy-previous', {
+                body: { targetPeriod },
+                errorMessage: 'Não foi possível copiar os orçamentos.',
+                preferApiError: false,
             });
-            if (!response.ok) throw new Error('Não foi possível copiar os orçamentos.');
             const result: { copied: number; found: number } = await response.json();
-            setMessage(`${result.copied} orçamento(s) copiado(s). Limites já configurados foram preservados.`);
-            router.refresh();
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Erro ao copiar orçamentos.');
-        } finally {
-            setSaving(false);
-        }
+            return `${result.copied} orçamento(s) copiado(s). Limites já configurados foram preservados.`;
+        });
     }
 
     return (
         <div>
-            <Button type="button" onClick={copy} disabled={saving}>
+            <Button type="button" onClick={copy} disabled={submit.pending}>
                 Copiar limites do mês anterior
             </Button>
-            <p role="status">{message}</p>
+            <p role="status">{submit.message}</p>
         </div>
     );
 }

@@ -7,20 +7,17 @@ import { prisma } from '@/lib/prisma';
 import { listFilteredExpenses } from '@/modules/expenses/history';
 import { listUserCards } from '@/modules/cards/service';
 import { listCategories } from '@/modules/categories/service';
+import { listRecentCardTransactions } from '@/modules/transactions/queries';
 import { LinkImportedTransactionForm } from '@/components/cards/card-forms';
 import { BulkCategoryForm } from '@/components/finance/bulk-category-form';
 import { ExpenseForm } from '@/components/finance/forms';
 import { RecordEditForm } from '@/components/finance/record-edit-form';
 import { EndRecurrenceForm } from '@/components/finance/end-recurrence-form';
-import { ExpenseArchiveButton } from '@/components/finance/expense-archive-button';
+import { ArchiveButton } from '@/components/finance/archive-button';
 import { parseExpenseArchiveView } from '@/modules/expenses/archive-view';
+import { formatCurrency } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
-
-const currency = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
 
 export default async function ExpensesPage({
     searchParams,
@@ -44,7 +41,6 @@ export default async function ExpensesPage({
     const search = (query.search ?? '').trim().slice(0, 100);
     const archived = parseExpenseArchiveView(query.view);
     const [history, cards, transactions, categories] = await Promise.all([
-
         listFilteredExpenses(prisma, session.user.id, {
             type,
             paymentMethod,
@@ -53,17 +49,7 @@ export default async function ExpensesPage({
             archived,
         }),
         listUserCards(prisma, session.user.id),
-        prisma.transaction.findMany({
-            where: { userId: session.user.id },
-            select: {
-                id: true,
-                cardId: true,
-                description: true,
-                amountInCents: true,
-            },
-            orderBy: { occurredAt: 'desc' },
-            take: 100,
-        }),
+        listRecentCardTransactions(prisma, session.user.id),
         listCategories(prisma, session.user.id),
     ]);
 
@@ -115,7 +101,7 @@ export default async function ExpensesPage({
                     {expenses.map((expense) => (
                         <li key={expense.id}>
                             <strong>{expense.description}</strong>
-                            <span>{currency.format(Number(expense.amountInCents) / 100)}</span>
+                            <span>{formatCurrency(expense.amountInCents)}</span>
                             <small>
                                 {expense.type === 'FIXED' ? 'Fixa' : 'Variável'}
                                 {' · '}
@@ -157,7 +143,7 @@ export default async function ExpensesPage({
                                 endsOn: expense.endsOn?.toISOString().slice(0, 10) ?? '',
                                 categoryId: expense.categoryId ?? '',
                             }} />}
-                            <ExpenseArchiveButton id={expense.id} archived={archived} />
+                            <ArchiveButton kind="expense" id={expense.id} archived={archived} />
                         </li>
                     ))}
                 </ul>

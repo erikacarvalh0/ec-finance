@@ -6,17 +6,9 @@ import { prisma } from '@/lib/prisma';
 import { getInvoicePaymentSummary } from '@/modules/cards/payment-service';
 import { InvoicePaymentForm } from '@/components/cards/invoice-payment-form';
 import { summarizeInvoiceAdjustments } from '@/modules/cards/adjustments';
+import { formatCurrency } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
-
-const currency = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
-
-function money(amount: bigint) {
-    return currency.format(Number(amount) / 100);
-}
 
 export default async function InvoicePage({
     params,
@@ -70,15 +62,15 @@ export default async function InvoicePage({
             <h1>Fatura {invoice.period}</h1>
             <Card padding="lg">
                 <h2>Total previsto e registrado</h2>
-                <p className="metric">{money(invoice.totalInCents)}</p>
-                <p>Compras e parcelas: {money(adjustments.chargesInCents)}</p>
-                <p>Créditos e estornos importados: {money(adjustments.creditsInCents)}</p>
+                <p className="metric">{formatCurrency(invoice.totalInCents)}</p>
+                <p>Compras e parcelas: {formatCurrency(adjustments.chargesInCents)}</p>
+                <p>Créditos e estornos importados: {formatCurrency(adjustments.creditsInCents)}</p>
                 {adjustments.creditCount > 0 && (
                     <p>{adjustments.creditCount} lançamento(s) de crédito identificado(s) pelo valor negativo.</p>
                 )}
                 <p><strong>Status: {statusLabels[summary.status]}</strong></p>
-                <p>Total pago: {money(summary.paidInCents)}</p>
-                <p><strong>Saldo devedor: {money(summary.balanceInCents)}</strong></p>
+                <p>Total pago: {formatCurrency(summary.paidInCents)}</p>
+                <p><strong>Saldo devedor: {formatCurrency(summary.balanceInCents)}</strong></p>
                 <p>
                     Vencimento: {invoice.dueDate.toLocaleDateString('pt-BR', {
                         timeZone: 'UTC',
@@ -104,7 +96,7 @@ export default async function InvoicePage({
                         <li key={payment.id}>
                             {payment.paidAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
                             {' — '}
-                            {money(payment.amountInCents)}
+                            {formatCurrency(payment.amountInCents)}
                         </li>
                     ))}
                 </ul>
@@ -117,7 +109,7 @@ export default async function InvoicePage({
                     {invoice.lines.map((line) => (
                         <li key={line.id}>
                             <strong>{line.description}</strong>
-                            <span>{money(line.amountInCents)}</span>
+                            <span>{formatCurrency(line.amountInCents)}</span>
                             <small>
                                 {line.installmentLabel
                                     ? `Parcela ${line.installmentLabel}`

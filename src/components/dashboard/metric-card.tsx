@@ -1,20 +1,27 @@
+'use client';
+
+import { Card } from '@erikacarvalho/react/Card';
 import type { ReactNode } from 'react';
-import { Card } from '@/components/ecds-v1/compat';
+import styles from './metric-card.module.css';
 
-export interface MetricCardProps {
-    label: string;
+type MetricCardProps = {
+    title: string;
     value: string;
-    description?: string;
-    icon?: ReactNode;
-}
+    icon: ReactNode;
+    children?: ReactNode;
+};
 
-export function MetricCard({ label, value, description, icon }: MetricCardProps) {
+export function MetricCard({ title, value, icon, children }: MetricCardProps) {
     return (
-        <Card padding="lg">
-            <h2>{label}</h2>
-            {icon && <span aria-hidden="true">{icon}</span>}
-            <p className="metric">{value}</p>
-            {description && <p>{description}</p>}
+        <Card>
+            <div className={styles.layout}>
+                <span aria-hidden="true">{icon}</span>
+                <div>
+                    <h2>{title}</h2>
+                    <strong className="metric">{value}</strong>
+                    {children}
+                </div>
+            </div>
         </Card>
     );
 }

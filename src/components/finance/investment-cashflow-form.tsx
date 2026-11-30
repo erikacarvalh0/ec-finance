@@ -1,63 +1,40 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
+import type { FormEvent } from 'react';
 import { Button, Input, Select } from '@/components/ecds-v1/compat';
-
-function parseMoney(value: string): string {
-    const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
-    if (!match) throw new Error('Informe um valor válido.');
-    const amount = BigInt(match[1]) * BigInt(100)
-        + BigInt((match[2] ?? '').padEnd(2, '0') || '0');
-    if (amount <= BigInt(0)) throw new Error('Informe um valor maior que zero.');
-    return amount.toString();
-}
+import { useSubmitAction } from '@/components/shared/use-submit-action';
+import { reaisInputToCents } from '@/lib/money';
+import { sendJson } from '@/lib/send-json';
 
 export function InvestmentCashflowForm({
     investmentId,
 }: { investmentId: string }) {
-    const router = useRouter();
-    const [busy, setBusy] = useState(false);
-    const [feedback, setFeedback] = useState('');
+    const submit = useSubmitAction();
 
-    async function submit(event: FormEvent<HTMLFormElement>) {
+    async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const form = event.currentTarget;
         const values = new FormData(form);
-        setFeedback('');
-        setBusy(true);
 
-        try {
-            const response = await fetch(
-                `/api/investments/${encodeURIComponent(investmentId)}/cashflows`,
-                {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        type: String(values.get('type')),
-                        amountInCents: parseMoney(String(values.get('amount'))),
-                        occurredAt: String(values.get('occurredAt')),
+        await submit.run(async () => {
+            await sendJson(`/api/investments/${encodeURIComponent(investmentId)}/cashflows`, {
+                body: {
+                    type: String(values.get('type')),
+                    amountInCents: reaisInputToCents(String(values.get('amount')), {
+                        invalid: 'Informe um valor válido.',
+                        notPositive: 'Informe um valor maior que zero.',
                     }),
+                    occurredAt: String(values.get('occurredAt')),
                 },
-            );
-
-            if (!response.ok) {
-                const data = await response.json().catch(() => ({}));
-                throw new Error(data.error ?? 'Não foi possível registrar o movimento.');
-            }
-            setFeedback('Movimento registrado.');
+                errorMessage: 'Não foi possível registrar o movimento.',
+            });
             form.reset();
-            router.refresh();
-        } catch (error) {
-            setFeedback(error instanceof Error ? error.message : 'Erro ao registrar.');
-        } finally {
-            setBusy(false);
-        }
+            return 'Movimento registrado.';
+        });
     }
 
     return (
-        <form className="finance-form" onSubmit={submit}>
+        <form className="finance-form" onSubmit={onSubmit}>
             <Select
                 name="type"
                 label="Movimento"
@@ -81,8 +58,8 @@ export function InvestmentCashflowForm({
                     required
                 />
             </label>
-            <Button type="submit" disabled={busy}>Registrar movimento</Button>
-            <span role="status">{feedback}</span>
+            <Button type="submit" disabled={submit.pending}>Registrar movimento</Button>
+            <span role="status">{submit.message}</span>
         </form>
     );
 }
