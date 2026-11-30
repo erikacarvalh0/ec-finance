@@ -32,3 +32,64 @@
 
 .investmentLink { color:var(--finance-color-007f82); text-decoration:none; }
 .investmentLink:hover { text-decoration:underline; }
+
+.investments {
+    & .filters {
+        grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+        gap: var(--finance-space-16);
+    }
+
+    & .filters > button {
+        grid-column: 2 / -1;
+        align-self: end;
+    }
+
+    & th, & td {
+        height: auto;
+        padding: var(--finance-space-16);
+    }
+
+    & td:first-child {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        min-width: 140px;
+    }
+
+    & td:nth-child(6), & th:nth-child(6) {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    & .scroll:focus-visible {
+        outline: 2px solid var(--finance-color-007f82);
+        outline-offset: 2px;
+    }
+}
+
+.investments__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--finance-space-16);
+    margin-top: var(--finance-space-16);
+    color: var(--finance-ink);
+    font-size: var(--finance-font-12);
+}
+
+@media (max-width: 1279px) {
+    .investments .filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .investments .filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .investments .filters > button {
+        grid-column: 1;
+        width: 100%;
+    }
+}

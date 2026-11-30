@@ -26,6 +26,7 @@ type IndicatorCardProps = {
     detail?: ReactNode;
     children?: ReactNode;
     footer?: ReactNode;
+    highlighted?: boolean;
     tone?: 'positive' | 'negative';
 };
 
@@ -37,11 +38,12 @@ export function IndicatorCard({
     children,
     footer,
     tone,
+    highlighted,
 }: IndicatorCardProps) {
     const Icon = typeof icon === 'string' ? icons[icon as keyof typeof icons] : undefined;
 
     return (
-        <article className={styles['indicator-card']}>
+        <article className={styles['indicator-card']} data-highlighted={highlighted || undefined}>
             <div className={styles['indicator-card__row']}>
                 <span className={styles['indicator-card__icon']} aria-hidden="true">
                     {Icon ? <Icon /> : icon}

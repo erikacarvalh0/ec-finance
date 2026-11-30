@@ -93,3 +93,8 @@
         }
     }
 }
+
+.indicator-card[data-highlighted='true'] {
+    background: var(--finance-color-f0f7f8);
+    border-color: var(--finance-color-d5f3f1);
+}

@@ -16,7 +16,8 @@ export function PortfolioCharts({data}:{data:ReturnType<typeof portfolioCharts>}
     const max=Math.max(1,...rows.map(r=>Number(r.total)));
     const x=(i:number)=>80+i*520/Math.max(1,rows.length-1);
     const y=(v:string)=>220-190*Number(v)/max;
-    const sufficient=rows.filter(r=>r.known>0&&r.known>r.carried).length>=2;
+    const evaluatedMonths = rows.filter(r => r.known > 0 && r.known > r.carried).length;
+    const sufficient = evaluatedMonths >= 2;
     const dist=data[group];
     const colors=['007f82','7040ab','315b9a','856000','bd3847'].map(color=>'var(--finance-color-'+color+')').concat('var(--grey3)');
     return <section className={styles.grid} aria-label="Gráficos da carteira">
@@ -26,7 +27,10 @@ export function PortfolioCharts({data}:{data:ReturnType<typeof portfolioCharts>}
                 {[0,1,2,3,4].map(i=><g key={i}><line x1="80" x2="600" y1={220-i*47.5} y2={220-i*47.5} className={styles.gridline}/><text x="72" y={224-i*47.5} textAnchor="end">{money(String(max*i/4))}</text></g>)}
                 {rows.map((r,i)=>i>0&&r.known>0&&rows[i-1].known>0?<line key={r.period} x1={x(i-1)} x2={x(i)} y1={y(rows[i-1].total)} y2={y(r.total)} className={styles.line} strokeDasharray={r.carried||rows[i-1].carried?'6 4':undefined}/>:null)}
                 {rows.map((r,i)=><g key={r.period}>{(i===0||i===rows.length-1||i%Math.ceil(rows.length/6)===0)&&<text x={x(i)} y="245" textAnchor="middle">{label(r.period)}</text>}{r.known>0&&<circle tabIndex={0} role="button" aria-label={label(r.period)+': '+money(r.total)+', '+r.known+' de '+r.eligible+' avaliações, '+r.carried+' reaproveitadas'} cx={x(i)} cy={y(r.total)} r="5" className={styles.point} onFocus={()=>setActive(i)} onMouseEnter={()=>setActive(i)} onClick={()=>setActive(i)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setActive(i);}}}><title>{label(r.period)} · {money(r.total)} · {r.known}/{r.eligible} · {r.carried} reaproveitadas</title></circle>}</g>)}
-            </svg>{active!==null&&rows[active]&&<p role="status">{label(rows[active].period)} · Patrimônio estimado: {money(rows[active].total)} · {rows[active].known} de {rows[active].eligible} investimentos com saldo · {rows[active].carried} reaproveitados.</p>}</>:<p>Registre avaliações em pelo menos dois meses diferentes para acompanhar a evolução patrimonial.</p>}
+            </svg>{active!==null&&rows[active]&&<p role="status">{label(rows[active].period)} · Patrimônio estimado: {money(rows[active].total)} · {rows[active].known} de {rows[active].eligible} investimentos com saldo · {rows[active].carried} reaproveitados.</p>}</>:<div className={styles['portfolio-charts__empty']}>
+                <strong>{evaluatedMonths === 0 ? 'Nenhum mês avaliado' : '1 mês avaliado'}</strong>
+                <p>Registre avaliações em pelo menos dois meses diferentes para acompanhar a evolução patrimonial.</p>
+            </div>}
             <p>Valores informados, não cotações em tempo real. Linha tracejada: saldos reaproveitados. Aportes e resgates também alteram o patrimônio.</p>
             <div className={styles.coverage}><Accordion title="Consultar cobertura mensal" hasArrow defaultOpen><div className={styles.scroll}><table><thead><tr><th>Mês</th><th>Patrimônio estimado</th><th>Cobertura</th><th>Reaproveitados</th></tr></thead><tbody>{rows.map(r=><tr key={r.period}><td>{label(r.period)}</td><td>{r.known?money(r.total):'Sem dados'}</td><td>{r.known}/{r.eligible}</td><td>{r.carried}</td></tr>)}</tbody></table></div></Accordion></div>
         </article>
