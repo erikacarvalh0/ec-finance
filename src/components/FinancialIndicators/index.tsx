@@ -82,7 +82,11 @@ export function FinancialIndicators({ data }: { data: Data }) {
                                     })}
                                 </ul>}
                                 {selected.categories.length > 5 && <button type="button" className={styles.expand} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? 'Mostrar menos' : 'Ver todas as ' + selected.categories.length + ' categorias'}</button>}
-                                {difference !== 0 && <aside className={styles.notice}><strong>Valores a conferir</strong><div>Categorias: {money(total)} · Fluxo: {money(selected.total)}</div><div>Diferença de {money(Math.abs(difference))} entre os totais.</div></aside>}
+                                {difference !== 0 && <aside className={styles.notice}>
+                                <strong>Valores a conferir</strong>
+                                <div>Categorias: {money(total)} · Fluxo: {money(selected.total)}</div>
+                                <div>Diferença de {money(Math.abs(difference))} entre os totais.</div>
+                                </aside>}
                             </> : <p>Não foi possível carregar as categorias.</p>}
                         </div>
                     </Card>
