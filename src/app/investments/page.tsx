@@ -1,6 +1,4 @@
-import { Input } from '@erikacarvalho/react/Input';
-import { Select } from '@erikacarvalho/react/Select';
-import { Button } from '@/components/ecds-v1/compat';
+import { InvestmentFilters } from '@/components/InvestmentFilters';
 import { PortfolioProjection } from '@/components/PortfolioProjection';
 import { Page } from '@/components/Page';
 import { redirect } from 'next/navigation';
@@ -60,13 +58,7 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
             <PortfolioCharts data={charts}/>
             <PortfolioProjection items={projectionItems} today={now.toISOString().slice(0,10)}/>
             <section className={styles.panel}><h2>Carteira de investimentos</h2>
-                <form key={JSON.stringify(filters)} action="/investments" className={styles.filters}>
-                    <Input name="q" label="Buscar" defaultValue={filters.q??''} preventValidation />
-                    <Select name="type" label="Tipo" defaultValue={filters.type??''} options={[{value:'',label:'Todos'},...['Renda Fixa','Tesouro Direto','Renda Variável','Outros'].map(t=>({value:t,label:t}))]} />
-                    <Select name="institution" label="Instituição" defaultValue={filters.institution??''} options={[{value:'',label:'Todas'},...institutions.map(t=>({value:t,label:t}))]} />
-                    <Select name="status" label="Status" defaultValue={filters.status??''} options={[{value:'',label:'Todos'},...['Ativo','Vencendo','Vencido','Arquivado'].map(t=>({value:t,label:t}))]} />
-                    <Select name="sort" label="Ordenar por" defaultValue={filters.sort??'name'} options={[{value:'name',label:'Nome'},{value:'balance',label:'Saldo'},{value:'valuation',label:'Data da avaliação'}]} /><Select name="size" label="Itens por página" defaultValue={String(size)} options={['10','25','50']} /><Button type="submit">Aplicar filtros</Button>
-                </form>
+                <InvestmentFilters key={JSON.stringify(filters)} filters={filters} institutions={institutions} size={size}/>
                 <div className={styles.scroll}><table><thead><tr>{['Nome / produto','Tipo','Instituição','Último saldo','Avaliado em','Participação','Status','Ações'].map(t=><th key={t} scope="col">{t}</th>)}</tr></thead><tbody>{visible.slice((page-1)*size,page*size).map(i=>{const p=summarizeInvestmentPerformance(i.snapshots,i.cashflows);return <tr key={i.id}><td><Link className={styles.investmentLink} href={'/investments/'+i.id}><strong>{i.name}</strong></Link><small className={styles.product}>{i.product}</small></td><td><span className={styles.badge} data-type={i.type}>{i.type??'Não informado'}</span></td><td>{i.institution??'—'}</td><td>{p.currentBalanceInCents===null?'—':money(p.currentBalanceInCents)}</td><td>{i.snapshots.reduce<Date|null>((latest,s)=>!latest||s.recordedAt>latest?s.recordedAt:latest,null)?.toLocaleDateString('pt-BR',{timeZone:'UTC'})??'—'}</td><td>{p.currentBalanceInCents!==null&&portfolio.totalInCents>BigInt(0)?(Number(p.currentBalanceInCents)*100/Number(portfolio.totalInCents)).toFixed(2)+'%':'—'}</td><td><span className={styles.badge} data-status={status(i)}>{status(i)}</span></td><td><details className={styles.menu}><summary aria-label={'Ações de '+i.name}>⋯</summary><div>{[['evolution','Ver detalhes'],['valuations','Atualizar saldo'],['movements','Registrar movimentação'],['edit','Editar'],['archive',i.archivedAt?'Restaurar':'Arquivar']].map(([tab,label])=><Link key={tab} href={'/investments/'+i.id+'?tab='+tab}>{label}</Link>)}</div></details></td></tr>})}</tbody></table></div>
                 {pages>1&&<nav aria-label="Paginação">{page>1&&<Link href={href(page-1)}>Anterior</Link>} <span>Página {page} de {pages}</span> {page<pages&&<Link href={href(page+1)}>Próxima</Link>}</nav>}
                 {!visible.length&&<p>Nenhum investimento encontrado.</p>}
