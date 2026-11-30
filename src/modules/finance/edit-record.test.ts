@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { updateOwnedExpense, updateOwnedIncome } from './edit-record';
 
+const cardFind = vi.fn();
 const expenseFind = vi.fn();
 const expenseUpdate = vi.fn();
 const expenseSettled = vi.fn();
@@ -9,6 +10,7 @@ const incomeUpdate = vi.fn();
 const incomeSettled = vi.fn();
 
 const database = {
+    creditCard: { findFirst: cardFind },
     expense: { findFirst: expenseFind, update: expenseUpdate },
     income: { findFirst: incomeFind, update: incomeUpdate },
     expenseOccurrence: { count: expenseSettled },
@@ -18,6 +20,7 @@ const database = {
 describe('editing owned finance records', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        cardFind.mockResolvedValue(null);
         expenseFind.mockResolvedValue({ id: 'expense-a', type: 'FIXED', installments: 1 });
         incomeFind.mockResolvedValue({ id: 'income-a', type: 'RECURRING' });
         expenseSettled.mockResolvedValue(0);
@@ -47,6 +50,26 @@ describe('editing owned finance records', () => {
                 endsOn: new Date('2027-02-15T00:00:00.000Z'),
             }),
         }));
+    });
+
+    it.each([true, false])('validates card ownership before editing (%s)', async (owned) => {
+        cardFind.mockResolvedValue(owned ? { id: 'card-a' } : null);
+        const result = updateOwnedExpense(database, 'owner-a', 'expense-a', {
+            description: 'Purchase', amountInCents: '100', type: 'VARIABLE',
+            paymentMethod: 'CREDIT', installments: 1, cardId: 'card-a',
+        });
+        if (owned) {
+            await result;
+            expect(expenseUpdate).toHaveBeenCalledWith(expect.objectContaining({
+                data: expect.objectContaining({ cardId: 'card-a' }),
+            }));
+        } else {
+            await expect(result).rejects.toThrow('Card not found');
+            expect(expenseUpdate).not.toHaveBeenCalled();
+        }
+        expect(cardFind).toHaveBeenCalledWith({
+            where: { id: 'card-a', userId: 'owner-a' }, select: { id: true },
+        });
     });
 
     it('prevents cross-tenant edits', async () => {
