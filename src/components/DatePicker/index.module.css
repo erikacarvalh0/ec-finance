@@ -8,3 +8,6 @@
 .calendar button[aria-pressed="true"] { background:#008b8e; color:white; border-radius:4px; }
 .calendar button:disabled { opacity:.4; cursor:default; }
 .calendar button:focus-visible,.trigger:focus-visible { outline:2px solid #008b8e; }
+
+.trigger > input { flex:1; min-width:0; width:100%; border:0; background:transparent; color:inherit; font:inherit; padding:0; }
+.trigger > button { flex:none; border:0; background:transparent; color:inherit; padding:0; cursor:pointer; }
