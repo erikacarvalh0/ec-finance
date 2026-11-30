@@ -6,10 +6,15 @@ import { prisma } from '@/lib/prisma';
 import { getUserCashflowForecast } from '@/modules/forecast/repository';
 import { isOccurrenceOverdue } from '@/modules/forecast/overdue';
 import { OccurrenceControl } from '@/components/finance/occurrence-control';
+import { occurrenceStatusLabel } from '@/components/finance/occurrence-status';
 import { ForecastScenario } from '@/components/finance/forecast-scenario';
 import { formatCurrency } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
+
+function period({ year, month }: { year: number; month: number }) {
+    return `${year}-${String(month).padStart(2, '0')}`;
+}
 
 export default async function ForecastPage() {
     const session = await auth();
@@ -42,7 +47,7 @@ export default async function ForecastPage() {
 
             <Card padding="lg">
                 <ForecastScenario months={months.map(month => ({
-                    period: `${month.year}-${String(month.month).padStart(2, '0')}`,
+                    period: period(month),
                     incomeInCents: month.incomeTotalInCents.toString(),
                     expenseInCents: month.expenseTotalInCents.toString(),
                 }))} />
@@ -82,11 +87,11 @@ export default async function ForecastPage() {
                                     )}
                                     {' — '}
                                     {formatCurrency(expense.effectiveAmountInCents)}
-                                    {' · '}{expense.status === 'SETTLED' ? 'Pago' : expense.status === 'CANCELED' ? 'Cancelado' : 'Pendente'}
-                                    {isOccurrenceOverdue(expense.status, expense.dueDate, new Date()) && (
+                                    {' · '}{occurrenceStatusLabel('expense', expense.status)}
+                                    {isOccurrenceOverdue(expense.status, expense.dueDate, today) && (
                                         <strong className="overdue-label"> · Atrasada</strong>
                                     )}
-                                    <OccurrenceControl kind="expense" sourceId={expense.sourceId} month={`${month.year}-${String(month.month).padStart(2, '0')}`} initialStatus={expense.status} />
+                                    <OccurrenceControl kind="expense" sourceId={expense.sourceId} month={period(month)} initialStatus={expense.status} />
                                 </li>
                             ))}
                         </ul>
@@ -96,8 +101,8 @@ export default async function ForecastPage() {
                             {month.incomes.map((income) => (
                                 <li key={income.sourceId}>
                                     {income.description} — {formatCurrency(income.effectiveAmountInCents)}
-                                    {' · '}{income.status === 'SETTLED' ? 'Recebido' : income.status === 'CANCELED' ? 'Cancelado' : 'Pendente'}
-                                    <OccurrenceControl kind="income" sourceId={income.sourceId} month={`${month.year}-${String(month.month).padStart(2, '0')}`} initialStatus={income.status} />
+                                    {' · '}{occurrenceStatusLabel('income', income.status)}
+                                    <OccurrenceControl kind="income" sourceId={income.sourceId} month={period(month)} initialStatus={income.status} />
                                 </li>
                             ))}
                         </ul>

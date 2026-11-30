@@ -6,7 +6,12 @@ import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { reaisInputToCents } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
 
-type Status = 'PENDING' | 'SETTLED' | 'CANCELED';
+import {
+    OCCURRENCE_STATUSES,
+    occurrenceStatusLabel,
+    type OccurrenceKind as Kind,
+    type OccurrenceStatus as Status,
+} from './occurrence-status';
 
 /** The actual amount is optional: an empty field keeps the forecast amount. */
 function optionalCents(value: string): string | undefined {
@@ -21,7 +26,7 @@ export function OccurrenceControl({
     month,
     initialStatus,
 }: {
-    kind: 'expense' | 'income';
+    kind: Kind;
     sourceId: string;
     month: string;
     initialStatus: Status;
@@ -57,11 +62,7 @@ export function OccurrenceControl({
             <Select
                 name="status"
                 aria-label="Status do lançamento"
-                options={[
-                    { value: 'PENDING', label: 'Pendente' },
-                    { value: 'SETTLED', label: kind === 'expense' ? 'Pago' : 'Recebido' },
-                    { value: 'CANCELED', label: 'Cancelado' },
-                ]}
+                options={OCCURRENCE_STATUSES.map((value) => ({ value, label: occurrenceStatusLabel(kind, value) }))}
                 value={status}
                 onValueChange={(value) => setStatus(value as Status | '')}
                 required
