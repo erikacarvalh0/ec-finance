@@ -57,6 +57,7 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
                     title={portfolio.unvaluedCount ? 'Patrimônio parcial' : 'Patrimônio informado'}
                     value={portfolio.valuedCount ? money(portfolio.totalInCents) : '—'}
                     icon="investment"
+                    highlighted
                 />
                 <IndicatorCard
                     title="Aportes no período"
@@ -73,11 +74,16 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
             </IndicatorGrid>
             <PortfolioCharts data={charts}/>
             {projectionEnabled && <PortfolioProjection items={projectionItems} today={now.toISOString().slice(0,10)}/> }
-            <section className={styles.panel}><h2>Carteira de investimentos</h2>
+            <section className={styles.panel}>
+                <h2>Carteira de investimentos</h2>
+                <p>{visible.length} {visible.length === 1 ? 'investimento' : 'investimentos'}</p>
                 <InvestmentFilters key={JSON.stringify(filters)} filters={filters} institutions={institutions} size={size}/>
-                <div className={styles.scroll}><table><thead><tr>{['Nome / produto','Tipo','Instituição','Último saldo','Avaliado em','Participação','Status','Ações'].map(t=><th key={t} scope="col">{t}</th>)}</tr></thead><tbody>{visible.slice((page-1)*size,page*size).map(i=>{const p=summarizeInvestmentPerformance(i.snapshots,i.cashflows);return <tr key={i.id}><td><Link className={styles.investmentLink} href={'/investments/'+i.id}><strong>{i.name}</strong></Link><small className={styles.product}>{i.product}</small></td><td><span className={styles.badge} data-type={i.type}>{i.type??'Não informado'}</span></td><td>{i.institution??'—'}</td><td>{p.currentBalanceInCents===null?'—':money(p.currentBalanceInCents)}</td><td>{i.snapshots.reduce<Date|null>((latest,s)=>!latest||s.recordedAt>latest?s.recordedAt:latest,null)?.toLocaleDateString('pt-BR',{timeZone:'UTC'})??'—'}</td><td>{p.currentBalanceInCents!==null&&portfolio.totalInCents>BigInt(0)?(Number(p.currentBalanceInCents)*100/Number(portfolio.totalInCents)).toFixed(2)+'%':'—'}</td><td><span className={styles.badge} data-status={status(i)}>{status(i)}</span></td><td><details className={styles.menu}><summary aria-label={'Ações de '+i.name}>⋯</summary><div>{[['evolution','Ver detalhes'],['valuations','Atualizar saldo'],['movements','Registrar movimentação'],['edit','Editar'],['archive',i.archivedAt?'Restaurar':'Arquivar']].map(([tab,label])=><Link key={tab} href={'/investments/'+i.id+'?tab='+tab}>{label}</Link>)}</div></details></td></tr>})}</tbody></table></div>
+                <div className={styles.scroll} role="region" aria-label="Carteira de investimentos" tabIndex={0}><table><thead><tr>{['Nome / produto','Tipo','Instituição','Último saldo','Avaliado em','Participação','Status','Ações'].map(t=><th key={t} scope="col">{t}</th>)}</tr></thead><tbody>{visible.slice((page-1)*size,page*size).map(i=>{const p=summarizeInvestmentPerformance(i.snapshots,i.cashflows);return <tr key={i.id}><td><Link className={styles.investmentLink} href={'/investments/'+i.id}><strong>{i.name}</strong></Link><small className={styles.product}>{i.product}</small></td><td><span className={styles.badge} data-type={i.type}>{i.type??'Não informado'}</span></td><td>{i.institution??'—'}</td><td>{p.currentBalanceInCents===null?'—':money(p.currentBalanceInCents)}</td><td>{i.snapshots.reduce<Date|null>((latest,s)=>!latest||s.recordedAt>latest?s.recordedAt:latest,null)?.toLocaleDateString('pt-BR',{timeZone:'UTC'})??'—'}</td><td>{p.currentBalanceInCents!==null&&portfolio.totalInCents>BigInt(0)?(Number(p.currentBalanceInCents)*100/Number(portfolio.totalInCents)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%':'—'}</td><td><span className={styles.badge} data-status={status(i)}>{status(i)}</span></td><td><details className={styles.menu}><summary aria-label={'Ações de '+i.name}>⋯</summary><div>{[['evolution','Ver detalhes'],['valuations','Atualizar saldo'],['movements','Registrar movimentação'],['edit','Editar'],['archive',i.archivedAt?'Restaurar':'Arquivar']].map(([tab,label])=><Link key={tab} href={'/investments/'+i.id+'?tab='+tab}>{label}</Link>)}</div></details></td></tr>})}</tbody></table></div>
+                <footer className={styles['investments__footer']}>
+                <span>Exibindo {visible.length ? (page - 1) * size + 1 : 0}–{Math.min(page * size, visible.length)} de {visible.length} investimentos</span>
                 {pages>1&&<nav aria-label="Paginação">{page>1&&<Link href={href(page-1)}>Anterior</Link>} <span>Página {page} de {pages}</span> {page<pages&&<Link href={href(page+1)}>Próxima</Link>}</nav>}
-                {!visible.length&&<p>Nenhum investimento encontrado.</p>}
+                </footer>
+                {!visible.length&&<p>{investments.length ? 'Nenhum investimento corresponde aos filtros.' : 'Nenhum investimento cadastrado.'}</p>}
             </section>
             {investments.length === 0 && (
                 <p>Cadastre sua primeira caixinha ou outro investimento.</p>
