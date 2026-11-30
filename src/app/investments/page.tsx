@@ -17,6 +17,9 @@ import styles from './page.module.css';
 
 const money = (value: bigint) => new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'}).format(Number(value)/100);
 
+// Temporarily disabled pending review in issue #250.
+const projectionEnabled = false;
+
 export const dynamic = 'force-dynamic';
 
 export default async function InvestmentsPage({searchParams}: {searchParams: Promise<{period?:string;type?:string;institution?:string;status?:string; q?:string; page?:string; size?:string; sort?:string}>}) {
@@ -28,7 +31,7 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
 
     const now = new Date();
     const investments = (await listInvestments(prisma, session.user.id)).map(i => ({...i, snapshots: i.snapshots.filter(s => s.recordedAt <= now), cashflows: i.cashflows.filter(c => c.occurredAt <= now)}));
-    const assumptions = await prisma.investmentProjectionAssumption.findMany({where:{userId:session.user.id},select:{investmentId:true,scenario:true,assumptions:true}});
+    const assumptions = projectionEnabled ? await prisma.investmentProjectionAssumption.findMany({where:{userId:session.user.id},select:{investmentId:true,scenario:true,assumptions:true}}) : [];
     const projectionItems = investments.map(i=>({id:i.id,name:i.name,assumptions:Object.fromEntries(assumptions.filter(a=>a.investmentId===i.id).map(a=>[a.scenario,a.assumptions]))}));
     const portfolio = summarizeInvestmentPortfolio(investments);
     const charts = portfolioCharts(investments, now);
@@ -48,7 +51,7 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
     return (
         <Page>
             <div className={`finance-page ${styles.investments}`}>
-            <header className={styles.header}><div><h1>Investimentos</h1><p>Acompanhe sua carteira e simule resultados futuros.</p></div><InvestmentRegistrationDialog institutions={institutions}/></header>
+            <header className={styles.header}><div><h1>Investimentos</h1><p>Acompanhe sua carteira de investimentos.</p></div><InvestmentRegistrationDialog institutions={institutions}/></header>
             <IndicatorGrid label="Indicadores de investimentos">
                 <IndicatorCard
                     title={portfolio.unvaluedCount ? 'Patrimônio parcial' : 'Patrimônio informado'}
@@ -69,7 +72,7 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
                 />
             </IndicatorGrid>
             <PortfolioCharts data={charts}/>
-            <PortfolioProjection items={projectionItems} today={now.toISOString().slice(0,10)}/>
+            {projectionEnabled && <PortfolioProjection items={projectionItems} today={now.toISOString().slice(0,10)}/> }
             <section className={styles.panel}><h2>Carteira de investimentos</h2>
                 <InvestmentFilters key={JSON.stringify(filters)} filters={filters} institutions={institutions} size={size}/>
                 <div className={styles.scroll}><table><thead><tr>{['Nome / produto','Tipo','Instituição','Último saldo','Avaliado em','Participação','Status','Ações'].map(t=><th key={t} scope="col">{t}</th>)}</tr></thead><tbody>{visible.slice((page-1)*size,page*size).map(i=>{const p=summarizeInvestmentPerformance(i.snapshots,i.cashflows);return <tr key={i.id}><td><Link className={styles.investmentLink} href={'/investments/'+i.id}><strong>{i.name}</strong></Link><small className={styles.product}>{i.product}</small></td><td><span className={styles.badge} data-type={i.type}>{i.type??'Não informado'}</span></td><td>{i.institution??'—'}</td><td>{p.currentBalanceInCents===null?'—':money(p.currentBalanceInCents)}</td><td>{i.snapshots.reduce<Date|null>((latest,s)=>!latest||s.recordedAt>latest?s.recordedAt:latest,null)?.toLocaleDateString('pt-BR',{timeZone:'UTC'})??'—'}</td><td>{p.currentBalanceInCents!==null&&portfolio.totalInCents>BigInt(0)?(Number(p.currentBalanceInCents)*100/Number(portfolio.totalInCents)).toFixed(2)+'%':'—'}</td><td><span className={styles.badge} data-status={status(i)}>{status(i)}</span></td><td><details className={styles.menu}><summary aria-label={'Ações de '+i.name}>⋯</summary><div>{[['evolution','Ver detalhes'],['valuations','Atualizar saldo'],['movements','Registrar movimentação'],['edit','Editar'],['archive',i.archivedAt?'Restaurar':'Arquivar']].map(([tab,label])=><Link key={tab} href={'/investments/'+i.id+'?tab='+tab}>{label}</Link>)}</div></details></td></tr>})}</tbody></table></div>
