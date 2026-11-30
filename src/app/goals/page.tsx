@@ -28,7 +28,7 @@ export default async function GoalsPage() {
             <Card padding="lg">
                 <h2>Nova meta</h2>
                 <FinancialGoalForm />
-                <p>Informe os valores em centavos. Exemplo: 150000 representa R$ 1.500,00.</p>
+                <p>Informe os valores em reais. Exemplo: 1500,00.</p>
             </Card>
             {goals.length === 0 && <p>Nenhuma meta cadastrada.</p>}
             <div className="investment-grid">

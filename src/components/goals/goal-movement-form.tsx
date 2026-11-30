@@ -3,6 +3,7 @@
 import type { FormEvent } from 'react';
 import { Select } from '@/components/ecds-v1/compat';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
+import { reaisInputToCents } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
 
 export function GoalMovementForm({ goalId }: { goalId: string }) {
@@ -17,7 +18,10 @@ export function GoalMovementForm({ goalId }: { goalId: string }) {
             await sendJson(`/api/goals/${encodeURIComponent(goalId)}/movements`, {
                 body: {
                     type: String(data.get('type')),
-                    amountInCents: String(data.get('amountInCents')),
+                    amountInCents: reaisInputToCents(String(data.get('amount') ?? ''), {
+                        invalid: 'Informe um valor válido, com até duas casas decimais.',
+                        notPositive: 'Informe um valor maior que zero.',
+                    }),
                 },
                 errorMessage: 'Não foi possível registrar a movimentação.',
                 preferApiError: false,
@@ -39,8 +43,8 @@ export function GoalMovementForm({ goalId }: { goalId: string }) {
                 defaultValue="DEPOSIT"
                 required
             />
-            <label>Valor em centavos
-                <input name="amountInCents" inputMode="numeric" pattern="[1-9][0-9]*" required />
+            <label>Valor (R$)
+                <input name="amount" inputMode="decimal" placeholder="100,00" required />
             </label>
             <button type="submit" disabled={submit.pending}>Registrar</button>
             <span role="status">{submit.message}</span>

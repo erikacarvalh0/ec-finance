@@ -121,8 +121,8 @@ test('reconciles an imported invoice and restores the limit after partial and fu
     await expect(page.getByText('Purchase after closing day', { exact: true })).toBeVisible();
 
     await page.goto('/cards');
-    await expect(page.getByText('Uso estimado: R$ 110.00', { exact: true })).toBeVisible();
-    await expect(page.getByText('Disponível estimado: R$ 90.00', { exact: true })).toBeVisible();
+    await expect(page.getByText('Uso estimado: R$ 110,00', { exact: true })).toBeVisible();
+    await expect(page.getByText('Disponível estimado: R$ 90,00', { exact: true })).toBeVisible();
     await page.goto(invoiceUrl);
 
     for (const [amount, status, remaining, paid] of [
@@ -149,8 +149,8 @@ test('reconciles an imported invoice and restores the limit after partial and fu
             });
             expect(excess.status()).toBe(409);
             await page.goto('/cards');
-            await expect(page.getByText('Uso estimado: R$ 80.00', { exact: true })).toBeVisible();
-            await expect(page.getByText('Disponível estimado: R$ 120.00', { exact: true })).toBeVisible();
+            await expect(page.getByText('Uso estimado: R$ 80,00', { exact: true })).toBeVisible();
+            await expect(page.getByText('Disponível estimado: R$ 120,00', { exact: true })).toBeVisible();
             await page.goto(invoiceUrl);
         }
     }
@@ -160,6 +160,6 @@ test('reconciles an imported invoice and restores the limit after partial and fu
     await expect(page.locator('.valuation-history li')).toHaveCount(2);
 
     await page.goto('/cards');
-    await expect(page.getByText('Uso estimado: R$ 30.00', { exact: true })).toBeVisible();
-    await expect(page.getByText('Disponível estimado: R$ 170.00', { exact: true })).toBeVisible();
+    await expect(page.getByText('Uso estimado: R$ 30,00', { exact: true })).toBeVisible();
+    await expect(page.getByText('Disponível estimado: R$ 170,00', { exact: true })).toBeVisible();
 });

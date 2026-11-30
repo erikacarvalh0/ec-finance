@@ -11,6 +11,7 @@ import { InvestmentCashflowForm } from '@/components/finance/investment-cashflow
 import { InvestmentPerformance } from '@/components/finance/investment-performance';
 import { summarizeInvestmentPortfolio } from '@/modules/investments/portfolio';
 import { summarizePortfolioMonthlyHistory } from '@/modules/investments/portfolio-history';
+import { formatCurrency } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +36,7 @@ export default async function InvestmentsPage() {
             <h1>Investimentos</h1>
             <Card padding="lg">
                 <h2>Patrimônio investido estimado</h2>
-                <p className="metric">R$ {(Number(portfolio.totalInCents) / 100).toFixed(2)}</p>
+                <p className="metric">{formatCurrency(BigInt(portfolio.totalInCents))}</p>
                 <p>{portfolio.valuedCount} investimento(s) com avaliação registrada.</p>
                 {portfolio.unvaluedCount > 0 && (
                     <p>{portfolio.unvaluedCount} investimento(s) sem avaliação não entram no total.</p>
@@ -58,7 +59,7 @@ export default async function InvestmentsPage() {
                                 <tr key={month.period}>
                                     <td>{month.period}</td>
                                     <td>{month.valuedCount > 0
-                                        ? `R$ ${(Number(month.totalInCents) / 100).toFixed(2)}`
+                                        ? formatCurrency(BigInt(month.totalInCents))
                                         : 'Sem dados'}</td>
                                     <td>{month.valuedCount}</td>
                                     <td>{month.unvaluedCount}</td>
@@ -89,8 +90,8 @@ export default async function InvestmentsPage() {
                             {investment.snapshots.map((snapshot) => (
                                 <li key={snapshot.id}>
                                     {snapshot.recordedAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
-                                    {' — R$ '}
-                                    {(Number(snapshot.amountInCents) / 100).toFixed(2)}
+                                    {' — '}
+                                    {formatCurrency(BigInt(snapshot.amountInCents))}
                                     <InvestmentSnapshotEditor
                                         investmentId={investment.id}
                                         snapshot={{
@@ -110,8 +111,8 @@ export default async function InvestmentsPage() {
                                     {cashflow.occurredAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
                                     {' — '}
                                     {cashflow.type === 'DEPOSIT' ? 'Aporte' : 'Resgate'}
-                                    {': R$ '}
-                                    {(Number(cashflow.amountInCents) / 100).toFixed(2)}
+                                    {': '}
+                                    {formatCurrency(BigInt(cashflow.amountInCents))}
                                 </li>
                             ))}
                         </ul>
