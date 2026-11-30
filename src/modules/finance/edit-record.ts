@@ -4,7 +4,7 @@ import { expenseInputSchema, incomeInputSchema } from './validation';
 
 type Database = Pick<
     PrismaClient,
-    'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence' | 'category'
+    'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence' | 'category' | 'card'
 >;
 
 const optionalEndDate = z.iso.date().nullable().optional();
@@ -118,6 +118,9 @@ export async function updateOwnedExpense(
         }
     }
 
+    if (data.cardId && !await database.card.findFirst({ where: { id: data.cardId, userId }, select: { id: true } })) {
+        throw new Error('Card not found');
+    }
     return database.expense.update({
         where: { id: expenseId, userId },
         data: {
@@ -128,6 +131,7 @@ export async function updateOwnedExpense(
             date: toDate(data.date),
             installments: data.installments,
             categoryId: data.categoryId ?? null,
+            cardId: data.paymentMethod === 'CREDIT' ? data.cardId ?? null : null,
             endsOn: toDate(data.endsOn),
         },
     });
