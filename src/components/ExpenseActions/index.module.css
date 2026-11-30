@@ -1,5 +1,16 @@
 .expense-actions {
     position: relative;
+
+    & > button {
+        color: var(--finance-color-008b8e);
+        background: transparent;
+
+        &:hover,
+        &:focus-visible {
+            color: var(--finance-color-008b8e);
+            background: transparent;
+        }
+    }
 }
 
 .expense-actions__menu {
