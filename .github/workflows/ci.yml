@@ -27,6 +27,9 @@ jobs:
               env:
                   DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ec_finance
 
+            - name: Lint
+              run: npm run lint
+
             - name: Run automated tests and check coverage
               run: npm run test:coverage
 

@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
-import { expenseInputSchema, incomeInputSchema } from './validation';
+import { expenseInputSchema } from './validation';
 
 type Database = Pick<
     PrismaClient,
