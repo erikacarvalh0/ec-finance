@@ -182,7 +182,7 @@ export default async function DashboardPage({
                                 </div>
 </>) : (
                                 <section aria-label="Despesas fixas do mês" className={overviewStyles['preview']}>
-                                    <h2><span aria-hidden="true"><Calendar /></span>Despesas fixas do mês</h2>
+                                    <h2>Despesas fixas do mês</h2>
                                     <p>Compromissos recorrentes em um só lugar</p>
                                     <div className={overviewStyles['preview__summary']}>
                                     <div>
@@ -194,7 +194,6 @@ export default async function DashboardPage({
                                     <ul>{fixedPreview.rows.map(row => <li key={row.key}>
                                     <div>
                                     <strong>{row.description}</strong>
-                                    <small>Despesa fixa{row.card ? ' · cartão' : ''}</small>
                                     </div>
                                     <strong>{formatCents(row.amountInCents)}</strong>
                                     </li>)}</ul>
