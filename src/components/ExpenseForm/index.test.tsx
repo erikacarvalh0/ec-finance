@@ -17,7 +17,7 @@ it('shows installments only for supported payment methods and places card after 
     fireEvent.blur(payment);
     expect(screen.getByLabelText('Parcelas')).toBeTruthy();
     const card = screen.getByLabelText('Cartão (opcional)');
-    expect(screen.getByLabelText('Data (opcional)').compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByLabelText('Data').compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
 it('delegates field validation to ECDS and disables invalid submission', async () => {
