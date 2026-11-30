@@ -18,16 +18,14 @@ export default defineConfig({
         coverage: {
             provider: 'v8',
             reporter: ['text', 'lcov'],
-            include: [
-                'src/lib/auth/require-user.ts',
-                'src/modules/transactions/repository.ts',
-                'src/app/api/transactions/route.ts',
-            ],
+            include: ['src/modules/**/*.ts', 'src/lib/**/*.ts', 'src/app/api/**/*.ts'],
+            exclude: ['src/**/*.test.ts', 'src/**/*.d.ts'],
+            // Measured on widening the scope: lines/statements 77.77%, functions 85.99%, branches 85.34%.
             thresholds: {
-                lines: 85,
-                functions: 85,
-                branches: 75,
-                statements: 85,
+                lines: 76,
+                functions: 84,
+                branches: 83,
+                statements: 76,
             },
         },
     },
