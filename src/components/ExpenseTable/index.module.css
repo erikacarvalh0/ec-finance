@@ -77,3 +77,12 @@
     }
     .expense-table .expense-table__badge { padding-inline: 2px; }
 }
+
+.expense-table__pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--finance-space-12);
+    margin-top: var(--finance-space-16);
+}
