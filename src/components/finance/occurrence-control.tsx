@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Button, Input, Select } from '@/components/ecds-v1/compat';
 
 type Status = 'PENDING' | 'SETTLED' | 'CANCELED';
@@ -28,11 +28,15 @@ export function OccurrenceControl({
     sourceId,
     month,
     initialStatus,
+    description,
+    onDirty,
 }: {
     kind: 'expense' | 'income';
     sourceId: string;
     month: string;
     initialStatus: Status;
+    description?: string;
+    onDirty?: (dirty: boolean) => void;
 }) {
     const router = useRouter();
     const [status, setStatus] = useState<Status>(initialStatus);
@@ -40,7 +44,10 @@ export function OccurrenceControl({
     const [message, setMessage] = useState('');
     const [saving, setSaving] = useState(false);
 
+    const submitting = useRef(false);
     async function submit() {
+        if (submitting.current) return;
+        submitting.current = true;
         setSaving(true);
         setMessage('');
 
@@ -70,10 +77,12 @@ export function OccurrenceControl({
             }
 
             setMessage('Atualizado.');
+            onDirty?.(false);
             router.refresh();
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Erro inesperado.');
         } finally {
+            submitting.current = false;
             setSaving(false);
         }
     }
@@ -83,23 +92,25 @@ export function OccurrenceControl({
             <Select
                 aria-label="Status do lançamento"
                 value={status}
-                onChange={(event) => setStatus(event.target.value as Status)}
+                disabled={saving}
+                onChange={(event) => { setStatus(event.target.value as Status); onDirty?.(true); }}
             >
                 <option value="PENDING">Pendente</option>
                 <option value="SETTLED">{kind === 'expense' ? 'Pago' : 'Recebido'}</option>
                 <option value="CANCELED">Cancelado</option>
             </Select>
-            {status === 'SETTLED' && (
+            {status === 'SETTLED' ? (
                 <Input
                     aria-label="Valor realizado em reais (opcional)"
                     inputMode="decimal"
                     placeholder="Valor real (opcional)"
                     value={amount}
-                    onChange={(event) => setAmount(event.target.value)}
+                    disabled={saving}
+                    onChange={(event) => { setAmount(event.target.value); onDirty?.(true); }}
                 />
-            )}
-            <Button type="button" size="sm" disabled={saving} onClick={submit}>
-                Salvar
+            ) : <span>Disponível após a realização</span>}
+            <Button type="button" size="sm" disabled={saving} aria-label={description ? 'Salvar ' + description + ' — ' + month : undefined} onClick={submit}>
+                {saving ? 'Salvando…' : 'Salvar'}
             </Button>
             <span role="status">{message}</span>
         </div>
