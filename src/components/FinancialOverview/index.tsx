@@ -1,6 +1,5 @@
 'use client';
 
-import { Calendar, Wallet } from '@erikacarvalho/react/Icons';
 import Link from 'next/link';
 import dashboardStyles from '@/components/DashboardLayout/index.module.css';
 import { MetricCard } from '../MetricCard';
@@ -19,12 +18,12 @@ type FinancialOverviewProps = {
 export function FinancialOverview({ balance, fixed, overdue }: FinancialOverviewProps) {
     return (
         <section aria-label="Resumo financeiro" className={dashboardStyles.metrics}>
-            <MetricCard title="Saldo do mês" value={money.format(balance / 100)} icon={<Wallet />} />
-            <MetricCard title="Despesas fixas deste mês" value={money.format(fixed / 100)} icon={<Wallet />} />
+            <MetricCard title="Saldo do mês" value={money.format(balance / 100)} icon="balance" />
+            <MetricCard title="Despesas fixas" value={money.format(fixed / 100)} icon="expense" />
             <MetricCard
                 title="Despesas atrasadas"
                 value={money.format(overdue / 100)}
-                icon={<Calendar />}
+                icon="calendar"
                 footer={<Link className={dashboardStyles.actionLink} href="/forecast">Revisar pagamentos →</Link>}
             />
         </section>
