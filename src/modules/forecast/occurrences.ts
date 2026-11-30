@@ -1,6 +1,7 @@
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { buildMonthlyForecast } from './schedule';
+import { NotFoundError, ValidationError } from '@/lib/errors';
 
 type Database = Pick<
     PrismaClient,
@@ -23,7 +24,23 @@ const updateSchema = z.object({
 
 export type OccurrenceUpdate = z.input<typeof updateSchema>;
 
+// Serializable: the source must still schedule this month when the occurrence
+// is written, and settling must not interleave with an edit of the source
+// (updateOwnedExpense/updateOwnedIncome forbid edits once an occurrence is settled).
 export async function updateForecastOccurrence(
+    database: Pick<PrismaClient, '$transaction'>,
+    userId: string,
+    kind: 'expense' | 'income',
+    sourceId: string,
+    input: OccurrenceUpdate,
+) {
+    return database.$transaction(
+        (tx) => applyOccurrenceUpdate(tx, userId, kind, sourceId, input),
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+}
+
+async function applyOccurrenceUpdate(
     database: Database,
     userId: string,
     kind: 'expense' | 'income',
@@ -47,7 +64,7 @@ export async function updateForecastOccurrence(
         });
 
     if (!source) {
-        throw new Error('Forecast source not found');
+        throw new NotFoundError('Forecast source not found');
     }
 
     const forecast = buildMonthlyForecast({
@@ -65,7 +82,7 @@ export async function updateForecastOccurrence(
         : forecast.incomes.some((item) => item.sourceId === sourceId);
 
     if (!exists) {
-        throw new Error('Forecast occurrence not found');
+        throw new NotFoundError('Forecast occurrence not found');
     }
 
     const amount = parsed.actualAmountInCents !== undefined
@@ -73,7 +90,7 @@ export async function updateForecastOccurrence(
         : null;
 
     if (amount !== null && amount > BigInt('9223372036854775807')) {
-        throw new Error('Recorded amount exceeds the supported range');
+        throw new ValidationError('Recorded amount exceeds the supported range');
     }
 
     const data = {

@@ -2,15 +2,9 @@ import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { classifyImportedCardTransaction } from '@/modules/finance/fixed-expenses-service';
+import { NotFoundError } from '@/lib/errors';
 
 type TransactionDatabase = Pick<PrismaClient, 'transaction' | 'creditCard' | 'category' | 'fixedExpenseRule'>;
-
-export class MissingOwnedResourceError extends Error {
-    constructor(message: string) {
-        super(message);
-        this.name = 'MissingOwnedResourceError';
-    }
-}
 
 const manualTransactionSchema = z.object({
     cardId: z.string().trim().min(1),
@@ -49,7 +43,7 @@ export async function createManualTransaction(
     });
 
     if (!card) {
-        throw new MissingOwnedResourceError('Credit card not found');
+        throw new NotFoundError('Credit card not found');
     }
 
     if (parsed.categoryId) {
@@ -64,7 +58,7 @@ export async function createManualTransaction(
         });
 
         if (!category) {
-            throw new MissingOwnedResourceError('Category not found');
+            throw new NotFoundError('Category not found');
         }
     }
 

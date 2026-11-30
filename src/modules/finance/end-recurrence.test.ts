@@ -6,10 +6,12 @@ const expenseUpdate = vi.fn();
 const incomeFind = vi.fn();
 const incomeUpdate = vi.fn();
 
-const database = {
+const tx = {
     expense: { findFirst: expenseFind, update: expenseUpdate },
     income: { findFirst: incomeFind, update: incomeUpdate },
-} as unknown as Parameters<typeof endOwnedRecurrence>[0];
+};
+const runTransaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx));
+const database = { $transaction: runTransaction } as unknown as Parameters<typeof endOwnedRecurrence>[0];
 
 describe('ending existing recurring sources', () => {
     beforeEach(() => {
@@ -39,6 +41,21 @@ describe('ending existing recurring sources', () => {
             where: { id: 'expense-a', userId: 'owner-a' },
             data: { endsOn: new Date('2026-11-30T00:00:00.000Z') },
         });
+    });
+
+    it('checks and writes the end date in one serializable transaction', async () => {
+        await endOwnedRecurrence(database, 'owner-a', 'expense', 'expense-a', '2026-11-30');
+
+        expect(runTransaction).toHaveBeenCalledTimes(1);
+        expect(runTransaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: 'Serializable' });
+    });
+
+    it('propagates a failed end date write', async () => {
+        expenseUpdate.mockRejectedValue(new Error('write failed'));
+
+        await expect(endOwnedRecurrence(
+            database, 'owner-a', 'expense', 'expense-a', '2026-11-30',
+        )).rejects.toThrow('write failed');
     });
 
     it('ends recurring income for its original owner', async () => {

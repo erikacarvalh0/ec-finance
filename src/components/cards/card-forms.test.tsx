@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { chooseOption } from '@/test/select';
 import { CardSettingsForm, LinkImportedTransactionForm } from './card-forms';
 
 vi.mock('next/navigation', () => ({
@@ -54,9 +55,10 @@ describe('credit-card controls', () => {
             }]}
         />);
 
-        await user.selectOptions(
+        await chooseOption(
+            user,
             screen.getByLabelText('Vincular à compra importada (se for a mesma transação)'),
-            'transaction-a',
+            /^Spotify/,
         );
         await user.click(screen.getByRole('button', { name: 'Vincular compra' }));
 

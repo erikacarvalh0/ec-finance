@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ValidationError } from '@/lib/errors';
 
 const MAX_CENTS = BigInt('9223372036854775807');
 
@@ -30,7 +31,7 @@ export function normalizeCardImportBatch(input: ProviderCardBatch) {
     for (const item of parsed.transactions) {
         const amountInCents = BigInt(item.amountInCents);
         if (amountInCents > MAX_CENTS) {
-            throw new Error('Provider transaction amount is out of range');
+            throw new ValidationError('Provider transaction amount is out of range');
         }
         const occurredAt = new Date(item.occurredAt);
         const normalized = {

@@ -20,6 +20,7 @@ vi.mock('@/modules/transactions/import-preview', () => ({
 }));
 
 import { UnauthorizedError } from '@/lib/auth/require-user';
+import { NotFoundError } from '@/lib/errors';
 import { POST } from './route';
 
 const payload = {
@@ -92,7 +93,7 @@ describe('POST /api/transactions/import-preview contract', () => {
     });
 
     it('returns 404 for an unowned card without leaking data', async () => {
-        mocks.previewCardTransactionImport.mockRejectedValue(new Error('Credit card not found'));
+        mocks.previewCardTransactionImport.mockRejectedValue(new NotFoundError('Credit card not found'));
         const response = await POST(request(payload));
         expect(response.status).toBe(404);
         expect(await response.json()).toEqual({ error: 'Credit card not found' });

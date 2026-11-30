@@ -10,4 +10,4 @@ User registration and real financial data are intentionally disabled in the firs
 
 ## Design system
 
-The current DS React workspace does not ship a consumable library. UI components in `src/components/design-system` are *temporary adapters*, not direct upstream imports. Prepare accessible React primitives upstream, package them, and then replace these adapters.
+UI components come from `@erikacarvalho/react` ([erikacarvalho-ds-v1](https://github.com/erikacarvalh0/erikacarvalho-ds-v1)), installed from a pinned commit by `npm run setup:ds`. Project adapters live in `src/components/ecds-v1`. Fix component bugs and gaps upstream, then bump the pin. See [Design System integration](design-system.md).

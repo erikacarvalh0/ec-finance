@@ -1,24 +1,11 @@
-import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
+import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { toErrorResponse } from '@/lib/error-response';
 import { configureCardLimit, getCardLimitOverview } from '@/modules/cards/limits';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-function errorResponse(error: unknown) {
-    if (error instanceof UnauthorizedError) {
-        return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    if (error instanceof Error && error.message === 'Card not found') {
-        return Response.json({ error: 'Card not found' }, { status: 404 });
-    }
-    if (error instanceof z.ZodError || error instanceof SyntaxError
-        || (error instanceof Error && error.message === 'Card limit exceeds supported range')) {
-        return Response.json({ error: 'Invalid card limit' }, { status: 400 });
-    }
-    throw error;
-}
 type Context = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: Context) {
@@ -35,7 +22,7 @@ export async function GET(_request: Request, { params }: Context) {
             },
         }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
-        return errorResponse(error);
+        return toErrorResponse(error, { invalidMessage: 'Invalid card limit' });
     }
 }
 
@@ -48,6 +35,6 @@ export async function PATCH(request: Request, { params }: Context) {
             creditLimitInCents: card.creditLimitInCents?.toString() ?? null,
         }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
-        return errorResponse(error);
+        return toErrorResponse(error, { invalidMessage: 'Invalid card limit' });
     }
 }

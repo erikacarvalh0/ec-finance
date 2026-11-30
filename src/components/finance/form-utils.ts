@@ -1,63 +1,40 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useSubmitAction } from '@/components/shared/use-submit-action';
+import { reaisInputToCents } from '@/lib/money';
+import { sendJson } from '@/lib/send-json';
 
+/** Reais typed by the user → cents string, with the forms' validation message. */
 export function toCents(value: string): string {
-    const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
-
-    if (!match) {
-        throw new Error('Informe um valor válido, com até duas casas decimais.');
-    }
-
-    return (BigInt(match[1]) * BigInt(100) + BigInt(
-        (match[2] ?? '').padEnd(2, '0') || '0',
-    )).toString();
+    return reaisInputToCents(value, {
+        invalid: 'Informe um valor válido, com até duas casas decimais.',
+    });
 }
 
 export async function submitJson(url: string, body: unknown) {
-    const response = await fetch(url, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-        const result = await response.json().catch(() => ({}));
-
-        throw new Error(result.error ?? 'Não foi possível salvar os dados.');
-    }
+    await sendJson(url, { body, errorMessage: 'Não foi possível salvar os dados.' });
 }
 
+/**
+ * Save + feedback state for the expense/income dialogs, built on
+ * `useSubmitAction`: one fixed success message per form.
+ */
 export function useFeedback(successMessage = 'Salvo com sucesso.') {
-    const router = useRouter();
-    const [message, setMessage] = useState('');
-    const [saving, setSaving] = useState(false);
+    const submit = useSubmitAction();
 
-    const [success, setSuccess] = useState('');
-    const pending = useRef(false);
-    function clear() { setSuccess(''); }
-
-    async function save(action: () => Promise<void>) {
-        if (pending.current) return;
-        pending.current = true;
-        setSuccess('');
-        setSaving(true);
-        setMessage('');
-
-        try {
+    function save(action: () => Promise<void>) {
+        return submit.run(async () => {
             await action();
-            setSuccess(successMessage);
-            router.refresh();
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Erro inesperado.');
-        } finally {
-            pending.current = false;
-            setSaving(false);
-        }
+            return successMessage;
+        });
     }
 
-    return { message: message || success, error: message, success, clear, saving, save };
+    return {
+        message: submit.error || submit.success,
+        error: submit.error,
+        success: submit.success,
+        clear: submit.clear,
+        saving: submit.pending,
+        save,
+    };
 }
-

@@ -1,4 +1,4 @@
-import { Page } from '@/components/Page';
+import { AppShell } from '@/components/layout/app-shell';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -26,5 +26,5 @@ export default async function BudgetsPage({searchParams}:{searchParams:Promise<{
         const simulated=limit!==null&&old!==undefined&&spent!==undefined?limit+(old>spent?old-spent:BigInt(0)):null;
         return {id:c.categoryId,name:c.name,spent:c.spentInCents.toString(),limit:limit?.toString()??null,simulated:simulated?.toString()??null};
     });
-    return <Page><BudgetOverview key={period} period={period} rows={rows}/></Page>;
+    return <AppShell><BudgetOverview key={period} period={period} rows={rows}/></AppShell>;
 }

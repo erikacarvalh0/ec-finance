@@ -9,13 +9,16 @@ const incomeFind = vi.fn();
 const incomeUpdate = vi.fn();
 const incomeSettled = vi.fn();
 
-const database = {
+const tx = {
     creditCard: { findFirst: cardFind },
     expense: { findFirst: expenseFind, update: expenseUpdate },
     income: { findFirst: incomeFind, update: incomeUpdate },
     expenseOccurrence: { count: expenseSettled },
     incomeOccurrence: { count: incomeSettled },
-} as unknown as Parameters<typeof updateOwnedExpense>[0];
+    category: { findFirst: vi.fn(), upsert: vi.fn(async () => ({ id: 'salary-category' })) },
+};
+const runTransaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx));
+const database = { $transaction: runTransaction } as unknown as Parameters<typeof updateOwnedExpense>[0];
 
 describe('editing owned finance records', () => {
     beforeEach(() => {
@@ -70,6 +73,31 @@ describe('editing owned finance records', () => {
         expect(cardFind).toHaveBeenCalledWith({
             where: { id: 'card-a', userId: 'owner-a' }, select: { id: true },
         });
+    });
+
+    it('checks settled occurrences and updates in one serializable transaction', async () => {
+        await updateOwnedExpense(database, 'owner-a', 'expense-a', {
+            description: 'Internet', amountInCents: '100', type: 'VARIABLE',
+            paymentMethod: 'PIX', installments: 1,
+        });
+        await updateOwnedIncome(database, 'owner-a', 'income-a', {
+            type: 'SALARY', amountInCents: '25000',
+        });
+
+        expect(runTransaction).toHaveBeenCalledTimes(2);
+        expect(runTransaction).toHaveBeenNthCalledWith(1, expect.any(Function), { isolationLevel: 'Serializable' });
+        expect(runTransaction).toHaveBeenNthCalledWith(2, expect.any(Function), { isolationLevel: 'Serializable' });
+        expect(expenseSettled).toHaveBeenCalledTimes(1);
+        expect(incomeSettled).toHaveBeenCalledTimes(1);
+    });
+
+    it('propagates a failed update', async () => {
+        expenseUpdate.mockRejectedValue(new Error('write failed'));
+
+        await expect(updateOwnedExpense(database, 'owner-a', 'expense-a', {
+            description: 'Internet', amountInCents: '100', type: 'VARIABLE',
+            paymentMethod: 'PIX', installments: 1,
+        })).rejects.toThrow('write failed');
     });
 
     it('prevents cross-tenant edits', async () => {

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
-import { createManualTransaction, MissingOwnedResourceError } from '@/modules/transactions/create';
+import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { toErrorResponse } from '@/lib/error-response';
+import { createManualTransaction } from '@/modules/transactions/create';
 import { listUserTransactions } from '@/modules/transactions/repository';
 
 export const runtime = 'nodejs';
@@ -34,11 +35,7 @@ export async function GET() {
             },
         );
     } catch (error) {
-        if (error instanceof UnauthorizedError) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-
-        throw error;
+        return toErrorResponse(error);
     }
 }
 
@@ -60,18 +57,10 @@ export async function POST(request: Request) {
             },
         }, { status: 201 });
     } catch (error) {
-        if (error instanceof UnauthorizedError) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-
-        if (error instanceof MissingOwnedResourceError) {
-            return Response.json({ error: error.message }, { status: 404 });
-        }
-
         if (error instanceof SyntaxError) {
             return Response.json({ error: 'Malformed JSON' }, { status: 400 });
         }
 
-        throw error;
+        return toErrorResponse(error);
     }
 }

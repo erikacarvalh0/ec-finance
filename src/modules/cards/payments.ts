@@ -1,3 +1,5 @@
+import { ConflictError } from '@/lib/errors';
+
 export type InvoicePaymentStatus = 'OPEN' | 'CLOSED' | 'PARTIALLY_PAID' | 'PAID';
 
 export interface InvoicePaymentSummary {
@@ -19,7 +21,7 @@ export function summarizeInvoicePayments(
     );
 
     if (paidInCents < BigInt(0) || paidInCents > invoice.totalInCents) {
-        throw new Error('Payments exceed invoice total');
+        throw new ConflictError('Payments exceed invoice total');
     }
 
     const balanceInCents = invoice.totalInCents - paidInCents;

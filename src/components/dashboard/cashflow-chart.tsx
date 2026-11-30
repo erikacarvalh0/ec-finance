@@ -4,16 +4,12 @@ import type { CSSProperties } from 'react';
 import dashboardStyles from '@/components/DashboardLayout/index.module.css';
 import { Card } from '@erikacarvalho/react/Card';
 import { Chart } from '@erikacarvalho/react/Chart';
-import styles from './index.module.css';
-
-const currency = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
+import styles from './cashflow-chart.module.css';
+import { formatCurrency } from '@/lib/money';
 
 export function CashflowChart({ income, expenses }: { income: number; expenses: number }) {
-    const formattedIncome = currency.format(income / 100);
-    const formattedExpenses = currency.format(expenses / 100);
+    const formattedIncome = formatCurrency(income);
+    const formattedExpenses = formatCurrency(expenses);
     const plotStyle = {
         '--cashflow-income-label': JSON.stringify(formattedIncome),
         '--cashflow-expenses-label': JSON.stringify(formattedExpenses),

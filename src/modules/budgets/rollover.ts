@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { previousBudgetPeriod } from './carryover';
 import { getCategoryBudgetReport, type BudgetDatabase } from './service';
+import { NotFoundError } from '@/lib/errors';
 
 const schema = z.object({
     categoryId: z.string().trim().min(1),
@@ -18,7 +19,7 @@ export async function applyBudgetRollover(
     const sourcePeriod = previousBudgetPeriod(parsed.period);
     const where = { userId, categoryId: parsed.categoryId, period: parsed.period };
     const target = await database.categoryBudget.findFirst({ where, select: { id: true } });
-    if (!target) throw new Error('Budget not found');
+    if (!target) throw new NotFoundError('Budget not found');
 
     const report = await getCategoryBudgetReport(database, userId, sourcePeriod);
     const source = report.categories.find(row => row.categoryId === parsed.categoryId);

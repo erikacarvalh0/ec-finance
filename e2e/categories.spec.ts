@@ -43,9 +43,13 @@ test('category changes reach financial forms and dashboard', async ({ page, cont
         await expect(trigger).toBeFocused();
         await trigger.click();
         await expect(dialog.locator('select[name="categoryId"] option', { hasText: 'E2E Income' })).toHaveCount(1);
-        await expect(page.locator('section[aria-labelledby="income-history-title"] select[name="categoryId"] option', { hasText: 'E2E Income' })).toHaveCount(1);
         await dialog.getByRole('button', { name: 'Fechar' }).click();
         await expect(dialog).not.toBeVisible();
+        // The history filter is an ECDS Select: options render once the combobox opens.
+        const historyCategory = page.locator('section[aria-labelledby="income-history-title"]').getByRole('combobox', { name: 'Categoria' });
+        await historyCategory.click();
+        await expect(page.getByRole('option', { name: 'E2E Income' })).toHaveCount(1);
+        await page.keyboard.press('Escape');
         const created = await page.request.post('/api/incomes', { data: { type: 'OTHER', amountInCents: '10000', categoryId: incomeCategory.id } });
         expect(created.status()).toBe(201);
         const rejected = await page.request.post('/api/incomes', { data: { type: 'OTHER', amountInCents: '10000', categoryId: expenseCategory.id } });

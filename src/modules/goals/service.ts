@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { ValidationError } from '@/lib/errors';
 
 type Database = Pick<PrismaClient, 'financialGoal'>;
 
@@ -17,7 +18,7 @@ function parseDeadline(value: string | undefined) {
     if (!value) return null;
     const date = new Date(`${value}T00:00:00.000Z`);
     if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
-        throw new Error('Invalid goal deadline');
+        throw new ValidationError('Invalid goal deadline');
     }
     return date;
 }
@@ -51,7 +52,7 @@ export async function createFinancialGoal(
 
     if (targetInCents <= BigInt(0) || targetInCents > maxAmount
         || savedInCents > targetInCents || savedInCents > maxAmount) {
-        throw new Error('Invalid goal amounts');
+        throw new ValidationError('Invalid goal amounts');
     }
 
     return database.financialGoal.create({

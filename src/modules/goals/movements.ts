@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
 const movementSchema = z.object({
     type: z.enum(['DEPOSIT', 'WITHDRAWAL']),
@@ -10,7 +11,7 @@ export function parseGoalMovement(input: unknown) {
     const parsed = movementSchema.parse(input);
     const amountInCents = BigInt(parsed.amountInCents);
     if (amountInCents > BigInt('9223372036854775807')) {
-        throw new Error('Invalid goal movement amount');
+        throw new ValidationError('Invalid goal movement amount');
     }
     return { type: parsed.type, amountInCents };
 }
@@ -41,7 +42,7 @@ export async function recordGoalMovement(
             },
         });
         if (changed.count !== 1) {
-            throw new Error('Goal not found or insufficient balance');
+            throw new ConflictError('Goal not found or insufficient balance');
         }
         return transaction.financialGoalMovement.create({
             data: {
@@ -62,7 +63,7 @@ export async function listGoalMovements(
     const goal = await database.financialGoal.findFirst({
         where: { id: goalId, userId }, select: { id: true },
     });
-    if (!goal) throw new Error('Goal not found');
+    if (!goal) throw new NotFoundError('Goal not found');
     return database.financialGoalMovement.findMany({
         where: { goalId, userId },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],

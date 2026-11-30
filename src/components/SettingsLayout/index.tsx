@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { Page } from '../Page';
+import { AppShell } from '@/components/layout/app-shell';
 import styles from './index.module.css';
 
 export function SettingsLayout({ children }: { children: ReactNode }) {
-    return <Page mainClassName={styles.main}>{children}</Page>;
+    return <AppShell mainClassName={styles.main}>{children}</AppShell>;
 }
 
 export function SettingsGrid({ children }: { children: ReactNode }) {

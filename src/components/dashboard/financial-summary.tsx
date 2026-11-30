@@ -1,11 +1,8 @@
 'use client';
 
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
+import { formatCurrency } from '@/lib/money';
 
-const money = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
 
 type FinancialSummaryProps = {
     income: number;
@@ -18,17 +15,17 @@ export function FinancialSummary({ income, expenses, balance }: FinancialSummary
         <IndicatorGrid label="Resumo financeiro">
             <IndicatorCard
                 title="Receitas registradas"
-                value={money.format(income / 100)}
+                value={formatCurrency(income)}
                 icon="income"
             />
             <IndicatorCard
                 title="Despesas registradas"
-                value={money.format(expenses / 100)}
+                value={formatCurrency(expenses)}
                 icon="expense"
             />
             <IndicatorCard
                 title="Saldo do mês"
-                value={money.format(balance / 100)}
+                value={formatCurrency(balance)}
                 icon="balance"
             />
         </IndicatorGrid>

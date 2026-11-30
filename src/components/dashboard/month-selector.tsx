@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import styles from './index.module.css';
+import styles from './month-selector.module.css';
 
 export function MonthSelector({ month, filter = false }: { month: string; filter?: boolean }) {
     const router = useRouter();

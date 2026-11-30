@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { normalizeMerchant } from './fixed-expenses';
+import { NotFoundError } from '@/lib/errors';
 
 type Database = Pick<
     PrismaClient,
@@ -7,6 +8,16 @@ type Database = Pick<
 >;
 
 export async function markCardTransactionFixed(
+    database: Pick<PrismaClient, '$transaction'>,
+    userId: string,
+    transactionId: string,
+) {
+    return database.$transaction(
+        (tx) => applyFixedMark(tx, userId, transactionId),
+    );
+}
+
+async function applyFixedMark(
     database: Database,
     userId: string,
     transactionId: string,
@@ -21,7 +32,7 @@ export async function markCardTransactionFixed(
     });
 
     if (!transaction) {
-        throw new Error('Transaction not found');
+        throw new NotFoundError('Transaction not found');
     }
 
     const merchantKey = normalizeMerchant(transaction.description);

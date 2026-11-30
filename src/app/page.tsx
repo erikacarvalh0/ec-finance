@@ -5,12 +5,13 @@ import { FinancialIndicators } from '@/components/FinancialIndicators';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
 import { summarizeDashboardRecordedCashflow } from '@/modules/reports/dashboard-cashflow';
 import { getFinancialIndicators } from '@/modules/reports/financial-indicators';
-import { FinancialOverview } from '@/components/FinancialOverview';
-import { DashboardHeader } from '@/components/DashboardHeader';
-import { Page } from '@/components/Page';
+import { FinancialOverview } from '@/components/dashboard/financial-overview';
+import { DashboardHeader } from '@/components/dashboard/dashboard-header';
+import { AppShell } from '@/components/layout/app-shell';
 import { redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
 import { auth } from '@/lib/auth';
+import { formatCurrency } from '@/lib/money';
 import { prisma } from '@/lib/prisma';
 import { getMonthlyFixedExpenses } from '@/modules/finance/monthly';
 import { getUserCashflowForecast } from '@/modules/forecast/repository';
@@ -21,15 +22,6 @@ import { Calendar, CreditCard } from '@erikacarvalho/react/Icons';
 import overviewStyles from '@/components/dashboard/overview-details.module.css';
 
 export const dynamic = 'force-dynamic';
-
-const currency = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
-
-function formatCents(value: bigint): string {
-    return currency.format(Number(value) / 100);
-}
 
 export default async function DashboardPage({
     searchParams,
@@ -73,7 +65,7 @@ export default async function DashboardPage({
     );
 
     return (
-        <Page mainClassName={dashboardStyles.main}>
+        <AppShell mainClassName={dashboardStyles.main}>
             <div className={dashboardStyles.dashboard}>
                 <DashboardHeader
                     name={session.user.name ?? session.user.email}
@@ -117,11 +109,11 @@ export default async function DashboardPage({
                                         return (
                                             <tr key={`${month.year}-${month.month}`} className={isCurrentMonth ? overviewStyles['dashboard-overview__row--current'] : undefined}>
                                                 <td>{String(month.month).padStart(2, '0')}/{month.year}{isCurrentMonth && <span className={overviewStyles['dashboard-overview__badge']}>Atual</span>}</td>
-                                                <td>{formatCents(month.expenseTotalInCents)}</td>
-                                                <td>{formatCents(month.incomeTotalInCents)}</td>
-                                                <td className={balanceClass}>{formatCents(month.balanceInCents)}</td>
-                                                <td>{formatCents(month.settledIncomeInCents - month.settledExpenseInCents)}</td>
-                                                <td>{formatCents(month.pendingIncomeInCents - month.pendingExpenseInCents)}</td>
+                                                <td>{formatCurrency(month.expenseTotalInCents)}</td>
+                                                <td>{formatCurrency(month.incomeTotalInCents)}</td>
+                                                <td className={balanceClass}>{formatCurrency(month.balanceInCents)}</td>
+                                                <td>{formatCurrency(month.settledIncomeInCents - month.settledExpenseInCents)}</td>
+                                                <td>{formatCurrency(month.pendingIncomeInCents - month.pendingExpenseInCents)}</td>
                                             </tr>
                                         );
                                     })}
@@ -147,7 +139,7 @@ export default async function DashboardPage({
                                                 <div className={overviewStyles['dashboard-overview__budget-content']}>
                                                     <div className={overviewStyles['dashboard-overview__budget-line']}>
                                                         <strong>{category.name}</strong>
-                                                        <strong className={overviewStyles['dashboard-overview__currency']}>{formatCents(category.spentInCents)}</strong>
+                                                        <strong className={overviewStyles['dashboard-overview__currency']}>{formatCurrency(category.spentInCents)}</strong>
                                                     </div>
                                                     {category.limitInCents === null ? (
                                                         <div className={overviewStyles['dashboard-overview__budget-line']}>
@@ -157,7 +149,7 @@ export default async function DashboardPage({
                                                     ) : (
                                                         <>
                                                             <div className={overviewStyles['dashboard-overview__budget-line']}>
-                                                                <span className={overviewStyles['dashboard-overview__muted']}>Limite: {formatCents(category.limitInCents)}</span>
+                                                                <span className={overviewStyles['dashboard-overview__muted']}>Limite: {formatCurrency(category.limitInCents)}</span>
                                                                 <span className={overviewStyles['dashboard-overview__muted']}>{category.percentage}% utilizado</span>
                                                             </div>
                                                             <progress className={overviewStyles['dashboard-overview__progress']} max={100} value={Math.min(100, Math.max(0, category.percentage ?? 0))} aria-label={`Orçamento de ${category.name}`} />
@@ -187,7 +179,7 @@ export default async function DashboardPage({
                                     <div className={overviewStyles['preview__summary']}>
                                     <div>
                                     <small>Total registrado no mês</small>
-                                    <strong>{formatCents(fixed.totalInCents)}</strong>
+                                    <strong>{formatCurrency(fixed.totalInCents)}</strong>
                                     </div>
                                     <small>{fixedPreview.count} {fixedPreview.count === 1 ? 'despesa' : 'despesas'}</small>
                                     </div>
@@ -195,7 +187,7 @@ export default async function DashboardPage({
                                     <div>
                                     <strong>{row.description}</strong>
                                     </div>
-                                    <strong>{formatCents(row.amountInCents)}</strong>
+                                    <strong>{formatCurrency(row.amountInCents)}</strong>
                                     </li>)}</ul>
                                     <Link className={overviewStyles['preview__footer']} href={`/expenses?type=FIXED&month=${monthKey}`}>Ver {fixedPreview.count === 1 ? 'a despesa fixa' : 'todas as despesas fixas'} ({fixedPreview.count}) <span aria-hidden="true">→</span>
                                     </Link>
@@ -220,7 +212,7 @@ export default async function DashboardPage({
                                     <div className={overviewStyles['preview__summary']}>
                                     <div>
                                     <small>Total de compras</small>
-                                    <strong>{formatCents(cardPreview.total)}</strong>
+                                    <strong>{formatCurrency(cardPreview.total)}</strong>
                                     </div>
                                     <small>{cardPreview.count} {cardPreview.count === 1 ? 'compra' : 'compras'} · {cardPreview.cardCount} {cardPreview.cardCount === 1 ? 'cartão' : 'cartões'}</small>
                                     </div>
@@ -230,7 +222,7 @@ export default async function DashboardPage({
                                     <strong>{row.name}</strong>
                                     <small>{row.count} {row.count === 1 ? 'compra' : 'compras'} no mês</small>
                                     </div>
-                                    <strong>{formatCents(row.total)}</strong>
+                                    <strong>{formatCurrency(row.total)}</strong>
                                     </Link>
                                     </li>)}</ul>
                                     <Link className={overviewStyles['preview__footer']} href={`/cards?month=${monthKey}`}>Ver todos os cartões ({cardPreview.cardCount}) <span aria-hidden="true">→</span>
@@ -241,6 +233,6 @@ export default async function DashboardPage({
                     </div>
                 </section>
             </div>
-        </Page>
+        </AppShell>
     );
 }

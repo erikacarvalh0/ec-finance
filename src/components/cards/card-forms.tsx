@@ -1,9 +1,11 @@
 'use client';
-import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
-import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
-import { Button, Input } from '@/components/ecds-v1/compat';
+import type { FormEvent } from 'react';
+import { Button, Input, Select } from '@/components/ecds-v1/compat';
+import { FormFeedback } from '@/components/FormFeedback';
+import { useSubmitAction } from '@/components/shared/use-submit-action';
+import { centsToReaisInput } from '@/lib/money';
+import { sendJson } from '@/lib/send-json';
 
 type CardSettings = {
     id: string;
@@ -13,10 +15,7 @@ type CardSettings = {
 };
 
 export function CardSettingsForm({ card }: { card?: CardSettings }) {
-    const router = useRouter();
-    const [message, setMessage] = useState('');
-    const confirmation = useFormConfirmation();
-    const [saving, setSaving] = useState(false);
+    const submit = useSubmitAction();
 
     async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -28,37 +27,21 @@ export function CardSettingsForm({ card }: { card?: CardSettings }) {
             dueDay: Number(values.get('dueDay')),
         };
 
-        setSaving(true);
-        setMessage(''); confirmation.clear();
-
-        try {
-            const response = await fetch(card ? `/api/cards/${card.id}` : '/api/cards', {
+        await submit.run(async () => {
+            await sendJson(card ? `/api/cards/${card.id}` : '/api/cards', {
                 method: card ? 'PATCH' : 'POST',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
+                body: payload,
+                errorMessage: 'Não foi possível salvar o cartão.',
             });
-
-            if (!response.ok) {
-                const result = await response.json().catch(() => ({}));
-                throw new Error(result.error ?? 'Não foi possível salvar o cartão.');
-            }
-
-            confirmation.confirm('Configurações salvas.');
             if (!card) {
                 targetForm.reset();
             }
-
-            router.refresh();
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Erro ao salvar.');
-        } finally {
-            setSaving(false);
-        }
+            return 'Configurações salvas.';
+        });
     }
 
     return (
-        <form onChange={confirmation.clear} className="finance-form" onSubmit={onSubmit}>
+        <form onChange={submit.clear} className="finance-form" onSubmit={onSubmit}>
             {!card && (
                 <label>
                     Nome do cartão
@@ -87,11 +70,11 @@ export function CardSettingsForm({ card }: { card?: CardSettings }) {
                     required
                 />
             </label>
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" disabled={submit.pending}>
                 {card ? 'Atualizar datas' : 'Adicionar cartão'}
             </Button>
-            <span role="status">{message}</span>
-            <FormFeedback message={confirmation.message} />
+            <span role="status">{submit.error}</span>
+            <FormFeedback message={submit.success} />
         </form>
     );
 }
@@ -103,40 +86,20 @@ export function LinkImportedTransactionForm({
     expenseId: string;
     transactions: Array<{ id: string; description: string; amountInCents: string }>;
 }) {
-    const router = useRouter();
-    const [message, setMessage] = useState('');
-    const confirmation = useFormConfirmation();
-    const [busy, setBusy] = useState(false);
+    const submit = useSubmitAction();
 
     async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const values = new FormData(event.currentTarget);
-        setBusy(true);
-        setMessage(''); confirmation.clear();
 
-        try {
-            const response = await fetch(
-                `/api/expenses/${expenseId}/card-link`,
-                {
-                    method: 'PATCH',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ transactionId: String(values.get('transactionId')) }),
-                },
-            );
-
-            if (!response.ok) {
-                const result = await response.json().catch(() => ({}));
-                throw new Error(result.error ?? 'Não foi possível vincular.');
-            }
-
-            confirmation.confirm('Compra vinculada à transação. A duplicidade foi removida da fatura.');
-            router.refresh();
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Erro ao vincular.');
-        } finally {
-            setBusy(false);
-        }
+        await submit.run(async () => {
+            await sendJson(`/api/expenses/${expenseId}/card-link`, {
+                method: 'PATCH',
+                body: { transactionId: String(values.get('transactionId')) },
+                errorMessage: 'Não foi possível vincular.',
+            });
+            return 'Compra vinculada à transação. A duplicidade foi removida da fatura.';
+        });
     }
 
     if (transactions.length === 0) {
@@ -144,21 +107,20 @@ export function LinkImportedTransactionForm({
     }
 
     return (
-        <form onChange={confirmation.clear} className="finance-form" onSubmit={onSubmit}>
-            <label>
-                Vincular à compra importada (se for a mesma transação)
-                <select name="transactionId" required defaultValue="">
-                    <option value="" disabled>Escolha uma compra</option>
-                    {transactions.map((transaction) => (
-                        <option key={transaction.id} value={transaction.id}>
-                            {transaction.description} — R$ {(Number(transaction.amountInCents) / 100).toFixed(2)}
-                        </option>
-                    ))}
-                </select>
-            </label>
-            <Button size="sm" type="submit" disabled={busy}>Vincular compra</Button>
-            <span role="status">{message}</span>
-            <FormFeedback message={confirmation.message} />
+        <form onChange={submit.clear} className="finance-form" onSubmit={onSubmit}>
+            <Select
+                name="transactionId"
+                label="Vincular à compra importada (se for a mesma transação)"
+                placeholder="Escolha uma compra"
+                options={transactions.map((transaction) => ({
+                    value: transaction.id,
+                    label: `${transaction.description} — R$ ${centsToReaisInput(transaction.amountInCents)}`,
+                }))}
+                required
+            />
+            <Button size="sm" type="submit" disabled={submit.pending}>Vincular compra</Button>
+            <span role="status">{submit.error}</span>
+            <FormFeedback message={submit.success} />
         </form>
     );
 }

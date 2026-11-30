@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
-import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
+import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { toErrorResponse } from '@/lib/error-response';
 import {
     getInvoicePaymentSummary,
     recordInvoicePayment,
@@ -25,36 +25,12 @@ function serializePayment(payment: {
 }
 
 function handleError(error: unknown) {
-    if (error instanceof UnauthorizedError) {
-        return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    if (error instanceof Error && error.message === 'Card not found') {
-        return Response.json({ error: 'Card not found' }, { status: 404 });
-    }
-
-    if (error instanceof Error && (
-        error.message === 'Payment exceeds remaining invoice balance'
-        || error.message === 'Payment request key already used'
-        || error.message === 'Payments exceed invoice total'
-    )) {
-        return Response.json({ error: error.message }, { status: 409 });
-    }
-
-    if (error instanceof Error && (
-        error.message === 'Invalid invoice period'
-        || error.message === 'Card billing cycle is not configured'
-        || error.message === 'Payment exceeds the supported range'
-    ) || error instanceof z.ZodError || error instanceof SyntaxError) {
-        return Response.json({ error: 'Invalid invoice payment data' }, { status: 400 });
-    }
-
     if (error instanceof Prisma.PrismaClientKnownRequestError
         && (error.code === 'P2002' || error.code === 'P2034')) {
         return Response.json({ error: 'Payment update conflict; retry the request' }, { status: 409 });
     }
 
-    throw error;
+    return toErrorResponse(error, { invalidMessage: 'Invalid invoice payment data' });
 }
 
 export async function GET(_request: Request, { params }: Context) {

@@ -83,7 +83,7 @@ Use `/budgets` to create categories, configure monthly category limits and view 
 
 ## Design System
 
-The app consumes actual `Button` and `Card` components from [erikacarvalho-ds](https://github.com/erikacarvalh0/erikacarvalho-ds). The React package is built by `npm run setup:ds` using a pinned upstream Git commit. It has not been published to a package registry yet.
+The app consumes `@erikacarvalho/react` components from [erikacarvalho-ds-v1](https://github.com/erikacarvalh0/erikacarvalho-ds-v1). The package is built by `npm run setup:ds` from a pinned upstream Git commit. It has not been published to a package registry yet.
 
 ## Architecture and security
 
