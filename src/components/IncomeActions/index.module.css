@@ -39,3 +39,18 @@
     & footer button { border: 1px solid var(--finance-color-008b8e); padding: 0 var(--finance-space-20); }
     & footer button:last-child { background: var(--finance-color-008b8e); color: white; }
 }
+
+.icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 48px;
+    height: 48px;
+    border-radius: 10px;
+    background: var(--finance-color-d5f3f1);
+    color: var(--finance-color-008b8e);
+}
+.footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--finance-space-12);
+}
