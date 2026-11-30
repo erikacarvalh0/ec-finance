@@ -8,7 +8,7 @@ import { listFilteredIncomes } from '@/modules/income/history';
 import { IncomeForm } from '@/components/finance/forms';
 import { RecordEditForm } from '@/components/finance/record-edit-form';
 import { EndRecurrenceForm } from '@/components/finance/end-recurrence-form';
-import { IncomeArchiveButton } from '@/components/finance/income-archive-button';
+import { ArchiveButton } from '@/components/finance/archive-button';
 import { parseIncomeArchiveView } from '@/modules/income/archive-view';
 import { formatCurrency } from '@/lib/money';
 
@@ -98,7 +98,7 @@ export default async function IncomesPage({
                                 date: income.date?.toISOString().slice(0, 10) ?? '',
                                 endsOn: income.endsOn?.toISOString().slice(0, 10) ?? '',
                             }} />}
-                            <IncomeArchiveButton id={income.id} archived={archived} />
+                            <ArchiveButton kind="income" id={income.id} archived={archived} />
                         </li>
                     ))}
                 </ul>

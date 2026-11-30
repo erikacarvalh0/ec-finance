@@ -12,7 +12,7 @@ import { BulkCategoryForm } from '@/components/finance/bulk-category-form';
 import { ExpenseForm } from '@/components/finance/forms';
 import { RecordEditForm } from '@/components/finance/record-edit-form';
 import { EndRecurrenceForm } from '@/components/finance/end-recurrence-form';
-import { ExpenseArchiveButton } from '@/components/finance/expense-archive-button';
+import { ArchiveButton } from '@/components/finance/archive-button';
 import { parseExpenseArchiveView } from '@/modules/expenses/archive-view';
 import { formatCurrency } from '@/lib/money';
 
@@ -153,7 +153,7 @@ export default async function ExpensesPage({
                                 endsOn: expense.endsOn?.toISOString().slice(0, 10) ?? '',
                                 categoryId: expense.categoryId ?? '',
                             }} />}
-                            <ExpenseArchiveButton id={expense.id} archived={archived} />
+                            <ArchiveButton kind="expense" id={expense.id} archived={archived} />
                         </li>
                     ))}
                 </ul>

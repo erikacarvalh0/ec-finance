@@ -2,8 +2,9 @@
 
 import { useState, type FormEvent } from 'react';
 import { Button, Card, Input, Select } from '@/components/ecds-v1/compat';
-import { useRouter } from 'next/navigation';
+import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { reaisInputToCents } from '@/lib/money';
+import { sendJson } from '@/lib/send-json';
 import {
     categoryOptions,
     EXPENSE_TYPE_OPTIONS,
@@ -12,6 +13,8 @@ import {
     PAYMENT_METHOD_OPTIONS,
 } from './select-options';
 
+const SAVED = 'Salvo com sucesso.';
+
 function toCents(value: string): string {
     return reaisInputToCents(value, {
         invalid: 'Informe um valor válido, com até duas casas decimais.',
@@ -19,41 +22,7 @@ function toCents(value: string): string {
 }
 
 async function submitJson(url: string, body: unknown) {
-    const response = await fetch(url, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-        const result = await response.json().catch(() => ({}));
-
-        throw new Error(result.error ?? 'Não foi possível salvar os dados.');
-    }
-}
-
-function useFeedback() {
-    const router = useRouter();
-    const [message, setMessage] = useState('');
-    const [saving, setSaving] = useState(false);
-
-    async function save(action: () => Promise<void>) {
-        setSaving(true);
-        setMessage('');
-
-        try {
-            await action();
-            setMessage('Salvo com sucesso.');
-            router.refresh();
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Erro inesperado.');
-        } finally {
-            setSaving(false);
-        }
-    }
-
-    return { message, saving, save };
+    await sendJson(url, { body, errorMessage: 'Não foi possível salvar os dados.' });
 }
 
 export function ExpenseForm({
@@ -63,7 +32,7 @@ export function ExpenseForm({
     cards?: Array<{ id: string; name: string }>;
     categories?: Array<{ id: string; name: string }>;
 }) {
-    const feedback = useFeedback();
+    const feedback = useSubmitAction();
     const [paymentMethod, setPaymentMethod] = useState('PIX');
     const [type, setType] = useState('VARIABLE');
 
@@ -72,7 +41,7 @@ export function ExpenseForm({
         const form = event.currentTarget;
         const data = new FormData(form);
 
-        await feedback.save(async () => {
+        await feedback.run(async () => {
             await submitJson('/api/expenses', {
                 description: String(data.get('description')),
                 amountInCents: toCents(String(data.get('amount'))),
@@ -89,6 +58,7 @@ export function ExpenseForm({
             });
 
             form.reset();
+            return SAVED;
         });
     }
 
@@ -141,7 +111,7 @@ export function ExpenseForm({
                 <label>Parcelas
                     <Input name="installments" type="number" min={1} max={120} defaultValue={1} required />
                 </label>
-                <Button type="submit" disabled={feedback.saving}>Salvar despesa</Button>
+                <Button type="submit" disabled={feedback.pending}>Salvar despesa</Button>
                 <p role="status">{feedback.message}</p>
             </form>
         </Card>
@@ -149,7 +119,7 @@ export function ExpenseForm({
 }
 
 export function IncomeForm() {
-    const feedback = useFeedback();
+    const feedback = useSubmitAction();
     const [type, setType] = useState('SALARY');
 
     async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -157,7 +127,7 @@ export function IncomeForm() {
         const form = event.currentTarget;
         const data = new FormData(form);
 
-        await feedback.save(async () => {
+        await feedback.run(async () => {
             await submitJson('/api/incomes', {
                 type,
                 amountInCents: toCents(String(data.get('amount'))),
@@ -169,6 +139,7 @@ export function IncomeForm() {
             });
 
             form.reset();
+            return SAVED;
         });
     }
 
@@ -200,7 +171,7 @@ export function IncomeForm() {
                         </label>
                     </>
                 )}
-                <Button type="submit" disabled={feedback.saving}>Salvar entrada</Button>
+                <Button type="submit" disabled={feedback.pending}>Salvar entrada</Button>
                 <p role="status">{feedback.message}</p>
             </form>
         </Card>
@@ -208,14 +179,14 @@ export function IncomeForm() {
 }
 
 export function InvestmentForm({ investmentId }: { investmentId?: string }) {
-    const feedback = useFeedback();
+    const feedback = useSubmitAction();
 
     async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const form = event.currentTarget;
         const data = new FormData(form);
 
-        await feedback.save(async () => {
+        await feedback.run(async () => {
             if (investmentId) {
                 await submitJson(`/api/investments/${investmentId}/snapshots`, {
                     amountInCents: toCents(String(data.get('amount'))),
@@ -228,6 +199,7 @@ export function InvestmentForm({ investmentId }: { investmentId?: string }) {
             }
 
             form.reset();
+            return SAVED;
         });
     }
 
@@ -247,7 +219,7 @@ export function InvestmentForm({ investmentId }: { investmentId?: string }) {
                     <Input name="name" placeholder="Caixinha" required />
                 </label>
             )}
-            <Button type="submit" disabled={feedback.saving}>
+            <Button type="submit" disabled={feedback.pending}>
                 {investmentId ? 'Registrar saldo atualizado' : 'Criar investimento'}
             </Button>
             <p role="status">{feedback.message}</p>
@@ -256,18 +228,18 @@ export function InvestmentForm({ investmentId }: { investmentId?: string }) {
 }
 
 export function MarkFixedButton({ transactionId }: { transactionId: string }) {
-    const feedback = useFeedback();
+    const feedback = useSubmitAction();
 
     return (
         <div>
             <Button
                 size="sm"
                 variant="secondary"
-                disabled={feedback.saving}
-                onClick={() => feedback.save(() => submitJson(
-                    `/api/transactions/${transactionId}/fixed`,
-                    {},
-                ))}
+                disabled={feedback.pending}
+                onClick={() => feedback.run(async () => {
+                    await submitJson(`/api/transactions/${transactionId}/fixed`, {});
+                    return SAVED;
+                })}
             >
                 Marcar como fixa
             </Button>

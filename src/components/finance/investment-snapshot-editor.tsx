@@ -1,9 +1,10 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Button, Input } from '@/components/ecds-v1/compat';
+import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { centsToReaisInput, reaisInputToCents } from '@/lib/money';
+import { sendJson } from '@/lib/send-json';
 
 export function InvestmentSnapshotEditor({
     investmentId,
@@ -12,67 +13,41 @@ export function InvestmentSnapshotEditor({
     investmentId: string;
     snapshot: { id: string; amountInCents: string; recordedAt: string };
 }) {
-    const router = useRouter();
     const [editing, setEditing] = useState(false);
-    const [busy, setBusy] = useState(false);
-    const [message, setMessage] = useState('');
+    const submit = useSubmitAction();
     const endpoint = `/api/investments/${encodeURIComponent(investmentId)}/snapshots/${encodeURIComponent(snapshot.id)}`;
 
     async function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const form = event.currentTarget;
-        const values = new FormData(form);
-        setBusy(true);
-        setMessage('');
+        const values = new FormData(event.currentTarget);
 
-        try {
-            const response = await fetch(endpoint, {
+        await submit.run(async () => {
+            await sendJson(endpoint, {
                 method: 'PATCH',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+                body: {
                     amountInCents: reaisInputToCents(String(values.get('amount')), {
                         invalid: 'Informe um valor válido.',
                     }),
                     recordedAt: String(values.get('date')),
-                }),
+                },
+                errorMessage: 'Não foi possível corrigir o valor.',
+                preferApiError: false,
             });
-
-            if (!response.ok) {
-                throw new Error('Não foi possível corrigir o valor.');
-            }
-
             setEditing(false);
-            setMessage('Atualização corrigida.');
-            router.refresh();
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Erro inesperado.');
-        } finally {
-            setBusy(false);
-        }
+            return 'Atualização corrigida.';
+        });
     }
 
     async function remove() {
         if (!window.confirm('Excluir esta atualização de saldo?')) return;
-        setBusy(true);
-        setMessage('');
 
-        try {
-            const response = await fetch(endpoint, {
+        await submit.run(async () => {
+            await sendJson(endpoint, {
                 method: 'DELETE',
-                credentials: 'same-origin',
+                errorMessage: 'Não foi possível excluir a atualização.',
+                preferApiError: false,
             });
-
-            if (!response.ok) {
-                throw new Error('Não foi possível excluir a atualização.');
-            }
-
-            router.refresh();
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Erro inesperado.');
-        } finally {
-            setBusy(false);
-        }
+        });
     }
 
     return (
@@ -80,7 +55,7 @@ export function InvestmentSnapshotEditor({
             <Button type="button" size="sm" variant="secondary" onClick={() => setEditing(!editing)}>
                 {editing ? 'Fechar edição' : 'Corrigir'}
             </Button>
-            <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={remove}>
+            <Button type="button" size="sm" variant="secondary" disabled={submit.pending} onClick={remove}>
                 Excluir
             </Button>
             {editing && (
@@ -98,10 +73,10 @@ export function InvestmentSnapshotEditor({
                         Data
                         <Input name="date" type="date" defaultValue={snapshot.recordedAt} required />
                     </label>
-                    <Button type="submit" disabled={busy}>Salvar correção</Button>
+                    <Button type="submit" disabled={submit.pending}>Salvar correção</Button>
                 </form>
             )}
-            <span role="status">{message}</span>
+            <span role="status">{submit.message}</span>
         </div>
     );
 }

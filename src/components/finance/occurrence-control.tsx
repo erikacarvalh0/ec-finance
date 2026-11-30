@@ -1,9 +1,10 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button, Input, Select } from '@/components/ecds-v1/compat';
+import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { reaisInputToCents } from '@/lib/money';
+import { sendJson } from '@/lib/send-json';
 
 type Status = 'PENDING' | 'SETTLED' | 'CANCELED';
 
@@ -25,48 +26,30 @@ export function OccurrenceControl({
     month: string;
     initialStatus: Status;
 }) {
-    const router = useRouter();
     const [status, setStatus] = useState<Status | ''>(initialStatus);
     const [amount, setAmount] = useState('');
-    const [message, setMessage] = useState('');
-    const [saving, setSaving] = useState(false);
+    const submit = useSubmitAction();
 
-    async function submit() {
-        setSaving(true);
-        setMessage('');
-
-        try {
+    function save() {
+        return submit.run(async () => {
             const actualAmountInCents = status === 'SETTLED'
                 ? optionalCents(amount)
                 : undefined;
 
-            const response = await fetch(
-                `/api/forecast/${kind}/${encodeURIComponent(sourceId)}`,
-                {
-                    method: 'PATCH',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        month,
-                        status,
-                        ...(actualAmountInCents !== undefined
-                            ? { actualAmountInCents }
-                            : {}),
-                    }),
+            await sendJson(`/api/forecast/${kind}/${encodeURIComponent(sourceId)}`, {
+                method: 'PATCH',
+                body: {
+                    month,
+                    status,
+                    ...(actualAmountInCents !== undefined
+                        ? { actualAmountInCents }
+                        : {}),
                 },
-            );
-
-            if (!response.ok) {
-                throw new Error('Não foi possível atualizar este lançamento.');
-            }
-
-            setMessage('Atualizado.');
-            router.refresh();
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Erro inesperado.');
-        } finally {
-            setSaving(false);
-        }
+                errorMessage: 'Não foi possível atualizar este lançamento.',
+                preferApiError: false,
+            });
+            return 'Atualizado.';
+        });
     }
 
     return (
@@ -92,10 +75,10 @@ export function OccurrenceControl({
                     onChange={(event) => setAmount(event.target.value)}
                 />
             )}
-            <Button type="button" size="sm" disabled={saving || !status} onClick={submit}>
+            <Button type="button" size="sm" disabled={submit.pending || !status} onClick={save}>
                 Salvar
             </Button>
-            <span role="status">{message}</span>
+            <span role="status">{submit.message}</span>
         </div>
     );
 }
