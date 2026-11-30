@@ -28,11 +28,15 @@ export function OccurrenceControl({
     sourceId,
     month,
     initialStatus,
+    description,
+    onDirty,
 }: {
     kind: 'expense' | 'income';
     sourceId: string;
     month: string;
     initialStatus: Status;
+    description?: string;
+    onDirty?: (dirty: boolean) => void;
 }) {
     const router = useRouter();
     const [status, setStatus] = useState<Status>(initialStatus);
@@ -41,6 +45,7 @@ export function OccurrenceControl({
     const [saving, setSaving] = useState(false);
 
     async function submit() {
+        if (saving) return;
         setSaving(true);
         setMessage('');
 
@@ -70,6 +75,7 @@ export function OccurrenceControl({
             }
 
             setMessage('Atualizado.');
+            onDirty?.(false);
             router.refresh();
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Erro inesperado.');
@@ -83,7 +89,8 @@ export function OccurrenceControl({
             <Select
                 aria-label="Status do lançamento"
                 value={status}
-                onChange={(event) => setStatus(event.target.value as Status)}
+                disabled={saving}
+                onChange={(event) => { setStatus(event.target.value as Status); onDirty?.(true); }}
             >
                 <option value="PENDING">Pendente</option>
                 <option value="SETTLED">{kind === 'expense' ? 'Pago' : 'Recebido'}</option>
@@ -95,11 +102,12 @@ export function OccurrenceControl({
                     inputMode="decimal"
                     placeholder="Valor real (opcional)"
                     value={amount}
-                    onChange={(event) => setAmount(event.target.value)}
+                    disabled={saving}
+                    onChange={(event) => { setAmount(event.target.value); onDirty?.(true); }}
                 />
             )}
-            <Button type="button" size="sm" disabled={saving} onClick={submit}>
-                Salvar
+            <Button type="button" size="sm" disabled={saving} aria-label={description ? 'Salvar ' + description + ' — ' + month : undefined} onClick={submit}>
+                {saving ? 'Salvando…' : 'Salvar'}
             </Button>
             <span role="status">{message}</span>
         </div>
