@@ -1,0 +1,28 @@
+import styles from './index.module.css';
+
+type Segment = { name: string; color: string; fraction: number };
+const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
+
+export function DonutChart({ segments, total, label = 'Total' }: { segments: Segment[]; total: string; label?: string }) {
+    let offset = 0;
+    const slices = segments.map(segment => {
+        const fraction = Math.max(0, Math.min(1, segment.fraction));
+        const start = offset;
+        offset += fraction;
+        return { ...segment, fraction, start };
+    });
+    return (
+        <div className={styles['donut-chart']}>
+            <div className={styles['donut-chart__graphic']}>
+                <svg viewBox="0 0 200 200" aria-hidden="true">
+                    <circle cx="100" cy="100" r="84" fill="none" stroke="#E7ECF2" strokeWidth="30" />
+                    {slices.filter(slice => slice.fraction > 0).map(slice => <circle key={slice.name} cx="100" cy="100" r="84" fill="none" stroke={slice.color} strokeWidth="30" pathLength="100" strokeDasharray={`${slice.fraction * 100} ${(1 - slice.fraction) * 100}`} strokeDashoffset={-slice.start * 100} transform="rotate(-90 100 100)" />)}
+                </svg>
+                <div className={styles['donut-chart__center']}><strong>{total}</strong><span>{label}</span></div>
+            </div>
+            <ul className={styles['donut-chart__legend']}>
+                {segments.map(segment => <li key={segment.name}><span aria-hidden="true" style={{ backgroundColor: segment.color }} /><span>{segment.name}</span><strong>{percent.format(segment.fraction)}</strong></li>)}
+            </ul>
+        </div>
+    );
+}

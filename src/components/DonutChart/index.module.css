@@ -1,0 +1,42 @@
+.donut-chart {
+    display: grid;
+    justify-items: center;
+    gap: var(--finance-space-20);
+    margin-block: var(--finance-space-20);
+
+    & .donut-chart__graphic {
+        position: relative;
+        width: min(200px, 100%);
+        & svg { display: block; width: 100%; }
+    }
+
+    & .donut-chart__center {
+        position: absolute;
+        inset: 30px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        overflow-wrap: anywhere;
+        color: var(--finance-ink);
+        font-size: var(--finance-font-14);
+        & strong { font-size: var(--finance-font-18); }
+    }
+
+    & .donut-chart__legend {
+        width: 100%;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        & li {
+            display: grid;
+            grid-template-columns: 12px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: var(--finance-space-8);
+            margin-block: var(--finance-space-8);
+            font-size: var(--finance-font-14);
+            & > span:first-child { width: 12px; height: 12px; border-radius: 50%; }
+        }
+    }
+}

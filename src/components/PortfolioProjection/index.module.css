@@ -2,7 +2,7 @@
 .controls { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:16px; align-items:end; margin-block:16px; }
 .panel > label,.dialog label { display:grid; gap:4px; font-size:12px; }
 .panel > label input,.dialog select,.dialog input { width:100%; min-height:56px; border:0; border-bottom:2px solid var(--finance-color-50c8d6,#50c8d6); background:transparent; color:inherit; font:inherit; font-size:16px; }
-.controls > button,.dialog button { min-height:40px; border:1px solid var(--finance-color-008b8e,#008b8e); color:var(--finance-color-008b8e,#008b8e); background:transparent; border-radius:6px; padding:8px 16px; cursor:pointer; }
+.dialog button { min-height:40px; border:1px solid var(--finance-color-008b8e,#008b8e); color:var(--finance-color-008b8e,#008b8e); background:transparent; border-radius:6px; padding:8px 16px; cursor:pointer; }
 .panel svg { width:100%; height:auto; }
 .panel svg text { fill:currentColor; font-size:10px; }
 .line,.baseline { fill:none; stroke-width:2.5; }
@@ -15,5 +15,8 @@
 .scroll { overflow-x:auto; }
 .panel fieldset label { display:flex; align-items:center; }
 
-.controls :global(.input-container), .controls :global(.input) { width:100%; min-width:0; }
 .exclusions { margin-block:var(--finance-space-16); }
+
+.panel h2 { font-size:var(--finance-font-20); line-height:28px; font-weight:700; color:var(--finance-ink); }
+.summary { font-size:var(--finance-font-14); }
+.controls > button { justify-self:start; min-height:40px; border-radius:6px; }

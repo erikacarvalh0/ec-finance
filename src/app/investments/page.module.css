@@ -3,7 +3,7 @@
     & h1 { font-size:var(--finance-page-title-size); line-height: 1.15em; margin:0; }
     & header p { font-size:var(--finance-font-16); line-height:26px; margin:var(--finance-space-4) 0 0; color:var(--grey3); }
     & .panel { background:var(--finance-color-fafbfd); border:1px solid var(--finance-color-e1e7f0); border-radius:18px; padding:var(--finance-space-24); min-width:0; }
-    & .panel h2 { font-size:var(--finance-font-20); line-height:28px; margin:0 0 var(--finance-space-24); }
+    & .panel h2 { font-size:var(--finance-font-20); line-height:28px; font-weight:700; color:var(--finance-ink); margin:0 0 var(--finance-space-24); }
     & .scroll { overflow-x:auto; }
     & table { width:100%; border-collapse:collapse; font-size:var(--finance-font-12); }
     & th { background:var(--finance-color-edf2f7); color:var(--finance-color-626b85); font-size:var(--finance-font-12); text-transform:uppercase; height:40px; text-align:left; }

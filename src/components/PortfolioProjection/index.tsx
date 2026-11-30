@@ -1,10 +1,11 @@
 'use client';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
-import { Select } from '@erikacarvalho/react/Select';
+import { Select, Button } from '@/components/ecds-v1/compat';
 import { Accordion } from '@erikacarvalho/react/Accordion';
 import { useState } from 'react';
 import { projectPortfolio } from '@/modules/investments/projection-engine';
 import { ProjectionEditor } from './Editor';
+import fields from '@/components/InvestmentFilterFields/index.module.css';
 import styles from './index.module.css';
 type Item={id:string;name:string;assumptions:Record<string,unknown>};
 const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100);
@@ -21,15 +22,15 @@ export function PortfolioProjection({items,today}:{items:Item[];today:string}){
  const min=Math.min(0,...points.flatMap(p=>[p.projected,p.baseline])),max=Math.max(min+1,...points.flatMap(p=>[p.projected,p.baseline]));
  const x=(i:number)=>90+i*620/Math.max(1,points.length-1),y=(n:number)=>220-(n-min)*190/(max-min);
  return <section className={styles.panel}><h2>Projeção de ganhos e perdas</h2>
- <div className={styles.controls}>
- <Select name="projection-scope" label="Escopo" defaultValue={scope} options={[{value:"all",label:"Carteira inteira"},{value:"selection",label:"Selecionar investimentos"}]} onValueChange={setScope} />
- <Select name="projection-horizon" label="Horizonte" defaultValue={horizon} options={[...[3,6,12,24].map(n=>({value:String(n),label:n+" meses"})),{value:"custom",label:"Data personalizada"}]} onValueChange={setHorizon} />
- <Select name="projection-scenario" label="Cenário" defaultValue={scenario} options={[{value:"CONSERVATIVE",label:"Conservador"},{value:"BASE",label:"Base"},{value:"OPTIMISTIC",label:"Otimista"}]} onValueChange={setScenario} />
- <button type="button" onClick={()=>setEditor(true)} disabled={!data.length}>Editar premissas</button></div>
+ <div className={`${styles.controls} ${fields.fields}`}>
+ <label>Escopo<Select name="projection-scope" value={scope} onChange={event => { const value = event.target.value; setScope(value); }}><option value="all">Carteira inteira</option><option value="selection">Selecionar investimentos</option></Select></label>
+ <label>Horizonte<Select name="projection-horizon" value={horizon} onChange={event => { const value = event.target.value; setHorizon(value); }}>{[3,6,12,24].map(n => <option key={n} value={String(n)}>{n} meses</option>)}<option value="custom">Data personalizada</option></Select></label>
+ <label>Cenário<Select name="projection-scenario" value={scenario} onChange={event => { const value = event.target.value; setScenario(value); }}><option value="CONSERVATIVE">Conservador</option><option value="BASE">Base</option><option value="OPTIMISTIC">Otimista</option></Select></label>
+ <Button type="button" onClick={()=>setEditor(true)} disabled={!data.length}>Editar premissas</Button></div>
  {scope==='selection'&&<fieldset><legend>Investimentos incluídos</legend>{data.map(i=><label key={i.id}><input type="checkbox" checked={selected.includes(i.id)} onChange={e=>setSelected(s=>e.target.checked?[...s,i.id]:s.filter(id=>id!==i.id))}/>{i.name}</label>)}</fieldset>}
  {horizon==='custom'&&<label>Data final<input type="date" min={month(0)} max={month(120)} value={custom} onChange={e=>setCustom(e.target.value)}/></label>}
  {!valid&&<p>Informe uma data futura em até dez anos.</p>}
- {result&&<p>Projeção de {result.included.length} de {result.total} investimentos. {result.excluded.length} excluídos por premissas ou condições insuficientes.</p>}
+ {result&&<p className={styles.summary}>Projeção de {result.included.length} de {result.total} investimentos. {result.excluded.length} excluídos por premissas ou condições insuficientes.</p>}
  {!!result?.excluded.length&&<div className={styles.exclusions}><Accordion title="Consultar exclusões" hasArrow><ul>{result.excluded.map(i=><li key={i.id}>{data.find(d=>d.id===i.id)?.name}: {i.reason}</li>)}</ul></Accordion></div>}
  {last?<><p>{result?.gross?'Projeção bruta ou mista (inclui valores brutos)':'Projeção com custos e tributos estimados'}</p>
             <IndicatorGrid label="Indicadores da projeção">
