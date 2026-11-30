@@ -15,3 +15,5 @@
 .coverage { margin-top:var(--finance-space-24); }
 .coverage :global(.accordion__item) { overflow:auto; }
 
+
+.panel header > label { width: min(100%, 160px); }
