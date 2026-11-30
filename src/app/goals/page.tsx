@@ -8,11 +8,9 @@ import { FinancialGoalForm } from '@/components/goals/financial-goal-form';
 import { GoalMovementForm } from '@/components/goals/goal-movement-form';
 import { GoalContributionProjection } from '@/components/goals/goal-contribution-projection';
 import { listGoalMovements } from '@/modules/goals/movements';
+import { formatCurrency } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
-
-const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-function money(cents: bigint) { return currency.format(Number(cents) / 100); }
 
 export default async function GoalsPage() {
     const session = await auth();
@@ -39,9 +37,9 @@ export default async function GoalsPage() {
                     return (
                         <Card key={goal.id} padding="lg">
                             <h2>{goal.name}</h2>
-                            <p>Reservado: {money(goal.savedInCents)}</p>
-                            <p>Objetivo: {money(goal.targetInCents)}</p>
-                            <p>Faltam: {money(progress.remainingInCents)}</p>
+                            <p>Reservado: {formatCurrency(goal.savedInCents)}</p>
+                            <p>Objetivo: {formatCurrency(goal.targetInCents)}</p>
+                            <p>Faltam: {formatCurrency(progress.remainingInCents)}</p>
                             {goal.deadline && <p>Prazo: {goal.deadline.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>}
                             <progress value={progress.percentage} max={100} aria-label={`Progresso da meta ${goal.name}`} />
                             <p>{progress.percentage}% concluído</p>
@@ -59,7 +57,7 @@ export default async function GoalsPage() {
                                         {movement.createdAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
                                         {' — '}
                                         {movement.type === 'DEPOSIT' ? 'Aporte' : 'Retirada'}
-                                        {': '}{money(movement.amountInCents)}
+                                        {': '}{formatCurrency(movement.amountInCents)}
                                     </li>
                                 ))}
                             </ul>

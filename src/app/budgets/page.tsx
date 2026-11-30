@@ -7,17 +7,9 @@ import { getCategoryBudgetReport } from '@/modules/budgets/service';
 import { NewCategoryForm, BudgetLimitForm } from '@/components/budgets/forms';
 import { CopyPreviousMonthBudgets } from '@/components/budgets/copy-previous';
 import { calculateBudgetCarryover, previousBudgetPeriod } from '@/modules/budgets/carryover';
+import { formatCurrency } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
-
-const currency = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
-
-function money(cents: bigint) {
-    return currency.format(Number(cents) / 100);
-}
 
 const labels = {
     NO_BUDGET: 'Sem orçamento',
@@ -85,17 +77,17 @@ export default async function BudgetsPage({
                     <Card key={category.categoryId} padding="lg">
                         <h2>{category.name}</h2>
                         <p><strong>{labels[category.status]}</strong></p>
-                        <p>Gasto registrado: {money(category.spentInCents)}</p>
+                        <p>Gasto registrado: {formatCurrency(category.spentInCents)}</p>
                         {category.limitInCents !== null && (
                             <>
-                                <p>Limite: {money(category.limitInCents)}</p>
+                                <p>Limite: {formatCurrency(category.limitInCents)}</p>
                                 <p>
                                     {category.remainingInCents !== null
                                         && category.remainingInCents >= BigInt(0)
                                         ? 'Disponível'
                                         : 'Acima do limite'}:
                                     {' '}
-                                    {money(category.remainingInCents! >= BigInt(0)
+                                    {formatCurrency(category.remainingInCents! >= BigInt(0)
                                         ? category.remainingInCents!
                                         : -category.remainingInCents!)}
                                 </p>
@@ -110,8 +102,8 @@ export default async function BudgetsPage({
                                     return (
                                         <p>
                                             Saldo com sobra do mês anterior (simulação):{' '}
-                                            {money(carryover.combinedAvailableInCents)}
-                                            {' '}— sobra anterior: {money(carryover.previousUnusedInCents)}
+                                            {formatCurrency(carryover.combinedAvailableInCents)}
+                                            {' '}— sobra anterior: {formatCurrency(carryover.previousUnusedInCents)}
                                         </p>
                                     );
                                 })()}

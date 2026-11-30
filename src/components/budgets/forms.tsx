@@ -3,17 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Button, Input } from '@/components/ecds-v1/compat';
-
-function parseReais(value: string) {
-    const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
-    if (!match) throw new Error('Informe um valor válido com até duas casas decimais.');
-
-    const cents = BigInt(match[1]) * BigInt(100)
-        + BigInt((match[2] ?? '').padEnd(2, '0') || '0');
-
-    if (cents <= BigInt(0)) throw new Error('O limite deve ser maior que zero.');
-    return cents.toString();
-}
+import { centsToReaisInput, reaisInputToCents } from '@/lib/money';
 
 export function NewCategoryForm() {
     const router = useRouter();
@@ -87,7 +77,10 @@ export function BudgetLimitForm({
                 body: JSON.stringify({
                     categoryId,
                     period,
-                    limitInCents: parseReais(String(values.get('limit'))),
+                    limitInCents: reaisInputToCents(String(values.get('limit')), {
+                        invalid: 'Informe um valor válido com até duas casas decimais.',
+                        notPositive: 'O limite deve ser maior que zero.',
+                    }),
                 }),
             });
             if (!response.ok) {
@@ -110,9 +103,7 @@ export function BudgetLimitForm({
                 <Input
                     name="limit"
                     inputMode="decimal"
-                    defaultValue={currentLimitInCents
-                        ? (Number(currentLimitInCents) / 100).toFixed(2)
-                        : ''}
+                    defaultValue={currentLimitInCents ? centsToReaisInput(currentLimitInCents) : ''}
                     placeholder="500,00"
                     required
                 />

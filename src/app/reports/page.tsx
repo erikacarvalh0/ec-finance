@@ -8,8 +8,8 @@ import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
 import { getCategoryBudgetReport } from '@/modules/budgets/service';
 import { summarizeCategorySpending } from '@/modules/reports/categories';
 import { summarizeAnnualCashflow } from '@/modules/reports/annual';
-import { formatReportCurrency as money } from '@/modules/reports/currency';
 import { parseReportMonthRange } from '@/modules/reports/filters';
+import { formatCurrency } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
 
@@ -80,12 +80,12 @@ export default async function ReportsPage({ searchParams }: {
                             <div className="cashflow-chart-bars">
                                 <div
                                     className="cashflow-bar-income"
-                                    title={`Receitas: ${money(item.incomeInCents)}`}
+                                    title={`Receitas: ${formatCurrency(item.incomeInCents)}`}
                                     style={{ height: `${Number(item.incomeInCents * BigInt(100) / maximum)}%` }}
                                 />
                                 <div
                                     className="cashflow-bar-expense"
-                                    title={`Despesas: ${money(item.expenseInCents)}`}
+                                    title={`Despesas: ${formatCurrency(item.expenseInCents)}`}
                                     style={{ height: `${Number(item.expenseInCents * BigInt(100) / maximum)}%` }}
                                 />
                             </div>
@@ -103,9 +103,9 @@ export default async function ReportsPage({ searchParams }: {
                             {months.map((item) => (
                                 <tr key={item.period}>
                                     <td>{item.period}</td>
-                                    <td>{money(item.incomeInCents)}</td>
-                                    <td>{money(item.expenseInCents)}</td>
-                                    <td>{money(item.netInCents)}</td>
+                                    <td>{formatCurrency(item.incomeInCents)}</td>
+                                    <td>{formatCurrency(item.expenseInCents)}</td>
+                                    <td>{formatCurrency(item.netInCents)}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -125,9 +125,9 @@ export default async function ReportsPage({ searchParams }: {
                             {annual.map((item) => (
                                 <tr key={item.year}>
                                     <td>{item.year}</td>
-                                    <td>{money(item.incomeInCents)}</td>
-                                    <td>{money(item.expenseInCents)}</td>
-                                    <td>{money(item.netInCents)}</td>
+                                    <td>{formatCurrency(item.incomeInCents)}</td>
+                                    <td>{formatCurrency(item.expenseInCents)}</td>
+                                    <td>{formatCurrency(item.netInCents)}</td>
                                 </tr>
                             ))}
                         </tbody>
@@ -140,11 +140,11 @@ export default async function ReportsPage({ searchParams }: {
                     <p>Nenhum gasto categorizado registrado neste mês.</p>
                 ) : (
                     <>
-                        <p><strong>Total categorizado: {money(breakdown.totalInCents)}</strong></p>
+                        <p><strong>Total categorizado: {formatCurrency(breakdown.totalInCents)}</strong></p>
                         {breakdown.categories.map((category) => (
                             <div key={category.categoryId} className="category-spending-row">
                                 <strong>{category.name}</strong>
-                                <span>{money(category.spentInCents)} — {category.percentage}%</span>
+                                <span>{formatCurrency(category.spentInCents)} — {category.percentage}%</span>
                                 <progress
                                     max={100}
                                     value={category.percentage}

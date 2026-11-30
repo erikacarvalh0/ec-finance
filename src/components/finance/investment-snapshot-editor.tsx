@@ -3,17 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { Button, Input } from '@/components/ecds-v1/compat';
-
-function parseCents(value: string) {
-    const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
-
-    if (!match) throw new Error('Informe um valor válido.');
-
-    return (
-        BigInt(match[1]) * BigInt(100)
-        + BigInt((match[2] ?? '').padEnd(2, '0') || '0')
-    ).toString();
-}
+import { centsToReaisInput, reaisInputToCents } from '@/lib/money';
 
 export function InvestmentSnapshotEditor({
     investmentId,
@@ -41,7 +31,9 @@ export function InvestmentSnapshotEditor({
                 credentials: 'same-origin',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    amountInCents: parseCents(String(values.get('amount'))),
+                    amountInCents: reaisInputToCents(String(values.get('amount')), {
+                        invalid: 'Informe um valor válido.',
+                    }),
                     recordedAt: String(values.get('date')),
                 }),
             });
@@ -98,7 +90,7 @@ export function InvestmentSnapshotEditor({
                         <Input
                             name="amount"
                             inputMode="decimal"
-                            defaultValue={(Number(snapshot.amountInCents) / 100).toFixed(2)}
+                            defaultValue={centsToReaisInput(snapshot.amountInCents)}
                             required
                         />
                     </label>

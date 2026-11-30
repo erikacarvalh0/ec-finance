@@ -3,11 +3,7 @@
 import { Calendar, CreditCard, Wallet } from '@erikacarvalho/react/Icons';
 import Link from 'next/link';
 import { MetricCard } from '../MetricCard';
-
-const money = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
+import { formatCurrency } from '@/lib/money';
 
 type FinancialOverviewProps = {
     fixed: number;
@@ -21,12 +17,12 @@ export function FinancialOverview({ fixed, overdue, count, transactions }: Finan
         <section aria-label="Indicadores complementares" className="grid">
             <MetricCard
                 title="Despesas fixas deste mês"
-                value={money.format(fixed / 100)}
+                value={formatCurrency(fixed)}
                 icon={<Wallet />}
             />
             <MetricCard
                 title="Despesas atrasadas"
-                value={money.format(overdue / 100)}
+                value={formatCurrency(overdue)}
                 icon={<Calendar />}
             >
                 <p>{count} ocorrência(s) pendente(s)</p>

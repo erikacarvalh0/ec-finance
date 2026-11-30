@@ -3,11 +3,7 @@
 import { Card } from '@erikacarvalho/react/Card';
 import { Chart } from '@erikacarvalho/react/Chart';
 import { chartColors } from '@/lib/chart-colors';
-
-const currency = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
+import { formatCurrency } from '@/lib/money';
 
 type Category = {
     name: string;
@@ -33,14 +29,14 @@ export function ExpensesByCategory({ categories }: { categories: Category[] }) {
                         config={{
                             type: 'pie',
                             donut: true,
-                            centerLabel: currency.format(total / 100),
+                            centerLabel: formatCurrency(total),
                         }}
                         data={data}
                     />
                     <ul>
                         {positive.map((category, index) => (
                             <li key={index}>
-                                {category.name}: {currency.format(category.cents / 100)}
+                                {category.name}: {formatCurrency(category.cents)}
                             </li>
                         ))}
                     </ul>

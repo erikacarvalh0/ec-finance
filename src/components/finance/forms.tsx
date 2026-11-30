@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button, Card, Input, Select } from '@/components/ecds-v1/compat';
 import { useRouter } from 'next/navigation';
+import { reaisInputToCents } from '@/lib/money';
 import {
     categoryOptions,
     EXPENSE_TYPE_OPTIONS,
@@ -12,15 +13,9 @@ import {
 } from './select-options';
 
 function toCents(value: string): string {
-    const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
-
-    if (!match) {
-        throw new Error('Informe um valor válido, com até duas casas decimais.');
-    }
-
-    return (BigInt(match[1]) * BigInt(100) + BigInt(
-        (match[2] ?? '').padEnd(2, '0') || '0',
-    )).toString();
+    return reaisInputToCents(value, {
+        invalid: 'Informe um valor válido, com até duas casas decimais.',
+    });
 }
 
 async function submitJson(url: string, body: unknown) {

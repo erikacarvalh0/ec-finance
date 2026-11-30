@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Input } from '@/components/ecds-v1/compat';
+import { parseReaisToCents } from '@/lib/money';
 
 export function InvoicePaymentForm({
     cardId,
@@ -19,14 +20,11 @@ export function InvoicePaymentForm({
     const requestKey = useRef<string | null>(null);
 
     function toCents(value: string) {
-        const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
+        const cents = parseReaisToCents(value);
 
-        if (!match) {
+        if (cents === null) {
             throw new Error('Informe um valor válido com até duas casas decimais.');
         }
-
-        const cents = BigInt(match[1]) * BigInt(100)
-            + BigInt((match[2] ?? '').padEnd(2, '0') || '0');
 
         if (cents <= BigInt(0) || cents > BigInt(remainingInCents)) {
             throw new Error('O pagamento deve ser maior que zero e não ultrapassar o saldo.');

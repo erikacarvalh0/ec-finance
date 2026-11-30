@@ -3,24 +3,15 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button, Input, Select } from '@/components/ecds-v1/compat';
+import { reaisInputToCents } from '@/lib/money';
 
 type Status = 'PENDING' | 'SETTLED' | 'CANCELED';
 
-function toCents(value: string): string | undefined {
-    if (!value.trim()) {
-        return undefined;
-    }
-
-    const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
-
-    if (!match) {
-        throw new Error('Informe um valor válido com até duas casas decimais.');
-    }
-
-    return (
-        BigInt(match[1]) * BigInt(100)
-        + BigInt((match[2] ?? '').padEnd(2, '0') || '0')
-    ).toString();
+/** The actual amount is optional: an empty field keeps the forecast amount. */
+function optionalCents(value: string): string | undefined {
+    return value.trim()
+        ? reaisInputToCents(value, { invalid: 'Informe um valor válido com até duas casas decimais.' })
+        : undefined;
 }
 
 export function OccurrenceControl({
@@ -46,7 +37,7 @@ export function OccurrenceControl({
 
         try {
             const actualAmountInCents = status === 'SETTLED'
-                ? toCents(amount)
+                ? optionalCents(amount)
                 : undefined;
 
             const response = await fetch(

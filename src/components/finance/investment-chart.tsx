@@ -1,15 +1,11 @@
 import { calculateValuationChange } from '@/modules/finance/valuation';
+import { formatCurrency } from '@/lib/money';
 
 type Valuation = {
     amountInCents: bigint;
     recordedAt: Date;
     id: string;
 };
-
-const formatCurrency = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
 
 export function InvestmentChart({
     name,
@@ -67,9 +63,7 @@ export function InvestmentChart({
                 ))}
             </svg>
             <p>
-                Último saldo: {formatCurrency.format(Number(
-                    ordered[ordered.length - 1].amountInCents,
-                ) / 100)}
+                Último saldo: {formatCurrency(ordered[ordered.length - 1].amountInCents)}
             </p>
             <ul className="valuation-history">
                 {ordered.map((snapshot, index) => {
@@ -84,12 +78,12 @@ export function InvestmentChart({
                         <li key={snapshot.id}>
                             {snapshot.recordedAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
                             {' — '}
-                            {formatCurrency.format(Number(snapshot.amountInCents) / 100)}
+                            {formatCurrency(snapshot.amountInCents)}
                             {change !== null && (
                                 <span>
                                     {' ('}
                                     {change > 0 ? '+' : ''}
-                                    {formatCurrency.format(change / 100)}
+                                    {formatCurrency(change)}
                                     {')'}
                                 </span>
                             )}

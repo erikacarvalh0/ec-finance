@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Input, Select } from '@/components/ecds-v1/compat';
+import { centsToReaisInput, reaisInputToCents } from '@/lib/money';
 import {
     categoryOptions,
     EXPENSE_TYPE_OPTIONS,
@@ -35,17 +36,6 @@ type IncomeRecord = {
     endsOn: string;
 };
 
-function parseCurrency(value: string): string {
-    const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
-
-    if (!match) {
-        throw new Error('Informe um valor monetário válido.');
-    }
-
-    return (BigInt(match[1]) * BigInt(100)
-        + BigInt((match[2] ?? '').padEnd(2, '0') || '0')).toString();
-}
-
 export function RecordEditForm({
     record,
     categories = [],
@@ -64,7 +54,9 @@ export function RecordEditForm({
 
         const form = event.currentTarget;
         const values = new FormData(form);
-        const amountInCents = parseCurrency(String(values.get('amount')));
+        const amountInCents = reaisInputToCents(String(values.get('amount')), {
+            invalid: 'Informe um valor monetário válido.',
+        });
         const recurring = record.kind === 'income' && type === 'RECURRING';
 
         const input = record.kind === 'expense' ? {
@@ -136,7 +128,7 @@ export function RecordEditForm({
                         Valor (R$)
                         <Input
                             name="amount"
-                            defaultValue={(Number(record.amountInCents) / 100).toFixed(2)}
+                            defaultValue={centsToReaisInput(record.amountInCents)}
                             inputMode="decimal"
                             required
                         />

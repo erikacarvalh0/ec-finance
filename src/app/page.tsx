@@ -16,17 +16,9 @@ import { getCategoryBudgetReport } from '@/modules/budgets/service';
 import { MarkFixedButton } from '@/components/finance/forms';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
 import { summarizeDashboardRecordedCashflow } from '@/modules/reports/dashboard-cashflow';
+import { formatCurrency } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
-
-const currency = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
-
-function formatCents(value: bigint): string {
-    return currency.format(Number(value) / 100);
-}
 
 export default async function DashboardPage({
     searchParams,
@@ -119,11 +111,11 @@ export default async function DashboardPage({
                                 <li key={category.categoryId}>
                                     <strong>{category.name}</strong>
                                     {': '}
-                                    {formatCents(category.spentInCents)}
+                                    {formatCurrency(category.spentInCents)}
                                     {' / '}
                                     {category.limitInCents === null
                                         ? 'Sem limite'
-                                        : formatCents(category.limitInCents)}
+                                        : formatCurrency(category.limitInCents)}
                                     {category.status === 'OVER_LIMIT' && ' · Acima do limite'}
                                     {category.status === 'AT_LIMIT' && ' · Limite atingido'}
                                     {category.status === 'NEAR_LIMIT' && ' · Próximo do limite'}
@@ -155,11 +147,11 @@ export default async function DashboardPage({
                                 {forecast.map((month) => (
                                     <tr key={`${month.year}-${month.month}`}>
                                         <td>{String(month.month).padStart(2, '0')}/{month.year}</td>
-                                        <td>{formatCents(month.expenseTotalInCents)}</td>
-                                        <td>{formatCents(month.incomeTotalInCents)}</td>
-                                        <td>{formatCents(month.balanceInCents)}</td>
-                                        <td>{formatCents(month.settledIncomeInCents - month.settledExpenseInCents)}</td>
-                                        <td>{formatCents(month.pendingIncomeInCents - month.pendingExpenseInCents)}</td>
+                                        <td>{formatCurrency(month.expenseTotalInCents)}</td>
+                                        <td>{formatCurrency(month.incomeTotalInCents)}</td>
+                                        <td>{formatCurrency(month.balanceInCents)}</td>
+                                        <td>{formatCurrency(month.settledIncomeInCents - month.settledExpenseInCents)}</td>
+                                        <td>{formatCurrency(month.pendingIncomeInCents - month.pendingExpenseInCents)}</td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -175,12 +167,12 @@ export default async function DashboardPage({
                         <ul>
                             {fixed.expenses.map((expense) => (
                                 <li key={expense.id}>
-                                    {expense.description}: {formatCents(expense.amountInCents)}
+                                    {expense.description}: {formatCurrency(expense.amountInCents)}
                                 </li>
                             ))}
                             {fixed.cardTransactions.map((expense) => (
                                 <li key={expense.id}>
-                                    {expense.description} (cartão): {formatCents(expense.amountInCents)}
+                                    {expense.description} (cartão): {formatCurrency(expense.amountInCents)}
                                 </li>
                             ))}
                         </ul>
@@ -205,7 +197,7 @@ export default async function DashboardPage({
                                     {transactions.map((transaction) => (
                                         <tr key={transaction.id}>
                                             <td>{transaction.description}</td>
-                                            <td>{formatCents(transaction.amountInCents)}</td>
+                                            <td>{formatCurrency(transaction.amountInCents)}</td>
                                             <td>{transaction.isFixed ? 'Fixa' : 'Variável'}</td>
                                             <td>
                                                 {!transaction.isFixed && (

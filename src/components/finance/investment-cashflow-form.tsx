@@ -3,15 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Input, Select } from '@/components/ecds-v1/compat';
-
-function parseMoney(value: string): string {
-    const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
-    if (!match) throw new Error('Informe um valor válido.');
-    const amount = BigInt(match[1]) * BigInt(100)
-        + BigInt((match[2] ?? '').padEnd(2, '0') || '0');
-    if (amount <= BigInt(0)) throw new Error('Informe um valor maior que zero.');
-    return amount.toString();
-}
+import { reaisInputToCents } from '@/lib/money';
 
 export function InvestmentCashflowForm({
     investmentId,
@@ -36,7 +28,10 @@ export function InvestmentCashflowForm({
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         type: String(values.get('type')),
-                        amountInCents: parseMoney(String(values.get('amount'))),
+                        amountInCents: reaisInputToCents(String(values.get('amount')), {
+                            invalid: 'Informe um valor válido.',
+                            notPositive: 'Informe um valor maior que zero.',
+                        }),
                         occurredAt: String(values.get('occurredAt')),
                     }),
                 },

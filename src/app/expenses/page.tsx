@@ -14,13 +14,9 @@ import { RecordEditForm } from '@/components/finance/record-edit-form';
 import { EndRecurrenceForm } from '@/components/finance/end-recurrence-form';
 import { ExpenseArchiveButton } from '@/components/finance/expense-archive-button';
 import { parseExpenseArchiveView } from '@/modules/expenses/archive-view';
+import { formatCurrency } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
-
-const currency = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
 
 export default async function ExpensesPage({
     searchParams,
@@ -115,7 +111,7 @@ export default async function ExpensesPage({
                     {expenses.map((expense) => (
                         <li key={expense.id}>
                             <strong>{expense.description}</strong>
-                            <span>{currency.format(Number(expense.amountInCents) / 100)}</span>
+                            <span>{formatCurrency(expense.amountInCents)}</span>
                             <small>
                                 {expense.type === 'FIXED' ? 'Fixa' : 'Variável'}
                                 {' · '}
