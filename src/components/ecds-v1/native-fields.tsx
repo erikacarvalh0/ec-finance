@@ -2,7 +2,7 @@ import type { ComponentPropsWithoutRef } from 'react';
 
 // Preserve native form semantics until ECDS controlled-field contracts are equivalent.
 export function Input(props: ComponentPropsWithoutRef<'input'>) {
-    return <input {...props} />;
+    return <input {...props} lang={props.type === 'date' ? 'pt-BR' : props.lang} />;
 }
 export function Select(props: ComponentPropsWithoutRef<'select'>) {
     return <select {...props} />;
