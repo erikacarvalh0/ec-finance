@@ -1,6 +1,7 @@
 'use client';
 import { FormFeedback } from '@/components/FormFeedback';
 
+import { useRouter } from 'next/navigation';
 import { useRef, useState, type ComponentProps } from 'react';
 import { Accordion } from '@erikacarvalho/react/Accordion';
 import { Input } from '@erikacarvalho/react/Input';
@@ -35,7 +36,8 @@ export function ExpenseForm({
     cards?: Array<{ id: string; name: string }>;
     categories?: Array<{ id: string; name: string }>;
 }) {
-    const feedback = useFeedback('Despesa registrada com sucesso.');
+    const router = useRouter();
+    const feedback = useFeedback(record ? 'Alterações salvas.' : 'Despesa registrada com sucesso.');
     const [paymentMethod, setPaymentMethod] = useState(record?.paymentMethod ?? 'PIX');
     const [type, setType] = useState(record?.type ?? 'VARIABLE');
     const [installments, setInstallments] = useState(record?.installments ?? 1);
@@ -52,6 +54,7 @@ export function ExpenseForm({
 
     function handlePaymentChange(value: string) {
         setPaymentMethod(value);
+        if (!['PIX', 'CREDIT', 'OTHER'].includes(value)) setInstallments(1);
         onDirty?.();
     }
 
@@ -78,6 +81,7 @@ export function ExpenseForm({
                 setPaymentMethod('PIX');
                 setRevision(previous => previous + 1);
                 onSuccess?.();
+                if (record) router.refresh();
             });
         } finally {
             saving.current = false;
@@ -100,7 +104,7 @@ export function ExpenseForm({
                             {paymentMethod === 'CREDIT' ? (
                                 <Select name="cardId" label="Cartão (opcional)" options={[{ value: '', label: 'Sem cartão associado' }, ...cards.map(card => ({ value: card.id, label: card.name }))]} defaultValue={record?.cardId ?? ""} />
                             ) : <></>}
-                            {record && type === 'FIXED' ? <Input name="endsOn" label="Encerrar recorrência em" type="date" defaultValue={record.endsOn || end.toISOString().slice(0, 10)} /> : <></>}
+                            {record && type === 'FIXED' && installments === 1 ? <Input name="endsOn" label="Encerrar recorrência em" type="date" defaultValue={record.endsOn || end.toISOString().slice(0, 10)} /> : <></>}
                         </Form>
                     </fieldset>
                     <p className={styles['expense-form__feedback']} role="status">{feedback.error}</p>
