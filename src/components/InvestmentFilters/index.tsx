@@ -3,7 +3,7 @@
 import { Input } from '@erikacarvalho/react/Input';
 import { Select } from '@erikacarvalho/react/Select';
 import { Button } from '@/components/ecds-v1/compat';
-import styles from '@/app/investments/page.module.css';
+import styles from '@/app/(app)/investments/page.module.css';
 
 type Filters = { q?: string; type?: string; institution?: string; status?: string; sort?: string };
 

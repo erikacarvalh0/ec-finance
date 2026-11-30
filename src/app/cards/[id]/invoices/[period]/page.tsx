@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import styles from '../../../page.module.css';
+import styles from '@/app/(app)/cards/page.module.css';
 import { notFound, redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
 import { auth } from '@/lib/auth';

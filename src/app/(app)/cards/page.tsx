@@ -1,5 +1,4 @@
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
-import { AppShell } from '@/components/layout/app-shell';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
@@ -34,7 +33,7 @@ export default async function CardsPage({searchParams}:{searchParams:Promise<{mo
  const total=known.reduce((n,r)=>n+(r.total??BigInt(0)),BigInt(0)),open=paid.reduce((n,r)=>n+(r.balance??BigInt(0)),BigInt(0));
  const pages=Math.max(1,Math.ceil(rows.length/10)),page=Math.min(pages,Math.max(1,Math.trunc(Number(query.invoicePage)||1)));
  const href=(p:number)=>{const q=new URLSearchParams({month,invoicePage:String(p)});ids.forEach(id=>q.append('cardId',id));return '/cards?'+q;};
- return <AppShell><div className={`finance-page ${styles.page}`}>
+ return <><div className={`finance-page ${styles.page}`}>
  <CardsManager cards={cards.map((c,i)=>({...c,creditLimitInCents:c.creditLimitInCents?.toString()??null,archivedAt:c.archivedAt?.toISOString()??null,estimate:estimates[i]?{used:estimates[i]!.estimatedUsedInCents.toString(),available:estimates[i]!.estimatedAvailableInCents.toString()}:null}))} month={month} selected={ids}>
                 <IndicatorGrid label="Indicadores de cartões">
                     <IndicatorCard
@@ -60,5 +59,5 @@ export default async function CardsPage({searchParams}:{searchParams:Promise<{mo
  <section className={styles.card}><h2>Faturas · {label(month)}</h2>{!rows.length?<p>Nenhuma fatura com lançamentos neste recorte.</p>:<div className={styles.scroll}><table><thead><tr><th>Cartão</th><th>Competência</th><th>Vencimento</th><th>Total</th><th>Status</th><th>Ações</th></tr></thead><tbody>{rows.slice((page-1)*10,page*10).map(row=><tr key={row.id}><td>{row.name}</td><td>{label(month)}</td><td>{row.due??'Não disponível'}</td><td className={styles.amount}>{row.total===null?'A consultar':formatCurrency(row.total)}</td><td>{row.status}</td><td><Link href={`/cards/${row.id}/invoices/${month}`}>Ver fatura</Link></td></tr>)}</tbody></table></div>}
  {pages>1&&<nav className={styles.pagination} aria-label="Paginação das faturas">{page>1&&<Link href={href(page-1)}>Anterior</Link>}<span>{page} de {pages}</span>{page<pages&&<Link href={href(page+1)}>Próxima</Link>}</nav>}
  </section><section className={styles.card}><h2>Compras e parcelas</h2><p>Selecione uma fatura para consultar os lançamentos.</p></section>
- </div></AppShell>;
+ </div></>;
 }

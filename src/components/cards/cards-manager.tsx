@@ -3,7 +3,7 @@ import { useState,useRef,useEffect,type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button,Input,Select } from '@/components/ecds-v1/compat';
 import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
-import styles from '@/app/cards/page.module.css';
+import styles from '@/app/(app)/cards/page.module.css';
 import { PAGE_SIZE_OPTIONS } from '@/components/finance/select-options';
 type Card={id:string;name:string;closingDay:number|null;dueDay:number|null;creditLimitInCents:string|null;archivedAt:string|null;estimate?:{used:string;available:string}|null};
 export function CardsManager({cards,month,selected,children}:{cards:Card[];month:string;selected:string[];children:ReactNode}){

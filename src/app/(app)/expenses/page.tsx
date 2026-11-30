@@ -1,6 +1,5 @@
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
-import { AppShell } from '@/components/layout/app-shell';
 import { redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
 import { auth } from '@/lib/auth';
@@ -107,7 +106,7 @@ export default async function ExpensesPage({
     })));
 
     return (
-        <AppShell>
+        <>
             <div className={`finance-page ${styles['expenses-page']}`}>
             <ExpenseHeader cards={cards} categories={categories} />
             <IndicatorGrid label="Indicadores de despesas">
@@ -142,6 +141,6 @@ export default async function ExpensesPage({
                 </Card>
             )}
             </div>
-        </AppShell>
+        </>
     );
 }

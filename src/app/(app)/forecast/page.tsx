@@ -1,4 +1,3 @@
-import { AppShell } from '@/components/layout/app-shell';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -30,7 +29,7 @@ export default async function ForecastPage() {
     );
 
     return (
-        <AppShell>
+        <>
             <div className="finance-page">
             <ForecastScenario history={months.slice(0,6).map(month => ({
                 period: `${month.year}-${String(month.month).padStart(2,'0')}`,
@@ -66,6 +65,6 @@ export default async function ForecastPage() {
                 })),
             }))} />
             </div>
-        </AppShell>
+        </>
     );
 }
