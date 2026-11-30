@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { preconnect } from 'react-dom';
 import '@erikacarvalho/react/tokens.css';
 import './globals.css';
 // Complete ECDS stylesheet (globals + every component). The DS no longer
@@ -17,6 +18,11 @@ export default function RootLayout({
 }: Readonly<{
     children: React.ReactNode;
 }>) {
+    // ECDS fonts are served by Google Fonts and only discovered after the
+    // stylesheet is parsed; opening the connection early saves the DNS/TLS
+    // round trip. Font requests are CORS, hence crossOrigin.
+    preconnect('https://fonts.gstatic.com', { crossOrigin: 'anonymous' });
+
     return (
         <html lang="pt-BR">
             <body>{children}</body>
