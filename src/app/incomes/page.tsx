@@ -37,7 +37,11 @@ export default async function IncomesPage({
         ? params.type as 'SALARY' | 'RECURRING' | 'OTHER'
         : undefined;
     const search = (params.search ?? '').slice(0, 100).trim();
-    const archived = parseIncomeArchiveView(params.view);
+    const [activeCount, archivedCount] = await Promise.all([
+        prisma.income.count({ where: { userId: session.user.id, archivedAt: null } }),
+        prisma.income.count({ where: { userId: session.user.id, archivedAt: { not: null } } }),
+    ]);
+    const archived = archivedCount > 0 && (parseIncomeArchiveView(params.view) || activeCount === 0);
     const filters = { type: validType, search, archived, month: /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month ?? '') ? params.month : undefined, categoryId: params.categoryId?.slice(0, 200), page: params.page };
     const { incomes, page, pages } = await getPagedIncomeHistory(prisma, session.user.id, filters);
 
@@ -53,7 +57,7 @@ export default async function IncomesPage({
             <IncomeHeader categories={categories.map(({ id, name }) => ({ id, name }))} />
             <IncomeSummary summary={summary} />
             <IncomeCharts data={charts} />
-            <IncomeHistory filters={filters} categories={categories} page={page} pages={pages} rows={incomes.map(income => ({
+            <IncomeHistory hasActive={activeCount > 0} hasArchived={archivedCount > 0} filters={filters} categories={categories} page={page} pages={pages} rows={incomes.map(income => ({
                 id: income.id,
                 date: (income.date ?? income.createdAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
                 description: income.description ?? income.responsible ?? (income.type === 'SALARY' ? 'Salário' : 'Outra entrada'),

@@ -12,6 +12,8 @@ test('income actions confirm archive and restore without deleting records', asyn
         await context.addCookies([{ name: 'authjs.session-token', value: sessionToken, url: 'http://127.0.0.1:3100', httpOnly: true, sameSite: 'Lax' }]);
         const income = await db.income.create({ data: { userId, type: 'OTHER', amountInCents: BigInt(250000), description: 'Projeto teste', date: new Date('2026-11-01T00:00:00Z') } });
         await page.goto('/incomes');
+        await expect(page.getByRole('heading', { name: 'Histórico de entradas' })).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Entradas arquivadas' })).toHaveCount(0);
         const row = page.getByRole('row').filter({ hasText: 'Projeto teste' });
         await row.getByRole('button', { name: 'Ações de Projeto teste' }).click();
         await page.getByRole('button', { name: 'Editar entrada', exact: true }).click();
@@ -24,12 +26,16 @@ test('income actions confirm archive and restore without deleting records', asyn
         await row.getByRole('button', { name: 'Ações de Projeto teste' }).click();
         await page.getByRole('button', { name: 'Arquivar entrada', exact: true }).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
-        await expect(row).toHaveCount(0);
-        await page.getByRole('link', { name: 'Entradas arquivadas' }).click();
+        await expect(page.getByRole('heading', { name: 'Entradas arquivadas' })).toBeVisible();
+        await expect(row).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Entradas ativas' })).toHaveCount(0);
+        expect((await db.income.findUniqueOrThrow({ where: { id: income.id } })).archivedAt).not.toBeNull();
         await row.getByRole('button', { name: 'Ações de Projeto teste' }).click();
         await page.getByRole('button', { name: 'Restaurar entrada', exact: true }).click();
         await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
-        await expect(row).toHaveCount(0);
+        await expect(page.getByRole('heading', { name: 'Histórico de entradas' })).toBeVisible();
+        await expect(row).toBeVisible();
+        await expect(page.getByRole('link', { name: 'Entradas arquivadas' })).toHaveCount(0);
         expect((await db.income.findUniqueOrThrow({ where: { id: income.id } })).archivedAt).toBeNull();
     } finally {
         await db.income.deleteMany({ where: { userId } });
