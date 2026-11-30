@@ -8,6 +8,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       - run: node scripts/setup-design-system-v1.mjs
       - run: node -e "const p=require('@erikacarvalho/react/package.json');if(!p.repository.url.includes('ds-v1'))throw Error('Wrong package')"
