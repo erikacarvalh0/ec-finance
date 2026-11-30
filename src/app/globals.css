@@ -333,3 +333,16 @@ header p, h1 + p { color: var(--grey3); }
 
 /* Preserve the ECDS ghost action appearance from staging. */
 body .button.finance-ds-button-ghost { background: transparent; color: inherit; }
+
+/* Native controls and ECDS neutral text share the application ink token. */
+body :where(input, select, textarea, button, dialog) {
+    color: inherit;
+}
+
+body .input,
+body .card__subtitle,
+body .card__text,
+body .dialog__title,
+body .dialog__text {
+    color: var(--finance-ink);
+}

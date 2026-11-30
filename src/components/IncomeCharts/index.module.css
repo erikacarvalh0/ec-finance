@@ -20,7 +20,7 @@
             font-size: 20px;
             line-height: 28px;
             font-weight: 700;
-            color: #101127;
+            color: var(--finance-ink);
 
             & svg {
                 width: 24px;
@@ -68,12 +68,12 @@
         justify-content: center;
         text-align: center;
         overflow-wrap: anywhere;
-        color: #3b4262;
+        color: var(--finance-ink);
         font-size: 14px;
 
         & strong {
             font-size: 20px;
-            color: #101127;
+            color: var(--finance-ink);
         }
     }
 
