@@ -42,7 +42,6 @@
     background: #EAF8F5;
     border-radius: 12px;
     padding: 24px 20px;
-    min-height: 140px;
     margin: 28px 0 0;
     display: flex;
     flex-direction: column;
@@ -60,11 +59,8 @@
     color: var(--finance-ink);
     overflow-wrap: anywhere;
 }
-.flowRow {
-    margin-top: var(--finance-space-32);
-}
-.flowRow + .flowRow {
-    margin-top: var(--finance-space-24);
+.card :global(.card__content) > .flowRow {
+    margin-top: var(--gridSize2x, var(--finance-space-16));
 }
 .card .summary {
     margin-top: var(--finance-space-24);

@@ -215,7 +215,7 @@ export default async function DashboardPage({
                                 </div>
 </>) : (
                                 <section aria-label="Compras por cartão" className={overviewStyles['preview']}>
-                                    <h2><span aria-hidden="true"><CreditCard /></span>Compras por cartão</h2>
+                                    <h2>Compras por cartão</h2>
                                     <p>Acompanhe as compras registradas neste mês</p>
                                     <div className={overviewStyles['preview__summary']}>
                                     <div>
@@ -226,9 +226,6 @@ export default async function DashboardPage({
                                     </div>
                                     <ul>{cardPreview.rows.map(row => <li key={row.id} className={overviewStyles['preview__card-row']}>
                                     <Link href={`/cards?month=${monthKey}&cardId=${encodeURIComponent(row.id)}`}>
-                                    <span aria-hidden="true">
-                                    <CreditCard />
-                                    </span>
                                     <div>
                                     <strong>{row.name}</strong>
                                     <small>{row.count} {row.count === 1 ? 'compra' : 'compras'} no mês</small>
