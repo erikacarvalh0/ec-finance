@@ -4,6 +4,9 @@
     width: 100%;
     container-type: inline-size;
 
+    /* ExpenseTable owns pagination; hide the duplicate ECDS controls. */
+    & > :global(.pagination) { display: none; }
+
     & table {
         width: 100%;
         max-width: 100%;
