@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useRef, useState, type ComponentPropsWithoutRef, type ChangeEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type ChangeEvent } from 'react';
+import { createPortal } from 'react-dom';
 import styles from './index.module.css';
 
 type Props = ComponentPropsWithoutRef<'input'> & { label?: string; customClass?: string };
@@ -7,6 +8,11 @@ const iso = (date: Date) => [date.getFullYear(), String(date.getMonth()+1).padSt
 const display = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) ? value.split('-').reverse().join('/') : '';
 const monthFormat = new Intl.DateTimeFormat('pt-BR', { month:'long', year:'numeric' });
 export function DatePicker({ label, customClass, name, value, defaultValue, onChange, min, max, required, disabled, id, className, type: _type, ...props }: Props) {
+    const generatedId = useId();
+    const inputId = id || generatedId;
+    const [form, setForm] = useState<HTMLFormElement | null>(null);
+    const visible = useRef<HTMLInputElement>(null);
+    useEffect(() => { setForm(visible.current?.form ?? null); }, []);
     const initial = String(value ?? defaultValue ?? '');
     const [internal, setInternal] = useState(initial);
     const selected = value === undefined ? internal : String(value);
@@ -17,8 +23,8 @@ export function DatePicker({ label, customClass, name, value, defaultValue, onCh
     const field = useRef<HTMLInputElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
     useEffect(() => {
-        const form = field.current?.form;
-        const reset = () => { setInternal(String(defaultValue ?? '')); setDraft(null); setOpen(false); };
+        const form = visible.current?.form;
+        const reset = () => { setInternal(String(defaultValue ?? '')); setDraft(null); visible.current?.setCustomValidity(''); setOpen(false); };
         form?.addEventListener('reset', reset);
         return () => form?.removeEventListener('reset', reset);
     }, [defaultValue]);
@@ -43,10 +49,10 @@ export function DatePicker({ label, customClass, name, value, defaultValue, onCh
     const days = new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
     const allowed = (day: string) => (!min || day >= String(min)) && (!max || day <= String(max));
     return <div ref={root} className={[styles.root,customClass,className].filter(Boolean).join(' ')} lang="pt-BR" onKeyDown={event => { if(event.key==='Escape' && open){event.stopPropagation();event.preventDefault();setOpen(false);trigger.current?.focus();} }}>
-        {label && <label htmlFor={id || name}>{label}</label>}
-        <input ref={field} type="hidden" name={name} value={selected} disabled={disabled} aria-hidden="true" />
+        {label && <label htmlFor={inputId}>{label}</label>}
+        {form && createPortal(<input ref={field} type="hidden" name={name} value={selected} disabled={disabled} aria-hidden="true" />, form)}
         <div className={styles.trigger}>
-            <input id={id || name} type="text" inputMode="numeric" placeholder="dd/mm/aaaa" value={draft ?? display(selected)} disabled={disabled} required={required} aria-label={props['aria-label'] || label} aria-labelledby={props['aria-labelledby']} aria-describedby={props['aria-describedby']} aria-invalid={props['aria-invalid']} onChange={event => {
+            <input ref={visible} id={inputId} type="text" inputMode="numeric" placeholder="dd/mm/aaaa" value={draft ?? display(selected)} disabled={disabled} required={required} aria-label={props['aria-label'] || label} aria-labelledby={props['aria-labelledby']} aria-describedby={props['aria-describedby']} aria-invalid={props['aria-invalid']} onChange={event => {
                 const raw = event.target.value;
                 setDraft(raw);
                 const next = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : /^\d{2}\/\d{2}\/\d{4}$/.test(raw) ? raw.split('/').reverse().join('-') : '';
