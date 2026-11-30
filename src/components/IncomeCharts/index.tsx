@@ -1,10 +1,10 @@
 import type { summarizeIncomeCharts } from '@/modules/income/charts';
+import { DonutChart } from '@/components/DonutChart';
 import styles from './index.module.css';
 
 type Data = ReturnType<typeof summarizeIncomeCharts>;
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const monthLabel = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' });
-const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
 const format = (cents: bigint) => money.format(Number(cents) / 100);
 
 export function IncomeEvolutionChart({ months }: { months: Data['months'] }) {
@@ -37,28 +37,10 @@ export function IncomeEvolutionChart({ months }: { months: Data['months'] }) {
 }
 
 export function IncomeDistributionChart({ types, total }: Pick<Data, 'types' | 'total'>) {
-    let offset = 0;
-    const segments = types.map(type => {
-        const fraction = total > BigInt(0) ? Number(type.cents) / Number(total) : 0;
-        const start = offset;
-        offset += fraction;
-        return { ...type, fraction, start };
-    });
     return (
         <article className={styles['income-charts__card']}>
             <h2>Entradas por tipo</h2>
-            <div className={styles['income-charts__distribution']}>
-                <div className={styles['income-charts__donut']}>
-                    <svg viewBox="0 0 200 200" aria-hidden="true">
-                        <circle cx="100" cy="100" r="84" fill="none" stroke="#E7ECF2" strokeWidth="30" />
-                        {segments.filter(segment => segment.fraction > 0).map(segment => <circle key={segment.type} cx="100" cy="100" r="84" fill="none" stroke={segment.color} strokeWidth="30" pathLength="100" strokeDasharray={`${segment.fraction * 100} ${(1 - segment.fraction) * 100}`} strokeDashoffset={-segment.start * 100} transform="rotate(-90 100 100)" />)}
-                    </svg>
-                    <div className={styles['income-charts__center']}><strong>{format(total)}</strong><span>Total</span></div>
-                </div>
-                <ul className={styles['income-charts__legend']}>
-                    {segments.map(segment => <li key={segment.type}><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill={segment.color} /></svg><span>{segment.name}</span><strong>{percent.format(segment.fraction)}</strong></li>)}
-                </ul>
-            </div>
+            <DonutChart total={format(total)} segments={types.map(type => ({ name: type.name, color: type.color, fraction: total > BigInt(0) ? Number(type.cents) / Number(total) : 0 }))} />
             {total === BigInt(0) && <p>Nenhuma entrada registrada neste mês.</p>}
         </article>
     );
