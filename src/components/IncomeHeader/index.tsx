@@ -57,7 +57,7 @@ export function IncomeHeader({ categories }: {
                 <h1>Entradas</h1>
                 <p>Registre e acompanhe todas as suas receitas.</p>
             </div>
-            <Button type="button" outline className={styles['income-header__action']} onClick={event => { trigger.current = event.currentTarget; setSuccess(''); setOpen(true); }} icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <Button type="button" className={styles['income-header__action']} onClick={event => { trigger.current = event.currentTarget; setSuccess(''); setOpen(true); }} icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                     <path d="M12 5v14M5 12h14" />
                 </svg>}>Nova entrada</Button>
             {open && (
