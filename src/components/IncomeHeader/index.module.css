@@ -49,47 +49,28 @@
 }
 
 .income-dialog {
-    box-sizing: border-box;
-    width: 660px;
-    max-width: calc(100vw - 32px);
-    max-height: calc(100dvh - 32px);
-    padding: var(--finance-space-28);
-    margin: auto;
-    background: var(--finance-color-fafbfd);
-    color: var(--finance-ink);
-    border: 1px solid var(--finance-color-e1e7f0);
-    border-radius: 18px;
-    box-shadow: 0 16px 48px rgba(16, 17, 39, .18);
-    overflow: auto;
-
-    &::backdrop {
-        background: rgba(16, 17, 39, .48);
+    & :global(.dialog) {
+        width: 660px;
+        max-width: calc(100vw - 32px);
+        max-height: calc(100dvh - 32px);
+        overflow: auto;
     }
 
-    & .income-dialog__header {
+    & :global(.dialog__close) {
+        background-color: transparent;
+        color: var(--finance-color-008b8e);
+        border: 0;
+
+        &:hover,
+        &:focus-visible {
+            background-color: transparent;
+        }
+    }
+
+    & :global(.dialog__header) {
         display: flex;
         align-items: center;
         gap: var(--finance-space-12);
-        margin-bottom: var(--finance-space-12);
-        background: transparent;
-
-        & h2 {
-            flex: 1;
-            margin: 0;
-            font-size: var(--finance-font-22);
-            line-height: 30px;
-            font-weight: 700;
-        }
-
-        & button {
-            width: 40px;
-            height: 40px;
-            background: transparent;
-            border: 0;
-            color: var(--finance-color-008b8e);
-            font-size: var(--finance-font-26);
-            cursor: pointer;
-        }
     }
 
     & .income-dialog__icon {
@@ -100,5 +81,10 @@
         border-radius: 10px;
         background: var(--finance-color-d5f3f1);
         color: var(--finance-color-008b8e);
+    }
+
+    & .income-dialog__intro {
+        color: var(--grey3);
+        margin-bottom: var(--finance-space-24);
     }
 }
