@@ -1,6 +1,17 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { render, screen, cleanup } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IndicatorCard, IndicatorGrid } from './index';
+
+vi.mock('@erikacarvalho/react/Icons', () => ({
+    ArrowUp: () => null,
+    ArrowDown: () => null,
+    Wallet: () => null,
+    Calendar: () => null,
+    CreditCard: () => null,
+}));
+
+afterEach(cleanup);
 
 describe('IndicatorCard', () => {
     it('renders monetary values and optional supporting content', () => {
