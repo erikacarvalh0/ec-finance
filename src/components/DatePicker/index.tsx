@@ -44,9 +44,9 @@ export function DatePicker({ label, customClass, name, value, defaultValue, onCh
     const allowed = (day: string) => (!min || day >= String(min)) && (!max || day <= String(max));
     return <div ref={root} className={[styles.root,customClass,className].filter(Boolean).join(' ')} lang="pt-BR" onKeyDown={event => { if(event.key==='Escape' && open){event.stopPropagation();event.preventDefault();setOpen(false);trigger.current?.focus();} }}>
         {label && <label htmlFor={id || name}>{label}</label>}
-        <input ref={field} type="hidden" name={name} value={selected} disabled={disabled} />
+        <input ref={field} type="hidden" name={name} value={selected} disabled={disabled} aria-hidden="true" />
         <div className={styles.trigger}>
-            <input id={id || name} type="text" inputMode="numeric" placeholder="dd/mm/aaaa" value={draft ?? display(selected)} disabled={disabled} required={required} aria-label={props['aria-label'] || label} aria-describedby={props['aria-describedby']} aria-invalid={props['aria-invalid']} onChange={event => {
+            <input id={id || name} type="text" inputMode="numeric" placeholder="dd/mm/aaaa" value={draft ?? display(selected)} disabled={disabled} required={required} aria-label={props['aria-label'] || label} aria-labelledby={props['aria-labelledby']} aria-describedby={props['aria-describedby']} aria-invalid={props['aria-invalid']} onChange={event => {
                 const raw = event.target.value;
                 setDraft(raw);
                 const next = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : /^\d{2}\/\d{2}\/\d{4}$/.test(raw) ? raw.split('/').reverse().join('-') : '';
