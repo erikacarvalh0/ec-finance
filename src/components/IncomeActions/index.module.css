@@ -55,17 +55,3 @@
     gap: var(--finance-space-12);
 }
 
-/* Keep the ECDS dialog icon and title together, including long titles. */
-.actions :global(.dialog__header) {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: var(--finance-space-12);
-}
-
-.actions :global(.dialog__title) {
-    flex: 0 1 auto;
-    min-width: 0;
-    margin: 0;
-    text-align: left;
-}
