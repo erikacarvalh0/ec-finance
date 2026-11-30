@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Page } from './index';
+import { AppShell } from './app-shell';
 import { signOut } from 'next-auth/react';
 
 vi.mock('next-auth/react', () => ({ signOut: vi.fn().mockResolvedValue(undefined) }));
@@ -18,16 +18,16 @@ vi.mock('@erikacarvalho/react/Sidebar', () => ({
 }));
 afterEach(cleanup);
 
-describe('Page', () => {
+describe('AppShell', () => {
     it('renders one sidebar and places children inside main', () => {
-        render(<Page><h1>Despesas</h1></Page>);
+        render(<AppShell><h1>Despesas</h1></AppShell>);
         expect(screen.getAllByRole('navigation')).toHaveLength(1);
         expect(within(screen.getByRole('navigation')).getByRole('button', { name: 'Sair' })).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Despesas' }).getAttribute('aria-current')).toBe('page');
         expect(within(screen.getByRole('main')).getByRole('heading', { name: 'Despesas' })).toBeTruthy();
     });
     it('signs out from the shared footer', async () => {
-        render(<Page>Conteúdo</Page>);
+        render(<AppShell>Conteúdo</AppShell>);
         fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
         await waitFor(() => expect(signOut).toHaveBeenCalledWith({ redirectTo: '/sign-in' }));
     });

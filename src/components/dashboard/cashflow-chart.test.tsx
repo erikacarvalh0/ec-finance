@@ -2,7 +2,7 @@
 import { render, screen, cleanup } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
-import { CashflowChart } from './index';
+import { CashflowChart } from './cashflow-chart';
 vi.mock('@erikacarvalho/react/Card', () => ({ Card: ({children}: {children: ReactNode}) => <article>{children}</article> }));
 vi.mock('@erikacarvalho/react/Chart', () => ({ Chart: ({data}: {data: unknown}) => <div data-testid="chart">{JSON.stringify(data)}</div> }));
 afterEach(cleanup);

@@ -17,7 +17,7 @@ const navigation = [
     { href: '/reports', label: 'Relatórios', Icon: ChartBar },
 ];
 
-export function Page({ children }: { children: ReactNode }) {
+export function AppShell({ children }: { children: ReactNode }) {
     const pathname = usePathname() ?? '';
     const items = navigation.map(({ Icon, href, label }) => ({
         href, label, icon: <Icon />,

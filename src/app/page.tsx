@@ -1,10 +1,10 @@
 import { redirect } from 'next/navigation';
-import { CashflowChart } from '@/components/CashflowChart';
-import { ExpensesByCategory } from '@/components/ExpensesByCategory';
-import { FinancialSummary } from '@/components/FinancialSummary';
-import { FinancialOverview } from '@/components/FinancialOverview';
-import { DashboardHeader } from '@/components/DashboardHeader';
-import { Page } from '@/components/Page';
+import { CashflowChart } from '@/components/dashboard/cashflow-chart';
+import { ExpensesByCategory } from '@/components/dashboard/expenses-by-category';
+import { FinancialSummary } from '@/components/dashboard/financial-summary';
+import { FinancialOverview } from '@/components/dashboard/financial-overview';
+import { DashboardHeader } from '@/components/dashboard/dashboard-header';
+import { AppShell } from '@/components/layout/app-shell';
 import { BudgetSummaryCard } from '@/components/dashboard/budget-summary-card';
 import { CardTransactionsCard } from '@/components/dashboard/card-transactions-card';
 import { FixedExpensesCard } from '@/components/dashboard/fixed-expenses-card';
@@ -36,7 +36,7 @@ export default async function DashboardPage({
     );
 
     return (
-        <Page>
+        <AppShell>
             <DashboardHeader
                 name={session.user.name ?? session.user.email}
                 month={selected.period}
@@ -66,6 +66,6 @@ export default async function DashboardPage({
             <ForecastTableCard months={forecast} />
             <FixedExpensesCard fixed={fixed} />
             <CardTransactionsCard transactions={transactions} />
-        </Page>
+        </AppShell>
     );
 }

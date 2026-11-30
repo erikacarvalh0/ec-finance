@@ -2,7 +2,7 @@
 import { render, screen, cleanup } from '@testing-library/react';
 import { afterEach, it, expect, vi } from 'vitest';
 import type { ReactNode } from 'react';
-import { ExpensesByCategory } from './index';
+import { ExpensesByCategory } from './expenses-by-category';
 
 vi.mock('@erikacarvalho/react/Card', () => ({
     Card: ({ children }: { children: ReactNode }) => <article>{children}</article>,

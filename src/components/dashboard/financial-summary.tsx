@@ -1,7 +1,7 @@
 'use client';
 
 import { ArrowUp, ArrowDown, Wallet } from '@erikacarvalho/react/Icons';
-import { MetricCard } from '../MetricCard';
+import { MetricCard } from './metric-card';
 import { formatCurrency } from '@/lib/money';
 
 type FinancialSummaryProps = {
