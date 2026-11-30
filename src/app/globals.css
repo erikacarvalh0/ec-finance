@@ -391,3 +391,18 @@ body dialog .finance-dialog__subtitle {
     font-size: var(--finance-dialog-subtitle-size);
     line-height: 1.5;
 }
+
+/* Shared ECDS dialog heading: keep icon and title adjacent. */
+body dialog .dialog__header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--finance-space-12);
+}
+
+body dialog .dialog__title {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
+    text-align: left;
+}
