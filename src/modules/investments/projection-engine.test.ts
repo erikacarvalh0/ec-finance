@@ -1,7 +1,8 @@
 import { describe,it,expect } from 'vitest';
 import { annualToMonthly,projectInvestment,projectPortfolio } from './projection-engine';
+import type { ProjectionAssumptions } from './projection-assumptions';
 const start='2026-01-01', end='2027-01-01';
-const base={initialBalanceInCents:'100000',referenceDate:start,expectedRate:12,periodicity:'ANNUAL',rateKind:'FIXED',maturityDate:null,reinvestmentAnnualRate:null,costsAndTaxes:'GROSS',flows:[]};
+const base:ProjectionAssumptions={initialBalanceInCents:'100000',referenceDate:start,expectedRate:12,periodicity:'ANNUAL',rateKind:'FIXED',maturityDate:null,reinvestmentAnnualRate:null,costsAndTaxes:'GROSS',flows:[]};
 describe('projection engine',()=>{
  it('converts effective annual rates equivalently',()=>expect((1+annualToMonthly(12))**12).toBeCloseTo(1.12,12));
  it('compounds annual returns and permits losses',()=>{

@@ -22,3 +22,11 @@ export const assumptionsSchema=z.object({
     if(v.flows.some(f=>f.date<=v.referenceDate))ctx.addIssue({code:'custom',path:['flows'],message:'Movimentações devem ser posteriores à referência.'});
 });
 export type ProjectionAssumptions=z.infer<typeof assumptionsSchema>;
+
+// Server-side gate for stored or submitted assumptions: the projection engine
+// and the client components only receive data that already passed the schema,
+// so zod never has to ship to the browser.
+export function parseProjectionAssumptions(input:unknown):ProjectionAssumptions|null{
+    const parsed=assumptionsSchema.safeParse(input);
+    return parsed.success?parsed.data:null;
+}

@@ -5,10 +5,11 @@ import { Select, Button } from '@/components/ecds-v1/compat';
 import { Accordion } from '@erikacarvalho/react/Accordion';
 import { useState } from 'react';
 import { projectPortfolio } from '@/modules/investments/projection-engine';
+import type { ProjectionAssumptions } from '@/modules/investments/projection-assumptions';
 import { ProjectionEditor } from './Editor';
 import fields from '@/components/InvestmentFilterFields/index.module.css';
 import styles from './index.module.css';
-type Item={id:string;name:string;assumptions:Record<string,unknown>};
+type Item={id:string;name:string;assumptions:Partial<Record<string,ProjectionAssumptions|null>>};
 const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100);
 export function PortfolioProjection({items,today}:{items:Item[];today:string}){
  const [data,setData]=useState(items),[scenario,setScenario]=useState('BASE'),[scope,setScope]=useState('all'),[selected,setSelected]=useState<string[]>([]),[horizon,setHorizon]=useState('12'),[custom,setCustom]=useState(''),[editor,setEditor]=useState(false);
