@@ -6,12 +6,14 @@ const findIncome = vi.fn();
 const upsertExpense = vi.fn();
 const upsertIncome = vi.fn();
 
-const database = {
+const tx = {
     expense: { findFirst: findExpense },
     income: { findFirst: findIncome },
     expenseOccurrence: { upsert: upsertExpense },
     incomeOccurrence: { upsert: upsertIncome },
-} as unknown as Parameters<typeof updateForecastOccurrence>[0];
+};
+const runTransaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx));
+const database = { $transaction: runTransaction } as unknown as Parameters<typeof updateForecastOccurrence>[0];
 
 const record = {
     id: 'expense-a',
@@ -69,6 +71,26 @@ describe('forecast occurrence mutations', () => {
                 actualAmountInCents: BigInt(2900),
             }),
         }));
+    });
+
+    it('reads the source and writes the occurrence in one serializable transaction', async () => {
+        await updateForecastOccurrence(database, 'owner-a', 'expense', 'expense-a', {
+            month: '2027-02',
+            status: 'SETTLED',
+        });
+
+        expect(runTransaction).toHaveBeenCalledTimes(1);
+        expect(runTransaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: 'Serializable' });
+        expect(upsertExpense).toHaveBeenCalledTimes(1);
+    });
+
+    it('propagates a failed occurrence write', async () => {
+        upsertExpense.mockRejectedValue(new Error('write failed'));
+
+        await expect(updateForecastOccurrence(database, 'owner-a', 'expense', 'expense-a', {
+            month: '2027-02',
+            status: 'SETTLED',
+        })).rejects.toThrow('write failed');
     });
 
     it('rejects an unrelated tenant source without writing', async () => {

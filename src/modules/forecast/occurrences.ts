@@ -1,4 +1,4 @@
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { buildMonthlyForecast } from './schedule';
 
@@ -23,7 +23,23 @@ const updateSchema = z.object({
 
 export type OccurrenceUpdate = z.input<typeof updateSchema>;
 
+// Serializable: the source must still schedule this month when the occurrence
+// is written, and settling must not interleave with an edit of the source
+// (updateOwnedExpense/updateOwnedIncome forbid edits once an occurrence is settled).
 export async function updateForecastOccurrence(
+    database: Pick<PrismaClient, '$transaction'>,
+    userId: string,
+    kind: 'expense' | 'income',
+    sourceId: string,
+    input: OccurrenceUpdate,
+) {
+    return database.$transaction(
+        (tx) => applyOccurrenceUpdate(tx, userId, kind, sourceId, input),
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+}
+
+async function applyOccurrenceUpdate(
     database: Database,
     userId: string,
     kind: 'expense' | 'income',
