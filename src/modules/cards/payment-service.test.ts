@@ -5,7 +5,6 @@ const findCard = vi.fn();
 const findPurchases = vi.fn();
 const findExpenses = vi.fn();
 const listPayments = vi.fn();
-const findCardForSummary = vi.fn();
 const insertPayment = vi.fn();
 const findExisting = vi.fn();
 const db = {

@@ -1,4 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
+import { NotFoundError } from '@/lib/errors';
 
 export async function bulkReclassifyExpenses(
     database: Pick<PrismaClient, '$transaction'>,
@@ -15,13 +16,13 @@ export async function bulkReclassifyExpenses(
         if (categoryId !== null && !await tx.category.findFirst({
             where: { id: categoryId, userId, type: 'EXPENSE' }, select: { id: true },
         })) {
-            throw new Error('Category not found');
+            throw new NotFoundError('Category not found');
         }
         const result = await tx.expense.updateMany({
             where: { id: { in: ids }, userId }, data: { categoryId },
         });
         if (result.count !== ids.length) {
-            throw new Error('Expense selection not found');
+            throw new NotFoundError('Expense selection not found');
         }
         return result.count;
     });

@@ -1,16 +1,25 @@
 # Design System integration
 
-Upstream: https://github.com/erikacarvalh0/erikacarvalho-ds
+Upstream: https://github.com/erikacarvalh0/erikacarvalho-ds-v1
 
-The initial EC Finance UI used self-contained DS-prefixed temporary components. This PR replaces them with actual upstream `Button` and `Card` via imports from `@erikacarvalho/react`. Upstream is currently a monorepo whose publishable React package sits at `packages/react`; npm Git URLs install only the repository root package, not an arbitrary workspace. The integration therefore bootstraps a pinned upstream git commit and builds the React workspace locally.
+EC Finance consumes `@erikacarvalho/react` from **erikacarvalho-ds-v1**. Components are imported through per-component entrypoints such as `@erikacarvalho/react/Button`, `/Card`, `/Chart`, `/Icons` and `/Sidebar`. Project adapters live in `src/components/ecds-v1`: `compat.tsx` exposes the field and layout primitives used by forms.
+
+The package has not been published to a registry yet. `npm run setup:ds` runs `scripts/setup-design-system-v1.mjs`, which:
+
+1. fetches the pinned upstream commit (`revision`) into a temporary directory;
+2. applies the local patches the pinned revision still needs (icon barrel consolidation and SVG `title` prop types);
+3. builds the package with `npm pack` and installs the tarball without saving it to `package.json`.
+
+The same command runs in CI and in `vercel-build`. The `ECDS v1 setup validation` workflow checks that the installed package comes from erikacarvalho-ds-v1.
 
 ## Upgrade steps
 
-1. Review upstream commit and React library changelog.
-2. Change `REVISION` in `scripts/setup-design-system.mjs`.
-3. Run `npm install && npm run setup:ds && npm run typecheck && npm run build`.
+1. Review the upstream commit and its changesets.
+2. Change `revision` in `scripts/setup-design-system-v1.mjs`. Use a merged commit on upstream `main`, never a moving branch.
+3. Run `npm run setup:ds && npm run typecheck && npm test && npm run build`.
 4. Review visual differences, accessibility and peer dependency compatibility.
+5. Drop any local patch in the setup script once upstream ships the fix; the script throws if a patch no longer applies.
 
 ## Future
 
-Publish a semantically versioned package to npm or GitHub Packages and switch to a regular lockfile-tracked dependency. Do not use a floating Git branch for production deployments.
+Publish a semantically versioned package to npm or GitHub Packages and switch to a regular lockfile-tracked dependency.

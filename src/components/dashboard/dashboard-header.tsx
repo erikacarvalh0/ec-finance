@@ -1,5 +1,5 @@
-import { MonthSelector } from '../MonthSelector';
-import styles from './index.module.css';
+import { MonthSelector } from './month-selector';
+import styles from './dashboard-header.module.css';
 
 type DashboardHeaderProps = {
     name?: string | null;

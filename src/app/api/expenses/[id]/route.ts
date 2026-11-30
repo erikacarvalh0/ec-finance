@@ -1,7 +1,7 @@
 import { deleteArchivedExpense } from '@/modules/expenses/delete';
-import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
+import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { toErrorResponse } from '@/lib/error-response';
 import { updateOwnedExpense } from '@/modules/finance/edit-record';
 
 export const runtime = 'nodejs';
@@ -27,30 +27,7 @@ export async function PATCH(
             },
         }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
-        if (error instanceof UnauthorizedError) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-
-        if (error instanceof Error && error.message === 'Record not found') {
-            return Response.json({ error: 'Record not found' }, { status: 404 });
-        }
-
-        if (error instanceof Error && error.message === 'Settled occurrences prevent editing') {
-            return Response.json({ error: error.message }, { status: 409 });
-        }
-
-        if (error instanceof Error && error.message === 'Card not found') return Response.json({ error: 'Card not found' }, { status: 404 });
-
-        if (error instanceof Error && error.message === 'Category not found') {
-            return Response.json({ error: 'Category not found' }, { status: 404 });
-        }
-
-        if (error instanceof z.ZodError || error instanceof SyntaxError
-            || (error instanceof Error && error.message.startsWith('Amount exceeds'))) {
-            return Response.json({ error: 'Invalid expense update' }, { status: 400 });
-        }
-
-        throw error;
+        return toErrorResponse(error, { invalidMessage: 'Invalid expense update' });
     }
 }
 
@@ -63,7 +40,6 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
         if (result === 'protected') return Response.json({ error: 'Somente despesas arquivadas sem histórico ou vínculo financeiro podem ser excluídas.' }, { status: 409 });
         return new Response(null, { status: 204 });
     } catch (error) {
-        if (error instanceof UnauthorizedError) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        throw error;
+        return toErrorResponse(error);
     }
 }

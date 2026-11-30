@@ -24,9 +24,9 @@ export function PortfolioProjection({items,today}:{items:Item[];today:string}){
  const x=(i:number)=>90+i*620/Math.max(1,points.length-1),y=(n:number)=>220-(n-min)*190/(max-min);
  return <section className={styles.panel}><h2>Projeção de ganhos e perdas</h2>
  <div className={`${styles.controls} ${fields.fields}`}>
- <label>Escopo<Select name="projection-scope" value={scope} onChange={event => { const value = event.target.value; setScope(value); }}><option value="all">Carteira inteira</option><option value="selection">Selecionar investimentos</option></Select></label>
- <label>Horizonte<Select name="projection-horizon" value={horizon} onChange={event => { const value = event.target.value; setHorizon(value); }}>{[3,6,12,24].map(n => <option key={n} value={String(n)}>{n} meses</option>)}<option value="custom">Data personalizada</option></Select></label>
- <label>Cenário<Select name="projection-scenario" value={scenario} onChange={event => { const value = event.target.value; setScenario(value); }}><option value="CONSERVATIVE">Conservador</option><option value="BASE">Base</option><option value="OPTIMISTIC">Otimista</option></Select></label>
+ <Select name="projection-scope" label="Escopo" value={scope} onValueChange={setScope} options={[{ value: 'all', label: 'Carteira inteira' }, { value: 'selection', label: 'Selecionar investimentos' }]} />
+ <Select name="projection-horizon" label="Horizonte" value={horizon} onValueChange={setHorizon} options={[...[3, 6, 12, 24].map(n => ({ value: String(n), label: `${n} meses` })), { value: 'custom', label: 'Data personalizada' }]} />
+ <Select name="projection-scenario" label="Cenário" value={scenario} onValueChange={setScenario} options={[{ value: 'CONSERVATIVE', label: 'Conservador' }, { value: 'BASE', label: 'Base' }, { value: 'OPTIMISTIC', label: 'Otimista' }]} />
  <Button type="button" onClick={()=>setEditor(true)} disabled={!data.length}>Editar premissas</Button></div>
  {scope==='selection'&&<fieldset><legend>Investimentos incluídos</legend>{data.map(i=><label key={i.id}><input type="checkbox" checked={selected.includes(i.id)} onChange={e=>setSelected(s=>e.target.checked?[...s,i.id]:s.filter(id=>id!==i.id))}/>{i.name}</label>)}</fieldset>}
  {horizon==='custom'&&<label>Data final<DatePicker type="date" min={month(0)} max={month(120)} value={custom} onChange={e=>setCustom(e.target.value)}/></label>}

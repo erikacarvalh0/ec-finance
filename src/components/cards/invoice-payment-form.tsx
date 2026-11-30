@@ -1,9 +1,11 @@
 'use client';
-import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
-import { useRef, useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRef, type FormEvent } from 'react';
 import { Button, Input } from '@/components/ecds-v1/compat';
+import { FormFeedback } from '@/components/FormFeedback';
+import { useSubmitAction } from '@/components/shared/use-submit-action';
+import { parseReaisToCents } from '@/lib/money';
+import { sendJson } from '@/lib/send-json';
 
 export function InvoicePaymentForm({
     cardId,
@@ -14,21 +16,16 @@ export function InvoicePaymentForm({
     period: string;
     remainingInCents: string;
 }) {
-    const router = useRouter();
-    const [busy, setBusy] = useState(false);
-    const [message, setMessage] = useState('');
-    const confirmation = useFormConfirmation();
+    const submit = useSubmitAction();
+    // Reused across retries so a payment is not registered twice.
     const requestKey = useRef<string | null>(null);
 
     function toCents(value: string) {
-        const match = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value.trim());
+        const cents = parseReaisToCents(value);
 
-        if (!match) {
+        if (cents === null) {
             throw new Error('Informe um valor válido com até duas casas decimais.');
         }
-
-        const cents = BigInt(match[1]) * BigInt(100)
-            + BigInt((match[2] ?? '').padEnd(2, '0') || '0');
 
         if (cents <= BigInt(0) || cents > BigInt(remainingInCents)) {
             throw new Error('O pagamento deve ser maior que zero e não ultrapassar o saldo.');
@@ -37,13 +34,11 @@ export function InvoicePaymentForm({
         return cents.toString();
     }
 
-    async function submit(event: FormEvent<HTMLFormElement>) {
+    async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const form = event.currentTarget;
-        setBusy(true);
-        setMessage(''); confirmation.clear();
 
-        try {
+        await submit.run(async () => {
             const values = new FormData(form);
             const amountInCents = toCents(String(values.get('amount')));
             const paidAt = String(values.get('paidAt'));
@@ -52,38 +47,22 @@ export function InvoicePaymentForm({
                 requestKey.current = crypto.randomUUID();
             }
 
-            const response = await fetch(
+            await sendJson(
                 `/api/cards/${encodeURIComponent(cardId)}/invoices/${period}/payments`,
                 {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        amountInCents,
-                        paidAt,
-                        idempotencyKey: requestKey.current,
-                    }),
+                    body: { amountInCents, paidAt, idempotencyKey: requestKey.current },
+                    errorMessage: 'Não foi possível registrar o pagamento.',
                 },
             );
 
-            if (!response.ok) {
-                const result = await response.json().catch(() => ({}));
-                throw new Error(result.error ?? 'Não foi possível registrar o pagamento.');
-            }
-
             requestKey.current = null;
             form.reset();
-            confirmation.confirm('Pagamento registrado.');
-            router.refresh();
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Erro ao salvar pagamento.');
-        } finally {
-            setBusy(false);
-        }
+            return 'Pagamento registrado.';
+        });
     }
 
     return (
-        <form onChange={confirmation.clear} onSubmit={submit} className="finance-form">
+        <form onChange={submit.clear} onSubmit={onSubmit} className="finance-form">
             <label>
                 Valor pago (R$)
                 <Input
@@ -102,11 +81,11 @@ export function InvoicePaymentForm({
                     required
                 />
             </label>
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" disabled={submit.pending}>
                 Registrar pagamento
             </Button>
-            <span role="alert">{message}</span>
-            <FormFeedback message={confirmation.message} />
+            <span role="alert">{submit.error}</span>
+            <FormFeedback message={submit.success} />
         </form>
     );
 }

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { buildCardInvoice } from './invoice';
+import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
 type CardDatabase = Pick<
     PrismaClient,
@@ -95,12 +96,12 @@ export async function configureCardCycle(
     });
 
     if (!card) {
-        throw new Error('Card not found');
+        throw new NotFoundError('Card not found');
     }
 
     if ((card.closingDay !== data.closingDay || card.dueDay !== data.dueDay) && card.closingDay && card.dueDay) {
         const [transactions, expenses] = await Promise.all([database.transaction.count({where:{userId,cardId}}),database.expense.count({where:{userId,cardId,paymentMethod:'CREDIT'}})]);
-        if (transactions || expenses) throw new Error('Billing cycle change requires historical preservation');
+        if (transactions || expenses) throw new ConflictError('Não é possível alterar o ciclo de um cartão com lançamentos sem preservar o histórico.');
     }
     return database.creditCard.update({
         where: { id: cardId, userId },
@@ -126,11 +127,11 @@ export async function getUserCardInvoice(
     });
 
     if (!card) {
-        throw new Error('Card not found');
+        throw new NotFoundError('Card not found');
     }
 
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
-        throw new Error('Invalid invoice period');
+        throw new ValidationError('Invalid invoice period');
     }
 
     const [year, month] = period.split('-').map(Number);
@@ -208,14 +209,14 @@ export async function linkManualCardExpense(
     ]);
 
     if (!expense || !transaction) {
-        throw new Error('Record not found');
+        throw new NotFoundError('Record not found');
     }
 
     if (expense.paymentMethod !== 'CREDIT'
         || expense.installments !== 1
         || !expense.cardId
         || expense.cardId !== transaction.cardId) {
-        throw new Error('Card mismatch');
+        throw new ValidationError('Card mismatch');
     }
 
     return database.expense.update({

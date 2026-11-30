@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { PrismaClient } from '@prisma/client';
 import { getUserCardInvoice } from './service';
 import { summarizeInvoicePayments } from './payments';
+import { ConflictError, ValidationError } from '@/lib/errors';
 
 export type PaymentDatabase = Pick<
     PrismaClient,
@@ -18,14 +19,14 @@ export type InvoicePaymentInput = z.input<typeof paymentSchema>;
 
 function parsePeriod(period: string): Date {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
-        throw new Error('Invalid invoice period');
+        throw new ValidationError('Invalid invoice period');
     }
 
     const [year, month] = period.split('-').map(Number);
     const date = new Date(Date.UTC(year, month - 1, 1));
 
     if (date.getUTCFullYear() !== year) {
-        throw new Error('Invalid invoice period');
+        throw new ValidationError('Invalid invoice period');
     }
 
     return date;
@@ -64,7 +65,7 @@ export async function getInvoicePaymentSummary(
     });
 
     if (!card?.closingDay) {
-        throw new Error('Card billing cycle is not configured');
+        throw new ValidationError('Card billing cycle is not configured');
     }
 
     const payments = await database.invoicePayment.findMany({
@@ -106,7 +107,7 @@ export async function recordInvoicePayment(
     const amountInCents = BigInt(payload.amountInCents);
 
     if (amountInCents > BigInt('9223372036854775807')) {
-        throw new Error('Payment exceeds the supported range');
+        throw new ValidationError('Payment exceeds the supported range');
     }
 
     const existing = await database.invoicePayment.findUnique({
@@ -123,7 +124,7 @@ export async function recordInvoicePayment(
         if (existing.period !== period
             || existing.amountInCents !== amountInCents
             || existing.paidAt.toISOString().slice(0, 10) !== payload.paidAt) {
-            throw new Error('Payment request key already used');
+            throw new ConflictError('Payment request key already used');
         }
 
         return existing;
@@ -137,7 +138,7 @@ export async function recordInvoicePayment(
     );
 
     if (amountInCents > summary.balanceInCents) {
-        throw new Error('Payment exceeds remaining invoice balance');
+        throw new ConflictError('Payment exceeds remaining invoice balance');
     }
 
     return database.invoicePayment.create({

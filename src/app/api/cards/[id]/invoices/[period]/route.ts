@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
-import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
+import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { toErrorResponse } from '@/lib/error-response';
 import { getUserCardInvoice } from '@/modules/cards/service';
 
 export const runtime = 'nodejs';
@@ -23,21 +24,6 @@ export async function GET(
             })),
         }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
-        if (error instanceof UnauthorizedError) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-
-        if (error instanceof Error && error.message === 'Card not found') {
-            return Response.json({ error: 'Card not found' }, { status: 404 });
-        }
-
-        if (error instanceof Error && (
-            error.message === 'Invalid invoice period'
-            || error.message === 'Card billing cycle is not configured'
-        )) {
-            return Response.json({ error: error.message }, { status: 400 });
-        }
-
-        throw error;
+        return toErrorResponse(error);
     }
 }

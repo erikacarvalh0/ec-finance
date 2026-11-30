@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { PrismaClient } from '@prisma/client';
+import { NotFoundError, ValidationError } from '@/lib/errors';
 
 type Database = Pick<PrismaClient, 'investment' | 'investmentCashflow'>;
 
@@ -23,7 +24,7 @@ export async function recordInvestmentCashflow(
     const amountInCents = BigInt(parsed.amountInCents);
 
     if (amountInCents > BigInt('9223372036854775807')) {
-        throw new Error('Amount exceeds the supported range');
+        throw new ValidationError('Amount exceeds the supported range');
     }
 
     const investment = await database.investment.findFirst({
@@ -32,7 +33,7 @@ export async function recordInvestmentCashflow(
     });
 
     if (!investment) {
-        throw new Error('Investment not found');
+        throw new NotFoundError('Investment not found');
     }
 
     return database.investmentCashflow.create({

@@ -1,6 +1,7 @@
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
-import { expenseInputSchema, incomeInputSchema } from './validation';
+import { expenseInputSchema } from './validation';
+import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
 type Database = Pick<
     PrismaClient,
@@ -68,13 +69,27 @@ function requireValidAmount(value: string): bigint {
     const cents = BigInt(value);
 
     if (cents > BigInt('9223372036854775807')) {
-        throw new Error('Amount exceeds the supported range');
+        throw new ValidationError('Amount exceeds the supported range');
     }
 
     return cents;
 }
 
+// Serializable: the "no settled occurrences" check and the update must not
+// interleave with a concurrent settlement (updateForecastOccurrence).
 export async function updateOwnedExpense(
+    database: Pick<PrismaClient, '$transaction'>,
+    userId: string,
+    expenseId: string,
+    input: z.input<typeof expenseEditSchema>,
+) {
+    return database.$transaction(
+        (tx) => applyExpenseUpdate(tx, userId, expenseId, input),
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+}
+
+async function applyExpenseUpdate(
     database: Database,
     userId: string,
     expenseId: string,
@@ -92,7 +107,7 @@ export async function updateOwnedExpense(
     });
 
     if (!existing) {
-        throw new Error('Record not found');
+        throw new NotFoundError('Record not found');
     }
 
     const settledCount = await database.expenseOccurrence.count({
@@ -104,7 +119,7 @@ export async function updateOwnedExpense(
     });
 
     if (settledCount > 0) {
-        throw new Error('Settled occurrences prevent editing');
+        throw new ConflictError('Settled occurrences prevent editing');
     }
 
     if (data.categoryId) {
@@ -114,12 +129,12 @@ export async function updateOwnedExpense(
         });
 
         if (!category) {
-            throw new Error('Category not found');
+            throw new NotFoundError('Category not found');
         }
     }
 
     if (data.cardId && !await database.creditCard.findFirst({ where: { id: data.cardId, userId }, select: { id: true } })) {
-        throw new Error('Card not found');
+        throw new NotFoundError('Card not found');
     }
     return database.expense.update({
         where: { id: expenseId, userId },
@@ -138,6 +153,18 @@ export async function updateOwnedExpense(
 }
 
 export async function updateOwnedIncome(
+    database: Pick<PrismaClient, '$transaction'>,
+    userId: string,
+    incomeId: string,
+    input: z.input<typeof incomeEditSchema>,
+) {
+    return database.$transaction(
+        (tx) => applyIncomeUpdate(tx, userId, incomeId, input),
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+}
+
+async function applyIncomeUpdate(
     database: Database,
     userId: string,
     incomeId: string,
@@ -155,7 +182,7 @@ export async function updateOwnedIncome(
     });
 
     if (!existing) {
-        throw new Error('Record not found');
+        throw new NotFoundError('Record not found');
     }
 
     const settledCount = await database.incomeOccurrence.count({
@@ -167,13 +194,13 @@ export async function updateOwnedIncome(
     });
 
     if (settledCount > 0) {
-        throw new Error('Settled occurrences prevent editing');
+        throw new ConflictError('Settled occurrences prevent editing');
     }
 
     if (data.type !== 'SALARY' && data.categoryId && !await database.category.findFirst({
         where: { id: data.categoryId, userId, type: 'INCOME' },
         select: { id: true },
-    })) throw new Error('Category not found');
+    })) throw new NotFoundError('Category not found');
 
     const salaryCategory = data.type === 'SALARY' ? await database.category.upsert({ where: { userId_type_name: { userId, type: 'INCOME', name: 'Salário' } }, create: { userId, type: 'INCOME', name: 'Salário' }, update: {}, select: { id: true } }) : null;
     return database.income.update({

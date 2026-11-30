@@ -1,5 +1,5 @@
 import { listCategories } from '@/modules/categories/service';
-import { Page } from '@/components/Page';
+import { AppShell } from '@/components/layout/app-shell';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -13,13 +13,9 @@ import { IncomeHeader } from '@/components/IncomeHeader';
 import styles from './page.module.css';
 import { IncomeActions } from '@/components/IncomeActions';
 import { parseIncomeArchiveView } from '@/modules/income/archive-view';
+import { formatCurrency } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
-
-const currency = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
 
 export default async function IncomesPage({
     searchParams,
@@ -52,7 +48,7 @@ export default async function IncomesPage({
     ]);
 
     return (
-        <Page>
+        <AppShell>
             <div className={`finance-page ${styles['incomes-page']}`}>
             <IncomeHeader categories={categories.map(({ id, name }) => ({ id, name }))} />
             <IncomeSummary summary={summary} />
@@ -63,7 +59,7 @@ export default async function IncomesPage({
                 description: income.description ?? income.responsible ?? (income.type === 'SALARY' ? 'Salário' : 'Outra entrada'),
                 type: income.type === 'RECURRING' ? 'Recorrente' : income.type === 'SALARY' ? 'Salário' : 'Eventual',
                 category: categories.find(category => category.id === income.categoryId)?.name ?? 'Sem categoria',
-                amount: currency.format(Number(income.amountInCents) / 100),
+                amount: formatCurrency(income.amountInCents),
                 actions: <IncomeActions archived={archived} categories={categories.map(({ id, name }) => ({ id, name }))} record={{
                     kind: 'income', id: income.id, categoryId: income.categoryId ?? '',
                     amountInCents: income.amountInCents.toString(), type: income.type,
@@ -72,6 +68,6 @@ export default async function IncomesPage({
                 }} />,
             }))} />
             </div>
-        </Page>
+        </AppShell>
     );
 }

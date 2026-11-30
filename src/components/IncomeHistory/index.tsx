@@ -1,9 +1,10 @@
-import { MonthSelector } from '@/components/MonthSelector';
+import { MonthSelector } from '@/components/dashboard/month-selector';
 import { Button, Input, Select } from '@/components/ecds-v1/compat';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { HistoryQuery } from '@/modules/income/paged-history';
 import styles from './index.module.css';
+import { categoryOptions, INCOME_TYPE_OPTIONS } from '@/components/finance/select-options';
 
 export type IncomeHistoryRow = { id: string; date: string; description: string; type: string; category: string; amount: string; actions: ReactNode };
 
@@ -36,8 +37,8 @@ export function IncomeHistory({ filters, categories, rows, page, pages, hasActiv
             <form action="/incomes" className={styles['income-history__filters']}>
                 {filters.archived && <input type="hidden" name="view" value="archived" />}
                 <MonthSelector key={filters.month ?? ""} month={filters.month ?? ""} filter />
-                <label>Tipo<Select name="type" defaultValue={filters.type ?? ''}><option value="">Todos</option><option value="SALARY">Salário</option><option value="RECURRING">Recorrente</option><option value="OTHER">Eventual</option></Select></label>
-                <label>Categoria<Select name="categoryId" defaultValue={filters.categoryId ?? ''}><option value="">Todas</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</Select></label>
+                <Select name="type" label="Tipo" defaultValue={filters.type ?? ''} options={[{ value: '', label: 'Todos' }, ...INCOME_TYPE_OPTIONS]} />
+                <Select name="categoryId" label="Categoria" defaultValue={filters.categoryId ?? ''} options={[{ value: '', label: 'Todas' }, ...categoryOptions(categories)]} />
                 <label>Pesquisar descrição<Input name="search" type="search" maxLength={100} defaultValue={filters.search ?? ""} /></label>
                 <Button type="submit">Aplicar filtros</Button>
             </form>

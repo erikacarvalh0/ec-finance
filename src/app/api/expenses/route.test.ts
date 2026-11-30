@@ -17,6 +17,7 @@ vi.mock('@/modules/finance/service', () => ({
     listExpenses: vi.fn(),
 }));
 
+import { NotFoundError } from '@/lib/errors';
 import { POST } from './route';
 
 describe('POST /api/expenses missing resources', () => {
@@ -29,7 +30,7 @@ describe('POST /api/expenses missing resources', () => {
     it.each(['Category not found', 'Card not found'])(
         'returns the matching 404 error for %s',
         async (message) => {
-            mocks.createExpense.mockRejectedValue(new Error(message));
+            mocks.createExpense.mockRejectedValue(new NotFoundError(message));
             const request = new Request('http://localhost/api/expenses', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

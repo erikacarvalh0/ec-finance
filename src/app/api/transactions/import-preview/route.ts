@@ -1,6 +1,6 @@
-import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
+import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { toErrorResponse } from '@/lib/error-response';
 import { previewCardTransactionImport } from '@/modules/transactions/import-preview';
 
 export const runtime = 'nodejs';
@@ -35,16 +35,6 @@ export async function POST(request: Request) {
             })),
         }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
-        if (error instanceof UnauthorizedError) {
-            return Response.json({ error: 'Unauthorized' }, { status: 401 });
-        }
-        if (error instanceof Error && error.message === 'Credit card not found') {
-            return Response.json({ error: 'Credit card not found' }, { status: 404 });
-        }
-        if (error instanceof z.ZodError || error instanceof SyntaxError
-            || (error instanceof Error && error.message.startsWith('Transaction amount'))) {
-            return Response.json({ error: 'Invalid import preview' }, { status: 400 });
-        }
-        throw error;
+        return toErrorResponse(error, { invalidMessage: 'Invalid import preview' });
     }
 }

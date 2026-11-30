@@ -20,6 +20,7 @@ vi.mock('@/modules/transactions/import', () => ({
 }));
 
 import { UnauthorizedError } from '@/lib/auth/require-user';
+import { ConflictError, NotFoundError } from '@/lib/errors';
 import { POST } from './route';
 
 const payload = {
@@ -68,7 +69,7 @@ describe('POST /api/transactions/import', () => {
     });
 
     it('returns 404 when the card is not owned', async () => {
-        mocks.importCardTransactions.mockRejectedValue(new Error('Credit card not found'));
+        mocks.importCardTransactions.mockRejectedValue(new NotFoundError('Credit card not found'));
         const response = await POST(request(payload));
         expect(response.status).toBe(404);
         expect(await response.json()).toEqual({ error: 'Credit card not found' });
@@ -76,7 +77,7 @@ describe('POST /api/transactions/import', () => {
 
     it('returns 409 on conflicting imported transactions', async () => {
         mocks.importCardTransactions.mockRejectedValue(
-            new Error('Conflicting imported transactions'),
+            new ConflictError('Conflicting imported transactions'),
         );
         const response = await POST(request(payload));
         expect(response.status).toBe(409);

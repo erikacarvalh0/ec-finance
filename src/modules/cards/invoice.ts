@@ -1,4 +1,5 @@
 import { addMonthsClamped } from '@/modules/forecast/schedule';
+import { ValidationError } from '@/lib/errors';
 
 export interface InvoiceCard {
     id: string;
@@ -57,14 +58,14 @@ function validDay(day: number | null): day is number {
 
 function validMonth(period: string): Date {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
-        throw new Error('Invalid invoice period');
+        throw new ValidationError('Invalid invoice period');
     }
 
     const [year, month] = period.split('-').map(Number);
     const parsed = new Date(Date.UTC(year, month - 1, 1));
 
     if (parsed.getUTCFullYear() !== year) {
-        throw new Error('Invalid invoice period');
+        throw new ValidationError('Invalid invoice period');
     }
 
     return parsed;
@@ -136,7 +137,7 @@ export function buildCardInvoice(
     const target = validMonth(period);
 
     if (!validDay(card.closingDay) || !validDay(card.dueDay)) {
-        throw new Error('Card billing cycle is not configured');
+        throw new ValidationError('Card billing cycle is not configured');
     }
 
     const lines: InvoiceLine[] = [];

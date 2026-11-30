@@ -1,5 +1,5 @@
 
-import { Page } from '@/components/Page';
+import { AppShell } from '@/components/layout/app-shell';
 import { redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
 import { auth } from '@/lib/auth';
@@ -25,7 +25,7 @@ export default async function InvestmentDetail({params,searchParams}: {params: P
     const tab=(await searchParams).tab??'evolution';
     const action=manageInvestment.bind(null,id);
     if (!investment) notFound();
-    return <Page><div className="finance-page"><Link href="/investments">Voltar à carteira</Link><Card padding="lg">
+    return <AppShell><div className="finance-page"><Link href="/investments">Voltar à carteira</Link><Card padding="lg">
                         <h2>{investment.name}</h2>
                         {investment.archivedAt&&<p>Arquivado — saldo e histórico preservados na carteira.</p>}
                         <nav aria-label="Detalhe do investimento">{[['evolution','Evolução'],['movements','Movimentações'],['valuations','Avaliações'],['edit','Editar'],['archive',investment.archivedAt?'Restaurar':'Arquivar']].map(([key,label])=><Link key={key} aria-current={tab===key?'page':undefined} href={'?tab='+key} style={{marginRight:16}}>{label}</Link>)}</nav>
@@ -116,5 +116,5 @@ export default async function InvestmentDetail({params,searchParams}: {params: P
                         {tab==='edit'&&<form action={action}><input type="hidden" name="action" value="edit"/>{([['name','Nome'],['type','Tipo'],['institution','Instituição'],['product','Produto'],['contractedRate','Taxa contratada']] as const).map(([key,label])=><label key={key}>{label}<input name={key} defaultValue={investment[key]??''} required={key==='name'} maxLength={120}/></label>)}<button type="submit">Salvar alterações</button></form>}
                         {tab==='archive'&&<form action={action}><p>{investment.archivedAt?'Restaurar este investimento?':'Arquivar este investimento? O saldo continuará nos totais e o histórico será preservado.'}</p><input type="hidden" name="action" value={investment.archivedAt?'restore':'archive'}/><button type="submit">Confirmar</button></form>}
 
-    </Card></div></Page>;
+    </Card></div></AppShell>;
 }

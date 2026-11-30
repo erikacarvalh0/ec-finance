@@ -1,56 +1,55 @@
 'use client';
-import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
-import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
+import { FormFeedback } from '@/components/FormFeedback';
+import { Select } from '@/components/ecds-v1/compat';
+import { useSubmitAction } from '@/components/shared/use-submit-action';
+import { reaisInputToCents } from '@/lib/money';
+import { sendJson } from '@/lib/send-json';
 
 export function GoalMovementForm({ goalId }: { goalId: string }) {
-    const router = useRouter();
-    const [saving, setSaving] = useState(false);
-    const [feedback, setFeedback] = useState('');
-    const confirmation = useFormConfirmation();
+    const submit = useSubmitAction();
 
-    async function submit(event: FormEvent<HTMLFormElement>) {
+    async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const form = event.currentTarget;
         const data = new FormData(form);
-        setSaving(true);
-        setFeedback(''); confirmation.clear();
-        try {
-            const response = await fetch(`/api/goals/${encodeURIComponent(goalId)}/movements`, {
-                method: 'POST',
-                credentials: 'same-origin',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
+
+        await submit.run(async () => {
+            await sendJson(`/api/goals/${encodeURIComponent(goalId)}/movements`, {
+                body: {
                     type: String(data.get('type')),
-                    amountInCents: String(data.get('amountInCents')),
-                }),
+                    amountInCents: reaisInputToCents(String(data.get('amount') ?? ''), {
+                        invalid: 'Informe um valor válido, com até duas casas decimais.',
+                        notPositive: 'Informe um valor maior que zero.',
+                    }),
+                },
+                errorMessage: 'Não foi possível registrar a movimentação.',
+                preferApiError: false,
             });
-            if (!response.ok) throw new Error('Não foi possível registrar a movimentação.');
             form.reset();
-            confirmation.confirm('Movimentação registrada.');
-            router.refresh();
-        } catch (error) {
-            setFeedback(error instanceof Error ? error.message : 'Erro ao registrar.');
-        } finally {
-            setSaving(false);
-        }
+            return 'Movimentação registrada.';
+        });
     }
 
     return (
-        <form onChange={confirmation.clear} onSubmit={submit} className="finance-form">
-            <label>Movimentação
-                <select name="type" defaultValue="DEPOSIT">
-                    <option value="DEPOSIT">Aporte</option>
-                    <option value="WITHDRAWAL">Retirada</option>
-                </select>
+        <form onChange={submit.clear} onSubmit={onSubmit} className="finance-form">
+            <Select
+                name="type"
+                label="Movimentação"
+                options={[
+                    { value: 'DEPOSIT', label: 'Aporte' },
+                    { value: 'WITHDRAWAL', label: 'Retirada' },
+                ]}
+                defaultValue="DEPOSIT"
+                required
+            />
+            <label>Valor (R$)
+                <input name="amount" inputMode="decimal" placeholder="100,00" required />
             </label>
-            <label>Valor em centavos
-                <input name="amountInCents" inputMode="numeric" pattern="[1-9][0-9]*" required />
-            </label>
-            <button type="submit" disabled={saving}>Registrar</button>
-            <span role="status">{feedback}</span>
-            <FormFeedback message={confirmation.message} />
+            <button type="submit" disabled={submit.pending}>Registrar</button>
+            <span role="status">{submit.error}</span>
+            <FormFeedback message={submit.success} />
         </form>
     );
 }

@@ -1,6 +1,7 @@
 import { Button, Input, Select } from '@/components/ecds-v1/compat';
-import { MonthSelector } from '@/components/MonthSelector';
+import { MonthSelector } from '@/components/dashboard/month-selector';
 import styles from './index.module.css';
+import { categoryOptions, EXPENSE_TYPE_OPTIONS, PAYMENT_METHOD_OPTIONS } from '@/components/finance/select-options';
 
 export function ExpenseFilters({
     archived,
@@ -24,40 +25,36 @@ export function ExpenseFilters({
     return (
         <form action="/expenses" className={styles['expense-filters']}>
             {archived && <input type="hidden" name="view" value="archived" />}
-            <label>Status
-                <Select name="status" defaultValue={status ?? ''}>
-                    <option value="">Todos</option>
-                    <option value="PENDING">Pendente</option>
-                    <option value="SETTLED">Paga</option>
-                    <option value="CANCELED">Cancelada</option>
-                </Select>
-            </label>
+            <Select
+                name="status"
+                label="Status"
+                defaultValue={status ?? ''}
+                options={[
+                    { value: '', label: 'Todos' },
+                    { value: 'PENDING', label: 'Pendente' },
+                    { value: 'SETTLED', label: 'Paga' },
+                    { value: 'CANCELED', label: 'Cancelada' },
+                ]}
+            />
             <MonthSelector month={month ?? ''} filter />
-            <label>Tipo
-                <Select name="type" defaultValue={type ?? ''}>
-                    <option value="">Todos</option>
-                    <option value="FIXED">Fixa</option>
-                    <option value="VARIABLE">Variável</option>
-                </Select>
-            </label>
-            <label>Categoria
-                <Select name="categoryId" defaultValue={categoryId ?? ''}>
-                    <option value="">Todas</option>
-                    {categories.map(category => (
-                        <option key={category.id} value={category.id}>{category.name}</option>
-                    ))}
-                </Select>
-            </label>
-            <label>Forma de pagamento
-                <Select name="paymentMethod" defaultValue={paymentMethod ?? ''}>
-                    <option value="">Todas</option>
-                    <option value="PIX">Pix</option>
-                    <option value="CREDIT">Crédito</option>
-                    <option value="DEBIT">Débito</option>
-                    <option value="AUTOMATIC_DEBIT">Débito automático</option>
-                    <option value="OTHER">Outros</option>
-                </Select>
-            </label>
+            <Select
+                name="type"
+                label="Tipo"
+                defaultValue={type ?? ''}
+                options={[{ value: '', label: 'Todos' }, ...EXPENSE_TYPE_OPTIONS]}
+            />
+            <Select
+                name="categoryId"
+                label="Categoria"
+                defaultValue={categoryId ?? ''}
+                options={[{ value: '', label: 'Todas' }, ...categoryOptions(categories)]}
+            />
+            <Select
+                name="paymentMethod"
+                label="Forma de pagamento"
+                defaultValue={paymentMethod ?? ''}
+                options={[{ value: '', label: 'Todas' }, ...PAYMENT_METHOD_OPTIONS]}
+            />
             <label className={styles['expense-filters__search']}>Pesquisar descrição
                 <Input name="search" type="search" maxLength={100} defaultValue={search} />
             </label>

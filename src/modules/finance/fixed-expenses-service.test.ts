@@ -9,7 +9,7 @@ const updateTransaction = vi.fn();
 const upsertRule = vi.fn();
 const findRule = vi.fn();
 
-const database = {
+const tx = {
     transaction: {
         findFirst: findTransaction,
         update: updateTransaction,
@@ -18,7 +18,9 @@ const database = {
         upsert: upsertRule,
         findUnique: findRule,
     },
-} as unknown as Parameters<typeof markCardTransactionFixed>[0];
+} as unknown as Parameters<typeof classifyImportedCardTransaction>[0];
+const runTransaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx));
+const database = { $transaction: runTransaction } as unknown as Parameters<typeof markCardTransactionFixed>[0];
 
 describe('fixed credit-card expense rules', () => {
     beforeEach(() => {
@@ -56,6 +58,18 @@ describe('fixed credit-card expense rules', () => {
             where: { id: 'transaction-a', userId: 'owner-a' },
             data: { isFixed: true },
         });
+        expect(runTransaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('fails the whole transaction when marking the purchase fails after the rule upsert', async () => {
+        findTransaction.mockResolvedValue({ cardId: 'card-a', description: 'Spotify' });
+        updateTransaction.mockRejectedValue(new Error('write failed'));
+
+        await expect(markCardTransactionFixed(database, 'owner-a', 'transaction-a'))
+            .rejects.toThrow('write failed');
+
+        expect(upsertRule).toHaveBeenCalledTimes(1);
+        expect(runTransaction).toHaveBeenCalledTimes(1);
     });
 
     it('prevents creating a fixed rule for another user transaction', async () => {
@@ -73,7 +87,7 @@ describe('fixed credit-card expense rules', () => {
     it('auto-recognizes a later imported purchase with the same owner and card', async () => {
         findRule.mockResolvedValue({ id: 'rule-a' });
 
-        const fixed = await classifyImportedCardTransaction(database, {
+        const fixed = await classifyImportedCardTransaction(tx, {
             userId: 'owner-a',
             cardId: 'card-a',
             description: ' SPOTIFY ',
@@ -95,7 +109,7 @@ describe('fixed credit-card expense rules', () => {
     it('does not auto-mark purchases without a matching rule', async () => {
         findRule.mockResolvedValue(null);
 
-        expect(await classifyImportedCardTransaction(database, {
+        expect(await classifyImportedCardTransaction(tx, {
             userId: 'owner-b',
             cardId: 'card-a',
             description: 'Spotify',

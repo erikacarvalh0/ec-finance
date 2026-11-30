@@ -1,6 +1,6 @@
-import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
+import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { toErrorResponse } from '@/lib/error-response';
 import {
     correctInvestmentSnapshot,
     deleteInvestmentSnapshot,
@@ -9,26 +9,6 @@ import {
 export const runtime = 'nodejs';
 
 type Params = { params: Promise<{ id: string; snapshotId: string }> };
-
-function handleError(error: unknown): Response {
-    if (error instanceof UnauthorizedError) {
-        return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    if (error instanceof Error && (
-        error.message === 'Investment not found'
-        || error.message === 'Snapshot not found'
-    )) {
-        return Response.json({ error: 'Snapshot not found' }, { status: 404 });
-    }
-
-    if (error instanceof z.ZodError || error instanceof SyntaxError
-        || (error instanceof Error && error.message === 'Amount exceeds the supported range')) {
-        return Response.json({ error: 'Invalid valuation' }, { status: 400 });
-    }
-
-    throw error;
-}
 
 export async function PATCH(request: Request, { params }: Params) {
     try {
@@ -47,7 +27,7 @@ export async function PATCH(request: Request, { params }: Params) {
             },
         }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
-        return handleError(error);
+        return toErrorResponse(error, { invalidMessage: 'Invalid valuation', notFoundMessage: 'Snapshot not found' });
     }
 }
 
@@ -59,6 +39,6 @@ export async function DELETE(_request: Request, { params }: Params) {
 
         return new Response(null, { status: 204 });
     } catch (error) {
-        return handleError(error);
+        return toErrorResponse(error, { invalidMessage: 'Invalid valuation', notFoundMessage: 'Snapshot not found' });
     }
 }

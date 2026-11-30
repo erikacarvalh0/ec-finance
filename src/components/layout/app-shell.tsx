@@ -18,7 +18,7 @@ const navigation = [
     { href: '/settings', label: 'Configurações', Icon: User },
 ];
 
-export function Page({ children, mainClassName }: { children: ReactNode; mainClassName?: string }) {
+export function AppShell({ children, mainClassName }: { children: ReactNode; mainClassName?: string }) {
     const pathname = usePathname() ?? '';
     const router = useRouter();
     const items = navigation.map(({ Icon, href, label }) => ({

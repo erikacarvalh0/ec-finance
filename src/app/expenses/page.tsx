@@ -1,6 +1,6 @@
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
-import { Page } from '@/components/Page';
+import { AppShell } from '@/components/layout/app-shell';
 import { redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
 import { auth } from '@/lib/auth';
@@ -10,12 +10,14 @@ import { ExpenseTable } from '@/components/ExpenseTable';
 import { ExpenseRowActions } from '@/components/ExpenseRowActions';
 import { listUserCards } from '@/modules/cards/service';
 import { listCategories } from '@/modules/categories/service';
+import { listRecentCardTransactions } from '@/modules/transactions/queries';
 import { LinkImportedTransactionForm } from '@/components/cards/card-forms';
 import { ExpenseHistoryHeader } from '@/components/ExpenseHistoryHeader';
 import { ExpenseFilters } from '@/components/ExpenseFilters';
 import { ExpenseHeader } from '@/components/ExpenseHeader';
 import { resolveExpenseHistoryView } from '@/modules/expenses/history-visibility';
 import { parseExpenseArchiveView } from '@/modules/expenses/archive-view';
+import { formatCurrency } from '@/lib/money';
 
 import styles from './page.module.css';
 
@@ -68,17 +70,7 @@ export default async function ExpensesPage({
             archived,
         }),
         listUserCards(prisma, session.user.id),
-        prisma.transaction.findMany({
-            where: { userId: session.user.id },
-            select: {
-                id: true,
-                cardId: true,
-                description: true,
-                amountInCents: true,
-            },
-            orderBy: { occurredAt: 'desc' },
-            take: 100,
-        }),
+        listRecentCardTransactions(prisma, session.user.id),
         listCategories(prisma, session.user.id),
         getUserMonthlyCashflowReport(prisma, session.user.id, new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1)), 6),
     ]);
@@ -87,9 +79,7 @@ export default async function ExpensesPage({
     const previous = monthlyReport[4].expenseInCents;
     const average = (monthlyReport.reduce((sum, item) => sum + item.expenseInCents, BigInt(0)) + BigInt(3)) / BigInt(6);
     const variation = previous === BigInt(0) ? null : Number(total - previous) / Number(previous);
-    const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
     const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
-    const money = (value: bigint) => currency.format(Number(value) / 100);
 
     const expenses = history;
     const selectedMonth = month ?? now.toISOString().slice(0, 7);
@@ -117,18 +107,18 @@ export default async function ExpensesPage({
     })));
 
     return (
-        <Page>
+        <AppShell>
             <div className={`finance-page ${styles['expenses-page']}`}>
             <ExpenseHeader cards={cards} categories={categories} />
             <IndicatorGrid label="Indicadores de despesas">
                 <IndicatorCard
                     title="Total do mês"
-                    value={money(total)}
+                    value={formatCurrency(total)}
                     icon="expense"
                 />
                 <IndicatorCard
                     title="Média mensal"
-                    value={money(average)}
+                    value={formatCurrency(average)}
                     icon="average"
                     detail="Últimos 6 meses"
                 />
@@ -152,6 +142,6 @@ export default async function ExpensesPage({
                 </Card>
             )}
             </div>
-        </Page>
+        </AppShell>
     );
 }

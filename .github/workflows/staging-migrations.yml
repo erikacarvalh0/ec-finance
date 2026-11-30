@@ -89,8 +89,8 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install dependencies without a lockfile
-        run: npm install --include=dev --no-audit --no-fund
+      - name: Install dependencies from the lockfile
+        run: npm ci --include=dev --no-audit --no-fund
 
       - name: Validate Prisma schema
         run: npx prisma validate

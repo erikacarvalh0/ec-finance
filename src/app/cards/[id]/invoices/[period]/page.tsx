@@ -3,21 +3,14 @@ import styles from '../../../page.module.css';
 import { notFound, redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
 import { auth } from '@/lib/auth';
+import { NotFoundError, ValidationError } from '@/lib/errors';
 import { prisma } from '@/lib/prisma';
 import { getInvoicePaymentSummary } from '@/modules/cards/payment-service';
 import { InvoicePaymentForm } from '@/components/cards/invoice-payment-form';
 import { summarizeInvoiceAdjustments } from '@/modules/cards/adjustments';
+import { formatCurrency } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
-
-const currency = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
-});
-
-function money(amount: bigint) {
-    return currency.format(Number(amount) / 100);
-}
 
 export default async function InvoicePage({
     params,
@@ -36,14 +29,11 @@ export default async function InvoicePage({
     try {
         record = await getInvoicePaymentSummary(prisma, session.user.id, id, period);
     } catch (error) {
-        if (error instanceof Error && error.message === 'Card not found') {
+        if (error instanceof NotFoundError) {
             notFound();
         }
 
-        if (error instanceof Error && (
-            error.message === 'Invalid invoice period'
-            || error.message === 'Card billing cycle is not configured'
-        )) {
+        if (error instanceof ValidationError) {
             return (
                 <main className="finance-page">
                     <Link href="/cards">← Voltar aos cartões</Link>
@@ -75,15 +65,15 @@ export default async function InvoicePage({
             <h1>{card.name} · {date.toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})}</h1>
             <Card padding="lg">
                 <h2>Total previsto e registrado</h2>
-                <p className="metric">{money(invoice.totalInCents)}</p>
-                <p>Compras e parcelas: {money(adjustments.chargesInCents)}</p>
-                <p>Créditos e estornos importados: {money(adjustments.creditsInCents)}</p>
+                <p className="metric">{formatCurrency(invoice.totalInCents)}</p>
+                <p>Compras e parcelas: {formatCurrency(adjustments.chargesInCents)}</p>
+                <p>Créditos e estornos importados: {formatCurrency(adjustments.creditsInCents)}</p>
                 {adjustments.creditCount > 0 && (
                     <p>{adjustments.creditCount} lançamento(s) de crédito identificado(s) pelo valor negativo.</p>
                 )}
                 <p><strong>Status: {statusLabels[summary.status]}</strong></p>
-                <p>Total pago: {money(summary.paidInCents)}</p>
-                <p><strong>Saldo devedor: {money(summary.balanceInCents)}</strong></p>
+                <p>Total pago: {formatCurrency(summary.paidInCents)}</p>
+                <p><strong>Saldo devedor: {formatCurrency(summary.balanceInCents)}</strong></p>
                 <p>Fechamento: {closing.toLocaleDateString('pt-BR',{timeZone:'UTC'})}</p>
                 <p>
                     Vencimento: {invoice.dueDate.toLocaleDateString('pt-BR', {
@@ -110,7 +100,7 @@ export default async function InvoicePage({
                         <li key={payment.id}>
                             {payment.paidAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
                             {' — '}
-                            {money(payment.amountInCents)}
+                            {formatCurrency(payment.amountInCents)}
                         </li>
                     ))}
                 </ul>
@@ -119,7 +109,7 @@ export default async function InvoicePage({
             <Card padding="lg">
                 <h2>Compras e parcelas</h2>
                 {invoice.lines.length === 0 && <p>Nenhum lançamento neste ciclo.</p>}
-                <div className={styles.scroll}><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Parcela</th><th>Valor</th><th>Origem</th></tr></thead><tbody>{invoice.lines.map(line=><tr key={line.id}><td>{line.date.toLocaleDateString('pt-BR',{timeZone:'UTC'})}</td><td>{line.description}</td><td>{line.category??'Não informada'}</td><td>{line.installmentLabel??'—'}</td><td className={styles.amount}>{money(line.amountInCents)}</td><td>{line.source==='MANUAL'?'Manual':'Transação do cartão'}</td></tr>)}</tbody></table></div>
+                <div className={styles.scroll}><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Parcela</th><th>Valor</th><th>Origem</th></tr></thead><tbody>{invoice.lines.map(line=><tr key={line.id}><td>{line.date.toLocaleDateString('pt-BR',{timeZone:'UTC'})}</td><td>{line.description}</td><td>{line.category??'Não informada'}</td><td>{line.installmentLabel??'—'}</td><td className={styles.amount}>{formatCurrency(line.amountInCents)}</td><td>{line.source==='MANUAL'?'Manual':'Transação do cartão'}</td></tr>)}</tbody></table></div>
             </Card>
         </main>
     );

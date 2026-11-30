@@ -21,6 +21,7 @@ vi.mock('@/modules/budgets/service', () => ({
 }));
 
 import { UnauthorizedError } from '@/lib/auth/require-user';
+import { NotFoundError } from '@/lib/errors';
 import { GET, PUT } from './route';
 
 describe('budget API authorization and output', () => {
@@ -84,7 +85,7 @@ describe('budget API authorization and output', () => {
 
     it('does not allow writing to someone else category', async () => {
         mocks.requireCurrentUserId.mockResolvedValue('owner-a');
-        mocks.setCategoryBudget.mockRejectedValue(new Error('Category not found'));
+        mocks.setCategoryBudget.mockRejectedValue(new NotFoundError('Category not found'));
         const response = await PUT(new Request('http://localhost/api/budgets', {
             method: 'PUT',
             body: JSON.stringify({
