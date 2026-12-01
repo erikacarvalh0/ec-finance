@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ExpenseForm, IncomeForm, InvestmentForm, MarkFixedButton } from './forms';
+import { currentDate } from '@/lib/local-date';
 
 const { createIncomeAction, addInvestmentSnapshotAction, refresh } = vi.hoisted(() => ({ createIncomeAction: vi.fn(), addInvestmentSnapshotAction: vi.fn(), refresh: vi.fn() }));
 vi.mock('@/app/(app)/incomes/actions', () => ({ createIncomeAction }));
@@ -30,7 +31,7 @@ describe('finance forms', () => {
         expect(screen.getByLabelText('Valor (R$)')).toBeTruthy();
         expect(screen.getByLabelText('Forma de pagamento')).toBeTruthy();
         expect(screen.getByLabelText('Tipo')).toBeTruthy();
-        expect((screen.getByLabelText('Data') as HTMLInputElement).value).toBe(new Date().toLocaleDateString('pt-BR'));
+        expect((screen.getByLabelText('Data') as HTMLInputElement).value).toBe(currentDate().split('-').reverse().join('/'));
         expect((screen.getByLabelText('Parcelas') as HTMLInputElement).value).toBe('1');
     });
 
