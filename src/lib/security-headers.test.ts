@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { productionSecurityHeaders, securityHeaders } from './security-headers';
+import { contentSecurityPolicy, productionSecurityHeaders, securityHeaders } from './security-headers';
 
 describe('HTTP security headers', () => {
     it('blocks MIME sniffing and cross-origin framing', () => {
@@ -10,13 +10,16 @@ describe('HTTP security headers', () => {
         expect(headers['Permissions-Policy']).toContain('camera=()');
     });
 
-    it('does not impose a speculative CSP on OAuth or design-system resources', () => {
-        expect(Object.keys(Object.fromEntries(securityHeaders.map(({ key, value }) => [key, value])))).not.toContain('Content-Security-Policy');
-    });
-    it('adds HSTS and report-only CSP only for production', () => {
+    it('adds HSTS only for production', () => {
         expect(productionSecurityHeaders(false)).toEqual([]);
-        expect(productionSecurityHeaders(true).map(header => header.key)).toEqual([
-            'Strict-Transport-Security', 'Content-Security-Policy-Report-Only',
-        ]);
+        expect(productionSecurityHeaders(true).map(header => header.key)).toEqual(['Strict-Transport-Security']);
+    });
+
+    it('allows nonce scripts, the design-system fonts and Google sign-in', () => {
+        const policy = contentSecurityPolicy('abc');
+        expect(policy).toContain("script-src 'self' 'nonce-abc' 'strict-dynamic'");
+        expect(policy).toContain('font-src \'self\' https://fonts.gstatic.com');
+        expect(policy).toContain('form-action \'self\' https://accounts.google.com');
+        expect(policy).not.toContain("'unsafe-eval'");
     });
 });

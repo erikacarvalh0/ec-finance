@@ -99,7 +99,7 @@
 
     & .income-history__pagination {
         display: flex;
-        justify-content: end;
+        justify-content: flex-end;
         flex-wrap: wrap;
         gap: var(--finance-space-8);
         margin-top: var(--finance-space-24);
