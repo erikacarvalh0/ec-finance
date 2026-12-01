@@ -4,13 +4,12 @@ type Segment = { name: string; color: string; fraction: number };
 const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
 
 export function DonutChart({ segments, total, label = 'Total' }: { segments: Segment[]; total: string; label?: string }) {
-    let offset = 0;
-    const slices = segments.map(segment => {
-        const fraction = Math.max(0, Math.min(1, segment.fraction));
-        const start = offset;
-        offset += fraction;
-        return { ...segment, fraction, start };
-    });
+    const fractions = segments.map(segment => Math.max(0, Math.min(1, segment.fraction)));
+    const slices = segments.map((segment, index) => ({
+        ...segment,
+        fraction: fractions[index],
+        start: fractions.slice(0, index).reduce((sum, fraction) => sum + fraction, 0),
+    }));
     return (
         <div className={styles['donut-chart']}>
             <div className={styles['donut-chart__graphic']}>
