@@ -23,7 +23,8 @@ export function mapExpenseTableRows(expense: ForecastExpense & { occurrences: Ar
     });
 }
 
-export async function listExpenseTableRecords(database: Pick<PrismaClient, 'expense'>, userId: string, input: ExpenseHistoryFilters) {
+/** `ids` narrows the same query to given expenses (e.g. to render one just created with the page's filters). */
+export async function listExpenseTableRecords(database: Pick<PrismaClient, 'expense'>, userId: string, input: ExpenseHistoryFilters, { ids }: { ids?: string[] } = {}) {
     if (!userId.trim()) throw new Error('Authenticated user ID is required');
     const filters = parseExpenseHistoryFilters(input);
     const month = filters.month ?? new Date().toISOString().slice(0, 7);
@@ -32,6 +33,7 @@ export async function listExpenseTableRecords(database: Pick<PrismaClient, 'expe
     const rows = await database.expense.findMany({
         where: {
             userId, archivedAt: filters.archived ? { not: null } : null,
+            ...(ids ? { id: { in: ids } } : {}),
             OR: [{ date: { lt: end } }, { date: null, createdAt: { lt: end } }],
             ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
             ...(filters.type ? { type: filters.type } : {}),

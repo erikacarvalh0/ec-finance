@@ -1,0 +1,148 @@
+import { randomUUID } from 'node:crypto';
+import { PrismaClient } from '@prisma/client';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+
+/*
+ * Add forms show the new item in their list from what the form itself
+ * receives (see src/components/live-list), not from a page refresh. To prove
+ * it, these tests hold the RSC requests a `router.refresh()` makes without
+ * ever answering them, like the stuck refreshes seen in production. (Aborting
+ * them instead makes Next fall back to a full page load.)
+ */
+
+const datasourceUrl = 'postgresql://postgres:postgres@127.0.0.1:5432/ec_finance_test?schema=public';
+const db = new PrismaClient({ datasourceUrl });
+const users: string[] = [];
+
+test.afterAll(async () => {
+    for (const id of users) await db.user.delete({ where: { id } }).catch(() => undefined);
+    await db.$disconnect();
+});
+
+async function signIn(context: BrowserContext) {
+    const userId = randomUUID();
+    const sessionToken = randomUUID();
+    users.push(userId);
+    await db.user.create({ data: { id: userId, name: 'Live lists' } });
+    await db.session.create({ data: { userId, sessionToken, expires: new Date(Date.now() + 3600000) } });
+    await context.addCookies([{ name: 'authjs.session-token', value: sessionToken, url: 'http://127.0.0.1:3100', httpOnly: true, sameSite: 'Lax' }]);
+    return userId;
+}
+
+/** Holds page refreshes (RSC GETs) forever, keeping Server Actions and API calls. */
+async function blockRefreshes(page: Page) {
+    let blocked = 0;
+    await page.route('**/*', (route) => {
+        const headers = route.request().headers();
+        if (route.request().method() === 'GET' && headers.rsc === '1' && !headers['next-action'] && !headers['next-router-prefetch']) {
+            blocked += 1;
+            return; // never answered
+        }
+        return route.continue();
+    });
+    return () => blocked;
+}
+
+const today = () => new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+
+test('income: the new entry shows up in the history', async ({ page, context }) => {
+    await signIn(context);
+    await page.goto('/incomes');
+    await blockRefreshes(page);
+    await page.getByRole('button', { name: /nova entrada/i }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Descrição').fill('Salário ao vivo');
+    await dialog.getByLabel('Valor (R$)').fill('3500,00');
+    await dialog.getByLabel('Data da entrada').fill(today());
+    await dialog.getByLabel('Tipo').selectOption('SALARY');
+    await dialog.getByRole('button', { name: 'Salvar entrada' }).click();
+    await expect(page.getByRole('row').filter({ hasText: 'Salário ao vivo' })).toHaveCount(1);
+});
+
+test('investment: new investment, valuation and movement show up', async ({ page, context }) => {
+    const userId = await signIn(context);
+    await page.goto('/investments');
+    await blockRefreshes(page);
+    await page.getByRole('button', { name: /novo investimento/i }).first().click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Valor').fill('100000');
+    await dialog.getByLabel('Tipo').selectOption('Renda Fixa');
+    await dialog.getByLabel('Descrição').fill('CDB ao vivo');
+    await dialog.getByLabel('Data de aplicação').fill(new Date().toISOString().slice(0, 10));
+    await dialog.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('row').filter({ hasText: 'CDB ao vivo' })).toHaveCount(1);
+
+    const investment = await db.investment.create({ data: { userId, name: 'Tesouro ao vivo', snapshots: { create: { amountInCents: BigInt(50000), recordedAt: new Date('2026-01-10T00:00:00Z') } } } });
+    await page.goto(`/investments/${investment.id}?tab=valuations`);
+    await page.getByLabel('Valor atualizado (R$)').fill('612,34');
+    await page.getByLabel('Data da atualização').fill('15/02/2026');
+    await page.getByRole('button', { name: 'Registrar saldo atualizado' }).click();
+    await expect(page.locator('.valuation-history li')).toHaveCount(2);
+    await expect(page.locator('.valuation-history li').last()).toContainText('612.34');
+
+    await page.goto(`/investments/${investment.id}?tab=movements`);
+    await page.getByLabel('Valor (R$)').fill('75,00');
+    await page.getByRole('button', { name: 'Registrar movimento' }).click();
+    await expect(page.locator('.valuation-history li')).toHaveText([/Aporte: R\$ 75\.00/]);
+});
+
+test('card: the new card shows up in the list', async ({ page, context }) => {
+    await signIn(context);
+    await page.goto('/cards');
+    const blocked = await blockRefreshes(page);
+    await page.getByRole('button', { name: '+ Novo cartão' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Nome do cartão*').fill('Cartão ao vivo');
+    await dialog.getByLabel('Dia do fechamento*').fill('5');
+    await dialog.getByLabel('Dia do vencimento*').fill('12');
+    await dialog.getByRole('button', { name: 'Cadastrar cartão' }).click();
+    await expect(page.getByRole('row').filter({ hasText: 'Cartão ao vivo' })).toHaveCount(1);
+    expect(blocked()).toBeGreaterThan(0);
+});
+
+test('goals: the new goal and its movement show up', async ({ page, context }) => {
+    await signIn(context);
+    await page.goto('/goals');
+    await blockRefreshes(page);
+    await expect(page.getByText('Nenhuma meta cadastrada.')).toBeVisible();
+    await page.getByLabel('Nome da meta').fill('Viagem ao vivo');
+    await page.getByLabel('Valor-alvo (R$)').fill('1500,00');
+    await page.getByRole('button', { name: 'Criar meta' }).click();
+    await expect(page.getByRole('heading', { name: 'Viagem ao vivo' })).toBeVisible();
+    await expect(page.getByText('Nenhuma meta cadastrada.')).toHaveCount(0);
+
+    await page.getByLabel('Valor (R$)').fill('99,90');
+    await page.getByRole('button', { name: 'Registrar' }).click();
+    await expect(page.locator('.valuation-history li')).toHaveText([/Aporte: R\$\s99,90/]);
+});
+
+test('budgets: the new category shows up in the table', async ({ page, context }) => {
+    await signIn(context);
+    await page.goto('/budgets');
+    const blocked = await blockRefreshes(page);
+    await page.getByRole('button', { name: '+ Nova categoria' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Nova categoria' }).fill('Pets ao vivo');
+    await dialog.getByRole('button', { name: 'Adicionar categoria' }).click();
+    await expect(page.getByText('Categoria criada.')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('row').filter({ hasText: 'Pets ao vivo' })).toHaveCount(1);
+    expect(blocked()).toBeGreaterThan(0);
+});
+
+test('a refresh that never shows up reloads the page', async ({ page, context }) => {
+    const userId = await signIn(context);
+    await db.income.create({ data: { userId, type: 'OTHER', amountInCents: BigInt(250000), description: 'Projeto parado', date: new Date('2026-11-01T00:00:00Z') } });
+    await page.goto('/incomes');
+    await page.waitForLoadState('networkidle');
+    const blocked = await blockRefreshes(page);
+    let loads = 0;
+    page.on('load', () => { loads += 1; });
+    await page.getByRole('row').filter({ hasText: 'Projeto parado' }).getByRole('button', { name: 'Ações de Projeto parado' }).click();
+    await page.getByRole('button', { name: 'Arquivar entrada', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
+    // The refresh is held, so only the watchdog's reload can bring the archived view.
+    await expect(page.getByRole('heading', { name: 'Entradas arquivadas' })).toBeVisible({ timeout: 8000 });
+    expect(blocked()).toBeGreaterThan(0);
+    expect(loads).toBe(1);
+});

@@ -6,7 +6,9 @@ import { prisma } from '@/lib/prisma';
 import { manageInvestment } from './actions';
 import { InvestmentForm } from '@/components/finance/forms';
 import { InvestmentChart } from '@/components/finance/investment-chart';
-import { InvestmentSnapshotEditor } from '@/components/finance/investment-snapshot-editor';
+import { LiveRows } from '@/components/live-list';
+import { LIVE_LISTS } from '@/components/live-list/keys';
+import { cashflowItem, snapshotItem } from './rows';
 import { InvestmentCashflowForm } from '@/components/finance/investment-cashflow-form';
 import { summarizeInvestmentPerformance } from '@/modules/investments/performance';
 import { calculateInvestmentSimpleReturn } from '@/modules/investments/percentage-return';
@@ -36,35 +38,13 @@ export default async function InvestmentDetail({params,searchParams}: {params: P
                         </>}
                         {tab==='valuations'&&<><h3>Histórico e correções</h3>
                         <ul className="valuation-history">
-                            {investment.snapshots.map((snapshot) => (
-                                <li key={snapshot.id}>
-                                    {snapshot.recordedAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
-                                    {' — R$ '}
-                                    {(Number(snapshot.amountInCents) / 100).toFixed(2)}
-                                    <InvestmentSnapshotEditor
-                                        investmentId={investment.id}
-                                        snapshot={{
-                                            id: snapshot.id,
-                                            amountInCents: snapshot.amountInCents.toString(),
-                                            recordedAt: snapshot.recordedAt.toISOString().slice(0, 10),
-                                        }}
-                                    />
-                                </li>
-                            ))}
+                            <LiveRows liveKey={LIVE_LISTS.investmentSnapshots(investment.id)} rows={investment.snapshots.map(snapshot => snapshotItem(investment.id, snapshot))} />
                         </ul>
                         <h3>Atualizar saldo</h3><InvestmentForm investmentId={investment.id}/></>}
                         {tab==='movements'&&<><h3>Aportes e resgates</h3>
                         <InvestmentCashflowForm investmentId={investment.id} />
                         <ul className="valuation-history">
-                            {investment.cashflows.map((cashflow) => (
-                                <li key={cashflow.id}>
-                                    {cashflow.occurredAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
-                                    {' — '}
-                                    {cashflow.type === 'DEPOSIT' ? 'Aporte' : 'Resgate'}
-                                    {': R$ '}
-                                    {(Number(cashflow.amountInCents) / 100).toFixed(2)}
-                                </li>
-                            ))}
+                            <LiveRows liveKey={LIVE_LISTS.investmentCashflows(investment.id)} rows={investment.cashflows.map(cashflowItem)} />
                         </ul>
                         </>}
                         {tab==='evolution'&&(() => {

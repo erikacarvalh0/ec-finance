@@ -2,14 +2,17 @@
 
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { expectServerRender } from '@/components/server-render/watchdog';
 
 type RunOptions = {
     /**
-     * Re-render server components after success (default true). Pass false
-     * when the action already returns fresh data (Server Actions that call
-     * revalidatePath) or does not change what the page shows.
+     * Re-render server components after success (default true). Pass
+     * 'action' when a Server Action already sent the revalidated page back
+     * (it calls revalidatePath), or false when nothing on the page changes.
+     * In both refresh cases, the page reloads if the new render never shows
+     * up (see components/server-render/watchdog.ts).
      */
-    refresh?: boolean;
+    refresh?: boolean | 'action';
 };
 
 /**
@@ -54,8 +57,11 @@ export function useSubmitAction() {
                 setSuccess(message);
             }
 
-            if (refresh) {
+            if (refresh === 'action') {
+                expectServerRender();
+            } else if (refresh) {
                 startRefresh(() => router.refresh());
+                expectServerRender();
             }
         } catch (caught) {
             setError(caught instanceof Error ? caught.message : 'Erro inesperado.');

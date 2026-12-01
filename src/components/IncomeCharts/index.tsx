@@ -25,7 +25,7 @@ export function IncomeEvolutionChart({ months }: { months: Data['months'] }) {
                     const y = 200 - height;
                     const radius = Math.min(4, height / 2);
                     return <g key={month.date.toISOString()}>
-                        <title>{monthLabel.format(month.date)}: {format(month.cents)}</title>
+                        <title>{`${monthLabel.format(month.date)}: ${format(month.cents)}`}</title>
                         <path fill="#19B8AA" d={`M ${x} 200 V ${y + radius} Q ${x} ${y} ${x + radius} ${y} H ${x + 44 - radius} Q ${x + 44} ${y} ${x + 44} ${y + radius} V 200 Z`} />
                         <text x={x + 22} y="222" textAnchor="middle">{monthLabel.format(month.date)}</text>
                     </g>;

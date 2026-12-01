@@ -7,6 +7,8 @@ import { NotFoundError, ValidationError } from '@/lib/errors';
 import { prisma } from '@/lib/prisma';
 import { getInvoicePaymentSummary } from '@/modules/cards/payment-service';
 import { InvoicePaymentForm } from '@/components/cards/invoice-payment-form';
+import { InvoicePaymentList } from '@/components/cards/invoice-payment-list';
+import { invoicePaymentItem } from '@/components/cards/invoice-payment-item';
 import { summarizeInvoiceAdjustments } from '@/modules/cards/adjustments';
 import { formatCurrency } from '@/lib/money';
 
@@ -94,16 +96,15 @@ export default async function InvoicePage({
                         remainingInCents={summary.balanceInCents.toString()}
                     />
                 )}
-                {payments.length === 0 && <p>Nenhum pagamento registrado.</p>}
-                <ul className="valuation-history">
-                    {payments.map((payment) => (
-                        <li key={payment.id}>
-                            {payment.paidAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
-                            {' — '}
-                            {formatCurrency(payment.amountInCents)}
-                        </li>
-                    ))}
-                </ul>
+                <InvoicePaymentList
+                    cardId={id}
+                    period={period}
+                    payments={payments.map(payment => invoicePaymentItem({
+                        id: payment.id,
+                        paidAt: payment.paidAt.toISOString().slice(0, 10),
+                        amountInCents: payment.amountInCents.toString(),
+                    }))}
+                />
                 <p>Esses pagamentos são declarações manuais, não confirmações bancárias.</p>
             </Card>
             <Card padding="lg">

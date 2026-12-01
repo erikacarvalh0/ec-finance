@@ -4,12 +4,16 @@ import {useState,useEffect,useRef} from 'react';
 import {Button,Input,Select} from '@/components/ecds-v1/compat';
 import {BudgetLimitForm,NewCategoryForm} from './forms';
 import {CopyPreviousMonthBudgets} from './copy-previous';
+import {useLiveItems} from '@/components/live-list';
+import {LIVE_LISTS} from '@/components/live-list/keys';
 import styles from './overview.module.css';
-type Row={id:string;name:string;spent:string;limit:string|null;simulated:string|null};
+type Row={id:string;order?:string;name:string;spent:string;limit:string|null;simulated:string|null};
 const money=(n:bigint|string)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)/100);
 const pct=(s:bigint,l:bigint)=>Number(s*BigInt(10000)/l)/100;
 const percent=(n:number)=>n.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
-export function BudgetOverview({period,rows}:{period:string;rows:Row[]}){
+export function BudgetOverview({period,rows:serverRows}:{period:string;rows:Row[]}){
+ // Includes categories just created in the dialog, before the page re-renders (see live-list).
+ const rows=useLiveItems(LIVE_LISTS.budgetCategories,serverRows);
  const [search,setSearch]=useState(''),[page,setPage]=useState(1),[size,setSize]=useState(10),[dialog,setDialog]=useState<Row|'category'|'all'|null>(null);
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{if(dialog)ref.current?.showModal();},[dialog]);
@@ -43,9 +47,10 @@ export function BudgetOverview({period,rows}:{period:string;rows:Row[]}){
  {dialog&&<dialog ref={ref} className={styles.dialog} onCancel={()=>setDialog(null)} aria-labelledby="budget-dialog-title"><header className={styles.header}><h2 id="budget-dialog-title">{dialog==='category'?'Nova categoria':dialog==='all'?'Definir orçamento':'Definir limite · '+dialog.name}</h2><Button variant="ghost" onClick={()=>setDialog(null)} aria-label="Fechar">×</Button></header>{dialog==='category'?<NewCategoryForm/>:dialog==='all'?<BulkBudget rows={rows} period={period}/>:<><p>Mês: {period}</p><BudgetLimitForm categoryId={dialog.id} period={period} currentLimitInCents={dialog.limit}/></>}</dialog>}</div>;
 }
 import {useRouter} from 'next/navigation';
+import { refreshServerData } from '@/components/server-render/watchdog';
 import {FormFeedback,useFormConfirmation} from '@/components/FormFeedback';
 import { PAGE_SIZE_OPTIONS } from '@/components/finance/select-options';
-function BulkBudget({rows,period}:{rows:Row[];period:string}){
+function BulkBudget({rows,period}:{rows:readonly Row[];period:string}){
  const router=useRouter(),confirmation=useFormConfirmation(),[busy,setBusy]=useState(false),[error,setError]=useState('');
- return <form noValidate onSubmit={async e=>{e.preventDefault();if(busy)return;const data=new FormData(e.currentTarget);setError('');confirmation.clear();try{const limits=rows.flatMap(r=>{const raw=String(data.get(r.id)??'').trim();if(!raw)return [];const m=/^(\d{1,16})(?:[.,](\d{1,2}))?$/.exec(raw);if(!m)throw Error('Limite inválido: '+r.name);const cents=BigInt(m[1])*BigInt(100)+BigInt((m[2]??'').padEnd(2,'0'));if(cents<=BigInt(0))throw Error('Limite deve ser positivo: '+r.name);return [{categoryId:r.id,limitInCents:cents.toString()}]});if(!limits.length)throw Error('Informe pelo menos um limite.');setBusy(true);const res=await fetch('/api/budgets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({period,limits})});if(!res.ok)throw Error('Não foi possível salvar os limites.');confirmation.confirm('Orçamento atualizado.');router.refresh();}catch(err){setError(err instanceof Error?err.message:'Erro ao salvar.');}finally{setBusy(false);}}}><p>Mês: {period}. Campos vazios preservam limites existentes.</p>{rows.map(r=><label key={r.id}>{r.name}<Input name={r.id} inputMode="decimal" defaultValue={r.limit===null?'':(Number(r.limit)/100).toFixed(2)}/></label>)}<p role="alert">{error}</p><FormFeedback message={confirmation.message}/><Button type="submit" disabled={busy}>{busy?'Salvando…':'Salvar orçamento'}</Button></form>;
+ return <form noValidate onSubmit={async e=>{e.preventDefault();if(busy)return;const data=new FormData(e.currentTarget);setError('');confirmation.clear();try{const limits=rows.flatMap(r=>{const raw=String(data.get(r.id)??'').trim();if(!raw)return [];const m=/^(\d{1,16})(?:[.,](\d{1,2}))?$/.exec(raw);if(!m)throw Error('Limite inválido: '+r.name);const cents=BigInt(m[1])*BigInt(100)+BigInt((m[2]??'').padEnd(2,'0'));if(cents<=BigInt(0))throw Error('Limite deve ser positivo: '+r.name);return [{categoryId:r.id,limitInCents:cents.toString()}]});if(!limits.length)throw Error('Informe pelo menos um limite.');setBusy(true);const res=await fetch('/api/budgets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({period,limits})});if(!res.ok)throw Error('Não foi possível salvar os limites.');confirmation.confirm('Orçamento atualizado.');refreshServerData(router);}catch(err){setError(err instanceof Error?err.message:'Erro ao salvar.');}finally{setBusy(false);}}}><p>Mês: {period}. Campos vazios preservam limites existentes.</p>{rows.map(r=><label key={r.id}>{r.name}<Input name={r.id} inputMode="decimal" defaultValue={r.limit===null?'':(Number(r.limit)/100).toFixed(2)}/></label>)}<p role="alert">{error}</p><FormFeedback message={confirmation.message}/><Button type="submit" disabled={busy}>{busy?'Salvando…':'Salvar orçamento'}</Button></form>;
 }

@@ -1,11 +1,16 @@
 'use client';
 import { useRef, useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
+import { createInvestmentAction } from '@/app/(app)/investments/actions';
+import { usePushLiveItems, type LiveRow } from '@/components/live-list';
+import { LIVE_LISTS } from '@/components/live-list/keys';
+import { investmentRow } from '@/app/(app)/investments/row-view';
 import { Button } from '@/components/ecds-v1/compat';
 import styles from './index.module.css';
 
 export function InvestmentRegistration({ institutions, onSuccess }: { institutions: string[]; onSuccess?: () => void }) {
-    const router = useRouter();
+    const searchParams = useSearchParams();
+    const pushRows = usePushLiveItems<LiveRow>(LIVE_LISTS.investments);
     const pending = useRef(false);
     const [saving, setSaving] = useState(false);
     const [amount, setAmount] = useState('');
@@ -27,9 +32,11 @@ export function InvestmentRegistration({ institutions, onSuccess }: { institutio
         pending.current = true; setSaving(true);
         try {
             const payload = Object.fromEntries(Object.entries(data).filter(([key,value]) => key !== 'amount' && value !== ''));
-            const response = await fetch('/api/investments', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({...payload, amountInCents:cents}) });
-            if (!response.ok) throw new Error('Não foi possível salvar o investimento.');
-            form.reset(); setAmount(''); onSuccess?.(); router.refresh();
+            // The action revalidates the page and returns the new row, shown right away (see live-list).
+            const result = await createInvestmentAction({...payload, amountInCents:cents}, searchParams?.toString() ?? '');
+            if (!result.ok) throw new Error('Não foi possível salvar o investimento.');
+            pushRows(result.data.map(investmentRow));
+            form.reset(); setAmount(''); onSuccess?.();
         } catch (error) { setErrors({ form: error instanceof Error ? error.message : 'Falha ao salvar.' }); }
         finally { pending.current = false; setSaving(false); }
     }

@@ -3,12 +3,11 @@ import { redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { listFinancialGoals, calculateGoalProgress } from '@/modules/goals/service';
+import { listFinancialGoals } from '@/modules/goals/service';
 import { FinancialGoalForm } from '@/components/goals/financial-goal-form';
-import { GoalMovementForm } from '@/components/goals/goal-movement-form';
-import { GoalContributionProjection } from '@/components/goals/goal-contribution-projection';
+import { GoalsGrid } from '@/components/goals/live-lists';
 import { listGoalMovements } from '@/modules/goals/movements';
-import { formatCurrency } from '@/lib/money';
+import { goalItem } from './rows';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,41 +29,7 @@ export default async function GoalsPage() {
                 <FinancialGoalForm />
                 <p>Informe os valores em reais. Exemplo: 1500,00.</p>
             </Card>
-            {goals.length === 0 && <p>Nenhuma meta cadastrada.</p>}
-            <div className="investment-grid">
-                {goals.map((goal, index) => {
-                    const progress = calculateGoalProgress(goal.savedInCents, goal.targetInCents);
-                    return (
-                        <Card key={goal.id} padding="lg">
-                            <h2>{goal.name}</h2>
-                            <p>Reservado: {formatCurrency(goal.savedInCents)}</p>
-                            <p>Objetivo: {formatCurrency(goal.targetInCents)}</p>
-                            <p>Faltam: {formatCurrency(progress.remainingInCents)}</p>
-                            {goal.deadline && <p>Prazo: {goal.deadline.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>}
-                            <progress value={progress.percentage} max={100} aria-label={`Progresso da meta ${goal.name}`} />
-                            <p>{progress.percentage}% concluído</p>
-                            <GoalContributionProjection
-                                targetInCents={goal.targetInCents.toString()}
-                                savedInCents={goal.savedInCents.toString()}
-                            />
-                            <h3>Registrar aporte ou retirada</h3>
-                            <GoalMovementForm goalId={goal.id} />
-                            <h3>Últimas movimentações</h3>
-                            {histories[index].length === 0 && <p>Nenhuma movimentação registrada.</p>}
-                            <ul className="valuation-history">
-                                {histories[index].map((movement) => (
-                                    <li key={movement.id}>
-                                        {movement.createdAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
-                                        {' — '}
-                                        {movement.type === 'DEPOSIT' ? 'Aporte' : 'Retirada'}
-                                        {': '}{formatCurrency(movement.amountInCents)}
-                                    </li>
-                                ))}
-                            </ul>
-                        </Card>
-                    );
-                })}
-            </div>
+            <GoalsGrid goals={goals.map((goal, index) => goalItem(goal, histories[index]))} />
         </main>
     );
 }

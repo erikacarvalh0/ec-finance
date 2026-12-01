@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
 import { preconnect } from 'react-dom';
+import { randomUUID } from 'node:crypto';
+import { LiveListProvider } from '@/components/live-list';
+import { ServerRenderStamp } from '@/components/server-render/stamp';
 import '@erikacarvalho/react/tokens.css';
 import './globals.css';
 // Complete ECDS stylesheet (globals + every component). The DS no longer
@@ -25,7 +28,8 @@ export default function RootLayout({
 
     return (
         <html lang="pt-BR">
-            <body>{children}</body>
+            {/* New id on every server render: see components/server-render/watchdog.ts. */}
+            <body><ServerRenderStamp stamp={randomUUID()} /><LiveListProvider>{children}</LiveListProvider></body>
         </html>
     );
 }

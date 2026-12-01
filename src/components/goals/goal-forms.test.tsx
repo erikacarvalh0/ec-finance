@@ -7,23 +7,21 @@ import { FinancialGoalForm } from './financial-goal-form';
 import { GoalMovementForm } from './goal-movement-form';
 import { GoalContributionProjection } from './goal-contribution-projection';
 
+const { createGoalAction, addGoalMovementAction } = vi.hoisted(() => ({ createGoalAction: vi.fn(), addGoalMovementAction: vi.fn() }));
+
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ refresh: vi.fn() }),
 }));
+vi.mock('@/app/goals/actions', () => ({ createGoalAction, addGoalMovementAction }));
 
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
 });
 
-function sentBody(fetchMock: ReturnType<typeof vi.fn>) {
-    return JSON.parse(fetchMock.mock.calls[0][1].body as string);
-}
-
 describe('goal forms in reais', () => {
     it('sends goal amounts typed in reais as cents', async () => {
-        const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
-        vi.stubGlobal('fetch', fetchMock);
+        createGoalAction.mockResolvedValue({ ok: true, data: [] });
         const user = userEvent.setup();
 
         render(<FinancialGoalForm />);
@@ -33,13 +31,13 @@ describe('goal forms in reais', () => {
         await user.type(screen.getByLabelText('Valor já reservado (R$)'), '200');
         await user.click(screen.getByRole('button', { name: 'Criar meta' }));
 
-        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-        expect(sentBody(fetchMock)).toEqual({ name: 'Viagem', targetInCents: '150050', savedInCents: '20000' });
+        await waitFor(() => expect(createGoalAction).toHaveBeenCalledTimes(1));
+        expect(createGoalAction).toHaveBeenCalledWith({ name: 'Viagem', targetInCents: '150050', savedInCents: '20000' });
+        expect(await screen.findByText('Meta cadastrada.')).toBeTruthy();
     });
 
     it('rejects a zero target without calling the API', async () => {
-        const fetchMock = vi.fn();
-        vi.stubGlobal('fetch', fetchMock);
+        createGoalAction.mockClear();
         const user = userEvent.setup();
 
         render(<FinancialGoalForm />);
@@ -48,20 +46,19 @@ describe('goal forms in reais', () => {
         await user.click(screen.getByRole('button', { name: 'Criar meta' }));
 
         expect(await screen.findByText('Informe um valor-alvo maior que zero.')).toBeTruthy();
-        expect(fetchMock).not.toHaveBeenCalled();
+        expect(createGoalAction).not.toHaveBeenCalled();
     });
 
     it('sends a movement typed in reais as cents', async () => {
-        const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
-        vi.stubGlobal('fetch', fetchMock);
+        addGoalMovementAction.mockResolvedValue({ ok: true, data: [] });
         const user = userEvent.setup();
 
         render(<GoalMovementForm goalId="goal-a" />);
         await user.type(screen.getByLabelText('Valor (R$)'), '99.9');
         await user.click(screen.getByRole('button', { name: 'Registrar' }));
 
-        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-        expect(sentBody(fetchMock)).toEqual({ type: 'DEPOSIT', amountInCents: '9990' });
+        await waitFor(() => expect(addGoalMovementAction).toHaveBeenCalledTimes(1));
+        expect(addGoalMovementAction).toHaveBeenCalledWith('goal-a', { type: 'DEPOSIT', amountInCents: '9990' });
     });
 
     it('projects monthly contributions typed in reais', async () => {

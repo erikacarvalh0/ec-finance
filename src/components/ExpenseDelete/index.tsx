@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import { refreshServerData } from '@/components/server-render/watchdog';
 import { Button } from '@/components/ecds-v1/compat';
 
 export function ExpenseDelete({ id, description, onClose }: { id: string; description: string; onClose: () => void }) {
@@ -20,7 +21,7 @@ export function ExpenseDelete({ id, description, onClose }: { id: string; descri
                 const body = await response.json().catch(() => ({}));
                 throw new Error(body.error ?? 'Não foi possível excluir.');
             }
-            router.refresh();
+            refreshServerData(router);
             onClose();
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Não foi possível excluir.');

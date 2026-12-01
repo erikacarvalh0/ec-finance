@@ -3,6 +3,7 @@ import { useRef, useState, useEffect, useId } from 'react';
 import { Dialog } from '@erikacarvalho/react/Dialog';
 import { ExpenseActions } from '@/components/ExpenseActions';
 import { useRouter } from 'next/navigation';
+import { refreshServerData } from '@/components/server-render/watchdog';
 import { RecordEditForm } from '@/components/finance/record-edit-form';
 import { EndRecurrenceForm } from '@/components/finance/end-recurrence-form';
 import { Button } from '@/components/ecds-v1/compat';
@@ -52,7 +53,7 @@ export function IncomeActions({ record, categories, archived }: { record: Record
             const response = await fetch('/api/incomes/' + encodeURIComponent(record.id) + '/archive', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ archived: !archived }) });
             if (!response.ok) throw new Error('Não foi possível atualizar a entrada.');
             close();
-            router.refresh();
+            refreshServerData(router);
         } catch (e) { setError(e instanceof Error ? e.message : 'Falha ao atualizar.'); }
         finally { setSaving(false); }
     }

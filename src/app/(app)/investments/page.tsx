@@ -6,8 +6,6 @@ import { parseProjectionAssumptions } from '@/modules/investments/projection-ass
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { listInvestments } from '@/modules/finance/service';
-import { summarizeInvestmentPerformance } from '@/modules/investments/performance';
 import { summarizeInvestmentPortfolio } from '@/modules/investments/portfolio';
 import { portfolioCharts } from '@/modules/investments/portfolio-charts';
 import { PortfolioCharts } from '@/components/PortfolioCharts';
@@ -16,6 +14,10 @@ import { InvestmentRegistrationDialog } from '@/components/InvestmentRegistratio
 import Link from 'next/link';
 import styles from './page.module.css';
 import { formatCurrency } from '@/lib/money';
+import { LiveRows } from '@/components/live-list';
+import { LIVE_LISTS } from '@/components/live-list/keys';
+import { investmentRow } from './row-view';
+import { investmentRowData, loadPortfolio, matchesInvestmentFilters, type InvestmentsSearchParams } from './rows';
 
 
 // Temporarily disabled pending review in issue #250.
@@ -23,7 +25,7 @@ const projectionEnabled = false;
 
 export const dynamic = 'force-dynamic';
 
-export default async function InvestmentsPage({searchParams}: {searchParams: Promise<{period?:string;type?:string;institution?:string;status?:string; q?:string; page?:string; size?:string; sort?:string}>}) {
+export default async function InvestmentsPage({searchParams}: {searchParams: Promise<InvestmentsSearchParams>}) {
     const session = await auth();
 
     if (!session?.user?.id) {
@@ -31,7 +33,7 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
     }
 
     const now = new Date();
-    const investments = (await listInvestments(prisma, session.user.id)).map(i => ({...i, snapshots: i.snapshots.filter(s => s.recordedAt <= now), cashflows: i.cashflows.filter(c => c.occurredAt <= now)}));
+    const investments = await loadPortfolio(prisma, session.user.id, now);
     const assumptions = projectionEnabled ? await prisma.investmentProjectionAssumption.findMany({where:{userId:session.user.id},select:{investmentId:true,scenario:true,assumptions:true}}) : [];
     const projectionItems = investments.map(i=>({id:i.id,name:i.name,assumptions:Object.fromEntries(assumptions.filter(a=>a.investmentId===i.id).map(a=>[a.scenario,parseProjectionAssumptions(a.assumptions)]))}));
     const portfolio = summarizeInvestmentPortfolio(investments);
@@ -39,8 +41,7 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
     const filters = await searchParams;
     const institutions = [...new Set(investments.flatMap(i=>i.institution ? [i.institution] : []))].sort();
     const start = new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-11,1));
-    const status = (i: typeof investments[number]) => i.archivedAt ? 'Arquivado' : !i.maturityAt ? 'Ativo' : i.maturityAt < new Date(now.toISOString().slice(0,10)) ? 'Vencido' : i.maturityAt.getTime()-now.getTime() <= 30*86400000 ? 'Vencendo' : 'Ativo';
-    const visible = investments.filter(i=>(!filters.q||`${i.name} ${i.product??''}`.toLocaleLowerCase('pt-BR').includes(filters.q.toLocaleLowerCase('pt-BR')))&&(!filters.type||i.type===filters.type)&&(!filters.institution||i.institution===filters.institution)&&(!filters.status||status(i)===filters.status));
+    const visible = investments.filter(i=>matchesInvestmentFilters(i, filters, now));
     const latest = (i: typeof investments[number]) => i.snapshots.reduce<typeof i.snapshots[number] | null>((a,v)=>!a||v.recordedAt>a.recordedAt?v:a,null);
     visible.sort((a,b)=>{const av=latest(a),bv=latest(b); if(filters.sort==='balance') return av&&bv?(av.amountInCents===bv.amountInCents?0:av.amountInCents>bv.amountInCents?-1:1):av?-1:bv?1:0; if(filters.sort==='valuation') return (bv?.recordedAt.getTime()??0)-(av?.recordedAt.getTime()??0); return a.name.localeCompare(b.name,'pt-BR');});
     const flows = investments.flatMap(i=>i.cashflows).filter(c=>c.occurredAt>=start);
@@ -79,7 +80,7 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
                 <h2>Carteira de investimentos</h2>
                 <p>{visible.length} {visible.length === 1 ? 'investimento' : 'investimentos'}</p>
                 <InvestmentFilters key={JSON.stringify(filters)} filters={filters} institutions={institutions} size={size}/>
-                <div className={styles.scroll} role="region" aria-label="Carteira de investimentos" tabIndex={0}><table><thead><tr>{['Nome / produto','Tipo','Instituição','Último saldo','Avaliado em','Participação','Status','Ações'].map(t=><th key={t} scope="col">{t}</th>)}</tr></thead><tbody>{visible.slice((page-1)*size,page*size).map(i=>{const p=summarizeInvestmentPerformance(i.snapshots,i.cashflows);return <tr key={i.id}><td><Link className={styles.investmentLink} href={'/investments/'+i.id}><strong>{i.name}</strong></Link><small className={styles.product}>{i.product}</small></td><td><span className={styles.badge} data-type={i.type}>{i.type??'Não informado'}</span></td><td>{i.institution??'—'}</td><td>{p.currentBalanceInCents===null?'—':formatCurrency(p.currentBalanceInCents)}</td><td>{i.snapshots.reduce<Date|null>((latest,s)=>!latest||s.recordedAt>latest?s.recordedAt:latest,null)?.toLocaleDateString('pt-BR',{timeZone:'UTC'})??'—'}</td><td>{p.currentBalanceInCents!==null&&portfolio.totalInCents>BigInt(0)?(Number(p.currentBalanceInCents)*100/Number(portfolio.totalInCents)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%':'—'}</td><td><span className={styles.badge} data-status={status(i)}>{status(i)}</span></td><td><details className={styles.menu}><summary aria-label={'Ações de '+i.name}>⋯</summary><div>{[['evolution','Ver detalhes'],['valuations','Atualizar saldo'],['movements','Registrar movimentação'],['edit','Editar'],['archive',i.archivedAt?'Restaurar':'Arquivar']].map(([tab,label])=><Link key={tab} href={'/investments/'+i.id+'?tab='+tab}>{label}</Link>)}</div></details></td></tr>})}</tbody></table></div>
+                <div className={styles.scroll} role="region" aria-label="Carteira de investimentos" tabIndex={0}><table><thead><tr>{['Nome / produto','Tipo','Instituição','Último saldo','Avaliado em','Participação','Status','Ações'].map(t=><th key={t} scope="col">{t}</th>)}</tr></thead><tbody><LiveRows liveKey={LIVE_LISTS.investments} rows={visible.slice((page-1)*size,page*size).map(i=>investmentRow(investmentRowData(i,{totalInCents:portfolio.totalInCents,now})))} /></tbody></table></div>
                 <footer className={styles['investments__footer']}>
                 <InvestmentPageSize size={size} query={href(page).split('?')[1] ?? ''} />
                 <span>Exibindo {visible.length ? (page - 1) * size + 1 : 0}–{Math.min(page * size, visible.length)} de {visible.length} investimentos</span>
