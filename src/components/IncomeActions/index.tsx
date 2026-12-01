@@ -8,11 +8,14 @@ import { RecordEditForm } from '@/components/finance/record-edit-form';
 import { EndRecurrenceForm } from '@/components/finance/end-recurrence-form';
 import { Button } from '@/components/ecds-v1/compat';
 import styles from './index.module.css';
+import { useUpdateLiveItems } from '@/components/live-list';
+import { LIVE_LISTS } from '@/components/live-list/keys';
 
 type Record = Extract<Parameters<typeof RecordEditForm>[0]['record'], { kind: 'income' }>;
 type Action = 'edit' | 'archive' | 'end';
 export function IncomeActions({ record, categories, archived }: { record: Record; categories: Array<{id: string; name: string}>; archived: boolean }) {
     const router = useRouter();
+    const updateIncomes = useUpdateLiveItems(LIVE_LISTS.incomes);
     const trigger = useRef<HTMLButtonElement | null>(null);
     const [action, setAction] = useState<Action | null>(null);
     const [saving, setSaving] = useState(false);
@@ -52,6 +55,8 @@ export function IncomeActions({ record, categories, archived }: { record: Record
         try {
             const response = await fetch('/api/incomes/' + encodeURIComponent(record.id) + '/archive', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ archived: !archived }) });
             if (!response.ok) throw new Error('Não foi possível atualizar a entrada.');
+            // Archiving or restoring moves it out of the list on screen.
+            updateIncomes({ remove: [record.id] });
             close();
             refreshServerData(router);
         } catch (e) { setError(e instanceof Error ? e.message : 'Falha ao atualizar.'); }

@@ -7,6 +7,12 @@ import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { centsToReaisInput, reaisInputToCents } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
 import styles from './record-edit-form.module.css';
+import { useSearchParams } from 'next/navigation';
+import { updateIncomeAction } from '@/app/(app)/incomes/actions';
+import type { IncomeHistoryRow } from '@/components/IncomeHistory';
+import { useUpdateLiveItems, withPendingActions } from '@/components/live-list';
+import { LIVE_LISTS } from '@/components/live-list/keys';
+import { unwrapActionResult } from '@/lib/action-result';
 import {
     categoryOptions,
     EXPENSE_TYPE_OPTIONS,
@@ -88,11 +94,28 @@ export function RecordEditForm({
     const [expanded, setExpanded] = useState(false);
     const [type, setType] = useState<string>(record.type);
     const submit = useSubmitAction();
+    const searchParams = useSearchParams();
+    const updateIncomes = useUpdateLiveItems<IncomeHistoryRow>(LIVE_LISTS.incomes);
 
     async function save(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const values = new FormData(event.currentTarget);
         const route = record.kind === 'expense' ? 'expenses' : 'incomes';
+
+        if (record.kind === 'income') {
+            await submit.run(async () => {
+                const rows = unwrapActionResult(
+                    await updateIncomeAction(record.id, buildUpdate(record.kind, type, values), searchParams?.toString() ?? ''),
+                    'Não foi possível atualizar.',
+                );
+                // Replaces the row right away (or drops it if it left the current filters).
+                if (rows) updateIncomes({ remove: [record.id], upsert: withPendingActions<IncomeHistoryRow>(rows) });
+                setExpanded(false);
+                onSuccess?.();
+                return 'Alterações salvas.';
+            }, { refresh: 'action' });
+            return;
+        }
 
         await submit.run(async () => {
             await sendJson(`/api/${route}/${encodeURIComponent(record.id)}`, {

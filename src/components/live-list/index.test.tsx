@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { LiveListGate, LiveListProvider, LiveRows, usePushLiveItems, type LiveRow } from './index';
+import { LiveListGate, LiveListProvider, LiveRows, usePushLiveItems, useUpdateLiveItems, type LiveChanges, type LiveRow } from './index';
 
 afterEach(cleanup);
 
 let push: (items: readonly LiveRow[]) => void = () => undefined;
+let update: (changes: LiveChanges<LiveRow>) => void = () => undefined;
 function Pusher({ liveKey }: { liveKey: string }) {
     push = usePushLiveItems<LiveRow>(liveKey);
+    update = useUpdateLiveItems<LiveRow>(liveKey);
     return null;
 }
 const row = (id: string, text = id): LiveRow => ({ id, node: <li>{text}</li> });
@@ -71,5 +73,19 @@ describe('live list', () => {
         expect(screen.queryByText('histórico')).toBeNull();
         act(() => push([row('a')]));
         expect(screen.getByText('histórico')).toBeTruthy();
+    });
+
+    it('replaces an edited item in place and removes deleted ones with their sub-rows', () => {
+        const { rerender } = render(<Page server={[row('a'), row('b:2026-10'), row('b:2026-11'), row('c')]} />);
+        act(() => update({ upsert: [row('a', 'a edited')] }));
+        expect(texts()).toEqual(['a edited', 'b:2026-10', 'b:2026-11', 'c']);
+        act(() => update({ remove: ['b'] }));
+        expect(texts()).toEqual(['a edited', 'c']);
+        // An edit that adds a row the server does not list yet shows it first.
+        act(() => update({ remove: ['c'], upsert: [row('c:2026-12', 'c moved')] }));
+        expect(texts()).toEqual(['c moved', 'a edited']);
+        // The next server render is authoritative again.
+        rerender(<Page server={[row('a', 'a from server')]} />);
+        expect(texts()).toEqual(['a from server']);
     });
 });
