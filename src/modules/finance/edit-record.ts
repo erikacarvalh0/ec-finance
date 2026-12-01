@@ -5,7 +5,7 @@ import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
 type Database = Pick<
     PrismaClient,
-    'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence' | 'category'
+    'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence' | 'category' | 'creditCard'
 >;
 
 const optionalEndDate = z.iso.date().nullable().optional();
@@ -34,17 +34,24 @@ const incomeEditSchema = z.discriminatedUnion('type', [
     z.object({
         type: z.literal('SALARY'),
         amountInCents: z.string().regex(/^[1-9]\d*$/).max(18),
+        description: z.string().trim().min(1).max(255).optional(),
+        date: z.iso.date().optional(),
+        categoryId: z.string().trim().min(1).nullable().optional(),
         endsOn: z.null().optional(),
     }),
     z.object({
         type: z.literal('OTHER'),
         amountInCents: z.string().regex(/^[1-9]\d*$/).max(18),
+        description: z.string().trim().min(1).max(255).optional(),
+        date: z.iso.date().optional(),
+        categoryId: z.string().trim().min(1).nullable().optional(),
         endsOn: z.null().optional(),
     }),
     z.object({
         type: z.literal('RECURRING'),
         amountInCents: z.string().regex(/^[1-9]\d*$/).max(18),
-        responsible: z.string().trim().min(1).max(150),
+        categoryId: z.string().trim().min(1).nullable().optional(),
+        responsible: z.string().trim().min(1).max(150).optional(),
         description: z.string().trim().min(1).max(255),
         date: z.iso.date(),
         endsOn: optionalEndDate,
@@ -117,7 +124,7 @@ async function applyExpenseUpdate(
 
     if (data.categoryId) {
         const category = await database.category.findFirst({
-            where: { id: data.categoryId, userId },
+            where: { id: data.categoryId, userId, type: 'EXPENSE' },
             select: { id: true },
         });
 
@@ -126,6 +133,9 @@ async function applyExpenseUpdate(
         }
     }
 
+    if (data.cardId && !await database.creditCard.findFirst({ where: { id: data.cardId, userId }, select: { id: true } })) {
+        throw new NotFoundError('Card not found');
+    }
     return database.expense.update({
         where: { id: expenseId, userId },
         data: {
@@ -136,6 +146,7 @@ async function applyExpenseUpdate(
             date: toDate(data.date),
             installments: data.installments,
             categoryId: data.categoryId ?? null,
+            cardId: data.paymentMethod === 'CREDIT' ? data.cardId ?? null : null,
             endsOn: toDate(data.endsOn),
         },
     });
@@ -186,14 +197,21 @@ async function applyIncomeUpdate(
         throw new ConflictError('Settled occurrences prevent editing');
     }
 
+    if (data.type !== 'SALARY' && data.categoryId && !await database.category.findFirst({
+        where: { id: data.categoryId, userId, type: 'INCOME' },
+        select: { id: true },
+    })) throw new NotFoundError('Category not found');
+
+    const salaryCategory = data.type === 'SALARY' ? await database.category.upsert({ where: { userId_type_name: { userId, type: 'INCOME', name: 'Salário' } }, create: { userId, type: 'INCOME', name: 'Salário' }, update: {}, select: { id: true } }) : null;
     return database.income.update({
         where: { id: incomeId, userId },
         data: {
             amountInCents,
             type: data.type,
-            responsible: data.type === 'RECURRING' ? data.responsible : null,
-            description: data.type === 'RECURRING' ? data.description : null,
-            date: data.type === 'RECURRING' ? toDate(data.date) : null,
+            ...(salaryCategory ? { categoryId: salaryCategory.id } : data.categoryId !== undefined ? { categoryId: data.categoryId } : {}),
+            responsible: data.type === 'RECURRING' ? data.responsible ?? null : null,
+            ...(data.description !== undefined ? { description: data.description } : {}),
+            ...(data.date !== undefined ? { date: toDate(data.date) } : {}),
             endsOn: data.type === 'RECURRING' ? toDate(data.endsOn) : null,
         },
     });

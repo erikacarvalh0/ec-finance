@@ -1,0 +1,42 @@
+.expense-dialog {
+    & :global(.dialog) {
+        width: 660px;
+        max-width: calc(100vw - 32px);
+        max-height: calc(100dvh - 32px);
+        overflow: auto;
+    }
+
+    & :global(.dialog__close) {
+        background-color: transparent;
+        border: 0;
+        width: 32px;
+        height: 32px;
+        & svg { width: 24px; height: 24px; }
+
+        &:hover,
+        &:focus-visible {
+            background-color: transparent;
+        }
+    }
+
+    & :global(.dialog__header) {
+        display: flex;
+        align-items: center;
+        gap: var(--finance-space-12);
+    }
+
+    & .expense-dialog__icon {
+        display: grid;
+        place-items: center;
+        flex: 0 0 48px;
+        height: 48px;
+        border-radius: 10px;
+        background: var(--finance-color-d5f3f1);
+        color: var(--finance-color-008b8e);
+    }
+
+    & .expense-dialog__intro {
+        color: var(--grey3);
+        margin-bottom: var(--finance-space-24);
+    }
+}

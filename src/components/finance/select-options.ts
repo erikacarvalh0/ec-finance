@@ -16,8 +16,11 @@ export const EXPENSE_TYPE_OPTIONS: readonly SelectOption[] = [
 export const INCOME_TYPE_OPTIONS: readonly SelectOption[] = [
     { value: 'SALARY', label: 'Salário' },
     { value: 'RECURRING', label: 'Recorrente' },
-    { value: 'OTHER', label: 'Outros' },
+    { value: 'OTHER', label: 'Eventual' },
 ];
+
+export const PAGE_SIZE_OPTIONS: readonly SelectOption[] = [10, 25, 50]
+    .map((size) => ({ value: String(size), label: String(size) }));
 
 export const NO_CATEGORY_OPTION: SelectOption = { value: '', label: 'Sem categoria' };
 

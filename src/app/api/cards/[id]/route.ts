@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireCurrentUserId } from '@/lib/auth/require-user';
 import { toErrorResponse } from '@/lib/error-response';
@@ -14,8 +15,20 @@ export async function PATCH(
         const { id } = await params;
         const card = await configureCardCycle(prisma, userId, id, await request.json());
 
-        return Response.json({ card }, { headers: { 'Cache-Control': 'no-store' } });
+        return Response.json({ card: {...card, creditLimitInCents: card.creditLimitInCents?.toString() ?? null} }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
         return toErrorResponse(error, { invalidMessage: 'Invalid billing cycle' });
+    }
+}
+
+export async function PUT(request:Request,{params}:{params:Promise<{id:string}>}){
+    try {
+        const userId=await requireCurrentUserId();
+        const {id}=await params;
+        const {archived}=z.object({archived:z.boolean()}).parse(await request.json());
+        const result=await prisma.creditCard.updateMany({where:{id,userId},data:{archivedAt:archived?new Date():null}});
+        return result.count?Response.json({ok:true}):Response.json({error:'Card not found'},{status:404});
+    } catch(error){
+        return toErrorResponse(error, { invalidMessage: 'Invalid archive request' });
     }
 }

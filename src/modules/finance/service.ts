@@ -54,7 +54,7 @@ export async function createExpense(
 
     if (data.categoryId) {
         const category = await database.category.findFirst({
-            where: { id: data.categoryId, userId },
+            where: { id: data.categoryId, userId, type: 'EXPENSE' },
             select: { id: true },
         });
 
@@ -86,14 +86,21 @@ export async function createIncome(
     requireOwner(userId);
     const data = incomeInputSchema.parse(input);
 
+    if (data.type !== 'SALARY' && data.categoryId && !await database.category.findFirst({
+        where: { id: data.categoryId, userId, type: 'INCOME' },
+        select: { id: true },
+    })) throw new NotFoundError('Category not found');
+
+    const salaryCategory = data.type === 'SALARY' ? await database.category.upsert({ where: { userId_type_name: { userId, type: 'INCOME', name: 'Salário' } }, create: { userId, type: 'INCOME', name: 'Salário' }, update: {}, select: { id: true } }) : null;
     return database.income.create({
         data: {
             userId,
             type: data.type,
             amountInCents: parseMoney(data.amountInCents),
-            responsible: data.type === 'RECURRING' ? data.responsible : null,
-            description: data.type === 'RECURRING' ? data.description : null,
-            date: data.type === 'RECURRING' ? toDate(data.date) : null,
+            ...(salaryCategory ? { categoryId: salaryCategory.id } : data.categoryId ? { categoryId: data.categoryId } : {}),
+            responsible: data.type === 'RECURRING' ? data.responsible ?? null : null,
+            description: data.description ?? null,
+            date: data.date ? toDate(data.date) : null,
         },
     });
 }
@@ -110,6 +117,13 @@ export async function createInvestment(
         data: {
             userId,
             name: data.name,
+            ...(data.type ? { type: data.type } : {}),
+            ...(data.institution ? { institution: data.institution } : {}),
+            ...(data.product ? { product: data.product } : {}),
+            ...(data.appliedAt ? { appliedAt: toDate(data.appliedAt) } : {}),
+            ...(data.maturityAt ? { maturityAt: toDate(data.maturityAt) } : {}),
+            ...(data.contractedRate ? { contractedRate: data.contractedRate } : {}),
+            ...(data.amountInCents && data.appliedAt ? { snapshots: { create: { amountInCents: parseMoney(data.amountInCents), recordedAt: toDate(data.appliedAt) } } } : {}),
         },
     });
 }

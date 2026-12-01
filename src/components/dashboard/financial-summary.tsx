@@ -1,8 +1,8 @@
 'use client';
 
-import { ArrowUp, ArrowDown, Wallet } from '@erikacarvalho/react/Icons';
-import { MetricCard } from './metric-card';
+import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { formatCurrency } from '@/lib/money';
+
 
 type FinancialSummaryProps = {
     income: number;
@@ -12,22 +12,22 @@ type FinancialSummaryProps = {
 
 export function FinancialSummary({ income, expenses, balance }: FinancialSummaryProps) {
     return (
-        <section aria-label="Resumo financeiro" className="grid">
-            <MetricCard
+        <IndicatorGrid label="Resumo financeiro">
+            <IndicatorCard
                 title="Receitas registradas"
                 value={formatCurrency(income)}
-                icon={<ArrowUp />}
+                icon="income"
             />
-            <MetricCard
+            <IndicatorCard
                 title="Despesas registradas"
                 value={formatCurrency(expenses)}
-                icon={<ArrowDown />}
+                icon="expense"
             />
-            <MetricCard
+            <IndicatorCard
                 title="Saldo do mês"
                 value={formatCurrency(balance)}
-                icon={<Wallet />}
+                icon="balance"
             />
-        </section>
+        </IndicatorGrid>
     );
 }

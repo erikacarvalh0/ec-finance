@@ -1,0 +1,22 @@
+import { parseIncomeArchiveView } from '@/modules/income/archive-view';
+import type { HistoryQuery } from '@/modules/income/paged-history';
+
+export type IncomesSearchParams = { type?: string; search?: string; page?: string; month?: string; categoryId?: string; view?: string };
+
+const TYPES = ['SALARY', 'RECURRING', 'OTHER'] as const;
+
+/** The incomes history view described by the URL (shared by the page and the create action). */
+export function parseIncomesView(params: IncomesSearchParams) {
+    const filters: Omit<HistoryQuery, 'archived'> = {
+        type: TYPES.find(type => type === params.type),
+        search: (typeof params.search === 'string' ? params.search : '').slice(0, 100).trim(),
+        month: /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month ?? '') ? params.month : undefined,
+        categoryId: typeof params.categoryId === 'string' ? params.categoryId.slice(0, 200) : undefined,
+        page: typeof params.page === 'string' ? params.page : undefined,
+    };
+    return { filters, archiveRequested: parseIncomeArchiveView(params.view) };
+}
+
+export function incomesViewFromSearch(search: string) {
+    return parseIncomesView(Object.fromEntries(new URLSearchParams(search)) as IncomesSearchParams);
+}

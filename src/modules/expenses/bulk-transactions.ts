@@ -1,3 +1,4 @@
+import { NotFoundError } from '@/lib/errors';
 import type { PrismaClient } from '@prisma/client';
 
 export async function bulkReclassifyTransactions(
@@ -14,11 +15,11 @@ export async function bulkReclassifyTransactions(
     return database.$transaction(async tx => {
         if (categoryId !== null && !await tx.category.findFirst({
             where: { id: categoryId, userId }, select: { id: true },
-        })) throw new Error('Category not found');
+        })) throw new NotFoundError('Category not found');
         const result = await tx.transaction.updateMany({
             where: { userId, id: { in: ids } }, data: { categoryId },
         });
-        if (result.count !== ids.length) throw new Error('Transaction selection not found');
+        if (result.count !== ids.length) throw new NotFoundError('Transaction selection not found');
         return result.count;
     });
 }

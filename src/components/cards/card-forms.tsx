@@ -2,6 +2,7 @@
 
 import type { FormEvent } from 'react';
 import { Button, Input, Select } from '@/components/ecds-v1/compat';
+import { FormFeedback } from '@/components/FormFeedback';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { centsToReaisInput } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
@@ -40,7 +41,7 @@ export function CardSettingsForm({ card }: { card?: CardSettings }) {
     }
 
     return (
-        <form className="finance-form" onSubmit={onSubmit}>
+        <form onChange={submit.clear} className="finance-form" onSubmit={onSubmit}>
             {!card && (
                 <label>
                     Nome do cartão
@@ -72,7 +73,8 @@ export function CardSettingsForm({ card }: { card?: CardSettings }) {
             <Button type="submit" disabled={submit.pending}>
                 {card ? 'Atualizar datas' : 'Adicionar cartão'}
             </Button>
-            <span role="status">{submit.message}</span>
+            <span role="status">{submit.error}</span>
+            <FormFeedback message={submit.success} />
         </form>
     );
 }
@@ -105,7 +107,7 @@ export function LinkImportedTransactionForm({
     }
 
     return (
-        <form className="finance-form" onSubmit={onSubmit}>
+        <form onChange={submit.clear} className="finance-form" onSubmit={onSubmit}>
             <Select
                 name="transactionId"
                 label="Vincular à compra importada (se for a mesma transação)"
@@ -117,7 +119,8 @@ export function LinkImportedTransactionForm({
                 required
             />
             <Button size="sm" type="submit" disabled={submit.pending}>Vincular compra</Button>
-            <span role="status">{submit.message}</span>
+            <span role="status">{submit.error}</span>
+            <FormFeedback message={submit.success} />
         </form>
     );
 }

@@ -1,10 +1,11 @@
 'use client';
 
 import { Button } from '@/components/ecds-v1/compat';
+import { FormFeedback } from '@/components/FormFeedback';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { sendJson } from '@/lib/send-json';
 
-export function CopyPreviousMonthBudgets({ targetPeriod }: { targetPeriod: string }) {
+export function CopyPreviousMonthBudgets({ targetPeriod, categoryCount }: { targetPeriod: string; categoryCount?: number }) {
     const submit = useSubmitAction();
 
     function copy() {
@@ -15,16 +16,17 @@ export function CopyPreviousMonthBudgets({ targetPeriod }: { targetPeriod: strin
                 preferApiError: false,
             });
             const result: { copied: number; found: number } = await response.json();
-            return `${result.copied} orçamento(s) copiado(s). Limites já configurados foram preservados.`;
+            return `${result.copied} orçamento(s) copiado(s). ${Math.max(0,result.found-result.copied)} ignorado(s). ${categoryCount===undefined?'':Math.max(0,categoryCount-result.found)+' sem origem disponível.'} Limites já configurados foram preservados.`;
         });
     }
 
     return (
         <div>
             <Button type="button" onClick={copy} disabled={submit.pending}>
-                Copiar limites do mês anterior
+                Copiar mês anterior
             </Button>
-            <p role="status">{submit.message}</p>
+            <p role="status">{submit.error}</p>
+            <FormFeedback message={submit.success} />
         </div>
     );
 }

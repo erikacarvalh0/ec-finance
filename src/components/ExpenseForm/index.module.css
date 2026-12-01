@@ -1,0 +1,94 @@
+.expense-form__fields {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+.expense-form:global(.form) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--finance-space-24);
+    align-items: start;
+
+    & .expense-form__description { grid-column: 1 / -1; }
+
+    & > :global(.input-container) {
+        width: 100%;
+        min-width: 0;
+        padding-top: var(--finance-space-16);
+
+        & > :global(.input) {
+            width: 100%;
+            height: 40px;
+            background: transparent;
+            border: 0;
+            border-bottom: 2px solid var(--field-accent, var(--finance-color-50c8d6));
+            border-radius: 0;
+            padding: var(--finance-space-8) var(--finance-space-40) var(--finance-space-8) var(--finance-space-12);
+            color: var(--field-text, var(--finance-ink));
+            font-size: var(--finance-font-14);
+            line-height: 24px;
+
+            &:focus { border-bottom: 3px solid var(--field-focus, var(--finance-color-008b8e)); outline: none; }
+            &:global(.error) { border-color: var(--field-error, var(--finance-color-ff4141)); }
+        }
+
+        & > :global(.label) {
+            position: absolute;
+            top: 24px;
+            left: 12px;
+            font-size: var(--finance-font-14);
+            color: var(--field-accent, var(--finance-color-50c8d6));
+            text-transform: uppercase;
+            pointer-events: none;
+        }
+
+        & > :global(.input.filled) ~ :global(.label),
+        & > :global(.input:focus) ~ :global(.label),
+        & > :global(input[type="date"]) ~ :global(.label),
+        & > :global(.input.error) ~ :global(.label) {
+            top: 0;
+            transform: none;
+            font-size: var(--finance-font-12);
+            line-height: 16px;
+            font-weight: 600;
+        }
+
+        & > :global(.input:focus) ~ :global(.label) { color: var(--field-focus, var(--finance-color-008b8e)); }
+        & > :global(.input.error) ~ :global(.label) { color: var(--field-error, var(--finance-color-ff4141)); }
+        & > :global(input[required]) ~ :global(.label)::after,
+        & > :global(input[aria-required="true"]) ~ :global(.label)::after { content: " *"; color: var(--field-error, var(--finance-color-ff4141)); }
+        & > :global([role="alert"]) { display: block; font-size: var(--finance-font-12); line-height: 18px; color: var(--field-error, var(--finance-color-ff4141)); }
+        & > :global(.input__btn-select) { right: 12px; top: 26px; }
+    }
+
+    & .expense-form__date { grid-column: 3; }
+
+    & > button[type="submit"] {
+        grid-column: 1 / -1;
+        justify-self: end;
+        min-width: 144px;
+        min-height: 40px;
+        padding: 0 var(--finance-space-24);
+        border-radius: 6px;
+        background: var(--field-focus, var(--finance-color-008b8e));
+        color: white;
+        font-size: var(--finance-font-14);
+        font-weight: 600;
+        &:disabled { background: var(--finance-color-bdbdbd); }
+    }
+
+    @media (max-width: 900px) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        & .expense-form__description { grid-column: 1 / -1; }
+    }
+    @media (max-width: 480px) { grid-template-columns: 1fr; & .expense-form__date { grid-column: auto; } }
+}
+
+.expense-form__feedback {
+    margin: var(--finance-space-8) 0 0;
+    font-size: var(--finance-font-12);
+    line-height: 18px;
+    &:empty { display: none; }
+}

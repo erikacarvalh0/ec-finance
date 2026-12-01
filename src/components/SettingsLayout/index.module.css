@@ -1,0 +1,43 @@
+.main {
+    --settings-border: var(--finance-color-e3e8f0);
+    --settings-card-title-size: var(--finance-font-22);
+    --settings-description-size: var(--finance-font-14);
+    --settings-description-line: 24px;
+    --settings-icon-size: 60px;
+    --settings-button-height: 40px;
+    --settings-switch-width: 52px;
+    --settings-switch-height: 28px;
+    --settings-row-height: 46px;
+    --settings-notice-radius: 8px;
+    --settings-notice-background: var(--finance-color-ddf5fc);
+    --settings-notice-border: var(--finance-color-bce5ef);
+    max-width: none;
+    min-width: 0;
+    min-height: 100vh;
+    background: var(--finance-page-background);
+    color: var(--finance-ink);
+    padding: var(--finance-page-padding);
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--finance-section-gap);
+    align-items: stretch;
+}
+
+@media (max-width: 1100px) {
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 767px) {
+    .main {
+        padding: var(--finance-space-20);
+    }
+
+    .grid {
+        gap: var(--finance-space-20);
+    }
+}

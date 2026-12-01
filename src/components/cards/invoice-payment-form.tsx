@@ -1,10 +1,15 @@
 'use client';
 
+import { currentDate } from '@/lib/local-date';
 import { useRef, type FormEvent } from 'react';
 import { Button, Input } from '@/components/ecds-v1/compat';
+import { FormFeedback } from '@/components/FormFeedback';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { parseReaisToCents } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
+import { usePushLiveItems } from '@/components/live-list';
+import { LIVE_LISTS } from '@/components/live-list/keys';
+import { invoicePaymentItem, type InvoicePaymentItem } from './invoice-payment-item';
 
 export function InvoicePaymentForm({
     cardId,
@@ -16,6 +21,7 @@ export function InvoicePaymentForm({
     remainingInCents: string;
 }) {
     const submit = useSubmitAction();
+    const pushPayments = usePushLiveItems<InvoicePaymentItem>(LIVE_LISTS.invoicePayments(cardId, period));
     // Reused across retries so a payment is not registered twice.
     const requestKey = useRef<string | null>(null);
 
@@ -46,7 +52,7 @@ export function InvoicePaymentForm({
                 requestKey.current = crypto.randomUUID();
             }
 
-            await sendJson(
+            const response = await sendJson(
                 `/api/cards/${encodeURIComponent(cardId)}/invoices/${period}/payments`,
                 {
                     body: { amountInCents, paidAt, idempotencyKey: requestKey.current },
@@ -55,13 +61,16 @@ export function InvoicePaymentForm({
             );
 
             requestKey.current = null;
+            // Shown in the list right away; the refresh still updates the totals (see live-list).
+            const created = await response.json().catch(() => null) as { payment?: InvoicePaymentItem } | null;
+            if (created?.payment) pushPayments([invoicePaymentItem(created.payment)]);
             form.reset();
             return 'Pagamento registrado.';
         });
     }
 
     return (
-        <form onSubmit={onSubmit} className="finance-form">
+        <form onChange={submit.clear} onSubmit={onSubmit} className="finance-form">
             <label>
                 Valor pago (R$)
                 <Input
@@ -76,14 +85,15 @@ export function InvoicePaymentForm({
                 <Input
                     name="paidAt"
                     type="date"
-                    defaultValue={new Date().toISOString().slice(0, 10)}
+                    defaultValue={currentDate()}
                     required
                 />
             </label>
             <Button type="submit" disabled={submit.pending}>
                 Registrar pagamento
             </Button>
-            <span role="status">{submit.message}</span>
+            <span role="alert">{submit.error}</span>
+            <FormFeedback message={submit.success} />
         </form>
     );
 }

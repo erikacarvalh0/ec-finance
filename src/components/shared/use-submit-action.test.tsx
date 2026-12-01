@@ -18,7 +18,8 @@ describe('useSubmitAction', () => {
 
         await act(() => result.current.run(async () => 'Salvo.'));
 
-        expect(result.current.message).toBe('Salvo.');
+        expect(result.current.success).toBe('Salvo.');
+        expect(result.current.error).toBe('');
         expect(result.current.pending).toBe(false);
         expect(refresh).toHaveBeenCalledTimes(1);
     });
@@ -28,7 +29,7 @@ describe('useSubmitAction', () => {
 
         await act(() => result.current.run(async () => undefined));
 
-        expect(result.current.message).toBe('');
+        expect(result.current.success).toBe('');
         expect(refresh).toHaveBeenCalledTimes(1);
     });
 
@@ -39,7 +40,8 @@ describe('useSubmitAction', () => {
             throw new Error('Informe um valor válido.');
         }));
 
-        expect(result.current.message).toBe('Informe um valor válido.');
+        expect(result.current.error).toBe('Informe um valor válido.');
+        expect(result.current.success).toBe('');
         expect(result.current.pending).toBe(false);
         expect(refresh).not.toHaveBeenCalled();
     });
@@ -49,7 +51,7 @@ describe('useSubmitAction', () => {
 
         await act(() => result.current.run(async () => 'Prévia pronta.', { refresh: false }));
 
-        expect(result.current.message).toBe('Prévia pronta.');
+        expect(result.current.success).toBe('Prévia pronta.');
         expect(refresh).not.toHaveBeenCalled();
     });
 
@@ -64,12 +66,22 @@ describe('useSubmitAction', () => {
         });
 
         expect(result.current.pending).toBe(true);
-        expect(result.current.message).toBe('');
+        expect(result.current.success).toBe('');
 
         await act(async () => {
             finish();
             await running;
         });
         expect(result.current.pending).toBe(false);
+    });
+
+    it('clears feedback on demand, e.g. when the form changes', async () => {
+        const { result } = renderHook(() => useSubmitAction());
+        await act(() => result.current.run(async () => 'Salvo.'));
+
+        act(() => result.current.clear());
+
+        expect(result.current.success).toBe('');
+        expect(result.current.error).toBe('');
     });
 });

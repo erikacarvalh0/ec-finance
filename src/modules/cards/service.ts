@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { buildCardInvoice } from './invoice';
-import { NotFoundError, ValidationError } from '@/lib/errors';
+import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
 type CardDatabase = Pick<
     PrismaClient,
@@ -20,8 +20,10 @@ function requireOwner(userId: string, cardId: string): void {
     }
 }
 
+const limitSchema = z.string().regex(/^[1-9]\d{0,17}$/).nullable().optional();
 const manualCardSchema = billingCycleSchema.extend({
     name: z.string().trim().min(1).max(100),
+    creditLimitInCents: limitSchema,
 });
 
 export async function createManualCard(
@@ -57,6 +59,7 @@ export async function createManualCard(
             name: data.name,
             closingDay: data.closingDay,
             dueDay: data.dueDay,
+            creditLimitInCents: data.creditLimitInCents ? BigInt(data.creditLimitInCents) : null,
         },
     });
 }
@@ -65,7 +68,7 @@ export async function listUserCards(database: CardDatabase, userId: string) {
     requireOwner(userId, 'cards');
 
     return database.creditCard.findMany({
-        where: { userId },
+        where: { userId, archivedAt: null },
         select: {
             id: true,
             name: true,
@@ -83,7 +86,9 @@ export async function configureCardCycle(
     input: z.input<typeof billingCycleSchema>,
 ) {
     requireOwner(userId, cardId);
-    const data = billingCycleSchema.parse(input);
+    const parsed = billingCycleSchema.extend({name: z.string().trim().min(1).max(100).optional(), creditLimitInCents: limitSchema}).parse(input);
+    const {creditLimitInCents,...fields}=parsed;
+    const data={...fields,...(creditLimitInCents===undefined?{}:{creditLimitInCents:creditLimitInCents===null?null:BigInt(creditLimitInCents)})};
 
     const card = await database.creditCard.findFirst({
         where: { id: cardId, userId },
@@ -94,6 +99,10 @@ export async function configureCardCycle(
         throw new NotFoundError('Card not found');
     }
 
+    if ((card.closingDay !== data.closingDay || card.dueDay !== data.dueDay) && card.closingDay && card.dueDay) {
+        const [transactions, expenses] = await Promise.all([database.transaction.count({where:{userId,cardId}}),database.expense.count({where:{userId,cardId,paymentMethod:'CREDIT'}})]);
+        if (transactions || expenses) throw new ConflictError('Não é possível alterar o ciclo de um cartão com lançamentos sem preservar o histórico.');
+    }
     return database.creditCard.update({
         where: { id: cardId, userId },
         data,
@@ -162,6 +171,7 @@ export async function getUserCardInvoice(
                 date: true,
                 createdAt: true,
                 linkedTransactionId: true,
+                category: { select: { name: true } },
             },
         }),
     ]);

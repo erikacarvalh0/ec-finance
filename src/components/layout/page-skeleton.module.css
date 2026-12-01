@@ -1,0 +1,46 @@
+.skeleton {
+    display: grid;
+    gap: var(--finance-section-gap);
+}
+
+.block {
+    border-radius: var(--finance-card-radius);
+    background: linear-gradient(
+        90deg,
+        var(--finance-card-border) 0%,
+        var(--finance-card-background) 50%,
+        var(--finance-card-border) 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.title {
+    width: min(320px, 60%);
+    height: 36px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--finance-section-gap);
+}
+
+.card {
+    height: 120px;
+}
+
+.panel {
+    height: 320px;
+}
+
+@keyframes shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .block {
+        animation: none;
+    }
+}

@@ -1,0 +1,90 @@
+.income-header {
+    display: flex;
+    width: 100%;
+    & > div:first-child { min-width: 0; }
+    & > button { margin-left: auto; flex-shrink: 0; }
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--finance-space-20);
+
+    & h1 {
+        margin: 0;
+        font-size: var(--finance-page-title-size);
+        line-height: 1.15em;
+        font-weight: 700;
+    }
+
+    & p {
+        margin: var(--finance-space-4) 0 0;
+        font-size: var(--finance-font-16);
+        line-height: 26px;
+        color: var(--grey3);
+    }
+
+    & .income-header__action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--gridSizeDefault, var(--finance-space-8));
+        min-height: 40px;
+        padding: 0 var(--finance-space-20);
+        border: 0;
+        border-radius: 6px;
+        font: inherit;
+        font-size: var(--finance-font-14);
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid currentColor;
+            outline-offset: 3px;
+        }
+    }
+
+    @media (max-width: 600px) {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+.income-dialog {
+    & :global(.dialog) {
+        width: 660px;
+        max-width: calc(100vw - 32px);
+        max-height: calc(100dvh - 32px);
+        overflow: auto;
+    }
+
+    & :global(.dialog__close) {
+        background-color: transparent;
+        color: var(--finance-color-008b8e);
+        border: 0;
+
+        &:hover,
+        &:focus-visible {
+            background-color: transparent;
+        }
+    }
+
+    & :global(.dialog__header) {
+        display: flex;
+        align-items: center;
+        gap: var(--finance-space-12);
+    }
+
+    & .income-dialog__icon {
+        display: grid;
+        place-items: center;
+        flex: 0 0 48px;
+        height: 48px;
+        border-radius: 10px;
+        background: var(--finance-color-d5f3f1);
+        color: var(--finance-color-008b8e);
+    }
+
+    & .income-dialog__intro {
+        color: var(--grey3);
+        margin-bottom: var(--finance-space-24);
+    }
+}

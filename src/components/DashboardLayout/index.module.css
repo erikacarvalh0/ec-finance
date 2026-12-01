@@ -1,0 +1,91 @@
+.main {
+    --dashboard-background: var(--finance-page-background);
+    --dashboard-surface: var(--finance-card-background);
+    --dashboard-border: var(--finance-card-border);
+    --dashboard-ink: var(--finance-ink);
+    --dashboard-padding: var(--finance-page-padding);
+    --dashboard-gap: var(--finance-section-gap);
+    --dashboard-radius: var(--finance-card-radius);
+    --dashboard-title-size: var(--finance-page-title-size);
+    --dashboard-card-title-size: var(--finance-font-20);
+    --dashboard-label-size: var(--finance-page-subtitle-size);
+    --dashboard-value-size: var(--finance-font-30);
+    --dashboard-support-line: 28px;
+    --dashboard-icon-size: 64px;
+    --dashboard-icon-radius: var(--finance-icon-radius);
+    --dashboard-upper-height: 136px;
+    --dashboard-chart-height: 340px;
+    --dashboard-lower-height: 198px;
+    max-width: none;
+    min-width: 0;
+    min-height: 100vh;
+    padding: var(--dashboard-padding);
+    background: var(--dashboard-background);
+    color: var(--dashboard-ink);
+}
+
+.dashboard {
+    display: grid;
+    gap: var(--dashboard-gap);
+    min-width: 0;
+}
+
+.metrics,
+.charts {
+    display: grid;
+    gap: var(--dashboard-gap);
+    min-width: 0;
+}
+
+.metrics {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+
+.charts {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+}
+
+.dashboard .card {
+    min-width: 0;
+    background: var(--dashboard-surface);
+    border: 1px solid var(--dashboard-border);
+    border-radius: var(--dashboard-radius);
+    padding: var(--dashboard-gap);
+}
+
+.card h2 {
+    font-size: var(--dashboard-card-title-size);
+    font-weight: 700;
+    color: var(--dashboard-ink);
+    text-transform: none;
+    margin: 0 0 var(--gridSizeDefault, var(--finance-space-8));
+}
+
+.chartCard {
+    min-height: var(--dashboard-chart-height);
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+    .main {
+        --dashboard-padding: var(--finance-space-20);
+        --dashboard-gap: var(--finance-space-20);
+        --dashboard-title-size: var(--finance-page-title-size);
+    }
+}
+
+.dashboard .actionLink {
+    color: var(--acquaDark, #147b73);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 3px;
+    }
+}

@@ -1,0 +1,100 @@
+.indicator-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: var(--finance-space-20);
+    min-width: 0;
+}
+
+.indicator-card {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    min-height: 112px;
+    padding: var(--finance-space-24);
+    background: var(--finance-card-background);
+    border: 1px solid var(--finance-card-border);
+    border-radius: var(--finance-card-radius);
+    box-sizing: border-box;
+
+    & .indicator-card__row {
+        display: flex;
+        align-items: center;
+        gap: var(--finance-space-16);
+    }
+
+    & .indicator-card__icon {
+        display: grid;
+        place-items: center;
+        flex: 0 0 48px;
+        height: 48px;
+        border-radius: var(--finance-space-10);
+        background: var(--finance-color-d5f3f1);
+        color: var(--finance-color-008b8e);
+
+        & svg {
+            width: 24px;
+            height: 24px;
+        }
+    }
+
+    & .indicator-card__content {
+        flex: 1;
+        min-width: 0;
+        container-type: inline-size;
+    }
+
+    & .indicator-card__title {
+        margin: 0;
+        font-size: var(--finance-font-12);
+        font-weight: 500;
+        line-height: 20px;
+        color: var(--finance-ink);
+    }
+
+    & .indicator-card__value {
+        display: block;
+        font-size: clamp(12px, 10cqi, var(--finance-font-24));
+        font-weight: 700;
+        line-height: 1.35;
+        color: var(--finance-color-007f82);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow-x: auto;
+
+        &[data-tone='positive'] {
+            color: var(--finance-color-187a46);
+        }
+
+        &[data-tone='negative'] {
+            color: var(--finance-color-bd3847);
+        }
+    }
+
+    & .indicator-card__detail {
+        display: block;
+        color: var(--grey3);
+        font-size: var(--finance-font-12);
+        line-height: 1.5;
+    }
+
+    & .indicator-card__footer {
+        margin-top: var(--finance-space-16);
+        text-align: center;
+
+        & a {
+            color: var(--finance-color-007f82);
+            text-decoration: none;
+
+            &:hover {
+                text-decoration: underline;
+            }
+        }
+    }
+}
+
+.indicator-card[data-highlighted='true'] {
+    background: var(--finance-color-f0f7f8);
+    border-color: var(--finance-color-d5f3f1);
+}

@@ -25,11 +25,15 @@ export function OccurrenceControl({
     sourceId,
     month,
     initialStatus,
+    description,
+    onDirty,
 }: {
     kind: Kind;
     sourceId: string;
     month: string;
     initialStatus: Status;
+    description?: string;
+    onDirty?: (dirty: boolean) => void;
 }) {
     const [status, setStatus] = useState<Status | ''>(initialStatus);
     const [amount, setAmount] = useState('');
@@ -53,6 +57,7 @@ export function OccurrenceControl({
                 errorMessage: 'Não foi possível atualizar este lançamento.',
                 preferApiError: false,
             });
+            onDirty?.(false);
             return 'Atualizado.';
         });
     }
@@ -64,22 +69,30 @@ export function OccurrenceControl({
                 aria-label="Status do lançamento"
                 options={OCCURRENCE_STATUSES.map((value) => ({ value, label: occurrenceStatusLabel(kind, value) }))}
                 value={status}
-                onValueChange={(value) => setStatus(value as Status | '')}
+                onValueChange={(value) => { setStatus(value as Status | ''); onDirty?.(true); }}
+                disabled={submit.pending}
                 required
             />
-            {status === 'SETTLED' && (
+            {status === 'SETTLED' ? (
                 <Input
                     aria-label="Valor realizado em reais (opcional)"
                     inputMode="decimal"
                     placeholder="Valor real (opcional)"
                     value={amount}
-                    onChange={(event) => setAmount(event.target.value)}
+                    disabled={submit.pending}
+                    onChange={(event) => { setAmount(event.target.value); onDirty?.(true); }}
                 />
-            )}
-            <Button type="button" size="sm" disabled={submit.pending || !status} onClick={save}>
-                Salvar
+            ) : <span>Disponível após a realização</span>}
+            <Button
+                type="button"
+                size="sm"
+                disabled={submit.pending || !status}
+                aria-label={description ? `Salvar ${description} — ${month}` : undefined}
+                onClick={save}
+            >
+                {submit.pending ? 'Salvando…' : 'Salvar'}
             </Button>
-            <span role="status">{submit.message}</span>
+            <span role="status">{submit.error || submit.success}</span>
         </div>
     );
 }

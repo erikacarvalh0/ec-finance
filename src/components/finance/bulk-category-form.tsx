@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Select } from '@/components/ecds-v1/compat';
+import { FormFeedback } from '@/components/FormFeedback';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { sendJson } from '@/lib/send-json';
 import { categoryOptions, NO_CATEGORY_OPTION } from './select-options';
@@ -38,7 +39,7 @@ export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories
     return (
         <section aria-label="Reclassificação em massa">
             <h3>Reclassificar despesas desta página</h3>
-            <fieldset disabled={submit.pending}>
+            <fieldset disabled={submit.pending} onChange={submit.clear}>
                 <legend>Selecionar despesas</legend>
                 {rows.map(row => (
                     <label key={row.id}>
@@ -66,7 +67,8 @@ export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories
                     <button type="button" onClick={() => void reclassify(false)}>Confirmar reclassificação</button>
                 </>}
             </fieldset>
-            <p role="status">{submit.message}</p>
+            <p role="status">{submit.error}</p>
+            <FormFeedback message={submit.success} />
         </section>
     );
 }

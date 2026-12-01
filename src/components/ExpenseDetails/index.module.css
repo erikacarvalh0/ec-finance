@@ -1,0 +1,68 @@
+.expense-details {
+    & .expense-details__summary {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: var(--finance-space-16);
+        padding: var(--finance-space-12) var(--finance-space-16);
+        border: 1px solid var(--finance-card-border);
+        border-radius: 12px;
+        background: var(--finance-page-background);
+        color: var(--finance-ink);
+        align-items: center;
+        overflow-wrap: anywhere;
+    }
+
+    & .expense-details__amount {
+        font-size: var(--finance-font-16);
+        color: var(--finance-color-198e99);
+        text-align: right;
+    }
+
+    & .expense-details__fields {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 1rem;
+        margin-top: var(--finance-space-24);
+
+        & dt {
+            text-transform: uppercase;
+            color: var(--acqua);
+            font-weight: bold;
+            font-size: var(--finance-font-12);
+        }
+
+        & dd {
+            margin: 0;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+    }
+}
+
+:global(.dialog):has(.expense-details) {
+    box-sizing: border-box;
+    width: 40vw;
+    max-width: calc(100vw - 32px);
+
+    & :global(.dialog__title) {
+        max-width: 100%;
+        padding-right: var(--gridSize3x, var(--finance-space-24));
+        box-sizing: border-box;
+    }
+
+    & :global(.dialog__body) {
+        min-width: 0;
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
+
+.expense-details__footer {
+    width: 100%;
+}
+
+@media (max-width: 1024px) {
+    :global(.dialog):has(.expense-details) {
+        width: min(640px, calc(100vw - 32px));
+    }
+}

@@ -1,0 +1,88 @@
+.security-settings {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: var(--gridSize2x, var(--finance-space-16));
+    min-width: 0;
+
+    & .security-settings__account {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: var(--gridSizeDefault, var(--finance-space-8));
+        font-weight: 500;
+    }
+
+    & .security-settings__status {
+        font-size: var(--finance-font-12);
+    }
+
+    & .security-settings__status--connected {
+        display: inline-block;
+        padding: 3px var(--finance-space-8);
+        border-radius: 99px;
+        color: var(--acquaDark, var(--finance-color-147b73));
+        background: var(--finance-color-d5ebe4);
+        font-size: var(--finance-font-11);
+        font-weight: 700;
+    }
+
+    & .security-settings__notice {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--finance-space-12);
+        padding: var(--gridSize2x, var(--finance-space-16));
+        background: var(--settings-notice-background);
+        border: 1px solid var(--settings-notice-border);
+        border-radius: var(--settings-notice-radius);
+        color: var(--finance-ink);
+
+        & svg {
+            width: 24px;
+            height: 24px;
+            color: var(--acquaDark, var(--finance-color-21949f));
+        }
+
+        & h3 {
+            font-size: var(--finance-font-12);
+            margin: 0 0 var(--finance-space-8);
+            font-weight: 700;
+        }
+
+        & p {
+            margin: 0;
+            color: inherit;
+            font-size: calc(var(--settings-description-size, 16px) - 2px);
+            line-height: calc(var(--settings-description-line, 24px) - 2px);
+        }
+    }
+
+    & .security-settings__actions {
+        margin-top: auto;
+        padding-top: var(--gridSize2x, var(--finance-space-16));
+        border-top: 1px solid var(--settings-border);
+        display: flex;
+        justify-content: flex-end;
+
+        & a {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: var(--finance-space-4);
+            min-height: var(--settings-button-height);
+            padding: var(--finance-space-8) var(--finance-space-16);
+            border-radius: var(--settings-notice-radius);
+            background: var(--acquaDark, var(--finance-color-21949f));
+            color: white;
+            font-weight: 600;
+            text-decoration: none;
+
+            &:focus-visible {
+                outline: 2px solid var(--finance-ink);
+                outline-offset: 3px;
+            }
+        }
+    }
+}

@@ -1,0 +1,45 @@
+.expense-archive {
+    width: 100%;
+    min-width: 0;
+
+    & .expense-archive__divider {
+        border: 0;
+        border-top: 1px solid var(--finance-card-border, var(--finance-color-e1e7f0));
+        margin: var(--finance-space-24) 0 var(--finance-space-16);
+    }
+
+    & .expense-archive__title {
+        font-family: "Josefin Sans", sans-serif;
+        color: var(--finance-ink);
+        font-size: var(--finance-font-16);
+        font-weight: 700;
+        text-transform: uppercase;
+        margin: 0 0 var(--finance-space-16);
+    }
+
+    & .expense-archive__actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: center;
+        gap: var(--gridSize2x, var(--finance-space-16));
+
+        & .expense-archive__trigger {
+            background: transparent;
+            border: 1px solid var(--acquaDark, var(--finance-color-198e99));
+            color: var(--acquaDark, var(--finance-color-198e99));
+            border-radius: 10px;
+            text-transform: none;
+            padding: var(--finance-space-10) var(--finance-space-16);
+
+            &:hover:not(:disabled) {
+                background: var(--acquaLight, var(--finance-color-dff4f5));
+            }
+        }
+
+        & .expense-archive__cancel {
+            background: var(--finance-color-858585);
+            color: var(--finance-color-ffffff);
+        }
+    }
+}

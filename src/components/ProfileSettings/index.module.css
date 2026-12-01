@@ -1,0 +1,105 @@
+.profile-settings {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    & .profile-settings__fields {
+        border: 0;
+        padding: 0;
+        margin: 0;
+        min-width: 0;
+    }
+
+    & .profile-settings__form:global(.form) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: var(--gridSize2x, var(--finance-space-16));
+        align-items: start;
+
+        & > :global(.input-container):not(.profile-settings__email) {
+            grid-column: 1;
+            grid-row: 1;
+            min-width: 0;
+            width: 100%;
+        }
+
+        & > button[type="submit"] {
+            grid-column: 3;
+            grid-row: 3;
+            justify-self: end;
+        }
+
+        & button {
+            min-height: var(--settings-button-height);
+            font-size: var(--settings-description-size);
+            font-weight: 600;
+        }
+
+        &::after {
+            content: '';
+            grid-column: 1 / -1;
+            grid-row: 2;
+            border-top: 1px solid var(--settings-border);
+            margin-top: var(--gridSize2x, var(--finance-space-16));
+        }
+    }
+
+    & .profile-settings__email {
+        grid-column: 2 / -1;
+        grid-row: 1;
+        min-width: 0;
+        width: 100%;
+
+        & :global(.input) {
+            width: 100%;
+        }
+
+        & small {
+            display: block;
+            font-size: var(--finance-font-12);
+            color: var(--finance-color-bdbdbd);
+            padding-left: var(--finance-space-8);
+        }
+    }
+
+    & .profile-settings__cancel {
+        grid-column: 2;
+        grid-row: 3;
+        justify-self: end;
+    }
+
+    & .profile-settings__status {
+        margin: 0;
+
+        &:not(:empty) {
+            margin-top: var(--gridSize2x, var(--finance-space-16));
+        }
+    }
+
+    @media (max-width: 600px) {
+        & .profile-settings__form:global(.form) {
+            grid-template-columns: minmax(0, 1fr) auto auto;
+
+            & > :global(.input-container) {
+                grid-column: 1 / -1;
+            }
+
+            &::after {
+                grid-row: 3;
+            }
+
+            & > button[type="submit"] {
+                grid-row: 4;
+            }
+        }
+
+        & .profile-settings__email {
+            grid-column: 1 / -1;
+            grid-row: 2;
+        }
+
+        & .profile-settings__cancel {
+            grid-row: 4;
+        }
+    }
+}

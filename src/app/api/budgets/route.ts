@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { requireCurrentUserId } from '@/lib/auth/require-user';
 import { toErrorResponse } from '@/lib/error-response';
@@ -40,6 +41,20 @@ export async function PUT(request: Request) {
                 rolloverCapInCents: budget.rolloverCapInCents?.toString() ?? null,
             },
         }, { headers: { 'Cache-Control': 'no-store' } });
+    } catch (error) {
+        return toErrorResponse(error, { invalidMessage: 'Invalid budget request' });
+    }
+}
+
+export async function POST(request: Request) {
+    try {
+        const userId=await requireCurrentUserId();
+        const {period,limits}=z.object({period:z.string().regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/),limits:z.array(z.object({categoryId:z.string().trim().min(1),limitInCents:z.string().regex(/^[1-9]\d{0,17}$/)})).min(1).max(1000)}).parse(await request.json());
+        if(new Set(limits.map((l)=>l.categoryId)).size!==limits.length)return Response.json({error:'Duplicate categories'},{status:400});
+        await prisma.$transaction(async tx=>{
+            for(const limit of limits)await setCategoryBudget(tx,userId,{period,...limit});
+        });
+        return Response.json({saved:limits.length});
     } catch (error) {
         return toErrorResponse(error, { invalidMessage: 'Invalid budget request' });
     }

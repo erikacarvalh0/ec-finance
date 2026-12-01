@@ -6,10 +6,17 @@ import userEvent from '@testing-library/user-event';
 import { chooseOption } from '@/test/select';
 import { RecordEditForm } from './record-edit-form';
 import { EndRecurrenceForm } from './end-recurrence-form';
+import { LiveListProvider } from '@/components/live-list';
+import { IncomeHistoryTable } from '@/components/IncomeHistory/table';
+
+const { updateIncomeAction } = vi.hoisted(() => ({ updateIncomeAction: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ refresh: vi.fn() }),
+    useSearchParams: () => new URLSearchParams('type=OTHER'),
 }));
+vi.mock('@/app/(app)/incomes/actions', () => ({ updateIncomeAction }));
+vi.mock('@/components/IncomeActions', () => ({ IncomeActions: () => null }));
 
 afterEach(() => {
     cleanup();
@@ -41,7 +48,7 @@ describe('finance editing interface', () => {
         expect(screen.getByLabelText('Encerrar recorrência em')).toBeTruthy();
     });
 
-    it('requires recurring income details when changing type', async () => {
+    it('keeps income date and description visible and requires them for recurring income', async () => {
         const user = userEvent.setup();
 
         render(<RecordEditForm record={{
@@ -56,10 +63,14 @@ describe('finance editing interface', () => {
         }} />);
 
         await user.click(screen.getByRole('button', { name: 'Editar' }));
+        expect(screen.getByLabelText('Data')).toBeTruthy();
+        expect(screen.getByLabelText('Descrição')).toBeTruthy();
+        expect(screen.queryByLabelText('Responsável')).toBeNull();
         await chooseOption(user, screen.getByLabelText('Tipo'), 'Recorrente');
 
-        expect(screen.getByLabelText('Responsável')).toBeTruthy();
-        expect(screen.getByLabelText('Data inicial')).toBeTruthy();
+        expect((screen.getByLabelText('Responsável') as HTMLInputElement).required).toBe(false);
+        expect((screen.getByLabelText('Data') as HTMLInputElement).required).toBe(true);
+        expect((screen.getByLabelText('Descrição') as HTMLInputElement).required).toBe(true);
     });
 
     it('shows an invalid amount as feedback without calling the API', async () => {
@@ -86,14 +97,15 @@ describe('finance editing interface', () => {
 
         expect(await screen.findByText('Informe um valor monetário válido.')).toBeTruthy();
         expect(mockedFetch).not.toHaveBeenCalled();
+        expect(updateIncomeAction).not.toHaveBeenCalled();
     });
 
-    it('saves an income edit and closes the form', async () => {
+    it('saves an income edit and replaces its row in the history right away', async () => {
         const user = userEvent.setup();
-        const mockedFetch = vi.fn().mockResolvedValue({ ok: true });
-        vi.stubGlobal('fetch', mockedFetch);
+        updateIncomeAction.mockResolvedValue({ ok: true, data: [{ id: 'income-a', date: '15/11/2026', description: 'Projeto revisado', type: 'Eventual', category: 'Sem categoria', amount: 'R$ 400,00' }] });
+        const server = [{ id: 'income-a', date: '15/11/2026', description: 'Projeto', type: 'Eventual', category: 'Sem categoria', amount: 'R$ 400,00', actions: null }];
 
-        render(<RecordEditForm record={{
+        render(<LiveListProvider><IncomeHistoryTable rows={server} /><RecordEditForm record={{
             kind: 'income',
             id: 'income-a',
             amountInCents: '40000',
@@ -102,16 +114,16 @@ describe('finance editing interface', () => {
             description: '',
             date: '',
             endsOn: '',
-        }} />);
+        }} /></LiveListProvider>);
+        expect(screen.getByRole('row', { name: /Projeto/ })).toBeTruthy();
 
         await user.click(screen.getByRole('button', { name: 'Editar' }));
         await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
 
         expect(await screen.findByText('Alterações salvas.')).toBeTruthy();
-        expect(mockedFetch).toHaveBeenCalledWith('/api/incomes/income-a', expect.objectContaining({
-            method: 'PATCH',
-            body: JSON.stringify({ type: 'OTHER', amountInCents: '40000' }),
-        }));
+        expect(updateIncomeAction).toHaveBeenCalledWith('income-a', { type: 'OTHER', amountInCents: '40000', categoryId: null }, 'type=OTHER');
+        expect(screen.getByRole('row', { name: /Projeto revisado/ })).toBeTruthy();
+        expect(screen.getAllByRole('row')).toHaveLength(2);
         expect(screen.queryByRole('button', { name: 'Salvar alterações' })).toBeNull();
     });
 

@@ -1,38 +1,36 @@
 'use client';
 
-import { Calendar, CreditCard, Wallet } from '@erikacarvalho/react/Icons';
 import Link from 'next/link';
-import { MetricCard } from './metric-card';
+import dashboardStyles from '@/components/DashboardLayout/index.module.css';
+import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { formatCurrency } from '@/lib/money';
 
+
 type FinancialOverviewProps = {
+    balance: number;
     fixed: number;
     overdue: number;
-    count: number;
-    transactions: number;
 };
 
-export function FinancialOverview({ fixed, overdue, count, transactions }: FinancialOverviewProps) {
+export function FinancialOverview({ balance, fixed, overdue }: FinancialOverviewProps) {
     return (
-        <section aria-label="Indicadores complementares" className="grid">
-            <MetricCard
-                title="Despesas fixas deste mês"
-                value={formatCurrency(fixed)}
-                icon={<Wallet />}
+        <IndicatorGrid label="Resumo financeiro">
+            <IndicatorCard
+                title="Saldo do mês"
+                value={formatCurrency(balance)}
+                icon="balance"
             />
-            <MetricCard
+            <IndicatorCard
+                title="Despesas fixas"
+                value={formatCurrency(fixed)}
+                icon="expense"
+            />
+            <IndicatorCard
                 title="Despesas atrasadas"
                 value={formatCurrency(overdue)}
-                icon={<Calendar />}
-            >
-                <p>{count} ocorrência(s) pendente(s)</p>
-                <Link href="/forecast">Revisar pagamentos</Link>
-            </MetricCard>
-            <MetricCard
-                title="Lançamentos de cartão do mês"
-                value={String(transactions)}
-                icon={<CreditCard />}
+                icon="calendar"
+                footer={<Link className={dashboardStyles.actionLink} href="/forecast">Revisar pagamentos →</Link>}
             />
-        </section>
+        </IndicatorGrid>
     );
 }

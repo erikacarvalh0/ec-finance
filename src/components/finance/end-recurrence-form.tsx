@@ -2,6 +2,7 @@
 
 import type { FormEvent } from 'react';
 import { Button, Input } from '@/components/ecds-v1/compat';
+import { FormFeedback } from '@/components/FormFeedback';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { sendJson } from '@/lib/send-json';
 
@@ -32,7 +33,7 @@ export function EndRecurrenceForm({
     }
 
     return (
-        <form onSubmit={onSubmit} className="recurrence-end-form">
+        <form onChange={submit.clear} onSubmit={onSubmit} className="recurrence-end-form">
             <label>
                 Encerrar recorrência em
                 <Input
@@ -45,7 +46,8 @@ export function EndRecurrenceForm({
             <Button type="submit" size="sm" disabled={submit.pending}>
                 Encerrar
             </Button>
-            <span role="status">{submit.message}</span>
+            <span role="status">{submit.error}</span>
+            <FormFeedback message={submit.success} />
         </form>
     );
 }

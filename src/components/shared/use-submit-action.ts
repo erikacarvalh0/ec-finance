@@ -1,48 +1,75 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { expectServerRender } from '@/components/server-render/watchdog';
 
 type RunOptions = {
-    /** Re-render server components after success (default true). */
-    refresh?: boolean;
+    /**
+     * Re-render server components after success (default true). Pass
+     * 'action' when a Server Action already sent the revalidated page back
+     * (it calls revalidatePath), or false when nothing on the page changes.
+     * In both refresh cases, the page reloads if the new render never shows
+     * up (see components/server-render/watchdog.ts).
+     */
+    refresh?: boolean | 'action';
 };
 
 /**
  * Pending + feedback state shared by the app's mutation forms and buttons.
  *
- * `run` clears the previous message, marks the action as pending, and shows
- * either the success message returned by the action or the thrown error's
- * message. Request details and messages stay in each component.
+ * `run` clears the previous feedback, marks the action as pending, and stores
+ * either the success message returned by the action (`success`, shown with
+ * `FormFeedback`) or the thrown error's message (`error`). Request details
+ * and messages stay in each component.
+ *
+ * The refresh runs inside a transition, so `pending` stays true until the
+ * refreshed server data is on screen (no window where the form says "saved"
+ * but the page still shows old values).
  */
 export function useSubmitAction() {
     const router = useRouter();
-    const [pending, setPending] = useState(false);
-    const [message, setMessage] = useState('');
+    const [running, setRunning] = useState(false);
+    const [refreshing, startRefresh] = useTransition();
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
+    // Guards against double submits that land before `pending` re-renders.
+    const inFlight = useRef(false);
+
+    function clear() {
+        setError('');
+        setSuccess('');
+    }
 
     async function run(
         action: () => Promise<string | void>,
         { refresh = true }: RunOptions = {},
     ) {
-        setPending(true);
-        setMessage('');
+        if (inFlight.current) return;
+        inFlight.current = true;
+        setRunning(true);
+        clear();
 
         try {
-            const success = await action();
+            const message = await action();
 
-            if (success) {
-                setMessage(success);
+            if (message) {
+                setSuccess(message);
             }
 
-            if (refresh) {
-                router.refresh();
+            if (refresh === 'action') {
+                expectServerRender();
+            } else if (refresh) {
+                startRefresh(() => router.refresh());
+                expectServerRender();
             }
-        } catch (error) {
-            setMessage(error instanceof Error ? error.message : 'Erro inesperado.');
+        } catch (caught) {
+            setError(caught instanceof Error ? caught.message : 'Erro inesperado.');
         } finally {
-            setPending(false);
+            inFlight.current = false;
+            setRunning(false);
         }
     }
 
-    return { pending, message, run };
+    return { pending: running || refreshing, error, success, clear, run };
 }

@@ -2,6 +2,7 @@
 
 import type { FormEvent } from 'react';
 import { Button, Input } from '@/components/ecds-v1/compat';
+import { FormFeedback } from '@/components/FormFeedback';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { centsToReaisInput, reaisInputToCents } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
@@ -35,7 +36,7 @@ export function CardLimitForm({
     }
 
     return (
-        <form className="finance-form" onSubmit={onSubmit}>
+        <form onChange={submit.clear} className="finance-form" onSubmit={onSubmit}>
             <label>
                 Limite informado do cartão (R$)
                 <Input name="amount" inputMode="decimal"
@@ -43,7 +44,8 @@ export function CardLimitForm({
                     required />
             </label>
             <Button size="sm" type="submit" disabled={submit.pending}>Salvar limite</Button>
-            <span role="status">{submit.message}</span>
+            <span role="status">{submit.error}</span>
+            <FormFeedback message={submit.success} />
         </form>
     );
 }
