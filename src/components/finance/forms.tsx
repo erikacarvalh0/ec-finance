@@ -2,9 +2,15 @@
 import { FormFeedback } from '@/components/FormFeedback';
 
 import { useRef, useState, type FormEvent } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Button, Input } from '@/components/ecds-v1/compat';
 import { createIncomeAction } from '@/app/(app)/incomes/actions';
 import { unwrapActionResult } from '@/lib/action-result';
+import { usePushLiveItems, withPendingActions, type LiveRow } from '@/components/live-list';
+import { addInvestmentSnapshotAction } from '@/app/(app)/investments/[id]/actions';
+import { snapshotItem } from '@/app/(app)/investments/[id]/rows';
+import { LIVE_LISTS } from '@/components/live-list/keys';
+import type { IncomeHistoryRow } from '@/components/IncomeHistory';
 import { toCents, submitJson, useFeedback } from './form-utils';
 import styles from './income-form.module.css';
 export { ExpenseForm } from '@/components/ExpenseForm';
@@ -15,6 +21,8 @@ export function IncomeForm({ categories = [], onSuccess, onDirty }: {
     onDirty?: () => void;
 }) {
     const feedback = useFeedback('Entrada registrada com sucesso.');
+    const searchParams = useSearchParams();
+    const pushIncomeRows = usePushLiveItems<IncomeHistoryRow>(LIVE_LISTS.incomes);
     const [type, setType] = useState('');
     const [amount, setAmount] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -47,12 +55,13 @@ export function IncomeForm({ categories = [], onSuccess, onDirty }: {
         submitting.current = true;
         try {
             await feedback.save(async () => {
-                unwrapActionResult(
-                    await createIncomeAction({ type, ...(type !== 'SALARY' ? { categoryId } : {}), amountInCents, description, date }),
+                // Shown in the history right away from the action's rows (see live-list).
+                pushIncomeRows(withPendingActions<IncomeHistoryRow>(unwrapActionResult(
+                    await createIncomeAction({ type, ...(type !== 'SALARY' ? { categoryId } : {}), amountInCents, description, date }, searchParams?.toString() ?? ''),
                     'Não foi possível salvar a entrada.',
-                );
+                )));
                 onSuccess?.();
-            }, { refresh: false });
+            }, { refresh: 'action' });
         } finally {
             submitting.current = false;
         }
@@ -124,6 +133,7 @@ export function IncomeForm({ categories = [], onSuccess, onDirty }: {
 
 export function InvestmentForm({ investmentId }: { investmentId?: string }) {
     const feedback = useFeedback(investmentId ? 'Saldo do investimento atualizado com sucesso.' : 'Investimento cadastrado com sucesso.');
+    const pushSnapshots = usePushLiveItems<LiveRow>(LIVE_LISTS.investmentSnapshots(investmentId ?? ''));
 
     async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -132,10 +142,11 @@ export function InvestmentForm({ investmentId }: { investmentId?: string }) {
 
         await feedback.save(async () => {
             if (investmentId) {
-                await submitJson(`/api/investments/${investmentId}/snapshots`, {
+                // The action revalidates the page and returns the new valuation, shown right away.
+                pushSnapshots(unwrapActionResult(await addInvestmentSnapshotAction(investmentId, {
                     amountInCents: toCents(String(data.get('amount'))),
                     recordedAt: String(data.get('date')),
-                });
+                }), 'Não foi possível atualizar o saldo.').map(snapshot => snapshotItem(investmentId, snapshot)));
             } else {
                 await submitJson('/api/investments', {
                     name: String(data.get('name')),
@@ -143,7 +154,7 @@ export function InvestmentForm({ investmentId }: { investmentId?: string }) {
             }
 
             form.reset();
-        });
+        }, { refresh: investmentId ? 'action' : true });
     }
 
     return (

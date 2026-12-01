@@ -27,7 +27,7 @@ describe('runAction', () => {
 
 describe('unwrapActionResult', () => {
     it('throws the action error, or the fallback', () => {
-        expect(() => unwrapActionResult({ ok: true }, 'x')).not.toThrow();
+        expect(unwrapActionResult({ ok: true, data: 'dados' }, 'x')).toBe('dados');
         expect(() => unwrapActionResult({ ok: false, error: 'Falhou' }, 'x')).toThrow('Falhou');
         expect(() => unwrapActionResult({ ok: false, error: '' }, 'Padrão')).toThrow('Padrão');
     });

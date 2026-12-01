@@ -5,10 +5,14 @@ import { FormFeedback } from '@/components/FormFeedback';
 import { Button, Input } from '@/components/ecds-v1/compat';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { reaisInputToCents } from '@/lib/money';
-import { sendJson } from '@/lib/send-json';
+import { createGoalAction } from '@/app/goals/actions';
+import { goalItem } from '@/app/goals/rows';
+import { usePushLiveItems, type LiveRow } from '@/components/live-list';
+import { LIVE_LISTS } from '@/components/live-list/keys';
 
 export function FinancialGoalForm() {
     const submit = useSubmitAction();
+    const push = usePushLiveItems<LiveRow>(LIVE_LISTS.goals);
 
     async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -23,19 +27,18 @@ export function FinancialGoalForm() {
             const savedInCents = reaisInputToCents(String(data.get('saved') ?? ''), {
                 invalid: 'Informe um valor válido, com até duas casas decimais.',
             });
-            await sendJson('/api/goals', {
-                body: {
-                    name: String(data.get('name') ?? ''),
-                    targetInCents,
-                    savedInCents,
-                    ...(data.get('deadline') ? { deadline: String(data.get('deadline')) } : {}),
-                },
-                errorMessage: 'Não foi possível cadastrar a meta.',
-                preferApiError: false,
+            const result = await createGoalAction({
+                name: String(data.get('name') ?? ''),
+                targetInCents,
+                savedInCents,
+                ...(data.get('deadline') ? { deadline: String(data.get('deadline')) } : {}),
             });
+            if (!result.ok) throw new Error('Não foi possível cadastrar a meta.');
+            // The action revalidates the page and returns the new goal, shown right away.
+            push(result.data.map(goal => goalItem(goal, [])));
             form.reset();
             return 'Meta cadastrada.';
-        });
+        }, { refresh: 'action' });
     }
 
     return (

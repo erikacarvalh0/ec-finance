@@ -23,7 +23,7 @@ export default async function BudgetsPage({searchParams}:{searchParams:Promise<{
         const limit=limits.get(period+':'+c.categoryId)??null;
         const old=limits.get(previous+':'+c.categoryId),spent=prior.get(c.categoryId);
         const simulated=limit!==null&&old!==undefined&&spent!==undefined?limit+(old>spent?old-spent:BigInt(0)):null;
-        return {id:c.categoryId,name:c.name,spent:c.spentInCents.toString(),limit:limit?.toString()??null,simulated:simulated?.toString()??null};
+        return {id:c.categoryId,order:c.name,name:c.name,spent:c.spentInCents.toString(),limit:limit?.toString()??null,simulated:simulated?.toString()??null};
     });
     return <><BudgetOverview key={period} period={period} rows={rows}/></>;
 }

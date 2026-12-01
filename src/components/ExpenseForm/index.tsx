@@ -3,6 +3,7 @@ import { FormFeedback } from '@/components/FormFeedback';
 import { DatePicker } from '@/components/DatePicker';
 
 import { useRef, useState, type ComponentProps } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Accordion } from '@erikacarvalho/react/Accordion';
 import { Input } from '@erikacarvalho/react/Input';
 import { Select } from '@erikacarvalho/react/Select';
@@ -11,6 +12,9 @@ import { Card } from '@/components/ecds-v1/compat';
 import { createExpenseAction, updateExpenseAction } from '@/app/(app)/expenses/actions';
 import { toCents, useFeedback } from '@/components/finance/form-utils';
 import { unwrapActionResult } from '@/lib/action-result';
+import { usePushLiveItems, withPendingActions } from '@/components/live-list';
+import { LIVE_LISTS } from '@/components/live-list/keys';
+import type { ExpenseTableRow } from '@/components/ExpenseTable';
 import { validateAmount, validateDescription, validateInstallments } from './validation';
 import styles from './index.module.css';
 
@@ -39,6 +43,8 @@ export function ExpenseForm({
     categories?: Array<{ id: string; name: string }>;
 }) {
     const feedback = useFeedback(record ? 'Alterações salvas.' : 'Despesa registrada com sucesso.');
+    const searchParams = useSearchParams();
+    const pushRows = usePushLiveItems<ExpenseTableRow>(LIVE_LISTS.expenses);
     const [paymentMethod, setPaymentMethod] = useState(record?.paymentMethod ?? 'PIX');
     const [type, setType] = useState(record?.type ?? 'VARIABLE');
     const [installments, setInstallments] = useState(record?.installments ?? 1);
@@ -76,16 +82,18 @@ export function ExpenseForm({
                     ...(record ? { endsOn: type === 'FIXED' && installments === 1 ? String(values.endsOn || '') || null : null } : {}),
                 };
                 // Server Actions return the revalidated page with the response,
-                // so no separate router.refresh() is needed.
+                // so no separate router.refresh() is needed. A new expense is
+                // also added to the history right away from the rows the action
+                // returns, without depending on that re-render.
                 if (record) {
                     unwrapActionResult(await updateExpenseAction(record.id, payload), 'Não foi possível atualizar a despesa.');
                 } else {
-                    unwrapActionResult(await createExpenseAction(payload), 'Não foi possível salvar a despesa.');
+                    pushRows(withPendingActions<ExpenseTableRow>(unwrapActionResult(await createExpenseAction(payload, searchParams?.toString() ?? ''), 'Não foi possível salvar a despesa.')));
                 }
                 setPaymentMethod('PIX');
                 setRevision(previous => previous + 1);
                 onSuccess?.();
-            }, { refresh: false });
+            }, { refresh: 'action' });
         } finally {
             saving.current = false;
         }

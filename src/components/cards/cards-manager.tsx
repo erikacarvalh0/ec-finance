@@ -1,15 +1,20 @@
 'use client';
 import { useState,useRef,useEffect,type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { refreshServerData } from '@/components/server-render/watchdog';
 import { Button,Input,Select } from '@/components/ecds-v1/compat';
 import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 import styles from '@/app/(app)/cards/page.module.css';
 import { PAGE_SIZE_OPTIONS } from '@/components/finance/select-options';
+import { useLiveItems, usePushLiveItems } from '@/components/live-list';
+import { LIVE_LISTS } from '@/components/live-list/keys';
 type Card={id:string;name:string;closingDay:number|null;dueDay:number|null;creditLimitInCents:string|null;archivedAt:string|null;estimate?:{used:string;available:string}|null};
-export function CardsManager({cards,month,selected,children}:{cards:Card[];month:string;selected:string[];children:ReactNode}){
+export function CardsManager({cards:serverCards,month,selected,children}:{cards:Card[];month:string;selected:string[];children:ReactNode}){
+ // Includes cards just created in the dialog, before the page re-renders (see live-list).
+ const cards=useLiveItems(LIVE_LISTS.cards,serverCards);
  const router=useRouter(),[search,setSearch]=useState(''),[filterSearch,setFilterSearch]=useState(''),[ids,setIds]=useState(selected),[period,setPeriod]=useState(month),[size,setSize]=useState(10),[page,setPage]=useState(1),[editing,setEditing]=useState<Card|'new'|null>(null);
  const [archived,setArchived]=useState(false),[archiveError,setArchiveError]=useState(''),[archiveBusy,setArchiveBusy]=useState(false);
- async function archive(c:Card){if(archiveBusy||!window.confirm(c.archivedAt?'Restaurar cartão?':'Arquivar cartão? As faturas serão preservadas.'))return;setArchiveBusy(true);setArchiveError('');try{const response=await fetch('/api/cards/'+encodeURIComponent(c.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:!c.archivedAt})});if(!response.ok)throw Error();router.refresh();}catch{setArchiveError('Não foi possível atualizar o cartão.');}finally{setArchiveBusy(false);}}
+ async function archive(c:Card){if(archiveBusy||!window.confirm(c.archivedAt?'Restaurar cartão?':'Arquivar cartão? As faturas serão preservadas.'))return;setArchiveBusy(true);setArchiveError('');try{const response=await fetch('/api/cards/'+encodeURIComponent(c.id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:!c.archivedAt})});if(!response.ok)throw Error();refreshServerData(router);}catch{setArchiveError('Não foi possível atualizar o cartão.');}finally{setArchiveBusy(false);}}
  const filtered=cards.filter(c=>Boolean(c.archivedAt)===archived).filter(c=>c.name.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR'))),pages=Math.max(1,Math.ceil(filtered.length/size)),current=Math.min(page,pages);
  function apply(values:string[]){const q=new URLSearchParams({month:period});values.forEach(id=>q.append('cardId',id));router.push('/cards?'+q);}
  return <><header className={styles.header}><div><h1>Cartões e faturas</h1><p>Organize seus cartões, acompanhe as faturas e consulte as compras vinculadas.</p></div><Button onClick={()=>setEditing('new')}>+ Novo cartão</Button></header>
@@ -22,7 +27,7 @@ export function CardsManager({cards,month,selected,children}:{cards:Card[];month
 }
 function CardDialog({card,close}:{card?:Card;close:()=>void}){
  const ref=useRef<HTMLDialogElement>(null);const [dirty,setDirty]=useState(false),[busy,setBusy]=useState(false),[errors,setErrors]=useState<Record<string,string>>({});
- const router=useRouter(),confirmation=useFormConfirmation();
+ const router=useRouter(),confirmation=useFormConfirmation(),pushCards=usePushLiveItems<Card>(LIVE_LISTS.cards);
  async function save(e:React.FormEvent<HTMLFormElement>){
  e.preventDefault();if(busy)return;const f=new FormData(e.currentTarget),name=String(f.get('name')??'').trim(),closingDay=Number(f.get('closingDay')),dueDay=Number(f.get('dueDay')),raw=String(f.get('limit')??'').trim(),next:Record<string,string>={};
  if(!name||name.length>100)next.name='Informe um nome válido.';
@@ -31,7 +36,7 @@ function CardDialog({card,close}:{card?:Card;close:()=>void}){
  const cents=match?BigInt(match[1])*BigInt(100)+BigInt((match[2]??'').padEnd(2,'0')):null;
  if(raw&&(!cents||cents<=BigInt(0)))next.limit='Informe um limite positivo em reais.';
  setErrors(next);if(Object.keys(next).length)return;
- setBusy(true);confirmation.clear();try{const res=await fetch(card?'/api/cards/'+encodeURIComponent(card.id):'/api/cards',{method:card?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,closingDay,dueDay,creditLimitInCents:cents?.toString()??null})});if(!res.ok)throw Error();setDirty(false);confirmation.confirm('Cartão salvo.');router.refresh();close();}catch{setErrors({form:'Não foi possível salvar o cartão.'});}finally{setBusy(false);}
+ setBusy(true);confirmation.clear();try{const res=await fetch(card?'/api/cards/'+encodeURIComponent(card.id):'/api/cards',{method:card?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,closingDay,dueDay,creditLimitInCents:cents?.toString()??null})});if(!res.ok)throw Error();if(!card){const {card:created}=await res.json() as {card:Card};pushCards([{...created,estimate:null}]);}setDirty(false);confirmation.confirm('Cartão salvo.');refreshServerData(router);close();}catch{setErrors({form:'Não foi possível salvar o cartão.'});}finally{setBusy(false);}
  }
  useEffect(()=>{ref.current?.showModal();},[]);
  const dismiss=()=>{if(!busy&&(!dirty||window.confirm('Descartar alterações não salvas?')))close();};

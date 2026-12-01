@@ -3,6 +3,7 @@ import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
 import { useId, useRef, useState, type ComponentProps } from 'react';
 import { useRouter } from 'next/navigation';
+import { refreshServerData } from '@/components/server-render/watchdog';
 import { Input } from '@erikacarvalho/react/Input';
 import { Form } from '@erikacarvalho/react/Form';
 import { Button } from '@erikacarvalho/react/Button';
@@ -47,7 +48,7 @@ export function ProfileSettings({ name, email }: { name: string | null; email: s
             setDraft(profile.name);
             setRevision(value => value + 1);
             confirmation.confirm('Perfil atualizado.');
-            router.refresh();
+            refreshServerData(router);
         } catch {
             setMessage('Não foi possível salvar o perfil. Tente novamente.');
         } finally {

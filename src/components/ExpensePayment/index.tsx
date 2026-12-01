@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { refreshServerData } from '@/components/server-render/watchdog';
 import styles from './index.module.css';
 import { Button } from '@/components/ecds-v1/compat';
 
@@ -37,7 +38,7 @@ export function ExpensePayment({ id, month, paid, direct = false, onSuccess }: {
 
             setConfirming(false);
             onSuccess?.();
-            router.refresh();
+            refreshServerData(router);
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Erro inesperado.');
         } finally {

@@ -16,7 +16,7 @@ afterEach(() => {
 
 describe('budget and category forms', () => {
     it('creates a category with a name supplied by the user', async () => {
-        const mockFetch = vi.fn().mockResolvedValue({ ok: true });
+        const mockFetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ category: { id: 'category-new', name: 'Mercado' } }) });
         vi.stubGlobal('fetch', mockFetch);
         const user = userEvent.setup();
 
@@ -33,6 +33,7 @@ describe('budget and category forms', () => {
                 }),
             );
         });
+        expect(await screen.findByText('Categoria criada.')).toBeTruthy();
     });
 
     it('saves the selected month and category using integer cents', async () => {

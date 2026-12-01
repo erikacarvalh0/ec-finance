@@ -6,13 +6,12 @@ import { toErrorResponse, type ErrorResponseOptions } from '@/lib/error-response
  * `{ ok: false, error }` with the same messages the API routes return.
  * Unknown errors are rethrown (as in `toErrorResponse`).
  */
-export async function runAction(
-    task: () => Promise<void>,
+export async function runAction<T = void>(
+    task: () => Promise<T>,
     options: ErrorResponseOptions = {},
-): Promise<ActionResult> {
+): Promise<ActionResult<T>> {
     try {
-        await task();
-        return { ok: true };
+        return { ok: true, data: await task() };
     } catch (error) {
         const response = toErrorResponse(error, options);
         const body: { error?: unknown } = await response.json();

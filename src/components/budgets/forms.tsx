@@ -6,9 +6,15 @@ import { FormFeedback } from '@/components/FormFeedback';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { centsToReaisInput, reaisInputToCents } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
+import { usePushLiveItems } from '@/components/live-list';
+import { LIVE_LISTS } from '@/components/live-list/keys';
+
+/** Row of the budget table (see BudgetOverview). */
+type BudgetCategoryRow = { id: string; order: string; name: string; spent: string; limit: null; simulated: null };
 
 export function NewCategoryForm() {
     const submit = useSubmitAction();
+    const pushCategories = usePushLiveItems<BudgetCategoryRow>(LIVE_LISTS.budgetCategories);
 
     async function onSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -16,10 +22,13 @@ export function NewCategoryForm() {
 
         await submit.run(async () => {
             const values = new FormData(form);
-            await sendJson('/api/categories', {
+            const response = await sendJson('/api/categories', {
                 body: { name: String(values.get('name')) },
                 errorMessage: 'Não foi possível cadastrar a categoria.',
             });
+            // Shown in the budget table right away, sorted by name like the page (see live-list).
+            const created = await response.json().catch(() => null) as { category?: { id: string; name: string } } | null;
+            if (created?.category) pushCategories([{ id: created.category.id, order: created.category.name, name: created.category.name, spent: '0', limit: null, simulated: null }]);
             form.reset();
             return 'Categoria criada.';
         });

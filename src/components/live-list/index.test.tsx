@@ -1,0 +1,75 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { LiveListGate, LiveListProvider, LiveRows, usePushLiveItems, type LiveRow } from './index';
+
+afterEach(cleanup);
+
+let push: (items: readonly LiveRow[]) => void = () => undefined;
+function Pusher({ liveKey }: { liveKey: string }) {
+    push = usePushLiveItems<LiveRow>(liveKey);
+    return null;
+}
+const row = (id: string, text = id): LiveRow => ({ id, node: <li>{text}</li> });
+const texts = () => screen.queryAllByRole('listitem').map(item => item.textContent);
+
+function Page({ server, otherList = [] }: { server: LiveRow[]; otherList?: LiveRow[] }) {
+    return <LiveListProvider>
+        <Pusher liveKey="things" />
+        <ul aria-label="things"><LiveRows liveKey="things" rows={server} /></ul>
+        <ul aria-label="others"><LiveRows liveKey="others" rows={otherList} /></ul>
+    </LiveListProvider>;
+}
+
+describe('live list', () => {
+    it('shows added items ahead of the server items, without a server render', () => {
+        render(<Page server={[row('a')]} />);
+        act(() => push([row('b')]));
+        expect(texts()).toEqual(['b', 'a']);
+        act(() => push([row('c')]));
+        expect(texts()).toEqual(['c', 'b', 'a']);
+    });
+
+    it('keeps lists apart by key', () => {
+        render(<Page server={[]} otherList={[row('x')]} />);
+        act(() => push([row('b')]));
+        expect(screen.getByRole('list', { name: 'others' }).textContent).toBe('x');
+    });
+
+    it('does not duplicate an item the server already lists', () => {
+        render(<Page server={[row('a')]} />);
+        act(() => push([row('a', 'a (local)')]));
+        expect(texts()).toEqual(['a']);
+    });
+
+    it('lets the next server render replace the pending items', () => {
+        const server = [row('a')];
+        const { rerender } = render(<Page server={server} />);
+        act(() => push([row('b')]));
+        // A client re-render keeps the same server props: pending items stay.
+        rerender(<Page server={server} />);
+        expect(texts()).toEqual(['b', 'a']);
+        // A new server render (new array) is authoritative, e.g. 'b' was deleted meanwhile.
+        rerender(<Page server={[row('c'), row('a')]} />);
+        expect(texts()).toEqual(['c', 'a']);
+    });
+
+    it('places an added item by its order key in lists sorted ascending', () => {
+        const dated = (id: string, order: string): LiveRow => ({ ...row(id), order });
+        render(<Page server={[dated('jan', '2026-01'), dated('mar', '2026-03')]} />);
+        act(() => push([dated('feb', '2026-02')]));
+        expect(texts()).toEqual(['jan', 'feb', 'mar']);
+        act(() => push([dated('apr', '2026-04')]));
+        expect(texts()).toEqual(['jan', 'feb', 'mar', 'apr']);
+    });
+
+    it('reveals a list that is hidden while empty once something is added', () => {
+        render(<LiveListProvider>
+            <Pusher liveKey="things" />
+            <LiveListGate liveKey="things" visible={false}><p>histórico</p></LiveListGate>
+        </LiveListProvider>);
+        expect(screen.queryByText('histórico')).toBeNull();
+        act(() => push([row('a')]));
+        expect(screen.getByText('histórico')).toBeTruthy();
+    });
+});

@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ecds-v1/compat';
 import { Table } from '@erikacarvalho/react/Table';
+import { useLiveItems } from '@/components/live-list';
+import { LIVE_LISTS } from '@/components/live-list/keys';
 
 import styles from './index.module.css';
 
@@ -32,7 +34,9 @@ export type ExpenseTableRow = {
     actions: ReactNode;
 };
 
-export function ExpenseTable({ rows }: { rows: ExpenseTableRow[] }) {
+export function ExpenseTable({ rows: serverRows }: { rows: ExpenseTableRow[] }) {
+    // Includes expenses just added on this page (see live-list).
+    const rows = useLiveItems(LIVE_LISTS.expenses, serverRows);
     const pageSize = 20;
     const [requestedPage, setPage] = useState(1);
     const pageCount = Math.ceil(rows.length / pageSize);
