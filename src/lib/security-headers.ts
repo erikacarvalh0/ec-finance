@@ -1,6 +1,6 @@
 /**
  * Baseline headers for every route, including private financial pages and APIs.
- * The CSP is sent by src/middleware.ts, because Next needs a per-request nonce
+ * The CSP is sent by src/proxy.ts, because Next needs a per-request nonce
  * on its own inline scripts.
  */
 export const securityHeaders = [
