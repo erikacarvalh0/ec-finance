@@ -1,5 +1,6 @@
 'use client';
 
+import { currentDate } from '@/lib/local-date';
 import type { FormEvent } from 'react';
 import { Button, Input, Select } from '@/components/ecds-v1/compat';
 import { FormFeedback } from '@/components/FormFeedback';
@@ -59,7 +60,7 @@ export function InvestmentCashflowForm({
                 <Input
                     name="occurredAt"
                     type="date"
-                    defaultValue={new Date().toISOString().slice(0, 10)}
+                    defaultValue={currentDate()}
                     required
                 />
             </label>

@@ -1,4 +1,5 @@
 'use client';
+import { currentDate } from '@/lib/local-date';
 import { FormFeedback } from '@/components/FormFeedback';
 import { DatePicker } from '@/components/DatePicker';
 
@@ -48,7 +49,8 @@ export function ExpenseForm({
     const [paymentMethod, setPaymentMethod] = useState(record?.paymentMethod ?? 'PIX');
     const [type, setType] = useState(record?.type ?? 'VARIABLE');
     const [installments, setInstallments] = useState(record?.installments ?? 1);
-    const today = new Date().toLocaleDateString('sv-SE');
+    // Same calendar as the list's default month (lib/local-date).
+    const today = currentDate();
     const first = record?.firstDueDate || today;
     const end = new Date(first + 'T00:00:00Z');
     const day = end.getUTCDate();
