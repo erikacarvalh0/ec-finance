@@ -6,7 +6,7 @@ import { contentSecurityPolicy, CSP_HEADER } from '@/lib/security-headers';
  * from the request headers and puts the nonce on the inline scripts it
  * renders. Only in production: the dev server relies on eval.
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
     if (process.env.NODE_ENV !== 'production') return NextResponse.next();
     const policy = contentSecurityPolicy(btoa(crypto.randomUUID()));
     const requestHeaders = new Headers(request.headers);

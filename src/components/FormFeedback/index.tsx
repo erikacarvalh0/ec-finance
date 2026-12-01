@@ -10,9 +10,14 @@ export function useFormConfirmation() {
 
 export function FormFeedback({ message, className }: { message: string; className?: string }) {
     const [expiredMessage, setExpiredMessage] = useState<string | null>(null);
+    // A new message (even one equal to an expired one, after a clear) shows again.
+    const [lastMessage, setLastMessage] = useState(message);
+    if (lastMessage !== message) {
+        setLastMessage(message);
+        setExpiredMessage(null);
+    }
 
     useEffect(() => {
-        setExpiredMessage(null);
         if (!message.trim()) return;
         const timeout = window.setTimeout(() => setExpiredMessage(message), 2000);
         return () => window.clearTimeout(timeout);

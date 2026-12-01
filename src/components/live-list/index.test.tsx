@@ -1,15 +1,24 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
+import { useEffect } from 'react';
 import { LiveListGate, LiveListProvider, LiveRows, usePushLiveItems, useUpdateLiveItems, type LiveChanges, type LiveRow } from './index';
 
 afterEach(cleanup);
 
-let push: (items: readonly LiveRow[]) => void = () => undefined;
-let update: (changes: LiveChanges<LiveRow>) => void = () => undefined;
+const store = {
+    push: (() => undefined) as (items: readonly LiveRow[]) => void,
+    update: (() => undefined) as (changes: LiveChanges<LiveRow>) => void,
+};
+const push = (items: readonly LiveRow[]) => store.push(items);
+const update = (changes: LiveChanges<LiveRow>) => store.update(changes);
 function Pusher({ liveKey }: { liveKey: string }) {
-    push = usePushLiveItems<LiveRow>(liveKey);
-    update = useUpdateLiveItems<LiveRow>(liveKey);
+    const pushItems = usePushLiveItems<LiveRow>(liveKey);
+    const updateItems = useUpdateLiveItems<LiveRow>(liveKey);
+    useEffect(() => {
+        store.push = pushItems;
+        store.update = updateItems;
+    }, [pushItems, updateItems]);
     return null;
 }
 const row = (id: string, text = id): LiveRow => ({ id, node: <li>{text}</li> });
