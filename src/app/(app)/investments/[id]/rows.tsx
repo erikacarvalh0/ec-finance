@@ -9,10 +9,8 @@ export function snapshotItem(investmentId: string, snapshot: Pick<InvestmentSnap
     return {
         id: snapshot.id,
         order: snapshot.recordedAt.toISOString(),
+        // The editor also renders the date and amount, so a correction shows right away.
         node: <li>
-            {snapshot.recordedAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
-            {' — R$ '}
-            {(Number(snapshot.amountInCents) / 100).toFixed(2)}
             <InvestmentSnapshotEditor
                 investmentId={investmentId}
                 snapshot={{

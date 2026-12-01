@@ -6,6 +6,8 @@ import { runAction } from '@/lib/run-action';
 import { requireCurrentUserId } from '@/lib/auth/require-user';
 import { prisma } from '@/lib/prisma';
 import { createIncome } from '@/modules/finance/service';
+import { updateOwnedIncome } from '@/modules/finance/edit-record';
+import { ValidationError } from '@/lib/errors';
 import { listCategories } from '@/modules/categories/service';
 import { incomeHistoryWhere } from '@/modules/income/paged-history';
 import type { IncomeHistoryRow } from '@/components/IncomeHistory';
@@ -19,15 +21,20 @@ import { incomesViewFromSearch } from './view';
  * re-render. Newest incomes come first, so it only belongs to page 1; the
  * page's own filter decides the rest.
  */
+async function incomeRows(userId: string, id: string, search: string, archived: boolean): Promise<RowData<IncomeHistoryRow>[]> {
+    const { filters } = incomesViewFromSearch(search);
+    const [incomes, categories] = await Promise.all([
+        prisma.income.findMany({ where: { AND: [incomeHistoryWhere(userId, { ...filters, archived }), { id }] } }),
+        listCategories(prisma, userId, 'INCOME'),
+    ]);
+    return incomes.map(income => incomeRowData(income, categories));
+}
+
 async function newIncomeRows(userId: string, id: string, search: string): Promise<RowData<IncomeHistoryRow>[]> {
     const { filters, archiveRequested } = incomesViewFromSearch(search);
     if (archiveRequested || Number(filters.page ?? 1) > 1) return [];
     try {
-        const [incomes, categories] = await Promise.all([
-            prisma.income.findMany({ where: { AND: [incomeHistoryWhere(userId, { ...filters, archived: false }), { id }] } }),
-            listCategories(prisma, userId, 'INCOME'),
-        ]);
-        return incomes.map(income => incomeRowData(income, categories));
+        return await incomeRows(userId, id, search, false);
     } catch {
         // The income is saved; the page re-render will still show it.
         return [];
@@ -44,4 +51,25 @@ export async function createIncomeAction(input: unknown, search = ''): Promise<A
         revalidatePath('/');
         return newIncomeRows(userId, income.id, typeof search === 'string' ? search : '');
     }, { invalidMessage: 'Invalid income' });
+}
+
+/**
+ * Returns the edited income's row for the view the user is on (none when it no
+ * longer matches the filters), or null when it could not be built: the form
+ * then leaves the list to the page re-render. Editing keeps it active or
+ * archived, so it stays in the list it was in.
+ */
+export async function updateIncomeAction(id: string, input: unknown, search = ''): Promise<ActionResult<RowData<IncomeHistoryRow>[] | null>> {
+    return runAction(async () => {
+        const userId = await requireCurrentUserId();
+        if (typeof id !== 'string' || !id.trim()) throw new ValidationError('Invalid income id');
+        const income = await updateOwnedIncome(prisma, userId, id, input as Parameters<typeof updateOwnedIncome>[3]);
+        revalidatePath('/incomes');
+        revalidatePath('/');
+        try {
+            return await incomeRows(userId, id, typeof search === 'string' ? search : '', income.archivedAt !== null);
+        } catch {
+            return null;
+        }
+    }, { invalidMessage: 'Invalid income update' });
 }

@@ -63,7 +63,8 @@ describe('finance server actions', () => {
     });
 
     it('updates an owned expense and rejects an empty id', async () => {
-        await expect(updateExpenseAction('expense-a', { amountInCents: '100' })).resolves.toEqual({ ok: true });
+        // The mocked database cannot build the rows: the form then waits for the page re-render.
+        await expect(updateExpenseAction('expense-a', { amountInCents: '100' })).resolves.toEqual({ ok: true, data: null });
         expect(updateOwnedExpense).toHaveBeenCalledWith({ tag: 'prisma' }, 'user-a', 'expense-a', { amountInCents: '100' });
 
         await expect(updateExpenseAction(' ', {})).resolves.toEqual({ ok: false, error: 'Invalid expense update' });

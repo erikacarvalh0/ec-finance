@@ -4,9 +4,12 @@ import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { refreshServerData } from '@/components/server-render/watchdog';
 import { Button } from '@/components/ecds-v1/compat';
+import { useUpdateLiveItems } from '@/components/live-list';
+import { LIVE_LISTS } from '@/components/live-list/keys';
 
 export function ExpenseDelete({ id, description, onClose }: { id: string; description: string; onClose: () => void }) {
     const router = useRouter();
+    const updateExpenses = useUpdateLiveItems(LIVE_LISTS.expenses);
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState('');
     const pending = useRef(false);
@@ -21,6 +24,7 @@ export function ExpenseDelete({ id, description, onClose }: { id: string; descri
                 const body = await response.json().catch(() => ({}));
                 throw new Error(body.error ?? 'Não foi possível excluir.');
             }
+            updateExpenses({ remove: [id] });
             refreshServerData(router);
             onClose();
         } catch (error) {

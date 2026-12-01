@@ -33,20 +33,25 @@ type CreateExpenseInput = Parameters<typeof createExpense>[2];
 type UpdateExpenseInput = Parameters<typeof updateOwnedExpense>[3];
 
 /**
- * History rows of a just-created expense for the view the user is on (`search`
- * is the page's query string), so the form can show it without waiting for the
- * page to re-render. Runs the page's own query narrowed to that id: if the
+ * History rows of one expense for the view the user is on (`search` is the
+ * page's query string), so the form can show the change without waiting for
+ * the page to re-render. Runs the page's own query narrowed to that id: if the
  * expense does not match the current filters/month, there are no rows.
  */
+async function expenseRows(userId: string, id: string, search: string, archived: boolean): Promise<RowData<ExpenseTableRow>[]> {
+    const { filters, selectedMonth } = expensesViewFromSearch(search);
+    const [records, categories] = await Promise.all([
+        listExpenseTableRecords(prisma, userId, { ...filters, month: selectedMonth, archived }, { ids: [id] }),
+        listCategories(prisma, userId),
+    ]);
+    return records.flatMap(record => expenseRowData(record, { month: selectedMonth, status: filters.status, categories }));
+}
+
+/** A new expense is never archived: the archived view gets no rows. */
 async function newExpenseRows(userId: string, id: string, search: string): Promise<RowData<ExpenseTableRow>[]> {
-    const { filters, selectedMonth, archiveRequested } = expensesViewFromSearch(search);
-    if (archiveRequested) return [];
+    if (expensesViewFromSearch(search).archiveRequested) return [];
     try {
-        const [records, categories] = await Promise.all([
-            listExpenseTableRecords(prisma, userId, { ...filters, month: selectedMonth, archived: false }, { ids: [id] }),
-            listCategories(prisma, userId),
-        ]);
-        return records.flatMap(record => expenseRowData(record, { month: selectedMonth, status: filters.status, categories }));
+        return await expenseRows(userId, id, search, false);
     } catch {
         // The expense is saved; the page re-render will still show it.
         return [];
@@ -62,11 +67,23 @@ export async function createExpenseAction(input: unknown, search = ''): Promise<
     }, { invalidMessage: 'Invalid expense' });
 }
 
-export async function updateExpenseAction(id: string, input: unknown): Promise<ActionResult> {
+/**
+ * Returns the edited expense's rows for the view the user is on (none when it
+ * no longer matches the filters), or null when they could not be built: the
+ * form then leaves the list to the page re-render. The expense stays in the
+ * list it was in (active or archived), since editing does not change that.
+ */
+export async function updateExpenseAction(id: string, input: unknown, search = ''): Promise<ActionResult<RowData<ExpenseTableRow>[] | null>> {
     return runAction(async () => {
         const userId = await requireCurrentUserId();
         if (typeof id !== 'string' || !id.trim()) throw new ValidationError('Invalid expense id');
         await updateOwnedExpense(prisma, userId, id, input as UpdateExpenseInput);
         revalidateExpenseViews();
+        try {
+            const expense = await prisma.expense.findFirst({ where: { id, userId }, select: { archivedAt: true } });
+            return expense ? await expenseRows(userId, id, typeof search === 'string' ? search : '', expense.archivedAt !== null) : null;
+        } catch {
+            return null;
+        }
     }, { invalidMessage: 'Invalid expense update' });
 }

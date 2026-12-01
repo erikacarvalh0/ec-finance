@@ -13,7 +13,7 @@ import { Card } from '@/components/ecds-v1/compat';
 import { createExpenseAction, updateExpenseAction } from '@/app/(app)/expenses/actions';
 import { toCents, useFeedback } from '@/components/finance/form-utils';
 import { unwrapActionResult } from '@/lib/action-result';
-import { usePushLiveItems, withPendingActions } from '@/components/live-list';
+import { usePushLiveItems, useUpdateLiveItems, withPendingActions } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import type { ExpenseTableRow } from '@/components/ExpenseTable';
 import { validateAmount, validateDescription, validateInstallments } from './validation';
@@ -46,6 +46,7 @@ export function ExpenseForm({
     const feedback = useFeedback(record ? 'Alterações salvas.' : 'Despesa registrada com sucesso.');
     const searchParams = useSearchParams();
     const pushRows = usePushLiveItems<ExpenseTableRow>(LIVE_LISTS.expenses);
+    const updateRows = useUpdateLiveItems<ExpenseTableRow>(LIVE_LISTS.expenses);
     const [paymentMethod, setPaymentMethod] = useState(record?.paymentMethod ?? 'PIX');
     const [type, setType] = useState(record?.type ?? 'VARIABLE');
     const [installments, setInstallments] = useState(record?.installments ?? 1);
@@ -84,11 +85,13 @@ export function ExpenseForm({
                     ...(record ? { endsOn: type === 'FIXED' && installments === 1 ? String(values.endsOn || '') || null : null } : {}),
                 };
                 // Server Actions return the revalidated page with the response,
-                // so no separate router.refresh() is needed. A new expense is
-                // also added to the history right away from the rows the action
-                // returns, without depending on that re-render.
+                // so no separate router.refresh() is needed. The history also
+                // shows the new or edited expense right away from the rows the
+                // action returns, without depending on that re-render.
                 if (record) {
-                    unwrapActionResult(await updateExpenseAction(record.id, payload), 'Não foi possível atualizar a despesa.');
+                    const rows = unwrapActionResult(await updateExpenseAction(record.id, payload, searchParams?.toString() ?? ''), 'Não foi possível atualizar a despesa.');
+                    // Replaces the expense's rows (or drops them if it left the current filters).
+                    if (rows) updateRows({ remove: [record.id], upsert: withPendingActions<ExpenseTableRow>(rows) });
                 } else {
                     pushRows(withPendingActions<ExpenseTableRow>(unwrapActionResult(await createExpenseAction(payload, searchParams?.toString() ?? ''), 'Não foi possível salvar a despesa.')));
                 }
