@@ -1,0 +1,154 @@
+name: Production database migrations (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: 'Choose status (read-only) or apply (backs up, then runs pending migrations)'
+        required: true
+        type: choice
+        options:
+          - status
+          - apply
+      source:
+        description: 'Branch whose prisma/migrations are applied (staging = the release about to ship)'
+        required: true
+        type: choice
+        default: staging
+        options:
+          - staging
+          - main
+      confirmation:
+        description: 'For apply, enter APPLY-PRODUCTION-MIGRATIONS'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ec-finance-production-database-migrations
+  cancel-in-progress: false
+
+jobs:
+  production-migrations:
+    name: Prisma migrations - production
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+      EXPECTED_HOST: ${{ vars.PRODUCTION_DATABASE_HOST }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+      NEON_PRODUCTION_BRANCH_ID: ${{ vars.NEON_PRODUCTION_BRANCH_ID }}
+      OPERATION: ${{ inputs.operation }}
+      SOURCE: ${{ inputs.source }}
+      CONFIRMATION: ${{ inputs.confirmation }}
+
+    steps:
+      - name: Enforce manual invocation from main
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_EVENT_NAME}" != "workflow_dispatch" || "${GITHUB_REF}" != "refs/heads/main" ]]; then
+            echo "::error::Run this workflow manually from main only."
+            exit 1
+          fi
+          if [[ "${OPERATION}" != "status" && "${OPERATION}" != "apply" ]]; then
+            echo "::error::Unknown operation."
+            exit 1
+          fi
+          if [[ "${SOURCE}" != "staging" && "${SOURCE}" != "main" ]]; then
+            echo "::error::Unknown migration source."
+            exit 1
+          fi
+          if [[ "${OPERATION}" == "apply" && "${CONFIRMATION}" != "APPLY-PRODUCTION-MIGRATIONS" ]]; then
+            echo "::error::Applying migrations requires the exact confirmation phrase."
+            exit 1
+          fi
+
+      - name: Validate production database target without exposing credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const urlText = process.env.DATABASE_URL;
+          const expected = process.env.EXPECTED_HOST;
+          if (!urlText || !expected) {
+            console.error('::error::Configure production environment secret PRODUCTION_DATABASE_URL and variable PRODUCTION_DATABASE_HOST.');
+            process.exit(1);
+          }
+          let url;
+          try { url = new URL(urlText); } catch {
+            console.error('::error::Invalid production database connection URL.');
+            process.exit(1);
+          }
+          if (!['postgresql:', 'postgres:'].includes(url.protocol)
+            || !url.hostname.endsWith('.neon.tech')
+            || url.hostname !== expected
+            || !url.username || !url.password
+            || !url.pathname || url.pathname === '/') {
+            console.error('::error::Database connection does not match the explicitly configured production Neon hostname.');
+            process.exit(1);
+          }
+          console.log('Production database hostname verified (credentials not printed).');
+          NODE
+
+      - name: Checkout migrations
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies from the lockfile
+        run: npm ci --include=dev --no-audit --no-fund
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Check migration status
+        # Exits nonzero while migrations are pending: with `status` that is the
+        # answer; before `apply` it only lists what is about to run.
+        continue-on-error: ${{ inputs.operation == 'apply' }}
+        run: npx prisma migrate status
+
+      - name: Back up production (Neon branch)
+        if: inputs.operation == 'apply'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const { NEON_API_KEY: key, NEON_PROJECT_ID: project, NEON_PRODUCTION_BRANCH_ID: parent, GITHUB_RUN_ID: run } = process.env;
+          if (!key || !project) {
+            console.error('::error::Configure secret NEON_API_KEY and variable NEON_PROJECT_ID: apply always backs up first.');
+            process.exit(1);
+          }
+          const name = `backup-before-migrations-${new Date().toISOString().slice(0, 10)}-run-${run}`;
+          const response = await fetch(`https://console.neon.tech/api/v2/projects/${encodeURIComponent(project)}/branches`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+            // No compute endpoint: the branch is a copy-on-write snapshot of the data right now.
+            body: JSON.stringify({ branch: { name, ...(parent ? { parent_id: parent } : {}) } }),
+          });
+          if (!response.ok) {
+            console.error(`::error::Neon backup branch failed (HTTP ${response.status}); no migration was applied.`);
+            process.exit(1);
+          }
+          const { branch } = await response.json();
+          console.log(`Backup branch created: ${branch.name} (${branch.id}), parent ${branch.parent_id}.`);
+          console.log(`::notice::Backup branch ${branch.name} (${branch.id}). To roll back, restore production from it in the Neon console.`);
+          NODE
+
+      - name: Apply pending migrations to production
+        if: inputs.operation == 'apply'
+        run: npx prisma migrate deploy
+
+      - name: Verify migration status after apply
+        if: inputs.operation == 'apply'
+        run: npx prisma migrate status
