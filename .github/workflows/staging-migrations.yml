@@ -97,7 +97,21 @@ jobs:
 
       - name: Check migration status
         if: inputs.operation == 'status'
-        run: npx prisma migrate status
+        shell: bash
+        run: |
+          set -uo pipefail
+          output="$(npx prisma migrate status 2>&1)"
+          code=$?
+          echo "$output"
+          # `migrate status` exits 1 when migrations are pending. That is the
+          # answer this step reports, not a failure; any other error still fails.
+          if [[ $code -ne 0 ]]; then
+            if grep -q "have not yet been applied" <<<"$output"; then
+              echo "::notice::Pending migrations are listed above. Run the workflow with apply to deploy them."
+            else
+              exit "$code"
+            fi
+          fi
 
       - name: Apply pending migrations to staging
         if: inputs.operation == 'apply'

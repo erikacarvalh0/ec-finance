@@ -87,6 +87,9 @@ The app consumes `@erikacarvalho/react` components from [erikacarvalho-ds-v1](ht
 
 ## Architecture and security
 
+- [Branching and releases](docs/branching.md)
+- [Staging migrations](docs/staging-migrations-workflow.md) and [production migrations](docs/production-migrations-workflow.md)
+- [Testing strategy](docs/testing.md)
 - [Authentication and tenant isolation](docs/authentication.md)
 - [PostgreSQL integration tests](docs/database-testing.md)
 - [Security baseline](docs/security.md)

@@ -113,10 +113,21 @@ jobs:
         run: npx prisma validate
 
       - name: Check migration status
-        # Exits nonzero while migrations are pending: with `status` that is the
-        # answer; before `apply` it only lists what is about to run.
-        continue-on-error: ${{ inputs.operation == 'apply' }}
-        run: npx prisma migrate status
+        shell: bash
+        run: |
+          set -uo pipefail
+          output="$(npx prisma migrate status 2>&1)"
+          code=$?
+          echo "$output"
+          # `migrate status` exits 1 when migrations are pending. That is the
+          # answer this step reports, not a failure; any other error still fails.
+          if [[ $code -ne 0 ]]; then
+            if grep -q "have not yet been applied" <<<"$output"; then
+              echo "::notice::Pending migrations are listed above. Run the workflow with apply to deploy them."
+            else
+              exit "$code"
+            fi
+          fi
 
       - name: Back up production (Neon branch)
         if: inputs.operation == 'apply'

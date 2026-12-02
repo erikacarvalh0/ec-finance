@@ -2,7 +2,7 @@
 
 This workflow is deliberately **manual only**. It is not triggered by commits, pull requests, merges, or Vercel deployments.
 
-The repository currently has no `package-lock.json`; the migration job uses `npm install --include=dev` rather than `npm ci`, and therefore package versions are not fully locked. A committed lockfile is recommended for reproducible future migrations.
+The job installs dependencies with `npm ci` from the committed `package-lock.json`, so the Prisma CLI version is the one locked for the app. Production has its own workflow: see [production migrations](production-migrations-workflow.md).
 
 ## One-time GitHub setup
 
@@ -18,7 +18,7 @@ The repository currently has no `package-lock.json`; the migration job uses `npm
 
 1. After this PR is merged into `main`, open **GitHub → Actions → Staging database migrations (manual) → Run workflow**.
 2. Select **Branch: main** (the workflow intentionally rejects other dispatch refs).
-3. Choose `status` first. This runs `prisma migrate status` against the Neon staging database; pending migrations may cause a nonzero exit code.
+3. Choose `status` first. This runs `prisma migrate status` against the Neon staging database and lists pending migrations; pending migrations are reported with a notice, not as a failure.
 4. To apply, choose `apply` and enter the exact confirmation `APPLY-STAGING-MIGRATIONS`.
 5. Review the logs. The job runs `prisma migrate deploy` and then `prisma migrate status`. If environment required reviewers are enabled, an authorized reviewer must approve before the job starts.
 
@@ -43,5 +43,5 @@ All four names should appear after a successful initial deployment. Then retry G
 - Uses only the `staging` GitHub environment secret and exact expected Neon hostname.
 - Explicit confirmation for the write operation; optional environment reviewer gate.
 - Read-only repository permissions, serialized migration jobs, no credentials printed.
-- No production secrets, production environment, production migrations, or production deploy commands.
+- No production secrets or production environment: production migrations run in the separate `production-migrations.yml` workflow.
 - `prisma migrate deploy` applies reviewed SQL migrations. Back up staging before applying migrations that might delete or transform data.
