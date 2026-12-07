@@ -1,15 +1,16 @@
-.income-dialog {
+/* Shared look for ECDS dialogs: width, scrolling, close button and icon tile. */
+.root {
     & :global(.dialog) {
-        width: 660px;
+        box-sizing: border-box;
         max-width: calc(100vw - 32px);
         max-height: calc(100dvh - 32px);
         overflow: auto;
     }
 
     & :global(.dialog__close) {
+        border: 0;
         background-color: transparent;
         color: var(--finance-color-primary);
-        border: 0;
 
         &:hover,
         &:focus-visible {
@@ -22,19 +23,23 @@
         align-items: center;
         gap: var(--finance-space-12);
     }
+}
 
-    & .income-dialog__icon {
-        display: grid;
-        place-items: center;
-        flex: 0 0 48px;
-        height: 48px;
-        border-radius: 10px;
-        background: var(--finance-color-surface-highlight);
-        color: var(--finance-color-primary);
-    }
+.lg :global(.dialog) {
+    width: 660px;
+}
 
-    & .income-dialog__intro {
-        color: var(--grey3);
-        margin-bottom: var(--finance-space-24);
+.icon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 48px;
+    height: 48px;
+    border-radius: 10px;
+    background: var(--finance-color-surface-highlight);
+    color: var(--finance-color-primary);
+
+    & svg {
+        width: 28px;
+        height: 28px;
     }
 }
