@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 
 export class UnauthorizedError extends Error {
@@ -16,4 +17,21 @@ export async function requireCurrentUserId(): Promise<string> {
     }
 
     return userId;
+}
+
+export type PageUser = { id: string; name?: string | null; email?: string | null };
+
+/**
+ * For server pages: the signed-in user, or a redirect to /sign-in.
+ * API routes and Server Actions use requireCurrentUserId (401) instead.
+ */
+export async function requirePageUser(): Promise<PageUser> {
+    const session = await auth();
+    const id = session?.user?.id;
+
+    if (typeof id !== 'string' || !id.trim()) {
+        redirect('/sign-in');
+    }
+
+    return { id, name: session?.user?.name, email: session?.user?.email };
 }

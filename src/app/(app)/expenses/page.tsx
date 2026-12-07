@@ -1,8 +1,6 @@
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
-import { redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
-import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { listExpenseTableRecords } from '@/modules/expenses/table-history';
 import { ExpenseTable } from '@/components/ExpenseTable';
@@ -18,6 +16,7 @@ import { formatCurrency } from '@/lib/money';
 
 import styles from './page.module.css';
 import { currentMonthStart } from '@/lib/local-date';
+import { requirePageUser } from '@/lib/auth/require-user';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,11 +26,7 @@ export default async function ExpensesPage({
 }: {
     searchParams: Promise<ExpensesSearchParams>;
 }) {
-    const session = await auth();
-
-    if (!session?.user?.id) {
-        redirect('/sign-in');
-    }
+    const user = await requirePageUser();
 
     const { filters, selectedMonth, archiveRequested } = parseExpensesView(await searchParams);
     const { type, paymentMethod, search, status, categoryId } = filters;
@@ -39,8 +34,8 @@ export default async function ExpensesPage({
     const thisMonth = currentMonthStart(now);
     const sixMonthsAgo = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() - 5, 1));
     const [activeCount, archivedCount] = await Promise.all([
-        prisma.expense.count({ where: { userId: session.user.id, archivedAt: null } }),
-        prisma.expense.count({ where: { userId: session.user.id, archivedAt: { not: null } } }),
+        prisma.expense.count({ where: { userId: user.id, archivedAt: null } }),
+        prisma.expense.count({ where: { userId: user.id, archivedAt: { not: null } } }),
     ]);
     const { visible, archived } = resolveExpenseHistoryView(
         activeCount,
@@ -48,9 +43,9 @@ export default async function ExpensesPage({
         archiveRequested,
     );
     const [history, { cards, transactions, categories }, monthlyReport] = await Promise.all([
-        listExpenseTableRecords(prisma, session.user.id, { ...filters, month: selectedMonth, archived }),
-        loadExpenseRowContext(prisma, session.user.id),
-        getUserMonthlyCashflowReport(prisma, session.user.id, sixMonthsAgo, 6),
+        listExpenseTableRecords(prisma, user.id, { ...filters, month: selectedMonth, archived }),
+        loadExpenseRowContext(prisma, user.id),
+        getUserMonthlyCashflowReport(prisma, user.id, sixMonthsAgo, 6),
     ]);
 
     const total = monthlyReport[5].expenseInCents;

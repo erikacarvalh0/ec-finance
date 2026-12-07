@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import styles from '@/app/(app)/cards/page.module.css';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
-import { auth } from '@/lib/auth';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { prisma } from '@/lib/prisma';
 import { getInvoicePaymentSummary } from '@/modules/cards/payment-service';
@@ -11,6 +10,7 @@ import { InvoicePaymentList } from '@/components/cards/invoice-payment-list';
 import { invoicePaymentItem } from '@/components/cards/invoice-payment-item';
 import { summarizeInvoiceAdjustments } from '@/modules/cards/adjustments';
 import { formatCurrency } from '@/lib/money';
+import { requirePageUser } from '@/lib/auth/require-user';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,17 +19,13 @@ export default async function InvoicePage({
 }: {
     params: Promise<{ id: string; period: string }>;
 }) {
-    const session = await auth();
-
-    if (!session?.user?.id) {
-        redirect('/sign-in');
-    }
+    const user = await requirePageUser();
 
     const { id, period } = await params;
     let record: Awaited<ReturnType<typeof getInvoicePaymentSummary>>;
 
     try {
-        record = await getInvoicePaymentSummary(prisma, session.user.id, id, period);
+        record = await getInvoicePaymentSummary(prisma, user.id, id, period);
     } catch (error) {
         if (error instanceof NotFoundError) {
             notFound();
@@ -49,7 +45,7 @@ export default async function InvoicePage({
     }
 
     const { invoice, payments, summary } = record;
-    const card = await prisma.creditCard.findFirst({where:{id,userId:session.user.id},select:{name:true}});
+    const card = await prisma.creditCard.findFirst({where:{id,userId:user.id},select:{name:true}});
     if(!card)notFound();
     const date=new Date(period+'-01T00:00:00Z');
     const closing=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),Math.min(invoice.closingDay,new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate())));

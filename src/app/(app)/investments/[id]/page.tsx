@@ -1,7 +1,5 @@
 
-import { redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
-import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { manageInvestment } from './actions';
 import { InvestmentForm } from '@/components/finance/forms';
@@ -17,12 +15,12 @@ import { calculateMoneyWeightedReturn } from '@/modules/investments/money-weight
 
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import { requirePageUser } from '@/lib/auth/require-user';
 export const dynamic = 'force-dynamic';
 export default async function InvestmentDetail({params,searchParams}: {params: Promise<{id:string}>; searchParams: Promise<{tab?:string}>}) {
-    const session = await auth();
-    if (!session?.user?.id) redirect('/sign-in');
+    const user = await requirePageUser();
     const {id} = await params;
-    const investment = await prisma.investment.findFirst({where:{id,userId:session.user.id},include:{snapshots:{orderBy:{recordedAt:'asc'}},cashflows:{orderBy:{occurredAt:'asc'}}}});
+    const investment = await prisma.investment.findFirst({where:{id,userId:user.id},include:{snapshots:{orderBy:{recordedAt:'asc'}},cashflows:{orderBy:{occurredAt:'asc'}}}});
     const tab=(await searchParams).tab??'evolution';
     const action=manageInvestment.bind(null,id);
     if (!investment) notFound();

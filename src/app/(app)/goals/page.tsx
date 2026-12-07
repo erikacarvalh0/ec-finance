@@ -1,21 +1,19 @@
-import { redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
-import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { listFinancialGoals } from '@/modules/goals/service';
 import { FinancialGoalForm } from '@/components/goals/financial-goal-form';
 import { GoalsGrid } from '@/components/goals/live-lists';
 import { listGoalMovements } from '@/modules/goals/movements';
 import { goalItem } from './rows';
+import { requirePageUser } from '@/lib/auth/require-user';
 
 export const dynamic = 'force-dynamic';
 
 export default async function GoalsPage() {
-    const session = await auth();
-    if (!session?.user?.id) redirect('/sign-in');
-    const goals = await listFinancialGoals(prisma, session.user.id);
+    const user = await requirePageUser();
+    const goals = await listFinancialGoals(prisma, user.id);
     const histories = await Promise.all(goals.map((goal) =>
-        listGoalMovements(prisma, session.user.id, goal.id),
+        listGoalMovements(prisma, user.id, goal.id),
     ));
 
     return (

@@ -1,7 +1,5 @@
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
-import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getInvoicePaymentSummary } from '@/modules/cards/payment-service';
 import { getCardLimitOverview } from '@/modules/cards/limits';
@@ -9,12 +7,13 @@ import { CardsManager } from '@/components/cards/cards-manager';
 import styles from './page.module.css';
 import { formatCurrency } from '@/lib/money';
 import { currentMonth } from '@/lib/local-date';
+import { requirePageUser } from '@/lib/auth/require-user';
 
 export const dynamic = 'force-dynamic';
 const label=(period:string)=>new Date(period+'-01T00:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
 export default async function CardsPage({searchParams}:{searchParams:Promise<{month?:string;cardId?:string|string[];invoicePage?:string}>}){
- const session=await auth();if(!session?.user?.id)redirect('/sign-in');
- const userId=session.user.id,query=await searchParams;
+ const user = await requirePageUser();
+ const userId=user.id,query=await searchParams;
  const month=typeof query.month==='string'&&/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(query.month)?query.month:currentMonth();
  const cards=await prisma.creditCard.findMany({where:{userId},select:{id:true,name:true,closingDay:true,dueDay:true,creditLimitInCents:true,archivedAt:true},orderBy:[{name:'asc'},{id:'asc'}]});
  const estimates=await Promise.all(cards.map(c=>c.creditLimitInCents===null?null:getCardLimitOverview(prisma,userId,c.id)));

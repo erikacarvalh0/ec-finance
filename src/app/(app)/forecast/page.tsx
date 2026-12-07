@@ -1,20 +1,15 @@
-import { redirect } from 'next/navigation';
-import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getUserCashflowForecast } from '@/modules/forecast/repository';
 import { isOccurrenceOverdue } from '@/modules/forecast/overdue';
 import { ForecastDetails } from '@/components/finance/forecast-details';
 import { ForecastScenario } from '@/components/finance/forecast-scenario';
 import { currentMonth, currentMonthStart } from '@/lib/local-date';
+import { requirePageUser } from '@/lib/auth/require-user';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ForecastPage() {
-    const session = await auth();
-
-    if (!session?.user?.id) {
-        redirect('/sign-in');
-    }
+    const user = await requirePageUser();
 
     const today = new Date();
     const thisMonth = currentMonthStart(today);
@@ -25,7 +20,7 @@ export default async function ForecastPage() {
     ));
     const months = await getUserCashflowForecast(
         prisma,
-        session.user.id,
+        user.id,
         start,
         24,
     );
