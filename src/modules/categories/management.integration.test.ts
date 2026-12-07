@@ -113,3 +113,25 @@ describe('deleting a category in use', () => {
         await expect(getCategoryUsage(prisma, mine.userId, theirs.lazer.id)).rejects.toThrow('não encontrada');
     });
 });
+
+describe('concurrent category writes', () => {
+    it('lets different users create categories at the same moment', async () => {
+        const owners = await Promise.all(
+            Array.from({ length: 8 }, () => prisma.user.create({ data: { email: randomUUID() + '@example.test' } })),
+        );
+        users.push(...owners.map((u) => u.id));
+        const results = await Promise.allSettled(
+            owners.map((u) =>
+                manageCategory(prisma, u.id, {
+                    action: 'create',
+                    type: 'EXPENSE',
+                    category: { name: 'Pets', color: '#FF7043', icon: 'heart' },
+                }),
+            ),
+        );
+        expect(results.filter((r) => r.status === 'rejected')).toEqual([]);
+        expect(await prisma.category.count({ where: { userId: { in: owners.map((u) => u.id) }, name: 'Pets' } })).toBe(
+            8,
+        );
+    });
+});

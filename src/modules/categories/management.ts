@@ -1,5 +1,6 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { withSerializableRetry } from '@/lib/serializable';
 import { iconBackgroundFor } from './colors';
 
 export const categoryType = z.enum(['EXPENSE', 'INCOME']);
@@ -61,57 +62,61 @@ export function validateOrder(existing: string[], requested: string[]) {
 }
 export async function manageCategory(db: PrismaClient, userId: string, input: unknown) {
     const data = command.parse(input);
-    return db.$transaction(
-        async (tx) => {
-            if (data.action === 'create') {
-                const last = await tx.category.aggregate({
-                    where: { userId, type: data.type },
-                    _max: { sortOrder: true },
-                });
-                await tx.category.create({
-                    data: {
-                        userId,
-                        type: data.type,
-                        ...withIconBackground(data.category),
-                        sortOrder: (last._max.sortOrder ?? -1) + 1,
-                    },
-                });
-            } else if (data.action === 'reorder') {
-                const existing = await tx.category.findMany({
-                    where: { userId, type: data.type },
-                    select: { id: true },
-                });
-                validateOrder(
-                    existing.map((row) => row.id),
-                    data.ids,
-                );
-                for (const [sortOrder, id] of data.ids.entries()) {
-                    await tx.category.update({ where: { id, userId }, data: { sortOrder } });
-                }
-            } else {
-                const row = await tx.category.findFirst({
-                    where: { id: data.id, userId },
-                    select: {
-                        id: true,
-                        _count: { select: { expenses: true, incomes: true, transactions: true, budgets: true } },
-                    },
-                });
-                if (!row) throw new CategoryMissing('Categoria não encontrada.');
-                if (data.action === 'edit') {
-                    await tx.category.update({
-                        where: { id: row.id, userId },
-                        data: withIconBackground(data.category),
+    return withSerializableRetry(() =>
+        db.$transaction(
+            async (tx) => {
+                if (data.action === 'create') {
+                    const last = await tx.category.aggregate({
+                        where: { userId, type: data.type },
+                        _max: { sortOrder: true },
                     });
+                    await tx.category.create({
+                        data: {
+                            userId,
+                            type: data.type,
+                            ...withIconBackground(data.category),
+                            sortOrder: (last._max.sortOrder ?? -1) + 1,
+                        },
+                    });
+                } else if (data.action === 'reorder') {
+                    const existing = await tx.category.findMany({
+                        where: { userId, type: data.type },
+                        select: { id: true },
+                    });
+                    validateOrder(
+                        existing.map((row) => row.id),
+                        data.ids,
+                    );
+                    for (const [sortOrder, id] of data.ids.entries()) {
+                        await tx.category.update({ where: { id, userId }, data: { sortOrder } });
+                    }
                 } else {
-                    if (data.moveTo) await moveRecords(tx, userId, row.id, data.moveTo);
-                    else if (Object.values(row._count).some((count) => count > 0))
-                        throw new CategoryConflict('Categoria em uso. Reclassifique os registros antes de excluir.');
-                    await tx.category.delete({ where: { id: row.id, userId } });
+                    const row = await tx.category.findFirst({
+                        where: { id: data.id, userId },
+                        select: {
+                            id: true,
+                            _count: { select: { expenses: true, incomes: true, transactions: true, budgets: true } },
+                        },
+                    });
+                    if (!row) throw new CategoryMissing('Categoria não encontrada.');
+                    if (data.action === 'edit') {
+                        await tx.category.update({
+                            where: { id: row.id, userId },
+                            data: withIconBackground(data.category),
+                        });
+                    } else {
+                        if (data.moveTo) await moveRecords(tx, userId, row.id, data.moveTo);
+                        else if (Object.values(row._count).some((count) => count > 0))
+                            throw new CategoryConflict(
+                                'Categoria em uso. Reclassifique os registros antes de excluir.',
+                            );
+                        await tx.category.delete({ where: { id: row.id, userId } });
+                    }
                 }
-            }
-            return listManagedCategories(tx, userId);
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+                return listManagedCategories(tx, userId);
+            },
+            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        ),
     );
 }
 
