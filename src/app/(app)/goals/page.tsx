@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
 import { auth } from '@/lib/auth';
@@ -20,8 +19,7 @@ export default async function GoalsPage() {
     ));
 
     return (
-        <main className="finance-page">
-            <Link href="/">← Voltar ao dashboard</Link>
+        <div className="finance-page">
             <h1>Metas financeiras</h1>
             <p>Acompanhe metas e valores reservados informados manualmente. Esses valores não são saldos bancários sincronizados.</p>
             <Card padding="lg">
@@ -30,6 +28,6 @@ export default async function GoalsPage() {
                 <p>Informe os valores em reais. Exemplo: 1500,00.</p>
             </Card>
             <GoalsGrid goals={goals.map((goal, index) => goalItem(goal, histories[index]))} />
-        </main>
+        </div>
     );
 }
