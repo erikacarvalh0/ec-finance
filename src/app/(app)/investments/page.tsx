@@ -3,8 +3,6 @@ import { InvestmentPageSize } from '@/components/InvestmentFilters/PageSize';
 import { InvestmentFilters } from '@/components/InvestmentFilters';
 import { PortfolioProjection } from '@/components/PortfolioProjection';
 import { parseProjectionAssumptions } from '@/modules/investments/projection-assumptions';
-import { redirect } from 'next/navigation';
-import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { summarizeInvestmentPortfolio } from '@/modules/investments/portfolio';
 import { portfolioCharts } from '@/modules/investments/portfolio-charts';
@@ -19,6 +17,7 @@ import { LIVE_LISTS } from '@/components/live-list/keys';
 import { investmentRow } from './row-view';
 import { investmentRowData, loadPortfolio, matchesInvestmentFilters, type InvestmentsSearchParams } from './rows';
 import { currentDate, currentMonthStart } from '@/lib/local-date';
+import { requirePageUser } from '@/lib/auth/require-user';
 
 
 // Temporarily disabled pending review in issue #250.
@@ -27,15 +26,11 @@ const projectionEnabled = false;
 export const dynamic = 'force-dynamic';
 
 export default async function InvestmentsPage({searchParams}: {searchParams: Promise<InvestmentsSearchParams>}) {
-    const session = await auth();
-
-    if (!session?.user?.id) {
-        redirect('/sign-in');
-    }
+    const user = await requirePageUser();
 
     const now = new Date();
-    const investments = await loadPortfolio(prisma, session.user.id, now);
-    const assumptions = projectionEnabled ? await prisma.investmentProjectionAssumption.findMany({where:{userId:session.user.id},select:{investmentId:true,scenario:true,assumptions:true}}) : [];
+    const investments = await loadPortfolio(prisma, user.id, now);
+    const assumptions = projectionEnabled ? await prisma.investmentProjectionAssumption.findMany({where:{userId:user.id},select:{investmentId:true,scenario:true,assumptions:true}}) : [];
     const projectionItems = investments.map(i=>({id:i.id,name:i.name,assumptions:Object.fromEntries(assumptions.filter(a=>a.investmentId===i.id).map(a=>[a.scenario,parseProjectionAssumptions(a.assumptions)]))}));
     const portfolio = summarizeInvestmentPortfolio(investments);
     const charts = portfolioCharts(investments, now);

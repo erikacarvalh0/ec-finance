@@ -2,11 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { auth } from '@/lib/auth';
 import {
     requireCurrentUserId,
+    requirePageUser,
     UnauthorizedError,
 } from './require-user';
 
 vi.mock('@/lib/auth', () => ({
     auth: vi.fn(),
+}));
+vi.mock('next/navigation', () => ({
+    redirect: vi.fn((path: string) => { throw new Error(`redirect:${path}`); }),
 }));
 
 const mockedAuth = auth as unknown as ReturnType<typeof vi.fn>;
@@ -68,4 +72,20 @@ describe('requireCurrentUserId', () => {
             );
         },
     );
+});
+
+describe('requirePageUser', () => {
+    beforeEach(() => {
+        mockedAuth.mockReset();
+    });
+
+    it('returns the signed-in user', async () => {
+        mockedAuth.mockResolvedValue({ user: { id: 'owner-123', name: 'Ana', email: 'ana@example.test' } });
+        await expect(requirePageUser()).resolves.toEqual({ id: 'owner-123', name: 'Ana', email: 'ana@example.test' });
+    });
+
+    it.each([null, { user: {} }, { user: { id: '  ' } }])('redirects to sign-in without a user (%o)', async (session) => {
+        mockedAuth.mockResolvedValue(session);
+        await expect(requirePageUser()).rejects.toThrow('redirect:/sign-in');
+    });
 });

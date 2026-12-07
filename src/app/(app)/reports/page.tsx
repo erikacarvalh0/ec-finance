@@ -1,8 +1,6 @@
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { ReportControls, ExportControls } from '@/components/reports/controls';
 import styles from './page.module.css';
-import { redirect } from 'next/navigation';
-import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
 import { getCategoryBudgetReport } from '@/modules/budgets/service';
@@ -12,14 +10,14 @@ import { summarizeAnnualCashflow } from '@/modules/reports/annual';
 import { parseReportMonthRange } from '@/modules/reports/filters';
 import { formatCurrency } from '@/lib/money';
 import { currentMonthStart } from '@/lib/local-date';
+import { requirePageUser } from '@/lib/auth/require-user';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ReportsPage({ searchParams }: {
     searchParams: Promise<{ from?: string; to?: string; category?: string }>;
 }) {
-    const session = await auth();
-    if (!session?.user?.id) redirect('/sign-in');
+    const user = await requirePageUser();
 
     const now = new Date();
     const filters = await searchParams;
@@ -32,17 +30,17 @@ export default async function ReportsPage({ searchParams }: {
         range = parseReportMonthRange({}, now);
     }
     const { from, count } = range;
-    const categories = await listCategories(prisma, session.user.id);
+    const categories = await listCategories(prisma, user.id);
     const category = typeof filters.category === 'string' && (filters.category === 'uncategorized'
         || categories.some(item => item.id === filters.category)) ? filters.category : undefined;
     const thisMonth = currentMonthStart(now);
     const period = `${thisMonth.getUTCFullYear()}-${String(thisMonth.getUTCMonth() + 1).padStart(2, '0')}`;
     const annualFrom = new Date(Date.UTC(thisMonth.getUTCFullYear() - 1, 0, 1));
     const [months, annualMonths, categoryReport, currentMonth] = await Promise.all([
-        getUserMonthlyCashflowReport(prisma, session.user.id, from, count, category),
-        getUserMonthlyCashflowReport(prisma, session.user.id, annualFrom, 24),
-        getCategoryBudgetReport(prisma, session.user.id, period),
-        getUserMonthlyCashflowReport(prisma, session.user.id, new Date(period+'-01T00:00:00Z'), 1),
+        getUserMonthlyCashflowReport(prisma, user.id, from, count, category),
+        getUserMonthlyCashflowReport(prisma, user.id, annualFrom, 24),
+        getCategoryBudgetReport(prisma, user.id, period),
+        getUserMonthlyCashflowReport(prisma, user.id, new Date(period+'-01T00:00:00Z'), 1),
     ]);
     const breakdown = summarizeCategorySpending(categoryReport.categories);
     const annual = [thisMonth.getUTCFullYear() - 1, thisMonth.getUTCFullYear()].map((year) =>
