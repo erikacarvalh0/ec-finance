@@ -37,7 +37,13 @@ export function InvestmentChart({ name, snapshots }: { name: string; snapshots: 
             >
                 <line x1="16" x2="284" y1="105" y2="105" stroke="currentColor" opacity="0.2" />
                 {points.length > 1 && (
-                    <polyline points={line} fill="none" stroke="var(--finance-color-primary)" strokeWidth="3" strokeLinejoin="round" />
+                    <polyline
+                        points={line}
+                        fill="none"
+                        stroke="var(--finance-color-primary)"
+                        strokeWidth="3"
+                        strokeLinejoin="round"
+                    />
                 )}
                 {points.map((point) => (
                     <circle key={point.id} cx={point.x} cy={point.y} r="4" fill="var(--finance-color-primary)" />
