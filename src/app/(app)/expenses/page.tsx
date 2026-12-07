@@ -4,6 +4,7 @@ import { Card } from '@/components/ecds-v1/compat';
 import { prisma } from '@/lib/prisma';
 import { listExpenseTableRecords } from '@/modules/expenses/table-history';
 import { ExpenseTable } from '@/components/ExpenseTable';
+import { BulkCategoryForm } from '@/components/finance/bulk-category-form';
 import { LiveListGate } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { ExpenseHistoryHeader } from '@/components/ExpenseHistoryHeader';
@@ -87,6 +88,19 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                             status={status}
                         />
                         <ExpenseTable rows={rows} />
+                        {!archived && history.length > 1 && (
+                            <details className={styles['expenses-page__bulk']}>
+                                <summary>Reclassificar várias despesas</summary>
+                                <BulkCategoryForm
+                                    rows={history.map(({ id, description, categoryId }) => ({
+                                        id,
+                                        description,
+                                        categoryId,
+                                    }))}
+                                    categories={categories}
+                                />
+                            </details>
+                        )}
                     </Card>
                 </LiveListGate>
             </div>

@@ -137,9 +137,9 @@ describe('finance forms', () => {
         } as Response);
         vi.stubGlobal('fetch', fetchMock);
 
-        render(<MarkFixedButton transactionId="transaction-a" />);
+        render(<MarkFixedButton transactionId="transaction-a" description="Netflix" />);
 
-        await user.click(screen.getByRole('button', { name: 'Marcar como fixa' }));
+        await user.click(screen.getByRole('button', { name: 'Marcar Netflix como despesa fixa' }));
 
         expect(fetchMock).toHaveBeenCalledWith(
             '/api/transactions/transaction-a/fixed',
@@ -148,5 +148,6 @@ describe('finance forms', () => {
                 credentials: 'same-origin',
             }),
         );
+        expect(await screen.findByText('Marcada como fixa.')).toBeTruthy();
     });
 });
