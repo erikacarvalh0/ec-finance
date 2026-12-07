@@ -5,6 +5,7 @@ import { Button } from '@erikacarvalho/react/Button';
 import { AppDialog } from '@/components/app-dialog';
 import { CategoryForm } from '@/components/CategoryForm';
 import { CategoryTable } from '@/components/CategoryTable';
+import { DeleteCategory } from './DeleteCategory';
 import type { ManagedCategory } from '@/modules/categories/management';
 import styles from './index.module.css';
 
@@ -121,6 +122,7 @@ export function CategorySettings({ initialCategories }: { initialCategories: Man
                 <AppDialog
                     onClose={close}
                     busy={busy}
+                    size={dialog.action === 'delete' ? 'lg' : undefined}
                     title={
                         dialog.action === 'delete'
                             ? 'Excluir categoria'
@@ -129,21 +131,15 @@ export function CategorySettings({ initialCategories }: { initialCategories: Man
                               : 'Nova categoria'
                     }
                 >
-                    {dialog.action === 'delete' ? (
-                        <div className={styles['category-settings__delete']}>
-                            <p>Excluir {dialog.row?.name}? Categorias em uso não podem ser excluídas.</p>
-                            <div className={styles['category-settings__delete-actions']}>
-                                <Button
-                                    rounded
-                                    type="button"
-                                    theme="cancel"
-                                    isDisabled={busy}
-                                    action={() => void submit({ action: 'delete', id: dialog.row?.id })}
-                                >
-                                    Excluir
-                                </Button>
-                            </div>
-                        </div>
+                    {dialog.action === 'delete' && dialog.row ? (
+                        <DeleteCategory
+                            row={dialog.row}
+                            others={rows.filter((row) => row.id !== dialog.row?.id)}
+                            busy={busy}
+                            onDelete={(moveTo) =>
+                                void submit({ action: 'delete', id: dialog.row?.id, ...(moveTo && { moveTo }) })
+                            }
+                        />
                     ) : (
                         <CategoryForm
                             row={dialog.row}

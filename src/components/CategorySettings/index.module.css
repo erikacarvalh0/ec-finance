@@ -94,3 +94,42 @@
         margin-top: var(--gridSize2x, var(--finance-space-16));
     }
 }
+
+.category-settings__usage {
+    max-height: 280px;
+    overflow: auto;
+    margin-block: var(--gridSize2x, var(--finance-space-16));
+
+    & table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+    & caption {
+        text-align: left;
+        font-weight: 600;
+        padding-bottom: var(--gridSizeDefault, var(--finance-space-8));
+    }
+
+    & th,
+    & td {
+        padding: var(--gridSizeDefault, var(--finance-space-8));
+        border-bottom: 1px solid var(--grayLight, var(--finance-color-border));
+        text-align: left;
+    }
+
+    & th:last-child,
+    & td:last-child {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    & p {
+        font-size: 13px;
+    }
+}
+
+.category-settings__hint {
+    font-size: 13px;
+}
