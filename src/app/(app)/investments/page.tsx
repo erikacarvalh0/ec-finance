@@ -18,6 +18,7 @@ import { LiveRows } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { investmentRow } from './row-view';
 import { investmentRowData, loadPortfolio, matchesInvestmentFilters, type InvestmentsSearchParams } from './rows';
+import { currentDate, currentMonthStart } from '@/lib/local-date';
 
 
 // Temporarily disabled pending review in issue #250.
@@ -40,7 +41,8 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
     const charts = portfolioCharts(investments, now);
     const filters = await searchParams;
     const institutions = [...new Set(investments.flatMap(i=>i.institution ? [i.institution] : []))].sort();
-    const start = new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()-11,1));
+    const thisMonth = currentMonthStart(now);
+    const start = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() - 11, 1));
     const visible = investments.filter(i=>matchesInvestmentFilters(i, filters, now));
     const latest = (i: typeof investments[number]) => i.snapshots.reduce<typeof i.snapshots[number] | null>((a,v)=>!a||v.recordedAt>a.recordedAt?v:a,null);
     visible.sort((a,b)=>{const av=latest(a),bv=latest(b); if(filters.sort==='balance') return av&&bv?(av.amountInCents===bv.amountInCents?0:av.amountInCents>bv.amountInCents?-1:1):av?-1:bv?1:0; if(filters.sort==='valuation') return (bv?.recordedAt.getTime()??0)-(av?.recordedAt.getTime()??0); return a.name.localeCompare(b.name,'pt-BR');});
@@ -75,7 +77,7 @@ export default async function InvestmentsPage({searchParams}: {searchParams: Pro
                 />
             </IndicatorGrid>
             <PortfolioCharts data={charts}/>
-            {projectionEnabled && <PortfolioProjection items={projectionItems} today={now.toISOString().slice(0,10)}/> }
+            {projectionEnabled && <PortfolioProjection items={projectionItems} today={currentDate(now)}/> }
             <section className={styles.panel}>
                 <h2>Carteira de investimentos</h2>
                 <p>{visible.length} {visible.length === 1 ? 'investimento' : 'investimentos'}</p>

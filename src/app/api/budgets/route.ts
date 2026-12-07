@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireCurrentUserId } from '@/lib/auth/require-user';
 import { toErrorResponse } from '@/lib/error-response';
 import { getCategoryBudgetReport, setCategoryBudget } from '@/modules/budgets/service';
+import { currentMonth } from '@/lib/local-date';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
     try {
         const userId = await requireCurrentUserId();
         const period = new URL(request.url).searchParams.get('period')
-            ?? new Date().toISOString().slice(0, 7);
+            ?? currentMonth();
         const report = await getCategoryBudgetReport(prisma, userId, period);
 
         return Response.json({

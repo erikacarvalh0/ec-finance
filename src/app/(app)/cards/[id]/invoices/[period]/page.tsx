@@ -37,11 +37,11 @@ export default async function InvoicePage({
 
         if (error instanceof ValidationError) {
             return (
-                <main className="finance-page">
+                <div className="finance-page">
                     <Link href="/cards">← Voltar aos cartões</Link>
                     <h1>Fatura indisponível</h1>
                     <p>Confira as datas de fechamento e vencimento deste cartão.</p>
-                </main>
+                </div>
             );
         }
 
@@ -62,7 +62,7 @@ export default async function InvoicePage({
     };
 
     return (
-        <main className="finance-page">
+        <div className="finance-page">
             <Link href="/cards">← Voltar aos cartões</Link>
             <h1>{card.name} · {date.toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})}</h1>
             <Card padding="lg">
@@ -112,6 +112,6 @@ export default async function InvoicePage({
                 {invoice.lines.length === 0 && <p>Nenhum lançamento neste ciclo.</p>}
                 <div className={styles.scroll}><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Parcela</th><th>Valor</th><th>Origem</th></tr></thead><tbody>{invoice.lines.map(line=><tr key={line.id}><td>{line.date.toLocaleDateString('pt-BR',{timeZone:'UTC'})}</td><td>{line.description}</td><td>{line.category??'Não informada'}</td><td>{line.installmentLabel??'—'}</td><td className={styles.amount}>{formatCurrency(line.amountInCents)}</td><td>{line.source==='MANUAL'?'Manual':'Transação do cartão'}</td></tr>)}</tbody></table></div>
             </Card>
-        </main>
+        </div>
     );
 }

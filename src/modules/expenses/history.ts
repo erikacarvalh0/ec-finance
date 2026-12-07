@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { buildMonthlyForecast, type ForecastExpense } from '../forecast/schedule';
+import { currentMonth } from '@/lib/local-date';
 
 export function matchesDueMonth(expense: ForecastExpense & { occurrences: Array<{ dueMonth: Date; status: string }> }, month: Date, status?: string) {
     const scheduled = buildMonthlyForecast({ start: month, monthCount: 1, expenses: [expense], incomes: [] })[0].expenses.length > 0;
@@ -50,7 +51,7 @@ export async function listFilteredExpenses(
     }
 
     const { type, paymentMethod, search, cursor, archived, month, categoryId, status } = parseExpenseHistoryFilters(filtersInput);
-    const start = month ? new Date(`${month}-01T00:00:00Z`) : status ? new Date(new Date().toISOString().slice(0, 7) + '-01T00:00:00Z') : undefined;
+    const start = month ? new Date(`${month}-01T00:00:00Z`) : status ? new Date(currentMonth() + '-01T00:00:00Z') : undefined;
     const end = start ? new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1)) : undefined;
     const query = {
         where: {

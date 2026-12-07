@@ -12,3 +12,13 @@ export function currentMonth(now: Date = new Date()): string {
 export function currentDate(now: Date = new Date()): string {
     return new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
+
+/**
+ * First day of the current month in the app's time zone, as a UTC midnight
+ * Date: the form the app's month arithmetic and database dates use. Use its
+ * getUTCFullYear()/getUTCMonth() instead of `now`'s, which are UTC.
+ */
+export function currentMonthStart(now: Date = new Date()): Date {
+    const [year, month] = currentMonth(now).split('-').map(Number);
+    return new Date(Date.UTC(year, month - 1, 1));
+}

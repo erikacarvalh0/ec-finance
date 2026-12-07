@@ -5,8 +5,8 @@ import { FormFeedback } from '@/components/FormFeedback';
 import { Select } from '@/components/ecds-v1/compat';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { reaisInputToCents } from '@/lib/money';
-import { addGoalMovementAction } from '@/app/goals/actions';
-import { goalMovementItem } from '@/app/goals/movement-item';
+import { addGoalMovementAction } from '@/app/(app)/goals/actions';
+import { goalMovementItem } from '@/app/(app)/goals/movement-item';
 import { usePushLiveItems, type LiveRow } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 

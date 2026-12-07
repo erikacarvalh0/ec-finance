@@ -12,7 +12,7 @@ const { createGoalAction, addGoalMovementAction } = vi.hoisted(() => ({ createGo
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ refresh: vi.fn() }),
 }));
-vi.mock('@/app/goals/actions', () => ({ createGoalAction, addGoalMovementAction }));
+vi.mock('@/app/(app)/goals/actions', () => ({ createGoalAction, addGoalMovementAction }));
 
 afterEach(() => {
     cleanup();

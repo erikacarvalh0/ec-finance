@@ -2,6 +2,7 @@ import type { InvestmentRowData } from './row-view';
 import { listInvestments } from '@/modules/finance/service';
 import { summarizeInvestmentPerformance } from '@/modules/investments/performance';
 import { formatCurrency } from '@/lib/money';
+import { currentDate } from '@/lib/local-date';
 
 type Database = Parameters<typeof listInvestments>[0];
 export type PortfolioInvestment = Awaited<ReturnType<typeof listInvestments>>[number];
@@ -13,7 +14,7 @@ export async function loadPortfolio(database: Database, userId: string, now: Dat
 }
 
 export function investmentStatus(i: PortfolioInvestment, now: Date) {
-    return i.archivedAt ? 'Arquivado' : !i.maturityAt ? 'Ativo' : i.maturityAt < new Date(now.toISOString().slice(0,10)) ? 'Vencido' : i.maturityAt.getTime()-now.getTime() <= 30*86400000 ? 'Vencendo' : 'Ativo';
+    return i.archivedAt ? 'Arquivado' : !i.maturityAt ? 'Ativo' : i.maturityAt < new Date(`${currentDate(now)}T00:00:00Z`) ? 'Vencido' : i.maturityAt.getTime()-now.getTime() <= 30*86400000 ? 'Vencendo' : 'Ativo';
 }
 
 /** The table filters (search, type, institution, status): shared by the page and the create action. */

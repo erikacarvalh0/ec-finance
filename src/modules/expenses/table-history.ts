@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { buildMonthlyForecast, type ForecastExpense } from '../forecast/schedule';
 import { parseExpenseHistoryFilters, type ExpenseHistoryFilters } from './history';
+import { currentMonth } from '@/lib/local-date';
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const labels = { PENDING: 'Pendente', SETTLED: 'Paga', CANCELED: 'Cancelada' } as const;
@@ -27,14 +28,27 @@ export function mapExpenseTableRows(expense: ForecastExpense & { occurrences: Ar
 export async function listExpenseTableRecords(database: Pick<PrismaClient, 'expense'>, userId: string, input: ExpenseHistoryFilters, { ids }: { ids?: string[] } = {}) {
     if (!userId.trim()) throw new Error('Authenticated user ID is required');
     const filters = parseExpenseHistoryFilters(input);
-    const month = filters.month ?? new Date().toISOString().slice(0, 7);
+    const month = filters.month ?? currentMonth();
     const start = new Date(month + '-01T00:00:00Z');
     const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
     const rows = await database.expense.findMany({
         where: {
             userId, archivedAt: filters.archived ? { not: null } : null,
             ...(ids ? { id: { in: ids } } : {}),
-            OR: [{ date: { lt: end } }, { date: null, createdAt: { lt: end } }],
+            AND: [
+                // Started before the end of the month (date, or createdAt when undated)…
+                { OR: [{ date: { lt: end } }, { date: null, createdAt: { lt: end } }] },
+                // …and can still have an occurrence in it (see buildMonthlyForecast): an
+                // installment plan, a fixed expense not ended before the month, or one
+                // that starts in the month. Older one-off expenses never qualify, which
+                // keeps the query to one month of data instead of the whole history.
+                { OR: [
+                    { installments: { gt: 1 } },
+                    { type: 'FIXED', OR: [{ endsOn: null }, { endsOn: { gte: start } }] },
+                    { date: { gte: start } },
+                    { date: null, createdAt: { gte: start } },
+                ] },
+            ],
             ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
             ...(filters.type ? { type: filters.type } : {}),
             ...(filters.paymentMethod ? { paymentMethod: filters.paymentMethod } : {}),
