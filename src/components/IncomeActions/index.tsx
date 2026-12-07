@@ -1,6 +1,6 @@
 'use client';
-import { useRef, useState, useEffect, useId } from 'react';
-import { Dialog } from '@erikacarvalho/react/Dialog';
+import { useRef, useState } from 'react';
+import { AppDialog } from '@/components/app-dialog';
 import { ExpenseActions } from '@/components/ExpenseActions';
 import { useRouter } from 'next/navigation';
 import { refreshServerData } from '@/components/server-render/watchdog';
@@ -28,33 +28,9 @@ export function IncomeActions({
     const [action, setAction] = useState<Action | null>(null);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
-    const container = useRef<HTMLDivElement>(null);
-    const titleId = useId();
-    useEffect(() => {
-        if (!action) return;
-        const dialog = container.current?.querySelector('dialog');
-        if (!dialog) return;
-        const title = dialog.querySelector('h2');
-        if (title) {
-            title.id = titleId;
-            dialog.setAttribute('aria-labelledby', titleId);
-        }
-        dialog.querySelector('.dialog__close')?.setAttribute('aria-label', 'Fechar');
-        function handleCancel(event: Event) {
-            event.preventDefault();
-            if (!saving) {
-                setAction(null);
-                setError('');
-                requestAnimationFrame(() => trigger.current?.focus());
-            }
-        }
-        dialog.addEventListener('cancel', handleCancel);
-        return () => dialog.removeEventListener('cancel', handleCancel);
-    }, [action, saving, titleId]);
     function close() {
         setAction(null);
         setError('');
-        requestAnimationFrame(() => trigger.current?.focus());
     }
     async function archive() {
         if (saving) return;
@@ -78,7 +54,7 @@ export function IncomeActions({
         }
     }
     return (
-        <div className={styles.actions} ref={container}>
+        <div className={styles.actions}>
             <div
                 onClick={(event) => {
                     const button = event.currentTarget.querySelector('button');
@@ -103,11 +79,10 @@ export function IncomeActions({
                 />
             </div>
             {action && (
-                <Dialog
-                    isOpen
-                    toggleDialog={() => {
-                        if (!saving) close();
-                    }}
+                <AppDialog
+                    onClose={close}
+                    busy={saving}
+                    returnFocusTo={trigger}
                     title={
                         action === 'edit'
                             ? 'Editar entrada'
@@ -118,19 +93,10 @@ export function IncomeActions({
                                 : `Deseja arquivar ${record.description || 'entrada'}?`
                     }
                     icon={
-                        <span className={styles.icon} aria-hidden="true">
-                            <svg
-                                width="28"
-                                height="28"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                            >
-                                <rect x="3" y="5" width="18" height="14" rx="2" />
-                                <path d="M8 12h8" />
-                            </svg>
-                        </span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <rect x="3" y="5" width="18" height="14" rx="2" />
+                            <path d="M8 12h8" />
+                        </svg>
                     }
                 >
                     {action === 'edit' && (
@@ -152,7 +118,7 @@ export function IncomeActions({
                             </footer>
                         </>
                     )}
-                </Dialog>
+                </AppDialog>
             )}
         </div>
     );

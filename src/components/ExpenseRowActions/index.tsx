@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Dialog } from '@erikacarvalho/react/Dialog';
+import { AppDialog } from '@/components/app-dialog';
 import { ExpenseActions, type ExpenseAction } from '@/components/ExpenseActions';
 import { ExpenseDetails } from '@/components/ExpenseDetails';
 import { ExpenseDelete } from '@/components/ExpenseDelete';
@@ -10,7 +10,6 @@ import type { InstallmentOccurrence } from '@/components/ExpenseInstallments/uti
 import { ExpensePayment } from '@/components/ExpensePayment';
 import { ExpenseArchiveButton } from '@/components/finance/expense-archive-button';
 import { ExpenseForm } from '@/components/ExpenseForm';
-import styles from '@/components/ExpenseHeader/index.module.css';
 import type { ExpenseTableRow } from '@/components/ExpenseTable';
 
 type RecordData = {
@@ -70,98 +69,76 @@ export function ExpenseRowActions({
                 handlers={handlers}
             />
             {action && (
-                <div className={styles['expense-dialog']}>
-                    <Dialog
-                        isOpen
-                        toggleDialog={closeDialog}
-                        icon={
-                            <span className={styles['expense-dialog__icon']} aria-hidden="true">
-                                <svg
-                                    width="28"
-                                    height="28"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                >
-                                    <rect x="3" y="5" width="18" height="14" rx="2" />
-                                    <path d="M8 12h8" />
-                                </svg>
-                            </span>
-                        }
-                        title={
-                            action === 'details'
-                                ? 'Detalhes da despesa'
-                                : action === 'edit'
-                                  ? 'Editar despesa'
-                                  : action === 'pay' || action === 'reopen'
-                                    ? `Marcar ${expense.description} de ${row.amount} como ${action === 'pay' ? 'paga' : 'pendente'}?`
-                                    : action === 'archive'
-                                      ? `Deseja arquivar ${expense.description}?`
-                                      : expense.description
-                        }
-                    >
-                        {action === 'details' && (
-                            <>
-                                <ExpenseDetails
-                                    expense={{ ...row, type: expense.type === 'FIXED' ? 'Fixa' : 'Variável' }}
-                                    footer={
-                                        <ExpenseArchiveButton
-                                            id={expense.id}
-                                            archived={archived}
-                                            onSuccess={closeDialog}
-                                        />
-                                    }
-                                >
-                                    {additionalActions}
-                                </ExpenseDetails>
-                            </>
-                        )}
-                        {action === 'delete' && archived && (
-                            <ExpenseDelete id={expense.id} description={expense.description} onClose={closeDialog} />
-                        )}
-                        {action === 'edit' && (
-                            <ExpenseForm
-                                record={expense}
-                                categories={categories}
-                                cards={cards}
-                                onSuccess={closeDialog}
-                            />
-                        )}
-                        {action === 'pay' && (
-                            <p>
-                                Após marcar essa despesa como paga, ela sairá da lista de pendências. Você poderá
-                                alterar o pagamento posteriormente.
-                            </p>
-                        )}
-                        {action === 'reopen' && (
-                            <p>
-                                Após marcar essa despesa como pendente, ela sairá da lista de despesas pagas. Você
-                                poderá alterar a pendência posteriormente.
-                            </p>
-                        )}
-                        {(action === 'pay' || action === 'reopen') && (
-                            <ExpensePayment
-                                id={expense.id}
-                                month={row.month}
-                                paid={row.state === 'SETTLED'}
-                                direct
-                                onSuccess={closeDialog}
-                            />
-                        )}
-                        {action === 'installments' && (
-                            <ExpenseInstallments expense={expense} occurrences={occurrences} />
-                        )}
-                        {(action === 'archive' || action === 'restore') && (
-                            <ExpenseArchiveButton
-                                id={expense.id}
-                                archived={archived}
-                                direct={action === 'archive'}
-                                onSuccess={closeDialog}
-                            />
-                        )}
-                    </Dialog>
-                </div>
+                <AppDialog
+                    size="lg"
+                    onClose={closeDialog}
+                    icon={
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <rect x="3" y="5" width="18" height="14" rx="2" />
+                            <path d="M8 12h8" />
+                        </svg>
+                    }
+                    title={
+                        action === 'details'
+                            ? 'Detalhes da despesa'
+                            : action === 'edit'
+                              ? 'Editar despesa'
+                              : action === 'pay' || action === 'reopen'
+                                ? `Marcar ${expense.description} de ${row.amount} como ${action === 'pay' ? 'paga' : 'pendente'}?`
+                                : action === 'archive'
+                                  ? `Deseja arquivar ${expense.description}?`
+                                  : expense.description
+                    }
+                >
+                    {action === 'details' && (
+                        <>
+                            <ExpenseDetails
+                                expense={{ ...row, type: expense.type === 'FIXED' ? 'Fixa' : 'Variável' }}
+                                footer={
+                                    <ExpenseArchiveButton id={expense.id} archived={archived} onSuccess={closeDialog} />
+                                }
+                            >
+                                {additionalActions}
+                            </ExpenseDetails>
+                        </>
+                    )}
+                    {action === 'delete' && archived && (
+                        <ExpenseDelete id={expense.id} description={expense.description} onClose={closeDialog} />
+                    )}
+                    {action === 'edit' && (
+                        <ExpenseForm record={expense} categories={categories} cards={cards} onSuccess={closeDialog} />
+                    )}
+                    {action === 'pay' && (
+                        <p>
+                            Após marcar essa despesa como paga, ela sairá da lista de pendências. Você poderá alterar o
+                            pagamento posteriormente.
+                        </p>
+                    )}
+                    {action === 'reopen' && (
+                        <p>
+                            Após marcar essa despesa como pendente, ela sairá da lista de despesas pagas. Você poderá
+                            alterar a pendência posteriormente.
+                        </p>
+                    )}
+                    {(action === 'pay' || action === 'reopen') && (
+                        <ExpensePayment
+                            id={expense.id}
+                            month={row.month}
+                            paid={row.state === 'SETTLED'}
+                            direct
+                            onSuccess={closeDialog}
+                        />
+                    )}
+                    {action === 'installments' && <ExpenseInstallments expense={expense} occurrences={occurrences} />}
+                    {(action === 'archive' || action === 'restore') && (
+                        <ExpenseArchiveButton
+                            id={expense.id}
+                            archived={archived}
+                            direct={action === 'archive'}
+                            onSuccess={closeDialog}
+                        />
+                    )}
+                </AppDialog>
             )}
         </>
     );

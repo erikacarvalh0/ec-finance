@@ -25,58 +25,6 @@
     }
 }
 
-.dialog {
-    box-sizing: border-box;
-    width: 660px;
-    max-width: calc(100vw - 32px);
-    max-height: calc(100dvh - 32px);
-    margin: auto;
-    padding: var(--finance-space-28);
-    border: 1px solid var(--finance-color-border);
-    border-radius: 18px;
-    background: var(--finance-color-surface);
-    color: var(--finance-ink);
-    box-shadow: 0 16px 48px rgba(16, 17, 39, 0.18);
-    overflow: auto;
-
-    &::backdrop {
-        background: rgba(16, 17, 39, 0.48);
-    }
-    & header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--finance-space-12);
-        margin-bottom: var(--finance-space-24);
-    }
-    & h2 {
-        margin: 0;
-        font-size: var(--finance-font-22);
-    }
-    & footer {
-        display: flex;
-        justify-content: flex-end;
-        gap: var(--finance-space-12);
-    }
-    & footer button {
-        border: 1px solid var(--finance-color-primary);
-        padding: 0 var(--finance-space-20);
-    }
-    & footer button:last-child {
-        background: var(--finance-color-primary);
-        color: white;
-    }
-}
-
-.icon {
-    display: grid;
-    place-items: center;
-    flex: 0 0 48px;
-    height: 48px;
-    border-radius: 10px;
-    background: var(--finance-color-surface-highlight);
-    color: var(--finance-color-primary);
-}
 .footer {
     display: flex;
     justify-content: flex-end;
