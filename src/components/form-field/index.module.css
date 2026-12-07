@@ -1,0 +1,173 @@
+/*
+ * One look for every form field: an uppercase label above a 40px control
+ * with a bottom line, as in the ECDS Select. Native controls get it from
+ * .field; ECDS Select/Input placed in a FilterBar are aligned to it below.
+ */
+/* Doubled classes outrank page-level `.page label` / `.page input` rules. */
+.field.field {
+    --field-label-size: var(--finance-font-12);
+    --field-label-color: var(--finance-color-primary);
+    --field-line: var(--finance-color-field-line);
+    --field-focus: var(--finance-color-primary-strong);
+    --field-height: 40px;
+
+    position: relative;
+    display: grid;
+    gap: var(--finance-space-4);
+    min-width: 0;
+    align-content: end;
+}
+
+.field .label {
+    color: var(--field-label-color);
+    font-size: var(--field-label-size);
+    font-weight: 700;
+    line-height: 16px;
+    text-transform: uppercase;
+}
+
+.field.field > :is(input, select, textarea) {
+    box-sizing: border-box;
+    min-height: 0;
+    width: 100%;
+    min-width: 0;
+    height: var(--field-height);
+    padding: 0 var(--finance-space-8);
+    border: 0;
+    border-bottom: 2px solid var(--field-line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--finance-ink);
+    font: inherit;
+    font-size: var(--finance-font-14);
+
+    &:focus-visible {
+        outline: none;
+        border-bottom-color: var(--field-focus);
+        box-shadow: 0 1px 0 var(--field-focus);
+    }
+
+    &[aria-invalid='true'] {
+        border-bottom-color: var(--finance-color-danger);
+    }
+}
+
+.hint,
+.error {
+    font-size: var(--finance-font-12);
+    line-height: 16px;
+}
+
+.hint {
+    color: var(--finance-color-text-muted);
+}
+
+.error {
+    color: var(--finance-color-danger-strong);
+}
+
+/* MonthField: the native month input is invisible on top of a formatted value. */
+.month {
+    cursor: pointer;
+}
+
+.monthControl {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: var(--field-height);
+    padding: 0 28px 0 var(--finance-space-8);
+    border-bottom: 2px solid var(--field-line);
+    font-size: var(--finance-font-14);
+
+    &::after {
+        content: '';
+        position: absolute;
+        right: var(--finance-space-8);
+        width: 14px;
+        height: 14px;
+        background: var(--finance-select-chevron) center / contain no-repeat;
+    }
+}
+
+.monthValue {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    &::first-letter {
+        text-transform: uppercase;
+    }
+}
+
+.field.field > .monthInput {
+    position: absolute;
+    min-height: 0;
+    inset: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+
+    &::-webkit-calendar-picker-indicator {
+        position: absolute;
+        inset: 0;
+        width: auto;
+        height: auto;
+        cursor: pointer;
+    }
+}
+
+.month:focus-within .monthControl {
+    border-bottom-color: var(--field-focus);
+    box-shadow: 0 1px 0 var(--field-focus);
+}
+
+/* FilterBar: fields side by side, wrapping; actions at the end of the row. */
+.filterBar {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+    align-items: end;
+    gap: var(--finance-space-16) var(--finance-space-20);
+    margin-block: var(--finance-space-24);
+}
+
+.wide {
+    grid-column: span 2;
+
+    @media (max-width: 480px) {
+        grid-column: auto;
+    }
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--finance-space-12);
+}
+
+.filterBar :global(.input-container) {
+    width: 100%;
+    min-width: 0;
+    padding-top: 20px;
+
+    & :global(.label) {
+        top: 0;
+        left: 0;
+        width: 100%;
+        transform: none;
+        color: var(--finance-color-primary);
+        font-size: var(--finance-font-12);
+        font-weight: 700;
+        line-height: 16px;
+    }
+
+    & :global(.input) {
+        height: 40px;
+        padding: 0 28px 0 var(--finance-space-8);
+        border-bottom-color: var(--finance-color-field-line);
+        font-size: var(--finance-font-14);
+    }
+}

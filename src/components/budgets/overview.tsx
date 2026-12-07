@@ -7,6 +7,8 @@ import { CopyPreviousMonthBudgets } from './copy-previous';
 import { useLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import styles from './overview.module.css';
+import { FilterBar } from '@/components/form-field';
+import { MonthField } from '@/components/form-field/month-field';
 type Row = { id: string; order?: string; name: string; spent: string; limit: string | null; simulated: string | null };
 const money = (n: bigint | string) => formatCurrency(Number(n));
 const pct = (s: bigint, l: bigint) => Number((s * BigInt(10000)) / l) / 100;
@@ -38,13 +40,9 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                 </div>
                 <Button onClick={() => setDialog('all')}>Definir orçamento</Button>
             </header>
-            <form action="/budgets" className={styles.header}>
-                <label>
-                    Mês de referência
-                    <Input type="month" lang="pt-BR" name="period" defaultValue={period} required />
-                </label>
-                <Button type="submit">Consultar</Button>
-            </form>
+            <FilterBar action="/budgets" actions={<Button type="submit">Consultar</Button>}>
+                <MonthField label="Mês de referência" name="period" defaultValue={period} required />
+            </FilterBar>
             <IndicatorGrid label="Indicadores de orçamento">
                 <IndicatorCard
                     title="Gasto nas categorias"

@@ -1,0 +1,73 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FilterBar, FormField } from '.';
+import { MonthField } from './month-field';
+
+afterEach(cleanup);
+
+describe('FormField', () => {
+    it('labels its control and shows hint and error', () => {
+        render(
+            <FormField label="Valor" hint="Em reais" error="Obrigatório">
+                <input name="amount" />
+            </FormField>,
+        );
+        expect(screen.getByLabelText(/Valor/)).toHaveProperty('name', 'amount');
+        expect(screen.getByText('Em reais')).toBeTruthy();
+        expect(screen.getByRole('alert').textContent).toBe('Obrigatório');
+    });
+});
+
+describe('FilterBar', () => {
+    it('renders fields then actions inside one form', () => {
+        const onSubmit = vi.fn((event: { preventDefault: () => void }) => event.preventDefault());
+        render(
+            <FilterBar aria-label="Filtros" onSubmit={onSubmit} actions={<button type="submit">Aplicar</button>}>
+                <input aria-label="Busca" />
+            </FilterBar>,
+        );
+        const form = screen.getByRole('form', { name: 'Filtros' });
+        expect(form.contains(screen.getByLabelText('Busca'))).toBe(true);
+        fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
+        expect(onSubmit).toHaveBeenCalledOnce();
+    });
+});
+
+describe('MonthField', () => {
+    it('shows the month in Portuguese and submits it under its name', () => {
+        render(
+            <form aria-label="f">
+                <MonthField label="Competência" name="period" defaultValue="2026-12" />
+            </form>,
+        );
+        expect(screen.getByText('dezembro de 2026')).toBeTruthy();
+        const form = screen.getByRole('form') as HTMLFormElement;
+        expect(new FormData(form).get('period')).toBe('2026-12');
+    });
+
+    it('updates its text when uncontrolled and shows the empty label when cleared', () => {
+        render(<MonthField defaultValue="2026-12" emptyLabel="Todos" />);
+        fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '2027-01' } });
+        expect(screen.getByText('janeiro de 2027')).toBeTruthy();
+        fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '' } });
+        expect(screen.getByText('Todos')).toBeTruthy();
+    });
+
+    it('reports changes and follows the value when controlled', () => {
+        const onChange = vi.fn();
+        const { rerender } = render(<MonthField value="2026-12" onChange={onChange} />);
+        fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '2027-02' } });
+        expect(onChange).toHaveBeenCalledWith('2027-02');
+        expect(screen.getByText('dezembro de 2026')).toBeTruthy();
+        rerender(<MonthField value="2027-02" onChange={onChange} />);
+        expect(screen.getByText('fevereiro de 2027')).toBeTruthy();
+    });
+
+    it('marks the input invalid', () => {
+        render(<MonthField value="" invalid describedBy="err" />);
+        const input = screen.getByLabelText('Mês');
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(input.getAttribute('aria-describedby')).toBe('err');
+    });
+});

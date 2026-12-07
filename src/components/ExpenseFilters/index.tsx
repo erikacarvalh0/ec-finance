@@ -1,6 +1,6 @@
 import { Button, Input, Select } from '@/components/ecds-v1/compat';
+import { FilterBar, FormField } from '@/components/form-field';
 import { MonthSelector } from '@/components/dashboard/month-selector';
-import styles from './index.module.css';
 import { categoryOptions, EXPENSE_TYPE_OPTIONS, PAYMENT_METHOD_OPTIONS } from '@/components/finance/select-options';
 
 export function ExpenseFilters({
@@ -23,7 +23,7 @@ export function ExpenseFilters({
     status?: string;
 }) {
     return (
-        <form action="/expenses" className={styles['expense-filters']}>
+        <FilterBar action="/expenses" actions={<Button type="submit">Aplicar filtros</Button>}>
             {archived && <input type="hidden" name="view" value="archived" />}
             <Select
                 name="status"
@@ -55,11 +55,9 @@ export function ExpenseFilters({
                 defaultValue={paymentMethod ?? ''}
                 options={[{ value: '', label: 'Todas' }, ...PAYMENT_METHOD_OPTIONS]}
             />
-            <label className={styles['expense-filters__search']}>
-                Pesquisar descrição
+            <FormField label="Pesquisar descrição" wide>
                 <Input name="search" type="search" maxLength={100} defaultValue={search} />
-            </label>
-            <Button type="submit">Aplicar filtros</Button>
-        </form>
+            </FormField>
+        </FilterBar>
     );
 }

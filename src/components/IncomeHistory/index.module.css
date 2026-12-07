@@ -32,61 +32,6 @@
         }
     }
 
-    & .income-history__filters {
-        display: grid;
-        align-items: end;
-        grid-template-columns: minmax(140px, 1fr) minmax(140px, 1fr) minmax(160px, 1fr) minmax(240px, 1.6fr);
-        gap: var(--finance-space-20);
-        margin: var(--finance-space-24) 0;
-
-        & label {
-            display: grid;
-            gap: var(--finance-space-4);
-            line-height: 16px;
-            min-width: 0;
-            color: var(--finance-color-field-line);
-            font-size: var(--finance-font-12);
-            font-weight: 600;
-            text-transform: uppercase;
-        }
-
-        & input:not([type='hidden']),
-        & select {
-            box-sizing: border-box;
-            min-width: 0;
-            width: 100%;
-            height: 40px;
-            padding: 0 var(--finance-space-12);
-            background: transparent;
-            border: 0;
-            border-bottom: 2px solid var(--finance-color-field-line);
-            border-radius: 0;
-            font-size: var(--finance-font-14);
-            color: var(--finance-ink);
-
-            &:focus {
-                outline: none;
-                border-bottom: 3px solid var(--finance-color-primary);
-            }
-        }
-
-        & label:has(input[type='month']) {
-            width: 100%;
-            box-sizing: border-box;
-        }
-        & label:has(input[type='month']) input {
-            height: 100%;
-        }
-        & button[type='submit'] {
-            grid-column: 1 / -1;
-            justify-self: end;
-            border-radius: 6px;
-            min-height: 40px;
-            padding: 0 var(--finance-space-20);
-            cursor: pointer;
-        }
-    }
-
     & .income-history__scroll {
         overflow-x: auto;
     }

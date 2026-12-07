@@ -48,7 +48,6 @@
     display: block;
     color: var(--grey3, #566079);
 }
-.filters label,
 .dialog label {
     display: grid;
     gap: 4px;
@@ -56,8 +55,6 @@
     font-size: 12px;
     font-weight: 700;
 }
-.filters input:not([type='checkbox']),
-.filters select,
 .dialog input {
     border: 0;
     border-bottom: 2px solid var(--finance-color-field-line);
@@ -66,11 +63,20 @@
     font-size: 16px;
     color: var(--finance-ink);
 }
-.filters input:focus,
 .dialog input:focus {
     border-bottom-width: 3px;
 }
-.filters .check {
+.periodFilters details {
+    display: grid;
+    gap: 12px;
+    align-self: end;
+    min-height: 40px;
+}
+.periodFilters summary {
+    cursor: pointer;
+    line-height: 40px;
+}
+.check {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -91,4 +97,7 @@
     .page {
         gap: 16px;
     }
+}
+.filters {
+    align-items: end;
 }

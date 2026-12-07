@@ -3,7 +3,7 @@
 import { Input } from '@erikacarvalho/react/Input';
 import { Select } from '@erikacarvalho/react/Select';
 import { Button } from '@/components/ecds-v1/compat';
-import styles from '@/app/(app)/investments/page.module.css';
+import { FilterBar } from '@/components/form-field';
 
 type Filters = { q?: string; type?: string; institution?: string; status?: string; sort?: string };
 
@@ -17,7 +17,7 @@ export function InvestmentFilters({
     size: number;
 }) {
     return (
-        <form action="/investments" className={styles.filters}>
+        <FilterBar action="/investments" actions={<Button type="submit">Aplicar filtros</Button>}>
             <Input name="q" label="Buscar" defaultValue={filters.q ?? ''} preventValidation />
             <Select
                 name="type"
@@ -57,7 +57,6 @@ export function InvestmentFilters({
                 ]}
             />
             <input type="hidden" name="size" value={size} />
-            <Button type="submit">Aplicar filtros</Button>
-        </form>
+        </FilterBar>
     );
 }
