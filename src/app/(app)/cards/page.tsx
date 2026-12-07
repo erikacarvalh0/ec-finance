@@ -9,6 +9,7 @@ import { formatCurrency } from '@/lib/money';
 import { currentMonth } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { formatDate, formatMonth } from '@/lib/format';
+import { Pagination } from '@/components/pagination';
 
 export const dynamic = 'force-dynamic';
 const label = (period: string) => formatMonth(period);
@@ -152,15 +153,7 @@ export default async function CardsPage({
                             </table>
                         </div>
                     )}
-                    {pages > 1 && (
-                        <nav className={styles.pagination} aria-label="Paginação das faturas">
-                            {page > 1 && <Link href={href(page - 1)}>Anterior</Link>}
-                            <span>
-                                {page} de {pages}
-                            </span>
-                            {page < pages && <Link href={href(page + 1)}>Próxima</Link>}
-                        </nav>
-                    )}
+                    <Pagination label="Paginação das faturas" page={page} pages={pages} href={href} />
                 </section>
                 <section className={styles.card}>
                     <h2>Compras e parcelas</h2>

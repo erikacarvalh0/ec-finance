@@ -146,19 +146,7 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                     </table>
                 </div>
                 {!filtered.length && <p>Nenhuma categoria encontrada.</p>}
-                {pages > 1 && (
-                    <nav className={styles.header} aria-label="Paginação das categorias">
-                        <Button disabled={current === 1} onClick={() => setPage(current - 1)}>
-                            Anterior
-                        </Button>
-                        <span>
-                            {current} de {pages}
-                        </span>
-                        <Button disabled={current === pages} onClick={() => setPage(current + 1)}>
-                            Próxima
-                        </Button>
-                    </nav>
-                )}
+                <Pagination label="Paginação das categorias" page={current} pages={pages} onPageChange={setPage} />
             </section>
             <section className={styles.grid}>
                 <article className={styles.card}>
@@ -244,6 +232,7 @@ import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 import { PAGE_SIZE_OPTIONS } from '@/components/finance/select-options';
 import { formatCurrency } from '@/lib/money';
 import { PageHeader } from '@/components/page-header';
+import { Pagination } from '@/components/pagination';
 function BulkBudget({ rows, period }: { rows: readonly Row[]; period: string }) {
     const router = useRouter(),
         confirmation = useFormConfirmation(),

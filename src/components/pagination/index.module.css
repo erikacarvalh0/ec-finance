@@ -1,0 +1,46 @@
+.pagination {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--finance-space-12);
+    margin-top: var(--finance-space-16);
+}
+
+.status {
+    color: var(--finance-color-text-muted);
+    font-size: var(--finance-font-14);
+}
+
+/* Links look exactly like the ECDS outline button used in client-side mode. */
+.link {
+    display: inline-flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 40px;
+    padding: 0 var(--finance-space-16);
+    border: 1px solid var(--finance-ink);
+    border-radius: var(--finance-button-radius);
+    color: var(--finance-ink);
+    font-family: var(--fontPrimary);
+    font-size: var(--finance-font-16);
+    text-transform: lowercase;
+    text-decoration: none;
+    transition: all 0.3s ease-in;
+
+    &:hover:not([aria-disabled='true']) {
+        background: var(--finance-ink);
+        color: #fff;
+    }
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+
+    &[aria-disabled='true'] {
+        border-color: #bdbdbd;
+        color: #828282;
+        cursor: not-allowed;
+    }
+}

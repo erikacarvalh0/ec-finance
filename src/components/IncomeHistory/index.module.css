@@ -87,33 +87,7 @@
         }
     }
 
-    & .income-history__pagination {
-        display: flex;
-        justify-content: flex-end;
-        flex-wrap: wrap;
-        gap: var(--finance-space-8);
-        margin-top: var(--finance-space-24);
-
-        & a {
-            padding: var(--finance-space-8) var(--finance-space-12);
-            color: var(--finance-color-primary);
-            border-radius: 6px;
-        }
-        & a[aria-current='page'] {
-            background: var(--finance-color-primary);
-            color: white;
-        }
-    }
-
-    @media (max-width: 1200px) {
-        & .income-history__filters {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-    }
     @media (max-width: 600px) {
         padding: var(--finance-space-16);
-        & .income-history__filters {
-            grid-template-columns: minmax(0, 1fr);
-        }
     }
 }

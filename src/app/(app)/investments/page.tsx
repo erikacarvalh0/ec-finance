@@ -9,7 +9,6 @@ import { portfolioCharts } from '@/modules/investments/portfolio-charts';
 import { PortfolioCharts } from '@/components/PortfolioCharts';
 
 import { InvestmentRegistrationDialog } from '@/components/InvestmentRegistration/Dialog';
-import Link from 'next/link';
 import styles from './page.module.css';
 import { formatCurrency } from '@/lib/money';
 import { LiveRows } from '@/components/live-list';
@@ -19,6 +18,7 @@ import { investmentRowData, loadPortfolio, matchesInvestmentFilters, type Invest
 import { currentDate, currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { PageHeader } from '@/components/page-header';
+import { Pagination } from '@/components/pagination';
 
 // Temporarily disabled pending review in issue #250.
 const projectionEnabled = false;
@@ -172,15 +172,7 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
                             Exibindo {visible.length ? (page - 1) * size + 1 : 0}–
                             {Math.min(page * size, visible.length)} de {visible.length} investimentos
                         </span>
-                        {pages > 1 && (
-                            <nav aria-label="Paginação">
-                                {page > 1 && <Link href={href(page - 1)}>Anterior</Link>}{' '}
-                                <span>
-                                    Página {page} de {pages}
-                                </span>{' '}
-                                {page < pages && <Link href={href(page + 1)}>Próxima</Link>}
-                            </nav>
-                        )}
+                        <Pagination label="Paginação de investimentos" page={page} pages={pages} href={href} />
                     </footer>
                     {!visible.length && (
                         <p>
