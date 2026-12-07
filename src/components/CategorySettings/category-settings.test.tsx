@@ -3,7 +3,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ManagedCategory } from '@/modules/categories/management';
+import { chooseOption } from '@/test/select';
 import { CategorySettings } from '.';
+
+const noUse = { expenses: 0, incomes: 0, transactions: 0, budgets: 0 };
 
 beforeAll(() => {
     // jsdom has no modal dialogs.
@@ -91,7 +94,7 @@ describe('CategorySettings', () => {
         expect(sent(fetch)).toEqual({
             action: 'create',
             type: 'INCOME',
-            category: { name: 'Bônus', color: '#929BAA', iconBackground: '#EDF0F5', icon: 'ellipsis' },
+            category: { name: 'Bônus', color: '#929BAA', icon: 'ellipsis' },
         });
         expect(await screen.findByText('Categorias atualizadas.')).toBeTruthy();
         expect(screen.queryByRole('dialog')).toBeNull();
@@ -115,17 +118,93 @@ describe('CategorySettings', () => {
         expect(tableNames()).toEqual(['Supermercado', 'Lazer']);
     });
 
-    it('keeps the delete dialog open with the reason when a category is in use', async () => {
+    it('deletes an unused category after checking its usage', async () => {
         const user = userEvent.setup();
-        const fetch = respond({ error: 'Categoria em uso.' }, false);
+        const fetch = vi
+            .fn()
+            .mockResolvedValueOnce({ ok: true, json: async () => ({ usage: { counts: noUse, records: [] } }) })
+            .mockResolvedValueOnce({ ok: true, json: async () => ({ categories: [initial[0], initial[2]] }) });
+        vi.stubGlobal('fetch', fetch);
         render(<CategorySettings initialCategories={initial} />);
 
         await user.click(screen.getByRole('button', { name: 'Excluir Lazer' }));
         const dialog = screen.getByRole('dialog', { name: 'Excluir categoria' });
-        expect(dialog.textContent).toContain('Excluir Lazer?');
+        expect(fetch.mock.calls[0][0]).toBe('/api/settings/categories?usage=lazer');
+        expect(await within(dialog).findByText('Excluir Lazer? Ela não é usada por nenhum registro.')).toBeTruthy();
         await user.click(within(dialog).getByRole('button', { name: /^excluir$/i }));
 
         expect(sent(fetch)).toEqual({ action: 'delete', id: 'lazer' });
+        expect(await screen.findByText('Categorias atualizadas.')).toBeTruthy();
+        expect(tableNames()).toEqual(['Mercado']);
+    });
+
+    it('lists what uses a category and moves it to another one before deleting', async () => {
+        const user = userEvent.setup();
+        const usage = {
+            counts: { expenses: 1, incomes: 0, transactions: 1, budgets: 2 },
+            records: [
+                { kind: 'transaction', id: 't1', description: 'Show', amountInCents: '12000', date: '2026-12-01' },
+                { kind: 'expense', id: 'e1', description: 'Cinema', amountInCents: '4500', date: '2026-11-20' },
+            ],
+        };
+        const fetch = vi
+            .fn()
+            .mockResolvedValueOnce({ ok: true, json: async () => ({ usage }) })
+            .mockResolvedValueOnce({ ok: true, json: async () => ({ categories: [initial[0], initial[2]] }) });
+        vi.stubGlobal('fetch', fetch);
+        render(<CategorySettings initialCategories={initial} />);
+
+        await user.click(screen.getByRole('button', { name: 'Excluir Lazer' }));
+        const dialog = screen.getByRole('dialog', { name: 'Excluir categoria' });
+        expect(
+            await within(dialog).findByText(
+                'Lazer está em uso: 1 despesa, 1 lançamento do cartão e 2 orçamentos. Para excluir, mova esses registros para outra categoria.',
+            ),
+        ).toBeTruthy();
+        const rows = within(within(dialog).getByRole('table', { name: 'Registros que usam Lazer' })).getAllByRole(
+            'row',
+        );
+        expect(rows.slice(1).map((row) => row.textContent?.replace(/\s+/g, ' '))).toEqual([
+            expect.stringContaining('01/12/2026ShowCartão'),
+            expect.stringContaining('20/11/2026CinemaDespesa'),
+        ]);
+        const move = within(dialog).getByRole('button', { name: 'Mover e excluir' }) as HTMLButtonElement;
+        expect(move.disabled).toBe(true);
+        await chooseOption(user, within(dialog).getByRole('combobox', { name: 'Mover registros para' }), 'Mercado');
+        await user.click(move);
+
+        expect(sent(fetch)).toEqual({ action: 'delete', id: 'lazer', moveTo: 'mercado' });
+        expect(await screen.findByText('Categorias atualizadas.')).toBeTruthy();
+        expect(tableNames()).toEqual(['Mercado']);
+    });
+
+    it('asks for another category when there is nowhere to move the records', async () => {
+        const user = userEvent.setup();
+        respond({ usage: { counts: { ...noUse, incomes: 3 }, records: [] } });
+        render(<CategorySettings initialCategories={initial} />);
+
+        await user.click(screen.getByRole('button', { name: 'Entradas' }));
+        await user.click(screen.getByRole('button', { name: 'Excluir Salário' }));
+        const dialog = screen.getByRole('dialog', { name: 'Excluir categoria' });
+        expect(
+            await within(dialog).findByText('Crie outra categoria do mesmo tipo para receber esses registros.'),
+        ).toBeTruthy();
+        expect(within(dialog).queryByRole('button', { name: /excluir/i })).toBeNull();
+    });
+
+    it('keeps the dialog open with the reason when the delete is refused', async () => {
+        const user = userEvent.setup();
+        const fetch = vi
+            .fn()
+            .mockResolvedValueOnce({ ok: true, json: async () => ({ usage: { counts: noUse, records: [] } }) })
+            .mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'Categoria em uso.' }) });
+        vi.stubGlobal('fetch', fetch);
+        render(<CategorySettings initialCategories={initial} />);
+
+        await user.click(screen.getByRole('button', { name: 'Excluir Lazer' }));
+        const dialog = screen.getByRole('dialog', { name: 'Excluir categoria' });
+        await user.click(await within(dialog).findByRole('button', { name: /^excluir$/i }));
+
         expect(await within(dialog).findByText('Categoria em uso.')).toBeTruthy();
         expect(tableNames()).toEqual(['Mercado', 'Lazer']);
     });

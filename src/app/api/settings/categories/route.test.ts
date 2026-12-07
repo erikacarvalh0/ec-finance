@@ -10,6 +10,7 @@ vi.mock('@/lib/auth/require-user', () => ({
 }));
 const service = vi.hoisted(() => ({
     listManagedCategories: vi.fn(),
+    getCategoryUsage: vi.fn(),
     manageCategory: vi.fn(),
     CategoryConflict: class CategoryConflict extends Error {},
     CategoryMissing: class CategoryMissing extends Error {},
@@ -25,12 +26,13 @@ beforeEach(() => {
     auth.requireCurrentUserId.mockResolvedValue('user-a');
 });
 
+const list = (query = '') => GET(new Request('http://localhost/api/settings/categories' + query));
 const prismaError = (code: string) => new Prisma.PrismaClientKnownRequestError('db', { code, clientVersion: 'test' });
 
 describe('/api/settings/categories', () => {
     it('rejects anonymous requests', async () => {
         auth.requireCurrentUserId.mockRejectedValue(new UnauthorizedError());
-        expect((await GET()).status).toBe(401);
+        expect((await list()).status).toBe(401);
         expect((await POST(jsonRequest('POST', {}))).status).toBe(401);
         expect(service.listManagedCategories).not.toHaveBeenCalled();
         expect(service.manageCategory).not.toHaveBeenCalled();
@@ -38,10 +40,24 @@ describe('/api/settings/categories', () => {
 
     it("lists the user's categories privately", async () => {
         service.listManagedCategories.mockResolvedValue([{ id: 'cat1', name: 'Mercado' }]);
-        const response = await GET();
+        const response = await list();
         expect(service.listManagedCategories).toHaveBeenCalledWith(expect.anything(), 'user-a');
         expect(response.headers.get('Cache-Control')).toBe('private, no-store');
         expect(await response.json()).toEqual({ categories: [{ id: 'cat1', name: 'Mercado' }] });
+    });
+
+    it('reports what still uses a category', async () => {
+        const usage = { counts: { expenses: 1, incomes: 0, transactions: 0, budgets: 0 }, records: [] };
+        service.getCategoryUsage.mockResolvedValue(usage);
+        const response = await list('?usage=cat1');
+        expect(service.getCategoryUsage).toHaveBeenCalledWith(expect.anything(), 'user-a', 'cat1');
+        expect(service.listManagedCategories).not.toHaveBeenCalled();
+        expect(await response.json()).toEqual({ usage });
+    });
+
+    it('answers 404 for the usage of a category the user does not own', async () => {
+        service.getCategoryUsage.mockRejectedValue(new service.CategoryMissing('Categoria não encontrada.'));
+        expect((await list('?usage=foreign')).status).toBe(404);
     });
 
     it('applies a category action and returns the updated list', async () => {

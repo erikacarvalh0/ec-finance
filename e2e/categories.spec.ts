@@ -25,7 +25,7 @@ test('category changes reach financial forms and dashboard', async ({ page, cont
             data: {
                 action: 'create',
                 type: 'INCOME',
-                category: { name: 'E2E Income', color: '#16C6A2', iconBackground: '#D4F7EE', icon: 'wallet' },
+                category: { name: 'E2E Income', color: '#16C6A2', icon: 'wallet' },
             },
         });
         expect(response.ok()).toBeTruthy();

@@ -2,18 +2,7 @@ import { Button } from '@erikacarvalho/react/Button';
 import type { ManagedCategory } from '@/modules/categories/management';
 import styles from './index.module.css';
 import { EmptyState } from '@/components/empty-state';
-
-const symbols: Record<string, string> = {
-    'shopping-cart': '🛒',
-    house: '⌂',
-    'car-front': '🚗',
-    heart: '♥',
-    ellipsis: '…',
-    wallet: '▣',
-    briefcase: '▰',
-    'trending-up': '↗',
-    'arrow-left-right': '↔',
-};
+import { CATEGORY_SYMBOLS as symbols } from './symbols';
 
 function ActionIcon({ kind }: { kind: 'up' | 'down' | 'edit' | 'delete' }) {
     return (

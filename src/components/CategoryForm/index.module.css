@@ -1,0 +1,92 @@
+.category-form {
+    border: 0;
+    padding: 0;
+    min-width: 0;
+}
+
+.category-form__colors {
+    display: grid;
+    gap: var(--gridSizeDefault, var(--finance-space-8));
+    margin-block: var(--gridSize2x, var(--finance-space-16));
+}
+
+.category-form__label {
+    font-size: var(--gridSizeDefault, 8px);
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--acquaDark, var(--finance-color-primary-soft));
+    padding-left: var(--gridSizeDefault, var(--finance-space-8));
+}
+
+.category-form__swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gridSizeDefault, var(--finance-space-8));
+}
+
+.category-form__swatch,
+.category-form__custom {
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    padding: 0;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 10%);
+
+    &:focus-visible,
+    &:has(input:focus-visible) {
+        outline: 2px solid var(--finance-color-primary, #12786f);
+        outline-offset: 2px;
+    }
+}
+
+.category-form__swatches > button.category-form__swatch {
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+    min-height: 32px;
+    /* globals.css forces every button's radius through this variable. */
+    --finance-button-radius: 50%;
+    padding: 0;
+    margin: 0;
+}
+
+.category-form__swatches > button.category-form__swatch[aria-checked='true'] {
+    border-color: var(--white, #fff);
+    box-shadow: 0 0 0 2px var(--finance-color-text-muted, #626b85);
+}
+
+.category-form__custom {
+    position: relative;
+    overflow: hidden;
+    background: conic-gradient(#ef5350, #f5a623, #43a047, #12bce5, #3e7bfa, #9b68e8, #f45aa7, #ef5350);
+
+    & input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+        border: 0;
+        padding: 0;
+    }
+}
+
+.category-form__preview {
+    display: flex;
+    align-items: center;
+    gap: var(--gridSizeDefault, var(--finance-space-8));
+    font-size: 14px;
+}
+
+.category-form__symbol {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    font-size: 16px;
+}
