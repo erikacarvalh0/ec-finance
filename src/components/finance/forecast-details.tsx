@@ -3,11 +3,13 @@
 import { useState, useRef } from 'react';
 import { OccurrenceControl } from './occurrence-control';
 import styles from './forecast-details.module.css';
+import { formatMonth } from '@/lib/format';
+import { formatCurrency } from '@/lib/money';
 
 type Item = { sourceId: string; description: string; planned: string; status: 'PENDING' | 'SETTLED' | 'CANCELED'; overdue: boolean };
 type Month = { period: string; expense: string; income: string; balance: string; paid: string; pendingExpense: string; received: string; pendingIncome: string; expenses: Item[]; incomes: Item[] };
-const format = (value: string) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(value) / 100);
-const label = (period: string) => new Date(period + '-01T12:00:00Z').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const format = (value: string) => formatCurrency(Number(value));
+const label = (period: string) => formatMonth(period);
 
 export function ForecastDetails({ months, initialPeriod }: { months: Month[]; initialPeriod: string }) {
     const [selected, setSelected] = useState(initialPeriod);

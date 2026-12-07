@@ -11,6 +11,7 @@ import { parseReportMonthRange } from '@/modules/reports/filters';
 import { formatCurrency } from '@/lib/money';
 import { currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
+import { formatMonth } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,7 +58,7 @@ export default async function ReportsPage({ searchParams }: {
     const net=income-expense;
     const rate=income===BigInt(0)?'—':(Number(net)/Number(income)*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
     const difference=currentMonth[0].expenseInCents-breakdown.totalInCents;
-    const monthLabel=(p:string)=>new Date(p+'-01T00:00:00Z').toLocaleDateString('pt-BR',{month:'short',year:'numeric',timeZone:'UTC'});
+    const monthLabel=(p:string)=>formatMonth(p, 'short');
     return <><div className={`finance-page ${styles.page}`}>
         <header><h1>Relatórios financeiros</h1><p>Analise entradas e despesas registradas, sem projeções futuras ou investimentos como renda.</p></header>
         <ReportControls key={range.from.toISOString()+range.lastPeriod+category} from={range.from.toISOString().slice(0,7)} to={range.lastPeriod} category={category??''} categories={categories} invalid={invalid}/>

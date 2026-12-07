@@ -1,5 +1,6 @@
 import { calculateValuationChange } from '@/modules/finance/valuation';
 import { formatCurrency } from '@/lib/money';
+import { formatDate } from '@/lib/format';
 
 type Valuation = {
     amountInCents: bigint;
@@ -76,7 +77,7 @@ export function InvestmentChart({
 
                     return (
                         <li key={snapshot.id}>
-                            {snapshot.recordedAt.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
+                            {formatDate(snapshot.recordedAt)}
                             {' — '}
                             {formatCurrency(snapshot.amountInCents)}
                             {change !== null && (

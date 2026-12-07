@@ -17,6 +17,7 @@ import { formatCurrency } from '@/lib/money';
 import styles from './page.module.css';
 import { currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
+import { formatPercent } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +53,6 @@ export default async function ExpensesPage({
     const previous = monthlyReport[4].expenseInCents;
     const average = (monthlyReport.reduce((sum, item) => sum + item.expenseInCents, BigInt(0)) + BigInt(3)) / BigInt(6);
     const variation = previous === BigInt(0) ? null : Number(total - previous) / Number(previous);
-    const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
 
     const rows = buildExpenseRows(history, { month: selectedMonth, status, archived, cards, transactions, categories });
 
@@ -74,7 +74,7 @@ export default async function ExpensesPage({
                 />
                 <IndicatorCard
                     title="Variação"
-                    value={variation === null ? '—' : percent.format(variation)}
+                    value={variation === null ? '—' : formatPercent(variation, { signed: true })}
                     icon="variation"
                     tone={variation === null || variation === 0 ? undefined : variation > 0 ? 'negative' : 'positive'}
                     detail={variation === null ? 'Sem base de comparação' : 'Versus mês anterior'}

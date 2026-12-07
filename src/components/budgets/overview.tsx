@@ -8,7 +8,7 @@ import {useLiveItems} from '@/components/live-list';
 import {LIVE_LISTS} from '@/components/live-list/keys';
 import styles from './overview.module.css';
 type Row={id:string;order?:string;name:string;spent:string;limit:string|null;simulated:string|null};
-const money=(n:bigint|string)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)/100);
+const money=(n:bigint|string)=>formatCurrency(Number(n));
 const pct=(s:bigint,l:bigint)=>Number(s*BigInt(10000)/l)/100;
 const percent=(n:number)=>n.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
 export function BudgetOverview({period,rows:serverRows}:{period:string;rows:Row[]}){
@@ -50,6 +50,7 @@ import {useRouter} from 'next/navigation';
 import { refreshServerData } from '@/components/server-render/watchdog';
 import {FormFeedback,useFormConfirmation} from '@/components/FormFeedback';
 import { PAGE_SIZE_OPTIONS } from '@/components/finance/select-options';
+import { formatCurrency } from '@/lib/money';
 function BulkBudget({rows,period}:{rows:readonly Row[];period:string}){
  const router=useRouter(),confirmation=useFormConfirmation(),[busy,setBusy]=useState(false),[error,setError]=useState('');
  return <form noValidate onSubmit={async e=>{e.preventDefault();if(busy)return;const data=new FormData(e.currentTarget);setError('');confirmation.clear();try{const limits=rows.flatMap(r=>{const raw=String(data.get(r.id)??'').trim();if(!raw)return [];const m=/^(\d{1,16})(?:[.,](\d{1,2}))?$/.exec(raw);if(!m)throw Error('Limite inválido: '+r.name);const cents=BigInt(m[1])*BigInt(100)+BigInt((m[2]??'').padEnd(2,'0'));if(cents<=BigInt(0))throw Error('Limite deve ser positivo: '+r.name);return [{categoryId:r.id,limitInCents:cents.toString()}]});if(!limits.length)throw Error('Informe pelo menos um limite.');setBusy(true);const res=await fetch('/api/budgets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({period,limits})});if(!res.ok)throw Error('Não foi possível salvar os limites.');confirmation.confirm('Orçamento atualizado.');refreshServerData(router);}catch(err){setError(err instanceof Error?err.message:'Erro ao salvar.');}finally{setBusy(false);}}}><p>Mês: {period}. Campos vazios preservam limites existentes.</p>{rows.map(r=><label key={r.id}>{r.name}<Input name={r.id} inputMode="decimal" defaultValue={r.limit===null?'':(Number(r.limit)/100).toFixed(2)}/></label>)}<p role="alert">{error}</p><FormFeedback message={confirmation.message}/><Button type="submit" disabled={busy}>{busy?'Salvando…':'Salvar orçamento'}</Button></form>;

@@ -8,9 +8,10 @@ import styles from './page.module.css';
 import { formatCurrency } from '@/lib/money';
 import { currentMonth } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
+import { formatDate, formatMonth } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
-const label=(period:string)=>new Date(period+'-01T00:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
+const label=(period:string)=>formatMonth(period);
 export default async function CardsPage({searchParams}:{searchParams:Promise<{month?:string;cardId?:string|string[];invoicePage?:string}>}){
  const user = await requirePageUser();
  const userId=user.id,query=await searchParams;
@@ -26,7 +27,7 @@ export default async function CardsPage({searchParams}:{searchParams:Promise<{mo
  if(!c.closingDay||!c.dueDay)return {id:c.id,name:c.name,total:null,balance:null,due:null,status:'Não disponível'};
  const {invoice,payments,summary}=await getInvoicePaymentSummary(prisma,userId,c.id,month);
  if(!invoice.lines.length&&!payments.length)return null;
- return {id:c.id,name:c.name,total:invoice.totalInCents,balance:payments.length?summary.balanceInCents:null,due:invoice.dueDate.toLocaleDateString('pt-BR',{timeZone:'UTC'}),status:payments.length?({OPEN:'Aberta',CLOSED:'Fechada',PARTIALLY_PAID:'Parcialmente paga',PAID:'Quitada'}[summary.status]):'Não disponível'};
+ return {id:c.id,name:c.name,total:invoice.totalInCents,balance:payments.length?summary.balanceInCents:null,due:formatDate(invoice.dueDate),status:payments.length?({OPEN:'Aberta',CLOSED:'Fechada',PARTIALLY_PAID:'Parcialmente paga',PAID:'Quitada'}[summary.status]):'Não disponível'};
  }));for(const row of batch)if(row)rows.push(row);
  }
  const known=rows.filter(r=>r.total!==null),paid=rows.filter(r=>r.balance!==null);

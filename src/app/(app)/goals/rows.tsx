@@ -7,6 +7,7 @@ import { GoalMovementHistory } from '@/components/goals/live-lists';
 import { formatCurrency } from '@/lib/money';
 import { goalMovementItem, type Movement } from './movement-item';
 import { calculateGoalProgress } from '@/modules/goals/progress';
+import { formatDate } from '@/lib/format';
 
 // Goals page items. Client-safe (no server imports): the page renders its
 // items with them, and the forms render a just-created goal or movement from
@@ -21,7 +22,7 @@ export function goalItem(goal: FinancialGoal, movements: Movement[]): LiveRow {
             <p>Reservado: {formatCurrency(goal.savedInCents)}</p>
             <p>Objetivo: {formatCurrency(goal.targetInCents)}</p>
             <p>Faltam: {formatCurrency(progress.remainingInCents)}</p>
-            {goal.deadline && <p>Prazo: {goal.deadline.toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</p>}
+            {goal.deadline && <p>Prazo: {formatDate(goal.deadline)}</p>}
             <progress value={progress.percentage} max={100} aria-label={`Progresso da meta ${goal.name}`} />
             <p>{progress.percentage}% concluído</p>
             <GoalContributionProjection
