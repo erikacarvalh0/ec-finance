@@ -1,9 +1,11 @@
 import type { PrismaClient } from '@prisma/client';
+import { currentMonthStart } from '@/lib/local-date';
 
 type Entry = { amountInCents: bigint; date: Date | null; createdAt: Date };
 
 export function summarizeIncomes(entries: Entry[], now: Date) {
-    const current = now.getUTCFullYear() * 12 + now.getUTCMonth();
+    const thisMonth = currentMonthStart(now);
+    const current = thisMonth.getUTCFullYear() * 12 + thisMonth.getUTCMonth();
     const totals = Array.from({ length: 6 }, () => BigInt(0));
     let count = 0;
     for (const entry of entries) {
@@ -25,8 +27,9 @@ export function summarizeIncomes(entries: Entry[], now: Date) {
 
 export async function getIncomeSummary(database: Pick<PrismaClient, 'income'>, userId: string, now = new Date()) {
     if (!userId.trim()) throw new Error('Authenticated user is required');
-    const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
-    const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    const thisMonth = currentMonthStart(now);
+    const from = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() - 5, 1));
+    const to = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() + 1, 1));
     const entries = await database.income.findMany({
         where: {
             userId,

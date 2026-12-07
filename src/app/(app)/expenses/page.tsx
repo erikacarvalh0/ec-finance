@@ -17,6 +17,7 @@ import { parseExpensesView, type ExpensesSearchParams } from './view';
 import { formatCurrency } from '@/lib/money';
 
 import styles from './page.module.css';
+import { currentMonthStart } from '@/lib/local-date';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,6 +36,8 @@ export default async function ExpensesPage({
     const { filters, selectedMonth, archiveRequested } = parseExpensesView(await searchParams);
     const { type, paymentMethod, search, status, categoryId } = filters;
     const now = new Date();
+    const thisMonth = currentMonthStart(now);
+    const sixMonthsAgo = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() - 5, 1));
     const [activeCount, archivedCount] = await Promise.all([
         prisma.expense.count({ where: { userId: session.user.id, archivedAt: null } }),
         prisma.expense.count({ where: { userId: session.user.id, archivedAt: { not: null } } }),
@@ -47,7 +50,7 @@ export default async function ExpensesPage({
     const [history, { cards, transactions, categories }, monthlyReport] = await Promise.all([
         listExpenseTableRecords(prisma, session.user.id, { ...filters, month: selectedMonth, archived }),
         loadExpenseRowContext(prisma, session.user.id),
-        getUserMonthlyCashflowReport(prisma, session.user.id, new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1)), 6),
+        getUserMonthlyCashflowReport(prisma, session.user.id, sixMonthsAgo, 6),
     ]);
 
     const total = monthlyReport[5].expenseInCents;

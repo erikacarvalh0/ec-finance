@@ -9,13 +9,15 @@ import {
 } from '@/modules/dashboard/queries';
 import { getOverdueExpenseTotals } from '@/modules/forecast/overdue';
 import { summarizeDashboardRecordedCashflow } from '@/modules/reports/dashboard-cashflow';
+import { currentMonthStart } from '@/lib/local-date';
 
 export async function OverviewSection({ userId, year, month }: DashboardScope) {
     const now = new Date();
+    const thisMonth = currentMonthStart(now);
     const [recordedMonths, fixed, recentMonths] = await Promise.all([
         loadRecordedMonth(userId, year, month),
         loadFixedExpenses(userId, year, month),
-        loadRecentMonths(userId, now.getUTCFullYear(), now.getUTCMonth() + 1),
+        loadRecentMonths(userId, thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() + 1),
     ]);
     const recorded = summarizeDashboardRecordedCashflow(recordedMonths);
     const overdue = getOverdueExpenseTotals(recentMonths.flatMap((item) => item.expenses), now);

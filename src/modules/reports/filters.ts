@@ -1,3 +1,5 @@
+import { currentMonthStart } from '@/lib/local-date';
+
 export interface ReportMonthFilter {
     from?: string;
     to?: string;
@@ -7,7 +9,7 @@ export function parseReportMonthRange(
     filter: ReportMonthFilter,
     now: Date = new Date(),
 ) {
-    const current = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const current = currentMonthStart(now);
     const lastPeriod = filter.to ?? `${current.getUTCFullYear()}-${String(current.getUTCMonth() + 1).padStart(2, '0')}`;
     const fromPeriod = filter.from ?? (() => {
         const start = new Date(Date.UTC(current.getUTCFullYear(), current.getUTCMonth() - 5, 1));
