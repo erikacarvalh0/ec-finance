@@ -1,12 +1,12 @@
 .grid { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:var(--finance-space-20); }
-.panel { min-width:0; background:var(--finance-color-fafbfd); border:1px solid var(--finance-color-e1e7f0); border-radius:18px; padding:var(--finance-space-24); }
+.panel { min-width:0; background:var(--finance-color-surface); border:1px solid var(--finance-color-border); border-radius:18px; padding:var(--finance-space-24); }
 .panel header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:var(--finance-space-12); }
 .panel h2 { margin:0; font-size:var(--finance-font-20); line-height:28px; font-weight:700; color:var(--finance-ink); }
 .panel > svg { width:100%; height:auto; overflow:visible; }
 .panel svg text { fill:var(--grey3); font-size:10px; font-family:var(--fontPrimary); }
-.gridline { stroke:var(--finance-color-e7ecf2); }
-.line { stroke:var(--finance-color-007f82); stroke-width:2.5; }
-.point { fill:var(--finance-color-007f82); cursor:pointer; }
+.gridline { stroke:var(--finance-color-border-subtle); }
+.line { stroke:var(--finance-color-primary-strong); stroke-width:2.5; }
+.point { fill:var(--finance-color-primary-strong); cursor:pointer; }
 .point:focus { stroke:var(--finance-ink); stroke-width:3; }
 .panel p { color:var(--grey3); font-size:var(--finance-font-12); }
 .scroll { overflow-x:auto; }
@@ -24,7 +24,7 @@
     padding: var(--finance-space-20);
     margin-block: var(--finance-space-16);
     border-radius: var(--finance-space-8);
-    background: var(--finance-color-f0f7f8);
+    background: var(--finance-color-surface-accent);
     color: var(--finance-ink);
 }
 

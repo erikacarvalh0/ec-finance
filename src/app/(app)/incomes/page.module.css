@@ -1,20 +1,20 @@
 .incomes-page {
-    --field-accent: var(--finance-color-50c8d6);
-    --field-focus: var(--finance-color-008b8e);
-    --field-error: var(--finance-color-ff4141);
+    --field-accent: var(--finance-color-field-line);
+    --field-focus: var(--finance-color-primary);
+    --field-error: var(--finance-color-danger);
     --field-text: var(--finance-ink);
     display: grid;
     gap: var(--finance-space-24);
     min-width: 0;
     padding: var(--finance-space-24) var(--finance-space-40);
-    background: var(--finance-color-f4f7fa);
+    background: var(--finance-color-page);
     color: var(--field-text);
 
     & > :global(.finance-ds-card) {
         min-width: 0;
         padding: var(--finance-space-24);
-        background: var(--finance-color-fafbfd);
-        border: 1px solid var(--finance-color-e1e7f0);
+        background: var(--finance-color-surface);
+        border: 1px solid var(--finance-color-border);
         border-radius: 18px;
         box-shadow: none;
 

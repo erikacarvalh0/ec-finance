@@ -50,7 +50,7 @@
     }
 
     &:focus-within {
-        outline: 2px solid var(--acquaDark, var(--finance-color-21949f));
+        outline: 2px solid var(--acquaDark, var(--finance-color-primary-soft));
         outline-offset: 3px;
     }
 }

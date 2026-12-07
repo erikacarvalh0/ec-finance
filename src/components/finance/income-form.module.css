@@ -21,7 +21,7 @@
     & label {
         display: grid;
         min-width: 0;
-        color: var(--acqua, var(--finance-color-50c8d6));
+        color: var(--acqua, var(--finance-color-field-line));
         font-size: var(--finance-font-12);
         font-weight: 600;
 
@@ -31,7 +31,7 @@
         }
 
         & b {
-            color: var(--finance-color-ff4141);
+            color: var(--finance-color-danger);
         }
 
         & input,
@@ -42,7 +42,7 @@
             height: 40px;
             padding: var(--finance-space-8) var(--finance-space-12);
             border: 0;
-            border-bottom: 2px solid var(--acqua, var(--finance-color-50c8d6));
+            border-bottom: 2px solid var(--acqua, var(--finance-color-field-line));
             border-radius: 0;
             background-color: transparent;
             color: var(--finance-ink);
@@ -51,19 +51,19 @@
             font-weight: 400;
 
             &:focus {
-                border-bottom: 3px solid var(--finance-color-008b8e);
+                border-bottom: 3px solid var(--finance-color-primary);
                 outline: none;
             }
 
             &[aria-invalid="true"] {
-                border-bottom-color: var(--finance-color-ff4141);
+                border-bottom-color: var(--finance-color-danger);
             }
         }
 
         & select { padding-inline-end: 28px; }
 
         &:has([aria-invalid="true"]) {
-            color: var(--finance-color-ff4141);
+            color: var(--finance-color-danger);
         }
     }
 
@@ -78,7 +78,7 @@
     }
 
     & .income-form__error {
-        color: var(--finance-color-bd3847);
+        color: var(--finance-color-danger-strong);
     }
 
     & .income-form__hint {
@@ -102,22 +102,22 @@
         margin-top: var(--finance-space-8);
         position: sticky;
         bottom: 0;
-        background: var(--finance-color-fafbfd);
+        background: var(--finance-color-surface);
 
         & button {
             min-height: 40px;
             padding: 0 var(--finance-space-20);
-            border: 1px solid var(--finance-color-008b8e);
+            border: 1px solid var(--finance-color-primary);
             border-radius: 6px;
             background: transparent;
-            color: var(--finance-color-008b8e);
+            color: var(--finance-color-primary);
             font: inherit;
             font-size: var(--finance-font-14);
             font-weight: 600;
             cursor: pointer;
 
             &[type="submit"] {
-                background: var(--finance-color-008b8e);
+                background: var(--finance-color-primary);
                 color: white;
             }
 

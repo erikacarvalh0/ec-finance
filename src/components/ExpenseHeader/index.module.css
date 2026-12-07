@@ -31,8 +31,8 @@
         flex: 0 0 48px;
         height: 48px;
         border-radius: 10px;
-        background: var(--finance-color-d5f3f1);
-        color: var(--finance-color-008b8e);
+        background: var(--finance-color-surface-highlight);
+        color: var(--finance-color-primary);
     }
 
     & .expense-dialog__intro {

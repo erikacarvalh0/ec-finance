@@ -28,6 +28,6 @@
     border-radius: 50%;
     background: white;
 }
-.row[aria-checked="true"] .track { background: var(--acquaDark, var(--finance-color-21949f)); justify-content: flex-end; }
-.row:focus-visible { outline: 2px solid var(--acquaDark, var(--finance-color-21949f)); outline-offset: 4px; }
+.row[aria-checked="true"] .track { background: var(--acquaDark, var(--finance-color-primary-soft)); justify-content: flex-end; }
+.row:focus-visible { outline: 2px solid var(--acquaDark, var(--finance-color-primary-soft)); outline-offset: 4px; }
 .row:disabled { opacity: .6; cursor: not-allowed; }

@@ -19,7 +19,7 @@
     & .progress-bar__track {
         height: 8px;
         margin-top: var(--finance-space-10);
-        background: var(--finance-color-edf2f7);
+        background: var(--finance-color-surface-muted);
         border-radius: 4px;
         overflow: hidden;
     }

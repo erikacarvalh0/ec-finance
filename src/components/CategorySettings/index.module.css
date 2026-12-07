@@ -23,8 +23,8 @@
 
         & .category-settings__create:global(.button.cta) {
             background: transparent;
-            border: 1px solid var(--acquaDark, var(--finance-color-21949f));
-            color: var(--acquaDark, var(--finance-color-21949f));
+            border: 1px solid var(--acquaDark, var(--finance-color-primary-soft));
+            color: var(--acquaDark, var(--finance-color-primary-soft));
 
             &:hover:not(:disabled) {
                 background: var(--acquaLight, var(--finance-color-dff4f5));
@@ -71,7 +71,7 @@
             font-size: calc(var(--gridSizeDefault) + var(--gridSizeSmall));
             white-space: normal;
             overflow-wrap: anywhere;
-            color: var(--alert, var(--finance-color-ff4141));
+            color: var(--alert, var(--finance-color-danger));
         }
 
         & > :global(.input.error) ~ :global(.label) {
@@ -81,7 +81,7 @@
             font-size: var(--gridSizeDefault);
             font-weight: 700;
             text-transform: uppercase;
-            color: var(--alert, var(--finance-color-ff4141));
+            color: var(--alert, var(--finance-color-danger));
             transform: none;
         }
     }
