@@ -1,8 +1,6 @@
-import { User, Target, Wallet, Info } from '@erikacarvalho/react/Icons';
+import { User, Wallet, Info } from '@erikacarvalho/react/Icons';
 import { SecuritySettings } from '@/components/SecuritySettings';
 import { getSecuritySettings } from '@/modules/settings/security';
-import { PreferencesSettings } from '@/components/PreferencesSettings';
-import { getPreferences } from '@/modules/settings/preferences';
 import { CategorySettings } from '@/components/CategorySettings';
 import { listManagedCategories } from '@/modules/categories/management';
 import { prisma } from '@/lib/prisma';
@@ -17,9 +15,8 @@ export const dynamic = 'force-dynamic';
 export default async function SettingsPage() {
     const user = await requirePageUser();
 
-    const [categories, preferences, security] = await Promise.all([
+    const [categories, security] = await Promise.all([
         listManagedCategories(prisma, user.id),
-        getPreferences(prisma, user.id),
         getSecuritySettings(prisma, user.id),
     ]);
 
@@ -35,14 +32,10 @@ export default async function SettingsPage() {
                 >
                     <ProfileSettings name={user.name ?? null} email={user.email ?? null} />
                 </SettingsCard>
-                <SettingsCard
-                    id="preferences-title"
-                    title="Preferências"
-                    description="Personalize a experiência do Finanças."
-                    icon={<Target />}
-                >
-                    <PreferencesSettings initialPreferences={preferences} />
-                </SettingsCard>
+                {/*
+                  Preferências (moeda, tema, lembretes, resumo mensal) ficam fora da tela até terem efeito.
+                  O componente PreferencesSettings, a API e os dados salvos continuam; ver #219.
+                */}
                 <SettingsCard
                     id="categories-title"
                     title="Categorias"
