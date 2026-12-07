@@ -4,9 +4,9 @@
     overflow: auto;
     margin: auto;
     padding: var(--finance-space-24);
-    border: 1px solid var(--finance-color-e1e7f0);
+    border: 1px solid var(--finance-color-border);
     border-radius: 18px;
-    background: var(--finance-color-fafbfd);
+    background: var(--finance-color-surface);
     color: var(--finance-ink);
     & header { display: flex; justify-content: space-between; align-items: center; }
     &::backdrop { background: rgb(0 0 0 / 35%); }

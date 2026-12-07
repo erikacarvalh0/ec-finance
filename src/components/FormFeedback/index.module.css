@@ -18,9 +18,9 @@
         margin-top: 12px;
         padding: 12px 16px;
         border-radius: 8px;
-        box-shadow: inset 0 0 0 1px var(--finance-feedback-success-border, #B2DFD0);
-        background: var(--finance-feedback-success-surface, #EAF8F5);
-        color: var(--finance-feedback-success-content, #16624E);
+        box-shadow: inset 0 0 0 1px var(--finance-feedback-success-border);
+        background: var(--finance-feedback-success-surface);
+        color: var(--finance-feedback-success-content);
         font-family: Inter, var(--fontPrimary, sans-serif);
         font-size: 14px;
         line-height: 20px;

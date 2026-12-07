@@ -1,21 +1,41 @@
 :root {
-    --finance-color-007f82: #007f82;
-    --finance-color-008b8e: #008b8e;
+    /* Semantic colors: name what a color is for, not its value. */
+    --finance-color-primary-strong: #007f82;
+    --finance-color-primary: #008b8e;
+    --finance-color-primary-muted: #198e99;
+    --finance-color-primary-soft: #21949f;
+    --finance-color-field-line: #50c8d6;
+    --finance-color-text-muted: #626b85;
+    --finance-color-danger-strong: #bd3847;
+    --finance-color-surface-highlight: #d5f3f1;
+    --finance-color-border: #e1e7f0;
+    --finance-color-border-subtle: #e7ecf2;
+    --finance-color-surface-muted: #edf2f7;
+    --finance-color-surface-accent: #f0f7f8;
+    --finance-color-page: #f4f7fa;
+    --finance-color-surface: #fafbfd;
+    --finance-color-danger: #ff4141;
+
+    --finance-feedback-success-border: #B2DFD0;
+    --finance-feedback-success-surface: #EAF8F5;
+    --finance-feedback-success-content: #16624E;
+
+    /* Remaining palette (one-off colors, named by value). */
+    --finance-color-19b8aa: #19b8aa;
+    --finance-color-566079: #566079;
+    --finance-color-eaf7f7: #eaf7f7;
+    --finance-color-fff3e0: #fff3e0;
     --finance-color-08785c: #08785c;
     --finance-color-087d68: #087d68;
     --finance-color-1011271a: #1011271a;
     --finance-color-147b73: #147b73;
     --finance-color-15803d: #15803d;
     --finance-color-187a46: #187a46;
-    --finance-color-198e99: #198e99;
-    --finance-color-21949f: #21949f;
     --finance-color-245a9b: #245a9b;
     --finance-color-279eae: #279eae;
     --finance-color-315b9a: #315b9a;
-    --finance-color-50c8d6: #50c8d6;
     --finance-color-58c9d4: #58c9d4;
     --finance-color-6244ba: #6244ba;
-    --finance-color-626b85: #626b85;
     --finance-color-687989: #687989;
     --finance-color-7040ab: #7040ab;
     --finance-color-828282: #828282;
@@ -25,10 +45,8 @@
     --finance-color-b0443a: #b0443a;
     --finance-color-b42318: #b42318;
     --finance-color-bce5ef: #bce5ef;
-    --finance-color-bd3847: #bd3847;
     --finance-color-bdbdbd: #bdbdbd;
     --finance-color-d5ebe4: #d5ebe4;
-    --finance-color-d5f3f1: #d5f3f1;
     --finance-color-d93665: #d93665;
     --finance-color-d9f5ec: #d9f5ec;
     --finance-color-ddf5fc: #ddf5fc;
@@ -36,22 +54,15 @@
     --finance-color-dff4f5: #dff4f5;
     --finance-color-e0ecff: #e0ecff;
     --finance-color-e0f0ff: #e0f0ff;
-    --finance-color-e1e7f0: #e1e7f0;
     --finance-color-e3e8f0: #e3e8f0;
-    --finance-color-e7ecf2: #e7ecf2;
     --finance-color-e7f4f0: #e7f4f0;
     --finance-color-ea580c: #ea580c;
     --finance-color-eae7f2: #eae7f2;
     --finance-color-eaf6f2: #eaf6f2;
     --finance-color-ede4fc: #ede4fc;
-    --finance-color-edf2f7: #edf2f7;
     --finance-color-edf7f7: #edf7f7;
     --finance-color-f0f3f6: #f0f3f6;
-    --finance-color-f0f7f8: #f0f7f8;
-    --finance-color-f4f7fa: #f4f7fa;
     --finance-color-f8f7fc: #f8f7fc;
-    --finance-color-fafbfd: #fafbfd;
-    --finance-color-ff4141: #ff4141;
     --finance-color-fff2cd: #fff2cd;
     --finance-color-ffffff: #ffffff;
     --finance-font-1: 1px;
@@ -109,10 +120,10 @@
     --button-radius: 6px;
     --finance-button-radius: var(--button-radius);
 
-    --finance-page-background: var(--finance-color-f4f7fa);
-    --finance-card-background: var(--finance-color-fafbfd);
+    --finance-page-background: var(--finance-color-page);
+    --finance-card-background: var(--finance-color-surface);
     --finance-ink: #3F4147;
-    --finance-card-border: var(--finance-color-e1e7f0);
+    --finance-card-border: var(--finance-color-border);
     --finance-card-radius: 18px;
     --finance-page-padding: var(--finance-space-40);
     --finance-section-gap: var(--finance-space-24);

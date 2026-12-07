@@ -11,9 +11,9 @@
         align-items: center;
         min-height: 40px;
         padding: 0 var(--finance-space-24);
-        border: 1px solid var(--field-focus, var(--finance-color-008b8e));
+        border: 1px solid var(--field-focus, var(--finance-color-primary));
         border-radius: 6px;
-        color: var(--field-focus, var(--finance-color-008b8e));
+        color: var(--field-focus, var(--finance-color-primary));
         text-decoration: none;
         font-size: var(--finance-font-14);
         font-weight: 600;

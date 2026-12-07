@@ -21,7 +21,7 @@ export function PortfolioCharts({data}:{data:ReturnType<typeof portfolioCharts>}
     const evaluatedMonths = rows.filter(r => r.known > 0 && r.known > r.carried).length;
     const sufficient = evaluatedMonths >= 2;
     const dist=data[group];
-    const colors=['007f82','7040ab','315b9a','856000','bd3847'].map(color=>'var(--finance-color-'+color+')').concat('var(--grey3)');
+    const colors=['primary-strong','7040ab','315b9a','856000','danger-strong'].map(color=>'var(--finance-color-'+color+')').concat('var(--grey3)');
     return <section className={styles.grid} aria-label="Gráficos da carteira">
         <article className={styles.panel}>
             <header className={fields.fields}><h2>Evolução patrimonial</h2><Select name="portfolio-period" label="Período" value={period} onValueChange={value => { setPeriod(value); setActive(null); }} options={[{ value: '6', label: '6 meses' }, { value: '12', label: '12 meses' }, { value: 'all', label: 'Todo o período' }]} /></header>

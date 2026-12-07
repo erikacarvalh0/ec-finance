@@ -2,12 +2,12 @@
     position: relative;
 
     & > button {
-        color: var(--finance-color-008b8e);
+        color: var(--finance-color-primary);
         background: transparent;
 
         &:hover,
         &:focus-visible {
-            color: var(--finance-color-008b8e);
+            color: var(--finance-color-primary);
             background: transparent;
         }
     }
@@ -21,8 +21,8 @@
     max-width: calc(100vw - 16px);
     max-height: calc(100vh - 16px);
     overflow-y: auto;
-    background: var(--finance-card-background, var(--finance-color-fafbfd));
-    border: 1px solid var(--finance-card-border, var(--finance-color-e1e7f0));
+    background: var(--finance-card-background, var(--finance-color-surface));
+    border: 1px solid var(--finance-card-border, var(--finance-color-border));
     border-radius: 8px;
     box-shadow: 0 4px 16px var(--finance-color-1011271a);
     padding: var(--gridSizeDefault, var(--finance-space-8));
@@ -32,7 +32,7 @@
         appearance: none;
         background: transparent;
         border: 0;
-        color: var(--finance-color-198e99);
+        color: var(--finance-color-primary-muted);
         font: inherit;
         font-weight: 600;
         text-align: left;

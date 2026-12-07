@@ -4,7 +4,7 @@
 
     & .expense-archive__divider {
         border: 0;
-        border-top: 1px solid var(--finance-card-border, var(--finance-color-e1e7f0));
+        border-top: 1px solid var(--finance-card-border, var(--finance-color-border));
         margin: var(--finance-space-24) 0 var(--finance-space-16);
     }
 
@@ -26,8 +26,8 @@
 
         & .expense-archive__trigger {
             background: transparent;
-            border: 1px solid var(--acquaDark, var(--finance-color-198e99));
-            color: var(--acquaDark, var(--finance-color-198e99));
+            border: 1px solid var(--acquaDark, var(--finance-color-primary-muted));
+            color: var(--acquaDark, var(--finance-color-primary-muted));
             border-radius: 10px;
             text-transform: none;
             padding: var(--finance-space-10) var(--finance-space-16);

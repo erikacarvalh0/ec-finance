@@ -14,7 +14,7 @@
 
     & .expense-details__amount {
         font-size: var(--finance-font-16);
-        color: var(--finance-color-198e99);
+        color: var(--finance-color-primary-muted);
         text-align: right;
     }
 

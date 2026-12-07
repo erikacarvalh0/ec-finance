@@ -15,9 +15,9 @@
     width: 100%;
     min-width: 0;
     padding: 32px;
-    border: 1px solid var(--finance-card-border, #DDE6EC);
+    border: 1px solid var(--finance-card-border);
     border-radius: 20px;
-    background: var(--finance-card-background, #fff);
+    background: var(--finance-card-background);
     box-shadow: none;
 }
 .card :global(.card__content) {

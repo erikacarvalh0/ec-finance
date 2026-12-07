@@ -2,7 +2,7 @@
     --overview-accent: var(--acquaDark, var(--finance-color-147b73));
     --overview-accent-soft: var(--acquaLight, var(--finance-color-e7f4f0));
     --overview-ink: var(--finance-ink, var(--finance-ink));
-    --overview-border: var(--finance-card-border, var(--finance-color-e1e7f0));
+    --overview-border: var(--finance-card-border, var(--finance-color-border));
     --overview-muted: var(--secondaryText, var(--finance-color-687989));
     display: grid;
     gap: var(--finance-section-gap, var(--finance-space-24));
