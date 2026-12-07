@@ -9,6 +9,7 @@ import { sendJson } from '@/lib/send-json';
 import { useUpdateLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { formatDate } from '@/lib/format';
+import { formatCurrency } from '@/lib/money';
 
 export function InvestmentSnapshotEditor({
     investmentId,
@@ -64,8 +65,8 @@ export function InvestmentSnapshotEditor({
     return (
         <>
             {formatDate(new Date(shown.recordedAt + 'T00:00:00Z'))}
-            {' — R$ '}
-            {(Number(shown.amountInCents) / 100).toFixed(2)}
+            {' — '}
+            {formatCurrency(BigInt(shown.amountInCents))}
             <div>
                 <Button type="button" size="sm" variant="secondary" onClick={() => setEditing(!editing)}>
                     {editing ? 'Fechar edição' : 'Corrigir'}

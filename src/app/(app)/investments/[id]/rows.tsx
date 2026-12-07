@@ -2,6 +2,7 @@ import type { InvestmentCashflow, InvestmentSnapshot } from '@prisma/client';
 import type { LiveRow } from '@/components/live-list';
 import { InvestmentSnapshotEditor } from '@/components/finance/investment-snapshot-editor';
 import { formatDate } from '@/lib/format';
+import { formatCurrency } from '@/lib/money';
 
 // List items of the investment detail tabs, shared by the page and the actions
 // that add to them. `order` matches the page's ascending sort by date.
@@ -40,8 +41,8 @@ export function cashflowItem(
                 {formatDate(cashflow.occurredAt)}
                 {' — '}
                 {cashflow.type === 'DEPOSIT' ? 'Aporte' : 'Resgate'}
-                {': R$ '}
-                {(Number(cashflow.amountInCents) / 100).toFixed(2)}
+                {': '}
+                {formatCurrency(cashflow.amountInCents)}
             </li>
         ),
     };

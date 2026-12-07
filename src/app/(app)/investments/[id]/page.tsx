@@ -15,6 +15,11 @@ import { calculateMoneyWeightedReturn } from '@/modules/investments/money-weight
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { requirePageUser } from '@/lib/auth/require-user';
+import { PageHeader } from '@/components/page-header';
+import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
+import { formatCurrency } from '@/lib/money';
+import { formatNumber } from '@/lib/format';
+import styles from './page.module.css';
 export const dynamic = 'force-dynamic';
 export default async function InvestmentDetail({
     params,
@@ -32,14 +37,19 @@ export default async function InvestmentDetail({
     const tab = (await searchParams).tab ?? 'evolution';
     const action = manageInvestment.bind(null, id);
     if (!investment) notFound();
+    const percent = (value: number | null) => (value === null ? '—' : `${formatNumber(value, 2)}%`);
     return (
         <>
             <div className="finance-page">
-                <Link href="/investments">Voltar à carteira</Link>
+                <PageHeader
+                    back={{ href: '/investments', label: 'Voltar à carteira' }}
+                    title={investment.name}
+                    description={
+                        investment.archivedAt ? 'Arquivado — saldo e histórico preservados na carteira.' : undefined
+                    }
+                />
                 <Card padding="lg">
-                    <h2>{investment.name}</h2>
-                    {investment.archivedAt && <p>Arquivado — saldo e histórico preservados na carteira.</p>}
-                    <nav aria-label="Detalhe do investimento">
+                    <nav className={styles.tabs} aria-label="Detalhe do investimento">
                         {[
                             ['evolution', 'Evolução'],
                             ['movements', 'Movimentações'],
@@ -47,12 +57,7 @@ export default async function InvestmentDetail({
                             ['edit', 'Editar'],
                             ['archive', investment.archivedAt ? 'Restaurar' : 'Arquivar'],
                         ].map(([key, label]) => (
-                            <Link
-                                key={key}
-                                aria-current={tab === key ? 'page' : undefined}
-                                href={'?tab=' + key}
-                                style={{ marginRight: 16 }}
-                            >
+                            <Link key={key} aria-current={tab === key ? 'page' : undefined} href={'?tab=' + key}>
                                 {label}
                             </Link>
                         ))}
@@ -102,36 +107,66 @@ export default async function InvestmentDetail({
                             return (
                                 <div>
                                     <h3>Resultado estimado desde o primeiro saldo</h3>
-                                    <p>
-                                        Saldo mais recente:{' '}
-                                        {performance.currentBalanceInCents === null
-                                            ? 'Sem avaliação'
-                                            : `R$ ${(Number(performance.currentBalanceInCents) / 100).toFixed(2)}`}
-                                    </p>
-                                    <p>
-                                        Ganho ou perda estimado:{' '}
-                                        {performance.estimatedGainInCents === null
-                                            ? 'Informe saldos em ao menos duas datas diferentes'
-                                            : `R$ ${(Number(performance.estimatedGainInCents) / 100).toFixed(2)}`}
-                                    </p>
-                                    <p>
-                                        Rentabilidade percentual:{' '}
-                                        {percentageReturn.percentage === null
-                                            ? 'Indisponível'
-                                            : `${percentageReturn.percentage.toFixed(2)}%`}
-                                    </p>
-                                    <p>
-                                        Rentabilidade TWR:{' '}
-                                        {twr.percentage === null
-                                            ? 'Indisponível (faltam avaliações nas datas dos aportes/resgates ou dados válidos)'
-                                            : `${twr.percentage.toFixed(2)}%`}
-                                    </p>
-                                    <p>
-                                        Rentabilidade MWR/XIRR anualizada:{' '}
-                                        {mwr.percentage === null
-                                            ? 'Indisponível (datas, saldos ou fluxo sem solução válida)'
-                                            : `${mwr.percentage.toFixed(2)}%`}
-                                    </p>
+                                    <IndicatorGrid label="Resultado do investimento">
+                                        <IndicatorCard
+                                            title="Saldo mais recente"
+                                            icon="balance"
+                                            value={
+                                                performance.currentBalanceInCents === null
+                                                    ? '—'
+                                                    : formatCurrency(performance.currentBalanceInCents)
+                                            }
+                                            detail={
+                                                performance.currentBalanceInCents === null ? 'Sem avaliação' : undefined
+                                            }
+                                        />
+                                        <IndicatorCard
+                                            title="Ganho ou perda estimado"
+                                            icon="variation"
+                                            value={
+                                                performance.estimatedGainInCents === null
+                                                    ? '—'
+                                                    : formatCurrency(performance.estimatedGainInCents)
+                                            }
+                                            tone={
+                                                performance.estimatedGainInCents !== null &&
+                                                performance.estimatedGainInCents < BigInt(0)
+                                                    ? 'negative'
+                                                    : undefined
+                                            }
+                                            detail={
+                                                performance.estimatedGainInCents === null
+                                                    ? 'Informe saldos em ao menos duas datas diferentes'
+                                                    : undefined
+                                            }
+                                        />
+                                        <IndicatorCard
+                                            title="Rentabilidade percentual"
+                                            icon="percentage"
+                                            value={percent(percentageReturn.percentage)}
+                                            detail={percentageReturn.percentage === null ? 'Indisponível' : undefined}
+                                        />
+                                        <IndicatorCard
+                                            title="Rentabilidade TWR"
+                                            icon="percentage"
+                                            value={percent(twr.percentage)}
+                                            detail={
+                                                twr.percentage === null
+                                                    ? 'Faltam avaliações nas datas dos aportes/resgates ou dados válidos'
+                                                    : undefined
+                                            }
+                                        />
+                                        <IndicatorCard
+                                            title="Rentabilidade MWR/XIRR anualizada"
+                                            icon="percentage"
+                                            value={percent(mwr.percentage)}
+                                            detail={
+                                                mwr.percentage === null
+                                                    ? 'Datas, saldos ou fluxo sem solução válida'
+                                                    : undefined
+                                            }
+                                        />
+                                    </IndicatorGrid>
                                     <p>
                                         TWR encadeia os retornos entre fluxos externos; MWR considera as datas e valores
                                         dos aportes e resgates. Avaliações são manuais e não representam rentabilidade
