@@ -13,6 +13,7 @@ import { FilterBar, FormField } from '@/components/form-field';
 import { MonthField } from '@/components/form-field/month-field';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
+import { DataTable } from '@/components/data-table';
 type Card = {
     id: string;
     name: string;
@@ -157,71 +158,64 @@ export function CardsManager({
                 {!filtered.length ? (
                     <p>{cards.length ? 'Nenhum cartão encontrado.' : 'Nenhum cartão cadastrado.'}</p>
                 ) : (
-                    <div className={styles.scroll}>
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Cartão</th>
-                                    <th>Fechamento</th>
-                                    <th>Vencimento</th>
-                                    <th>Limite informado</th>
-                                    <th>Ações</th>
+                    <DataTable label="Meus cartões">
+                        <thead>
+                            <tr>
+                                <th>Cartão</th>
+                                <th>Fechamento</th>
+                                <th>Vencimento</th>
+                                <th data-align="end">Limite informado</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {filtered.slice((current - 1) * size, current * size).map((c) => (
+                                <tr key={c.id}>
+                                    <td>
+                                        {c.name}
+                                        <small className={styles.identifier}>ID {c.id.slice(-6)}</small>
+                                    </td>
+                                    <td>{c.closingDay ?? 'Não informado'}</td>
+                                    <td>{c.dueDay ?? 'Não informado'}</td>
+                                    <td data-align="end">
+                                        {c.creditLimitInCents === null
+                                            ? 'Não informado'
+                                            : formatCurrency(Number(c.creditLimitInCents))}
+                                        {c.estimate && (
+                                            <>
+                                                <small className={styles.identifier}>
+                                                    Uso estimado: {formatCurrency(Number(c.estimate.used))}
+                                                </small>
+                                                <small className={styles.identifier}>
+                                                    Disponível estimado: {formatCurrency(Number(c.estimate.available))}
+                                                </small>
+                                            </>
+                                        )}
+                                    </td>
+                                    <td>
+                                        <details>
+                                            <summary aria-label={'Ações de ' + c.name}>…</summary>
+                                            <Button
+                                                variant="ghost"
+                                                onClick={() => {
+                                                    setIds([c.id]);
+                                                    apply([c.id]);
+                                                }}
+                                            >
+                                                Ver faturas
+                                            </Button>
+                                            <Button variant="ghost" onClick={() => setEditing(c)}>
+                                                Editar
+                                            </Button>
+                                            <Button variant="ghost" disabled={archiveBusy} onClick={() => archive(c)}>
+                                                {c.archivedAt ? 'Restaurar' : 'Arquivar'}
+                                            </Button>
+                                        </details>
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                {filtered.slice((current - 1) * size, current * size).map((c) => (
-                                    <tr key={c.id}>
-                                        <td>
-                                            {c.name}
-                                            <small className={styles.identifier}>ID {c.id.slice(-6)}</small>
-                                        </td>
-                                        <td>{c.closingDay ?? 'Não informado'}</td>
-                                        <td>{c.dueDay ?? 'Não informado'}</td>
-                                        <td className={styles.amount}>
-                                            {c.creditLimitInCents === null
-                                                ? 'Não informado'
-                                                : formatCurrency(Number(c.creditLimitInCents))}
-                                            {c.estimate && (
-                                                <>
-                                                    <small className={styles.identifier}>
-                                                        Uso estimado: {formatCurrency(Number(c.estimate.used))}
-                                                    </small>
-                                                    <small className={styles.identifier}>
-                                                        Disponível estimado:{' '}
-                                                        {formatCurrency(Number(c.estimate.available))}
-                                                    </small>
-                                                </>
-                                            )}
-                                        </td>
-                                        <td>
-                                            <details>
-                                                <summary aria-label={'Ações de ' + c.name}>…</summary>
-                                                <Button
-                                                    variant="ghost"
-                                                    onClick={() => {
-                                                        setIds([c.id]);
-                                                        apply([c.id]);
-                                                    }}
-                                                >
-                                                    Ver faturas
-                                                </Button>
-                                                <Button variant="ghost" onClick={() => setEditing(c)}>
-                                                    Editar
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    disabled={archiveBusy}
-                                                    onClick={() => archive(c)}
-                                                >
-                                                    {c.archivedAt ? 'Restaurar' : 'Arquivar'}
-                                                </Button>
-                                            </details>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                            ))}
+                        </tbody>
+                    </DataTable>
                 )}
                 <Pagination label="Paginação dos cartões" page={current} pages={pages} onPageChange={setPage} />
             </section>

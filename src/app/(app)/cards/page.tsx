@@ -10,6 +10,7 @@ import { currentMonth } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { formatDate, formatMonth } from '@/lib/format';
 import { Pagination } from '@/components/pagination';
+import { DataTable } from '@/components/data-table';
 
 export const dynamic = 'force-dynamic';
 const label = (period: string) => formatMonth(period);
@@ -122,36 +123,34 @@ export default async function CardsPage({
                     {!rows.length ? (
                         <p>Nenhuma fatura com lançamentos neste recorte.</p>
                     ) : (
-                        <div className={styles.scroll}>
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>Cartão</th>
-                                        <th>Competência</th>
-                                        <th>Vencimento</th>
-                                        <th>Total</th>
-                                        <th>Status</th>
-                                        <th>Ações</th>
+                        <DataTable label="Faturas">
+                            <thead>
+                                <tr>
+                                    <th>Cartão</th>
+                                    <th>Competência</th>
+                                    <th>Vencimento</th>
+                                    <th data-align="end">Total</th>
+                                    <th>Status</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {rows.slice((page - 1) * 10, page * 10).map((row) => (
+                                    <tr key={row.id}>
+                                        <td>{row.name}</td>
+                                        <td>{label(month)}</td>
+                                        <td>{row.due ?? 'Não disponível'}</td>
+                                        <td data-align="end">
+                                            {row.total === null ? 'A consultar' : formatCurrency(row.total)}
+                                        </td>
+                                        <td>{row.status}</td>
+                                        <td>
+                                            <Link href={`/cards/${row.id}/invoices/${month}`}>Ver fatura</Link>
+                                        </td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    {rows.slice((page - 1) * 10, page * 10).map((row) => (
-                                        <tr key={row.id}>
-                                            <td>{row.name}</td>
-                                            <td>{label(month)}</td>
-                                            <td>{row.due ?? 'Não disponível'}</td>
-                                            <td className={styles.amount}>
-                                                {row.total === null ? 'A consultar' : formatCurrency(row.total)}
-                                            </td>
-                                            <td>{row.status}</td>
-                                            <td>
-                                                <Link href={`/cards/${row.id}/invoices/${month}`}>Ver fatura</Link>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                ))}
+                            </tbody>
+                        </DataTable>
                     )}
                     <Pagination label="Paginação das faturas" page={page} pages={pages} href={href} />
                 </section>

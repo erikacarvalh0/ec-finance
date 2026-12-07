@@ -78,28 +78,6 @@
     flex-wrap: wrap;
     margin-block: 16px;
 }
-.scroll {
-    overflow-x: auto;
-}
-.scroll table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 14px;
-}
-.scroll th,
-.scroll td {
-    padding: 12px 8px;
-    border-bottom: 1px solid var(--finance-color-border);
-    white-space: nowrap;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-}
-.scroll th:first-child {
-    text-align: left;
-}
-.scroll tfoot {
-    font-weight: 700;
-}
 .negative,
 .planning small.negative {
     color: var(--finance-color-danger-strong);

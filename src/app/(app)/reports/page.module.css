@@ -48,22 +48,6 @@
 .scroll {
     overflow-x: auto;
 }
-.scroll table {
-    width: 100%;
-    border-collapse: collapse;
-}
-.scroll th,
-.scroll td {
-    height: 52px;
-    padding: 12px;
-    white-space: nowrap;
-    text-align: right;
-    border-bottom: 1px solid var(--finance-color-border);
-}
-.scroll th:first-child,
-.scroll td:first-child {
-    text-align: left;
-}
 .chart {
     display: flex;
     gap: 16px;

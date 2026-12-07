@@ -23,7 +23,7 @@ export function investmentRow(i: InvestmentRowData): LiveRow {
         id: i.id,
         node: (
             <tr key={i.id}>
-                <td>
+                <td className={styles.nameCell}>
                     <Link className={styles.investmentLink} href={'/investments/' + i.id}>
                         <strong>{i.name}</strong>
                     </Link>
@@ -35,9 +35,9 @@ export function investmentRow(i: InvestmentRowData): LiveRow {
                     </span>
                 </td>
                 <td>{i.institution ?? '—'}</td>
-                <td>{i.balance}</td>
+                <td data-align="end">{i.balance}</td>
                 <td>{i.valuedAt}</td>
-                <td>{i.share}</td>
+                <td data-align="end">{i.share}</td>
                 <td>
                     <span className={styles.badge} data-status={i.status}>
                         {i.status}
