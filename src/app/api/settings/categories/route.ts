@@ -5,6 +5,7 @@ import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user
 import {
     CategoryConflict,
     CategoryMissing,
+    getCategoryUsage,
     listManagedCategories,
     manageCategory,
 } from '@/modules/categories/management';
@@ -25,12 +26,12 @@ function errorResponse(error: unknown) {
         );
     throw error;
 }
-export async function GET() {
+export async function GET(request: Request) {
     try {
-        return Response.json(
-            { categories: await listManagedCategories(prisma, await requireCurrentUserId()) },
-            { headers },
-        );
+        const userId = await requireCurrentUserId();
+        const usage = new URL(request.url).searchParams.get('usage');
+        if (usage) return Response.json({ usage: await getCategoryUsage(prisma, userId, usage) }, { headers });
+        return Response.json({ categories: await listManagedCategories(prisma, userId) }, { headers });
     } catch (error) {
         return errorResponse(error);
     }
