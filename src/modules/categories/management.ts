@@ -1,12 +1,12 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { iconBackgroundFor } from './colors';
 
 export const categoryType = z.enum(['EXPENSE', 'INCOME']);
 export const categoryInput = z
     .object({
         name: z.string().trim().min(1).max(100),
         color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-        iconBackground: z.string().regex(/^#[0-9a-fA-F]{6}$/),
         icon: z.enum([
             'shopping-cart',
             'house',
@@ -26,6 +26,10 @@ export const command = z.discriminatedUnion('action', [
     z.object({ action: z.literal('delete'), id: z.string().min(1), moveTo: z.string().min(1).optional() }).strict(),
     z.object({ action: z.literal('reorder'), type: categoryType, ids: z.array(z.string().min(1)).max(1000) }).strict(),
 ]);
+/** The icon background is always derived from the category color (#197). */
+function withIconBackground(category: z.infer<typeof categoryInput>) {
+    return { ...category, iconBackground: iconBackgroundFor(category.color) };
+}
 export class CategoryConflict extends Error {}
 export class CategoryMissing extends Error {}
 const select = {
@@ -65,7 +69,12 @@ export async function manageCategory(db: PrismaClient, userId: string, input: un
                     _max: { sortOrder: true },
                 });
                 await tx.category.create({
-                    data: { userId, type: data.type, ...data.category, sortOrder: (last._max.sortOrder ?? -1) + 1 },
+                    data: {
+                        userId,
+                        type: data.type,
+                        ...withIconBackground(data.category),
+                        sortOrder: (last._max.sortOrder ?? -1) + 1,
+                    },
                 });
             } else if (data.action === 'reorder') {
                 const existing = await tx.category.findMany({
@@ -89,7 +98,10 @@ export async function manageCategory(db: PrismaClient, userId: string, input: un
                 });
                 if (!row) throw new CategoryMissing('Categoria não encontrada.');
                 if (data.action === 'edit') {
-                    await tx.category.update({ where: { id: row.id, userId }, data: data.category });
+                    await tx.category.update({
+                        where: { id: row.id, userId },
+                        data: withIconBackground(data.category),
+                    });
                 } else {
                     if (data.moveTo) await moveRecords(tx, userId, row.id, data.moveTo);
                     else if (Object.values(row._count).some((count) => count > 0))

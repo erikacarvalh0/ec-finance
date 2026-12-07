@@ -1,22 +1,16 @@
 'use client';
+import { useState } from 'react';
 import { Input } from '@erikacarvalho/react/Input';
 import { Form } from '@erikacarvalho/react/Form';
 import { Select } from '@erikacarvalho/react/Select';
+import { CATEGORY_COLORS, iconBackgroundFor } from '@/modules/categories/colors';
 import type { ManagedCategory } from '@/modules/categories/management';
+import { CATEGORY_SYMBOLS } from '@/components/CategoryTable/symbols';
+import styles from './index.module.css';
 
-const icons = [
-    'shopping-cart',
-    'house',
-    'car-front',
-    'heart',
-    'ellipsis',
-    'wallet',
-    'briefcase',
-    'trending-up',
-    'arrow-left-right',
-];
-const validateColor = (value: string) =>
-    /^#[0-9a-fA-F]{6}$/.test(value) ? undefined : 'Informe uma cor hexadecimal (#RRGGBB).';
+const icons = Object.keys(CATEGORY_SYMBOLS);
+const DEFAULT_COLOR = '#929BAA';
+
 export function CategoryForm({
     row,
     busy,
@@ -26,18 +20,14 @@ export function CategoryForm({
     busy: boolean;
     save: (category: unknown) => void;
 }) {
+    const [color, setColor] = useState((row?.color ?? DEFAULT_COLOR).toUpperCase());
+    const [icon, setIcon] = useState(row?.icon ?? 'ellipsis');
+    const preset = CATEGORY_COLORS.find((c) => c.value === color);
     return (
-        <fieldset disabled={busy} style={{ border: 0, padding: 0, minWidth: 0 }}>
+        <fieldset disabled={busy} className={styles['category-form']}>
             <Form
                 buttonText="Salvar categoria"
-                handleSubmit={(values) =>
-                    save({
-                        name: values.name,
-                        color: values.color,
-                        iconBackground: values.iconBackground,
-                        icon: values.icon,
-                    })
-                }
+                handleSubmit={(values) => save({ name: values.name, color: values.color, icon: values.icon })}
             >
                 <Input
                     name="name"
@@ -50,21 +40,46 @@ export function CategoryForm({
                             : 'Informe de 1 a 100 caracteres.'
                     }
                 />
-                <Input
-                    name="color"
-                    label="Cor do indicador"
-                    defaultValue={row?.color ?? '#929BAA'}
-                    isRequired
-                    validate={validateColor}
-                />
-                <Input
-                    name="iconBackground"
-                    label="Fundo do ícone"
-                    defaultValue={row?.iconBackground ?? '#EDF0F5'}
-                    isRequired
-                    validate={validateColor}
-                />
-                <Select name="icon" label="Ícone" options={icons} defaultValue={row?.icon ?? 'ellipsis'} isRequired />
+                <div role="radiogroup" aria-label="Cor" className={styles['category-form__colors']}>
+                    <span className={styles['category-form__label']} aria-hidden="true">
+                        Cor
+                    </span>
+                    <div className={styles['category-form__swatches']}>
+                        {CATEGORY_COLORS.map((c) => (
+                            <button
+                                key={c.value}
+                                type="button"
+                                role="radio"
+                                aria-checked={color === c.value}
+                                aria-label={c.label}
+                                title={c.label}
+                                className={styles['category-form__swatch']}
+                                style={{ backgroundColor: c.value }}
+                                onClick={() => setColor(c.value)}
+                            />
+                        ))}
+                        <label className={styles['category-form__custom']} title="Outra cor">
+                            <input
+                                type="color"
+                                aria-label="Outra cor"
+                                value={color.toLowerCase()}
+                                onChange={(e) => setColor(e.target.value.toUpperCase())}
+                            />
+                        </label>
+                    </div>
+                    <input type="hidden" name="color" value={color} />
+                </div>
+                <Select name="icon" label="Ícone" options={icons} value={icon} onValueChange={setIcon} isRequired />
+                <p className={styles['category-form__preview']} aria-live="polite">
+                    <span
+                        aria-hidden="true"
+                        className={styles['category-form__symbol']}
+                        style={{ backgroundColor: iconBackgroundFor(color), color }}
+                    >
+                        {CATEGORY_SYMBOLS[icon] ?? '…'}
+                    </span>
+                    Cor: {preset?.label ?? color}
+                </p>
             </Form>
         </fieldset>
     );

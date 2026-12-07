@@ -94,7 +94,7 @@ describe('CategorySettings', () => {
         expect(sent(fetch)).toEqual({
             action: 'create',
             type: 'INCOME',
-            category: { name: 'Bônus', color: '#929BAA', iconBackground: '#EDF0F5', icon: 'ellipsis' },
+            category: { name: 'Bônus', color: '#929BAA', icon: 'ellipsis' },
         });
         expect(await screen.findByText('Categorias atualizadas.')).toBeTruthy();
         expect(screen.queryByRole('dialog')).toBeNull();
