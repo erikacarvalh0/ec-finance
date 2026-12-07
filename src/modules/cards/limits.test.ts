@@ -29,23 +29,29 @@ describe('card spending limit', () => {
             estimatedAvailableInCents: BigInt(30000),
             utilizationPercentage: 70,
         });
-        expect(calculateCardLimit(BigInt(100000), BigInt(120000)).estimatedAvailableInCents)
-            .toBe(BigInt(-20000));
+        expect(calculateCardLimit(BigInt(100000), BigInt(120000)).estimatedAvailableInCents).toBe(BigInt(-20000));
     });
 
     it('does not double count manually entered expenses explicitly linked to card transactions', () => {
-        const result = calculateCardLimit(BigInt(100000), BigInt(0), [
-            { amountInCents: BigInt(30000), linkedTransactionId: null },
-            { amountInCents: BigInt(12000), linkedTransactionId: 'imported-a' },
-        ], [{ id: 'imported-a', amountInCents: BigInt(12000) }]);
+        const result = calculateCardLimit(
+            BigInt(100000),
+            BigInt(0),
+            [
+                { amountInCents: BigInt(30000), linkedTransactionId: null },
+                { amountInCents: BigInt(12000), linkedTransactionId: 'imported-a' },
+            ],
+            [{ id: 'imported-a', amountInCents: BigInt(12000) }],
+        );
         expect(result.estimatedUsedInCents).toBe(BigInt(42000));
     });
 
     it('subtracts registered card invoice payments from the estimate without negative debt', async () => {
-        transactionFind.mockResolvedValue([{
-            id: 'charge-a',
-            amountInCents: BigInt(90000),
-        }]);
+        transactionFind.mockResolvedValue([
+            {
+                id: 'charge-a',
+                amountInCents: BigInt(90000),
+            },
+        ]);
         paymentFind.mockResolvedValue([{ amountInCents: BigInt(40000) }]);
         const result = await getCardLimitOverview(db, 'owner-a', 'card-a');
         expect(result?.estimatedUsedInCents).toBe(BigInt(50000));
@@ -61,23 +67,31 @@ describe('card spending limit', () => {
     });
 
     it('rejects invalid limits, negative cents, and foreign cards', async () => {
-        await expect(configureCardLimit(db, 'owner-a', 'card-a', {
-            creditLimitInCents: '-100',
-        })).rejects.toThrow();
+        await expect(
+            configureCardLimit(db, 'owner-a', 'card-a', {
+                creditLimitInCents: '-100',
+            }),
+        ).rejects.toThrow();
         cardFind.mockResolvedValue(null);
-        await expect(configureCardLimit(db, 'owner-a', 'private', {
-            creditLimitInCents: '5000',
-        })).rejects.toThrow('Card not found');
+        await expect(
+            configureCardLimit(db, 'owner-a', 'private', {
+                creditLimitInCents: '5000',
+            }),
+        ).rejects.toThrow('Card not found');
         expect(cardUpdate).not.toHaveBeenCalled();
     });
 
     it('only reads card transactions and credit expenses scoped by owner and card', async () => {
         await getCardLimitOverview(db, 'owner-a', 'card-a');
-        expect(transactionFind).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({ userId: 'owner-a', cardId: 'card-a' }),
-        }));
-        expect(expenseFind).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({ userId: 'owner-a', cardId: 'card-a', paymentMethod: 'CREDIT' }),
-        }));
+        expect(transactionFind).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({ userId: 'owner-a', cardId: 'card-a' }),
+            }),
+        );
+        expect(expenseFind).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({ userId: 'owner-a', cardId: 'card-a', paymentMethod: 'CREDIT' }),
+            }),
+        );
     });
 });

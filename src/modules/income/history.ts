@@ -23,11 +23,7 @@ export function parseIncomeHistoryFilters(input: IncomeHistoryFilters) {
     };
 }
 
-export async function listFilteredIncomes(
-    database: Database,
-    userId: string,
-    filters: IncomeHistoryFilters,
-) {
+export async function listFilteredIncomes(database: Database, userId: string, filters: IncomeHistoryFilters) {
     if (!userId.trim()) {
         throw new Error('Authenticated user ID is required');
     }
@@ -38,12 +34,14 @@ export async function listFilteredIncomes(
             userId,
             archivedAt: archived ? { not: null } : null,
             ...(type ? { type } : {}),
-            ...(search ? {
-                OR: [
-                    { description: { contains: search, mode: 'insensitive' } },
-                    { responsible: { contains: search, mode: 'insensitive' } },
-                ],
-            } : {}),
+            ...(search
+                ? {
+                      OR: [
+                          { description: { contains: search, mode: 'insensitive' } },
+                          { responsible: { contains: search, mode: 'insensitive' } },
+                      ],
+                  }
+                : {}),
         },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: 21,
@@ -55,6 +53,6 @@ export async function listFilteredIncomes(
 
     return {
         incomes,
-        nextCursor: hasNext ? incomes.at(-1)?.id ?? null : null,
+        nextCursor: hasNext ? (incomes.at(-1)?.id ?? null) : null,
     };
 }

@@ -21,10 +21,7 @@ type ReconciledItem<T> = T & {
     effectiveAmountInCents: bigint;
 };
 
-export type ReconciledMonth = Omit<
-    ForecastMonth,
-    'expenses' | 'incomes'
-> & {
+export type ReconciledMonth = Omit<ForecastMonth, 'expenses' | 'incomes'> & {
     expenses: Array<ReconciledItem<ForecastMonth['expenses'][number]>>;
     incomes: Array<ReconciledItem<ForecastMonth['incomes'][number]>>;
     pendingExpenseInCents: bigint;
@@ -54,14 +51,15 @@ export function reconcileForecast(
     expenseAdjustments: ExpenseAdjustment[],
     incomeAdjustments: IncomeAdjustment[],
 ): ReconciledMonth[] {
-    const expenseIndex = new Map(expenseAdjustments.map((adjustment) => [
-        `${adjustment.expenseId}:${monthKey(adjustment.dueMonth)}`,
-        adjustment,
-    ]));
-    const incomeIndex = new Map(incomeAdjustments.map((adjustment) => [
-        `${adjustment.incomeId}:${monthKey(adjustment.dueMonth)}`,
-        adjustment,
-    ]));
+    const expenseIndex = new Map(
+        expenseAdjustments.map((adjustment) => [
+            `${adjustment.expenseId}:${monthKey(adjustment.dueMonth)}`,
+            adjustment,
+        ]),
+    );
+    const incomeIndex = new Map(
+        incomeAdjustments.map((adjustment) => [`${adjustment.incomeId}:${monthKey(adjustment.dueMonth)}`, adjustment]),
+    );
 
     return months.map((month) => {
         const key = `${month.year}-${String(month.month).padStart(2, '0')}`;
@@ -72,11 +70,7 @@ export function reconcileForecast(
             return {
                 ...item,
                 status,
-                effectiveAmountInCents: actualAmount(
-                    item.amountInCents,
-                    status,
-                    adjustment?.actualAmountInCents,
-                ),
+                effectiveAmountInCents: actualAmount(item.amountInCents, status, adjustment?.actualAmountInCents),
             };
         });
         const incomes = month.incomes.map((item) => {
@@ -86,22 +80,20 @@ export function reconcileForecast(
             return {
                 ...item,
                 status,
-                effectiveAmountInCents: actualAmount(
-                    item.amountInCents,
-                    status,
-                    adjustment?.actualAmountInCents,
-                ),
+                effectiveAmountInCents: actualAmount(item.amountInCents, status, adjustment?.actualAmountInCents),
             };
         });
-        const total = (items: Array<{
-            status: OccurrenceStatus;
-            effectiveAmountInCents: bigint;
-        }>, status: OccurrenceStatus) => items.reduce(
-            (sum, item) => sum + (
-                item.status === status ? item.effectiveAmountInCents : BigInt(0)
-            ),
-            BigInt(0),
-        );
+        const total = (
+            items: Array<{
+                status: OccurrenceStatus;
+                effectiveAmountInCents: bigint;
+            }>,
+            status: OccurrenceStatus,
+        ) =>
+            items.reduce(
+                (sum, item) => sum + (item.status === status ? item.effectiveAmountInCents : BigInt(0)),
+                BigInt(0),
+            );
 
         const pendingExpenseInCents = total(expenses, 'PENDING');
         const settledExpenseInCents = total(expenses, 'SETTLED');

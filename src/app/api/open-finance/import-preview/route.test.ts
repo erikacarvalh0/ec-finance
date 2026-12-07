@@ -27,16 +27,21 @@ const payload = {
     connectionId: 'connection-a',
     batch: {
         cardExternalId: 'external-card',
-        transactions: [{
-            externalId: 'purchase-1', description: 'Coffee',
-            amountInCents: '1200', occurredAt: '2026-11-15T12:00:00.000Z',
-        }],
+        transactions: [
+            {
+                externalId: 'purchase-1',
+                description: 'Coffee',
+                amountInCents: '1200',
+                occurredAt: '2026-11-15T12:00:00.000Z',
+            },
+        ],
     },
 };
 
 function request(body: unknown) {
     return new Request('http://localhost/api/open-finance/import-preview', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
     });
 }
@@ -45,10 +50,14 @@ describe('POST /api/open-finance/import-preview', () => {
     beforeEach(() => {
         mocks.requireCurrentUserId.mockReset().mockResolvedValue('owner-a');
         mocks.previewOwnedProviderCardBatch.mockReset().mockResolvedValue({
-            cardId: 'owned-card', transactions: payload.batch.transactions.map((item) => ({
-                providerTransactionId: item.externalId, description: item.description,
-                amountInCents: item.amountInCents, occurredAt: item.occurredAt,
-            })), duplicateExternalIds: [],
+            cardId: 'owned-card',
+            transactions: payload.batch.transactions.map((item) => ({
+                providerTransactionId: item.externalId,
+                description: item.description,
+                amountInCents: item.amountInCents,
+                occurredAt: item.occurredAt,
+            })),
+            duplicateExternalIds: [],
         });
     });
 
@@ -63,7 +72,10 @@ describe('POST /api/open-finance/import-preview', () => {
         expect(response.status).toBe(200);
         expect(response.headers.get('Cache-Control')).toBe('no-store');
         expect(mocks.previewOwnedProviderCardBatch).toHaveBeenCalledWith(
-            expect.anything(), 'owner-a', 'connection-a', payload.batch,
+            expect.anything(),
+            'owner-a',
+            'connection-a',
+            payload.batch,
         );
         expect((await response.json()).cardId).toBe('owned-card');
     });
@@ -77,7 +89,8 @@ describe('POST /api/open-finance/import-preview', () => {
         expect((await POST(request({ batch: payload.batch }))).status).toBe(400);
         expect((await POST(request({ connectionId: '', batch: payload.batch }))).status).toBe(400);
         const invalid = new Request('http://localhost/api/open-finance/import-preview', {
-            method: 'POST', body: '{invalid',
+            method: 'POST',
+            body: '{invalid',
         });
         expect((await POST(invalid)).status).toBe(400);
         expect(mocks.previewOwnedProviderCardBatch).not.toHaveBeenCalled();

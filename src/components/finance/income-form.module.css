@@ -55,14 +55,16 @@
                 outline: none;
             }
 
-            &[aria-invalid="true"] {
+            &[aria-invalid='true'] {
                 border-bottom-color: var(--finance-color-danger);
             }
         }
 
-        & select { padding-inline-end: 28px; }
+        & select {
+            padding-inline-end: 28px;
+        }
 
-        &:has([aria-invalid="true"]) {
+        &:has([aria-invalid='true']) {
             color: var(--finance-color-danger);
         }
     }
@@ -116,13 +118,13 @@
             font-weight: 600;
             cursor: pointer;
 
-            &[type="submit"] {
+            &[type='submit'] {
                 background: var(--finance-color-primary);
                 color: white;
             }
 
             &:disabled {
-                opacity: .6;
+                opacity: 0.6;
                 cursor: default;
             }
         }
@@ -133,7 +135,6 @@
     }
 }
 
-
 .income-form label {
     position: relative;
     padding-top: var(--finance-space-16);
@@ -143,11 +144,13 @@
         top: 0;
         left: 0;
         pointer-events: none;
-        transition: top .15s, font-size .15s;
+        transition:
+            top 0.15s,
+            font-size 0.15s;
     }
 
-    &:has(input:placeholder-shown):not(:focus-within):not(:has([aria-invalid="true"])),
-    &:has(select:invalid):not(:focus-within):not(:has([aria-invalid="true"])) {
+    &:has(input:placeholder-shown):not(:focus-within):not(:has([aria-invalid='true'])),
+    &:has(select:invalid):not(:focus-within):not(:has([aria-invalid='true'])) {
         & span {
             top: 24px;
             font-size: var(--finance-font-14);

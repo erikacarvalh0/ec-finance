@@ -9,12 +9,14 @@ if (!(process.env.DATABASE_URL ?? '').includes('ec_finance_test')) {
 
 const prisma = new PrismaClient();
 const unique = randomUUID();
-const input = [{
-    providerTransactionId: 'external-purchase-1',
-    description: 'Groceries',
-    amountInCents: '1500',
-    occurredAt: '2026-11-15T12:00:00.000Z',
-}];
+const input = [
+    {
+        providerTransactionId: 'external-purchase-1',
+        description: 'Groceries',
+        amountInCents: '1500',
+        occurredAt: '2026-11-15T12:00:00.000Z',
+    },
+];
 
 describe('PostgreSQL card import preview ownership and reconciliation', () => {
     let ownerId = '';
@@ -39,23 +41,29 @@ describe('PostgreSQL card import preview ownership and reconciliation', () => {
         });
         const card = await prisma.creditCard.create({
             data: {
-                userId: ownerId, connectionId: connection.id,
-                externalAccountId: 'card-primary', name: 'Primary card',
+                userId: ownerId,
+                connectionId: connection.id,
+                externalAccountId: 'card-primary',
+                name: 'Primary card',
             },
         });
         const otherCard = await prisma.creditCard.create({
             data: {
-                userId: otherId, connectionId: otherConnection.id,
-                externalAccountId: 'card-other', name: 'Other card',
+                userId: otherId,
+                connectionId: otherConnection.id,
+                externalAccountId: 'card-other',
+                name: 'Other card',
             },
         });
         ownerCardId = card.id;
         otherCardId = otherCard.id;
         await prisma.transaction.create({
             data: {
-                userId: ownerId, cardId: ownerCardId,
+                userId: ownerId,
+                cardId: ownerCardId,
                 providerTransactionId: 'external-purchase-1',
-                description: 'Groceries', amountInCents: BigInt(1500),
+                description: 'Groceries',
+                amountInCents: BigInt(1500),
                 occurredAt: new Date('2026-11-15T12:00:00.000Z'),
             },
         });
@@ -79,25 +87,34 @@ describe('PostgreSQL card import preview ownership and reconciliation', () => {
     });
 
     it('detects amount conflicts from existing records', async () => {
-        const result = await previewCardTransactionImport(prisma, ownerId, ownerCardId, [{
-            ...input[0], amountInCents: '2000',
-        }]);
+        const result = await previewCardTransactionImport(prisma, ownerId, ownerCardId, [
+            {
+                ...input[0],
+                amountInCents: '2000',
+            },
+        ]);
         expect(result.conflicts).toHaveLength(1);
         expect(result.toImport).toHaveLength(0);
     });
 
     it('does not expose another user card or transactions', async () => {
-        await expect(previewCardTransactionImport(prisma, otherId, ownerCardId, input))
-            .rejects.toThrow('Credit card not found');
+        await expect(previewCardTransactionImport(prisma, otherId, ownerCardId, input)).rejects.toThrow(
+            'Credit card not found',
+        );
         const result = await previewCardTransactionImport(prisma, otherId, otherCardId, input);
         expect(result.toImport).toHaveLength(1);
         expect(result.duplicates).toHaveLength(0);
     });
 
     it('rejects malformed requests before any database writes', async () => {
-        await expect(previewCardTransactionImport(prisma, ownerId, ownerCardId, [{
-            ...input[0], amountInCents: '-1',
-        }])).rejects.toThrow();
+        await expect(
+            previewCardTransactionImport(prisma, ownerId, ownerCardId, [
+                {
+                    ...input[0],
+                    amountInCents: '-1',
+                },
+            ]),
+        ).rejects.toThrow();
         expect(await prisma.transaction.count({ where: { userId: ownerId } })).toBe(1);
     });
 });

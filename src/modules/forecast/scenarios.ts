@@ -23,9 +23,12 @@ export function simulateCashflow(months: ScenarioMonth[], input: ScenarioSetting
     const settings = validateScenario(input);
     if (months.length > 24) throw new Error('Scenario range exceeds 24 months');
     let cumulativeImpactInCents = BigInt(0);
-    return months.map(month => {
-        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month.period)
-            || month.incomeInCents < BigInt(0) || month.expenseInCents < BigInt(0)) {
+    return months.map((month) => {
+        if (
+            !/^\d{4}-(0[1-9]|1[0-2])$/.test(month.period) ||
+            month.incomeInCents < BigInt(0) ||
+            month.expenseInCents < BigInt(0)
+        ) {
             throw new Error('Invalid scenario month');
         }
         const simulatedIncomeInCents = adjustedCents(month.incomeInCents, settings.incomeChangePercent);

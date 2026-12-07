@@ -20,7 +20,7 @@ export function summarizeIncomes(entries: Entry[], now: Date) {
     return {
         total,
         average: (totals.reduce((sum, value) => sum + value, BigInt(0)) + BigInt(3)) / BigInt(6),
-        variation: previous === BigInt(0) ? null : Number(total - previous) / Number(previous) * 100,
+        variation: previous === BigInt(0) ? null : (Number(total - previous) / Number(previous)) * 100,
         count,
     };
 }
@@ -33,10 +33,7 @@ export async function getIncomeSummary(database: Pick<PrismaClient, 'income'>, u
     const entries = await database.income.findMany({
         where: {
             userId,
-            OR: [
-                { date: { gte: from, lt: to } },
-                { date: null, createdAt: { gte: from, lt: to } },
-            ],
+            OR: [{ date: { gte: from, lt: to } }, { date: null, createdAt: { gte: from, lt: to } }],
         },
         select: { amountInCents: true, date: true, createdAt: true },
     });

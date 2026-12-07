@@ -25,12 +25,14 @@ import { POST } from './route';
 
 const payload = {
     cardId: 'card-a',
-    transactions: [{
-        providerTransactionId: 'provider-1',
-        description: 'Groceries',
-        amountInCents: '1250',
-        occurredAt: '2026-11-15T12:00:00.000Z',
-    }],
+    transactions: [
+        {
+            providerTransactionId: 'provider-1',
+            description: 'Groceries',
+            amountInCents: '1250',
+            occurredAt: '2026-11-15T12:00:00.000Z',
+        },
+    ],
 };
 
 function request(body: unknown) {
@@ -45,7 +47,9 @@ describe('POST /api/transactions/import-preview contract', () => {
     beforeEach(() => {
         mocks.requireCurrentUserId.mockReset().mockResolvedValue('owner-a');
         mocks.previewCardTransactionImport.mockReset().mockResolvedValue({
-            toImport: [], duplicates: [], conflicts: [],
+            toImport: [],
+            duplicates: [],
+            conflicts: [],
         });
     });
 
@@ -61,29 +65,41 @@ describe('POST /api/transactions/import-preview contract', () => {
         expect(response.status).toBe(200);
         expect(response.headers.get('Cache-Control')).toBe('no-store');
         expect(mocks.previewCardTransactionImport).toHaveBeenCalledWith(
-            expect.anything(), 'owner-a', 'card-a', payload.transactions,
+            expect.anything(),
+            'owner-a',
+            'card-a',
+            payload.transactions,
         );
     });
 
     it('serializes bigint cents in both candidates and existing conflicts', async () => {
         mocks.previewCardTransactionImport.mockResolvedValue({
-            toImport: [{
-                cardId: 'card-a', providerTransactionId: 'provider-1',
-                description: 'Groceries', amountInCents: BigInt(1250),
-                occurredAt: new Date('2026-11-15T12:00:00.000Z'),
-            }],
-            duplicates: [],
-            conflicts: [{
-                candidate: {
-                    cardId: 'card-a', providerTransactionId: 'provider-2',
-                    description: 'Lunch', amountInCents: BigInt(2500),
+            toImport: [
+                {
+                    cardId: 'card-a',
+                    providerTransactionId: 'provider-1',
+                    description: 'Groceries',
+                    amountInCents: BigInt(1250),
                     occurredAt: new Date('2026-11-15T12:00:00.000Z'),
                 },
-                existing: {
-                    cardId: 'card-a', providerTransactionId: 'provider-2',
-                    amountInCents: BigInt(2000),
+            ],
+            duplicates: [],
+            conflicts: [
+                {
+                    candidate: {
+                        cardId: 'card-a',
+                        providerTransactionId: 'provider-2',
+                        description: 'Lunch',
+                        amountInCents: BigInt(2500),
+                        occurredAt: new Date('2026-11-15T12:00:00.000Z'),
+                    },
+                    existing: {
+                        cardId: 'card-a',
+                        providerTransactionId: 'provider-2',
+                        amountInCents: BigInt(2000),
+                    },
                 },
-            }],
+            ],
         });
         const response = await POST(request(payload));
         const body = await response.json();
@@ -102,7 +118,8 @@ describe('POST /api/transactions/import-preview contract', () => {
     it('rejects missing card and malformed JSON', async () => {
         expect((await POST(request({ transactions: [] }))).status).toBe(400);
         const malformed = new Request('http://localhost/api/transactions/import-preview', {
-            method: 'POST', body: '{invalid',
+            method: 'POST',
+            body: '{invalid',
         });
         expect((await POST(malformed)).status).toBe(400);
         expect(mocks.previewCardTransactionImport).not.toHaveBeenCalled();

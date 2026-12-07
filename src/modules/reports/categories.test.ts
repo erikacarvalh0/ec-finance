@@ -15,9 +15,10 @@ describe('category spending breakdown', () => {
     });
 
     it('returns a zero total and no bars when categories have no spending', () => {
-        expect(summarizeCategorySpending([
-            { categoryId: 'a', name: 'Casa', spentInCents: BigInt(0) },
-        ])).toEqual({ totalInCents: BigInt(0), categories: [] });
+        expect(summarizeCategorySpending([{ categoryId: 'a', name: 'Casa', spentInCents: BigInt(0) }])).toEqual({
+            totalInCents: BigInt(0),
+            categories: [],
+        });
     });
 
     it('does not allow negative recorded spending to distort percentage charts', () => {

@@ -25,19 +25,28 @@ describe('PostgreSQL income lifecycle', () => {
         await prisma.$disconnect();
     });
     it('edits, ends, archives and restores a recurring income without losing history', async () => {
-        const input = { type: 'RECURRING' as const, amountInCents: '10000',
-            responsible: 'Tenant', description: 'Rent', date: '2027-01-15' };
+        const input = {
+            type: 'RECURRING' as const,
+            amountInCents: '10000',
+            responsible: 'Tenant',
+            description: 'Rent',
+            date: '2027-01-15',
+        };
         const income = await createIncome(prisma, ownerId, input);
         const edit = { ...input, amountInCents: '12000', endsOn: '2027-02-15' };
         await expect(updateOwnedIncome(prisma, otherId, income.id, edit)).rejects.toThrow('Record not found');
         await updateOwnedIncome(prisma, ownerId, income.id, edit);
         const months = await getUserCashflowForecast(prisma, ownerId, new Date('2027-01-01T00:00:00Z'), 3);
-        expect(months.map(month => month.incomeTotalInCents)).toEqual([BigInt(12000), BigInt(12000), BigInt(0)]);
+        expect(months.map((month) => month.incomeTotalInCents)).toEqual([BigInt(12000), BigInt(12000), BigInt(0)]);
         expect(await setIncomeArchived(prisma, otherId, income.id, true)).toBe(false);
         expect(await setIncomeArchived(prisma, ownerId, income.id, true)).toBe(true);
         expect((await listFilteredIncomes(prisma, ownerId, { search: 'Rent' })).incomes).toHaveLength(0);
-        expect((await listFilteredIncomes(prisma, ownerId, { archived: true, type: 'RECURRING' })).incomes[0].id).toBe(income.id);
+        expect((await listFilteredIncomes(prisma, ownerId, { archived: true, type: 'RECURRING' })).incomes[0].id).toBe(
+            income.id,
+        );
         expect(await setIncomeArchived(prisma, ownerId, income.id, false)).toBe(true);
-        expect((await listFilteredIncomes(prisma, ownerId, { search: 'Rent' })).incomes[0].amountInCents).toBe(BigInt(12000));
+        expect((await listFilteredIncomes(prisma, ownerId, { search: 'Rent' })).incomes[0].amountInCents).toBe(
+            BigInt(12000),
+        );
     });
 });

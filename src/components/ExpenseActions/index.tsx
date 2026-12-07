@@ -5,7 +5,8 @@ import { createPortal } from 'react-dom';
 import { Button } from '@/components/ecds-v1/compat';
 import styles from './index.module.css';
 
-export type ExpenseAction = 'details' | 'edit' | 'pay' | 'reopen' | 'installments' | 'archive' | 'restore' | 'delete' | 'end';
+export type ExpenseAction =
+    'details' | 'edit' | 'pay' | 'reopen' | 'installments' | 'archive' | 'restore' | 'delete' | 'end';
 
 export function ExpenseActions({
     description,
@@ -35,9 +36,8 @@ export function ExpenseActions({
             const menu = menuRef.current?.getBoundingClientRect();
             if (!anchor || !menu) return;
             const below = window.innerHeight - anchor.bottom;
-            const top = below >= menu.height + 8 || below >= anchor.top
-                ? anchor.bottom + 4
-                : anchor.top - menu.height - 4;
+            const top =
+                below >= menu.height + 8 || below >= anchor.top ? anchor.bottom + 4 : anchor.top - menu.height - 4;
             setPosition({
                 top: Math.max(8, Math.min(top, window.innerHeight - menu.height - 8)),
                 left: Math.max(8, Math.min(anchor.right - menu.width, window.innerWidth - menu.width - 8)),
@@ -62,20 +62,33 @@ export function ExpenseActions({
             document.removeEventListener('pointerdown', handleOutside);
         };
     }, [open]);
-    const actions: Array<[ExpenseAction, string]> = entity === 'income' ? (archived ? [['restore', 'Restaurar entrada']] : [['edit', 'Editar entrada'], ['end', 'Encerrar recorrência'], ['archive', 'Arquivar entrada']]) : [
-        ['details', 'Ver detalhes'],
-        ...(!archived ? [
-            ['edit', 'Editar despesa'],
-            paid ? ['reopen', 'Marcar como pendente'] : ['pay', 'Marcar como paga'],
-        ] as Array<[ExpenseAction, string]> : []),
-        ...(installments > 1 ? [['installments', 'Visualizar parcelas']] as Array<[ExpenseAction, string]> : []),
-        ...(archived ? [
-            ['restore', 'Restaurar despesa'],
-            ['delete', 'Excluir permanentemente'],
-        ] : [
-            ['archive', 'Arquivar despesa'],
-        ]) as Array<[ExpenseAction, string]>,
-    ];
+    const actions: Array<[ExpenseAction, string]> =
+        entity === 'income'
+            ? archived
+                ? [['restore', 'Restaurar entrada']]
+                : [
+                      ['edit', 'Editar entrada'],
+                      ['end', 'Encerrar recorrência'],
+                      ['archive', 'Arquivar entrada'],
+                  ]
+            : [
+                  ['details', 'Ver detalhes'],
+                  ...(!archived
+                      ? ([
+                            ['edit', 'Editar despesa'],
+                            paid ? ['reopen', 'Marcar como pendente'] : ['pay', 'Marcar como paga'],
+                        ] as Array<[ExpenseAction, string]>)
+                      : []),
+                  ...(installments > 1
+                      ? ([['installments', 'Visualizar parcelas']] as Array<[ExpenseAction, string]>)
+                      : []),
+                  ...((archived
+                      ? [
+                            ['restore', 'Restaurar despesa'],
+                            ['delete', 'Excluir permanentemente'],
+                        ]
+                      : [['archive', 'Arquivar despesa']]) as Array<[ExpenseAction, string]>),
+              ];
 
     function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
         if (event.key === 'Escape') {
@@ -85,7 +98,7 @@ export function ExpenseActions({
     }
 
     function handleToggle() {
-        setOpen(previous => !previous);
+        setOpen((previous) => !previous);
     }
 
     function handleAction(action: ExpenseAction) {
@@ -95,19 +108,34 @@ export function ExpenseActions({
 
     return (
         <div ref={triggerRef} className={styles['expense-actions']} onKeyDown={handleKeyDown}>
-            <Button variant="ghost" type="button" aria-label={`Ações de ${description}`} aria-expanded={open} onClick={handleToggle}>
+            <Button
+                variant="ghost"
+                type="button"
+                aria-label={`Ações de ${description}`}
+                aria-expanded={open}
+                onClick={handleToggle}
+            >
                 …
             </Button>
-            {open && createPortal(
-                <div ref={menuRef} className={styles['expense-actions__menu']} style={position}>
-                    {actions.filter(([action]) => handlers[action]).map(([action, label]) => (
-                        <Button variant="ghost" className={styles['expense-actions__item']} key={action} type="button" onClick={() => handleAction(action)}>
-                            {label}
-                        </Button>
-                    ))}
-                </div>,
-                document.body,
-            )}
+            {open &&
+                createPortal(
+                    <div ref={menuRef} className={styles['expense-actions__menu']} style={position}>
+                        {actions
+                            .filter(([action]) => handlers[action])
+                            .map(([action, label]) => (
+                                <Button
+                                    variant="ghost"
+                                    className={styles['expense-actions__item']}
+                                    key={action}
+                                    type="button"
+                                    onClick={() => handleAction(action)}
+                                >
+                                    {label}
+                                </Button>
+                            ))}
+                    </div>,
+                    document.body,
+                )}
         </div>
     );
 }

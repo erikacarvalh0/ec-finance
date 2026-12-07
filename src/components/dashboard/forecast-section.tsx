@@ -10,14 +10,19 @@ export async function ForecastSection({ userId, year, month }: DashboardScope) {
     const selectedMonth = monthStart(year, month);
 
     return (
-        <Card padding="lg" className={`${dashboardStyles.card} ${overviewStyles['dashboard-overview__card']} ${overviewStyles['dashboard-overview__card--forecast']}`}>
+        <Card
+            padding="lg"
+            className={`${dashboardStyles.card} ${overviewStyles['dashboard-overview__card']} ${overviewStyles['dashboard-overview__card--forecast']}`}
+        >
             <div className={overviewStyles['dashboard-overview__header']}>
                 <h2>Previsão dos próximos meses</h2>
-                <Link href="/forecast" className={overviewStyles['dashboard-overview__link']}>Ver planejamento →</Link>
+                <Link href="/forecast" className={overviewStyles['dashboard-overview__link']}>
+                    Ver planejamento →
+                </Link>
             </div>
             <p>
-                Parcelas e recorrências calculadas a partir dos registros existentes.
-                São previsões, não cobranças confirmadas.
+                Parcelas e recorrências calculadas a partir dos registros existentes. São previsões, não cobranças
+                confirmadas.
             </p>
             <div className={overviewStyles['dashboard-overview__table-scroll']}>
                 <table className={overviewStyles['dashboard-overview__table']}>
@@ -33,14 +38,26 @@ export async function ForecastSection({ userId, year, month }: DashboardScope) {
                     </thead>
                     <tbody>
                         {forecast.map((month) => {
-                            const isCurrentMonth = month.year === year && month.month === selectedMonth.getUTCMonth() + 1;
-                            const balanceClass = month.balanceInCents >= BigInt(0)
-                                ? overviewStyles['dashboard-overview__balance--positive']
-                                : overviewStyles['dashboard-overview__balance--negative'];
+                            const isCurrentMonth =
+                                month.year === year && month.month === selectedMonth.getUTCMonth() + 1;
+                            const balanceClass =
+                                month.balanceInCents >= BigInt(0)
+                                    ? overviewStyles['dashboard-overview__balance--positive']
+                                    : overviewStyles['dashboard-overview__balance--negative'];
 
                             return (
-                                <tr key={`${month.year}-${month.month}`} className={isCurrentMonth ? overviewStyles['dashboard-overview__row--current'] : undefined}>
-                                    <td>{String(month.month).padStart(2, '0')}/{month.year}{isCurrentMonth && <span className={overviewStyles['dashboard-overview__badge']}>Atual</span>}</td>
+                                <tr
+                                    key={`${month.year}-${month.month}`}
+                                    className={
+                                        isCurrentMonth ? overviewStyles['dashboard-overview__row--current'] : undefined
+                                    }
+                                >
+                                    <td>
+                                        {String(month.month).padStart(2, '0')}/{month.year}
+                                        {isCurrentMonth && (
+                                            <span className={overviewStyles['dashboard-overview__badge']}>Atual</span>
+                                        )}
+                                    </td>
                                     <td>{formatCurrency(month.expenseTotalInCents)}</td>
                                     <td>{formatCurrency(month.incomeTotalInCents)}</td>
                                     <td className={balanceClass}>{formatCurrency(month.balanceInCents)}</td>

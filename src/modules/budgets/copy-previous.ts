@@ -5,19 +5,11 @@ type Database = Pick<PrismaClient, 'categoryBudget'>;
 
 export function previousBudgetPeriod(period: string): string {
     const { start } = monthBounds(period);
-    const previous = new Date(Date.UTC(
-        start.getUTCFullYear(),
-        start.getUTCMonth() - 1,
-        1,
-    ));
+    const previous = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() - 1, 1));
     return `${previous.getUTCFullYear()}-${String(previous.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
-export async function copyPreviousMonthBudgets(
-    database: Database,
-    userId: string,
-    targetPeriod: string,
-) {
+export async function copyPreviousMonthBudgets(database: Database, userId: string, targetPeriod: string) {
     if (!userId.trim()) {
         throw new Error('Authenticated user is required');
     }
@@ -31,7 +23,7 @@ export async function copyPreviousMonthBudgets(
     }
 
     const result = await database.categoryBudget.createMany({
-        data: source.map(budget => ({
+        data: source.map((budget) => ({
             userId,
             categoryId: budget.categoryId,
             period: targetPeriod,

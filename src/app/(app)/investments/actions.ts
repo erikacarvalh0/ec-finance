@@ -20,9 +20,14 @@ async function newInvestmentRows(userId: string, id: string, search: string): Pr
         const now = new Date();
         const filters = Object.fromEntries(new URLSearchParams(search)) as InvestmentsSearchParams;
         const investments = await loadPortfolio(prisma, userId, now);
-        const investment = investments.find(item => item.id === id);
+        const investment = investments.find((item) => item.id === id);
         if (!investment || !matchesInvestmentFilters(investment, filters, now)) return [];
-        return [investmentRowData(investment, { totalInCents: summarizeInvestmentPortfolio(investments).totalInCents, now })];
+        return [
+            investmentRowData(investment, {
+                totalInCents: summarizeInvestmentPortfolio(investments).totalInCents,
+                now,
+            }),
+        ];
     } catch {
         // The investment is saved; the page re-render will still show it.
         return [];
@@ -31,10 +36,13 @@ async function newInvestmentRows(userId: string, id: string, search: string): Pr
 
 // Arguments come from the client: createInvestment re-validates them with zod.
 export async function createInvestmentAction(input: unknown, search = ''): Promise<ActionResult<InvestmentRowData[]>> {
-    return runAction(async () => {
-        const userId = await requireCurrentUserId();
-        const investment = await createInvestment(prisma, userId, input as Parameters<typeof createInvestment>[2]);
-        revalidatePath('/investments');
-        return newInvestmentRows(userId, investment.id, typeof search === 'string' ? search : '');
-    }, { invalidMessage: 'Invalid investment' });
+    return runAction(
+        async () => {
+            const userId = await requireCurrentUserId();
+            const investment = await createInvestment(prisma, userId, input as Parameters<typeof createInvestment>[2]);
+            revalidatePath('/investments');
+            return newInvestmentRows(userId, investment.id, typeof search === 'string' ? search : '');
+        },
+        { invalidMessage: 'Invalid investment' },
+    );
 }

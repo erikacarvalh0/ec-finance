@@ -18,15 +18,39 @@ const snapshot = { id: 'snap-a', amountInCents: '50000', recordedAt: '2026-01-10
 
 function Page() {
     // Server items never change here: only the editor can update the list.
-    return <LiveListProvider><ul><LiveRows liveKey={LIVE_LISTS.investmentSnapshots('inv-a')} rows={[
-        { id: 'snap-a', node: <li><InvestmentSnapshotEditor investmentId="inv-a" snapshot={snapshot} /></li> },
-    ]} /></ul></LiveListProvider>;
+    return (
+        <LiveListProvider>
+            <ul>
+                <LiveRows
+                    liveKey={LIVE_LISTS.investmentSnapshots('inv-a')}
+                    rows={[
+                        {
+                            id: 'snap-a',
+                            node: (
+                                <li>
+                                    <InvestmentSnapshotEditor investmentId="inv-a" snapshot={snapshot} />
+                                </li>
+                            ),
+                        },
+                    ]}
+                />
+            </ul>
+        </LiveListProvider>
+    );
 }
 
 describe('investment snapshot editor', () => {
     it('shows a correction right away', async () => {
         const user = userEvent.setup();
-        vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ snapshot: { id: 'snap-a', amountInCents: '61234', recordedAt: '2026-01-15' } }) }));
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue({
+                ok: true,
+                json: async () => ({
+                    snapshot: { id: 'snap-a', amountInCents: '61234', recordedAt: '2026-01-15' },
+                }),
+            }),
+        );
         render(<Page />);
         expect(screen.getByRole('listitem').textContent).toContain('10/01/2026 — R$ 500.00');
 

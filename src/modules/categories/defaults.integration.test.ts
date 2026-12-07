@@ -13,9 +13,9 @@ describe('category defaults on PostgreSQL', () => {
             userId = user.id;
             const categories = await db.category.findMany({ where: { userId } });
             expect(categories).toHaveLength(10);
-            expect(categories.filter(c => c.type === 'EXPENSE')).toHaveLength(5);
-            expect(categories.filter(c => c.type === 'INCOME')).toHaveLength(5);
-            const food = categories.find(c => c.name === 'Alimentação')!;
+            expect(categories.filter((c) => c.type === 'EXPENSE')).toHaveLength(5);
+            expect(categories.filter((c) => c.type === 'INCOME')).toHaveLength(5);
+            const food = categories.find((c) => c.name === 'Alimentação')!;
             expect(food.color).toBe('#16C6A2');
             expect(food.iconBackground).toBe('#D4F7EE');
             await db.category.delete({ where: { id: food.id } });

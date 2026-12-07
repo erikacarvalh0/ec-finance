@@ -11,15 +11,18 @@ export async function GET() {
         const userId = await requireCurrentUserId();
         const investments = await listInvestments(prisma, userId);
 
-        return Response.json({
-            investments: investments.map((investment) => ({
-                ...investment,
-                snapshots: investment.snapshots.map((snapshot) => ({
-                    ...snapshot,
-                    amountInCents: snapshot.amountInCents.toString(),
+        return Response.json(
+            {
+                investments: investments.map((investment) => ({
+                    ...investment,
+                    snapshots: investment.snapshots.map((snapshot) => ({
+                        ...snapshot,
+                        amountInCents: snapshot.amountInCents.toString(),
+                    })),
                 })),
-            })),
-        }, { headers: { 'Cache-Control': 'no-store' } });
+            },
+            { headers: { 'Cache-Control': 'no-store' } },
+        );
     } catch (error) {
         return toErrorResponse(error);
     }

@@ -5,10 +5,7 @@ import { markCardTransactionFixed } from '@/modules/finance/fixed-expenses-servi
 
 export const runtime = 'nodejs';
 
-export async function POST(
-    _request: Request,
-    { params }: { params: Promise<{ id: string }> },
-) {
+export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
     try {
         const userId = await requireCurrentUserId();
         const { id } = await params;

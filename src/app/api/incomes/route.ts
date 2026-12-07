@@ -11,12 +11,15 @@ export async function GET() {
         const userId = await requireCurrentUserId();
         const incomes = await listIncomes(prisma, userId);
 
-        return Response.json({
-            incomes: incomes.map((income) => ({
-                ...income,
-                amountInCents: income.amountInCents.toString(),
-            })),
-        }, { headers: { 'Cache-Control': 'no-store' } });
+        return Response.json(
+            {
+                incomes: incomes.map((income) => ({
+                    ...income,
+                    amountInCents: income.amountInCents.toString(),
+                })),
+            },
+            { headers: { 'Cache-Control': 'no-store' } },
+        );
     } catch (error) {
         return toErrorResponse(error);
     }
@@ -27,12 +30,15 @@ export async function POST(request: Request) {
         const userId = await requireCurrentUserId();
         const income = await createIncome(prisma, userId, await request.json());
 
-        return Response.json({
-            income: {
-                ...income,
-                amountInCents: income.amountInCents.toString(),
+        return Response.json(
+            {
+                income: {
+                    ...income,
+                    amountInCents: income.amountInCents.toString(),
+                },
             },
-        }, { status: 201 });
+            { status: 201 },
+        );
     } catch (error) {
         return toErrorResponse(error, { invalidMessage: 'Invalid income' });
     }

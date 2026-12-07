@@ -61,14 +61,7 @@ export function CardSettingsForm({ card }: { card?: CardSettings }) {
             </label>
             <label>
                 Dia do vencimento
-                <Input
-                    name="dueDay"
-                    type="number"
-                    min={1}
-                    max={31}
-                    defaultValue={card?.dueDay ?? 20}
-                    required
-                />
+                <Input name="dueDay" type="number" min={1} max={31} defaultValue={card?.dueDay ?? 20} required />
             </label>
             <Button type="submit" disabled={submit.pending}>
                 {card ? 'Atualizar datas' : 'Adicionar cartão'}
@@ -118,7 +111,9 @@ export function LinkImportedTransactionForm({
                 }))}
                 required
             />
-            <Button size="sm" type="submit" disabled={submit.pending}>Vincular compra</Button>
+            <Button size="sm" type="submit" disabled={submit.pending}>
+                Vincular compra
+            </Button>
             <span role="status">{submit.error}</span>
             <FormFeedback message={submit.success} />
         </form>

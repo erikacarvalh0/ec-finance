@@ -9,12 +9,14 @@ if (!(process.env.DATABASE_URL ?? '').includes('ec_finance_test')) {
 
 const prisma = new PrismaClient();
 const runId = randomUUID();
-const batch = [{
-    providerTransactionId: 'concurrent-purchase',
-    description: 'Groceries',
-    amountInCents: '3200',
-    occurredAt: '2026-11-15T12:00:00.000Z',
-}];
+const batch = [
+    {
+        providerTransactionId: 'concurrent-purchase',
+        description: 'Groceries',
+        amountInCents: '3200',
+        occurredAt: '2026-11-15T12:00:00.000Z',
+    },
+];
 
 describe('concurrent card import idempotency in PostgreSQL', () => {
     let ownerId = '';
@@ -30,8 +32,10 @@ describe('concurrent card import idempotency in PostgreSQL', () => {
         });
         const card = await prisma.creditCard.create({
             data: {
-                userId: ownerId, connectionId: connection.id,
-                externalAccountId: `concurrent-card-${runId}`, name: 'Concurrency card',
+                userId: ownerId,
+                connectionId: connection.id,
+                externalAccountId: `concurrent-card-${runId}`,
+                name: 'Concurrency card',
             },
         });
         cardId = card.id;
@@ -54,7 +58,8 @@ describe('concurrent card import idempotency in PostgreSQL', () => {
         expect(results.reduce((sum, result) => sum + result.duplicateCount, 0)).toBe(1);
         const persisted = await prisma.transaction.findMany({
             where: {
-                userId: ownerId, cardId,
+                userId: ownerId,
+                cardId,
                 providerTransactionId: 'concurrent-purchase',
             },
         });

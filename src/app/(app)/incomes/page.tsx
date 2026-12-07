@@ -14,11 +14,7 @@ import { requirePageUser } from '@/lib/auth/require-user';
 
 export const dynamic = 'force-dynamic';
 
-export default async function IncomesPage({
-    searchParams,
-}: {
-    searchParams: Promise<IncomesSearchParams>;
-}) {
+export default async function IncomesPage({ searchParams }: { searchParams: Promise<IncomesSearchParams> }) {
     const user = await requirePageUser();
 
     const { filters: view, archiveRequested } = parseIncomesView(await searchParams);
@@ -39,10 +35,18 @@ export default async function IncomesPage({
     return (
         <>
             <div className={`finance-page ${styles['incomes-page']}`}>
-            <IncomeHeader categories={categories.map(({ id, name }) => ({ id, name }))} />
-            <IncomeSummary summary={summary} />
-            <IncomeCharts data={charts} />
-            <IncomeHistory hasActive={activeCount > 0} hasArchived={archivedCount > 0} filters={filters} categories={categories} page={page} pages={pages} rows={buildIncomeRows(incomes, { categories, archived })} />
+                <IncomeHeader categories={categories.map(({ id, name }) => ({ id, name }))} />
+                <IncomeSummary summary={summary} />
+                <IncomeCharts data={charts} />
+                <IncomeHistory
+                    hasActive={activeCount > 0}
+                    hasArchived={archivedCount > 0}
+                    filters={filters}
+                    categories={categories}
+                    page={page}
+                    pages={pages}
+                    rows={buildIncomeRows(incomes, { categories, archived })}
+                />
             </div>
         </>
     );

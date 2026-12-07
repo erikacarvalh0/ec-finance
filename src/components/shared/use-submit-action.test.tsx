@@ -36,9 +36,11 @@ describe('useSubmitAction', () => {
     it('shows the thrown error message without refreshing', async () => {
         const { result } = renderHook(() => useSubmitAction());
 
-        await act(() => result.current.run(async () => {
-            throw new Error('Informe um valor válido.');
-        }));
+        await act(() =>
+            result.current.run(async () => {
+                throw new Error('Informe um valor válido.');
+            }),
+        );
 
         expect(result.current.error).toBe('Informe um valor válido.');
         expect(result.current.success).toBe('');
@@ -62,7 +64,12 @@ describe('useSubmitAction', () => {
         let finish: () => void = () => undefined;
         let running: Promise<void> = Promise.resolve();
         act(() => {
-            running = result.current.run(() => new Promise<void>((resolve) => { finish = resolve; }));
+            running = result.current.run(
+                () =>
+                    new Promise<void>((resolve) => {
+                        finish = resolve;
+                    }),
+            );
         });
 
         expect(result.current.pending).toBe(true);

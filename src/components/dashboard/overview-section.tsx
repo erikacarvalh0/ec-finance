@@ -20,7 +20,10 @@ export async function OverviewSection({ userId, year, month }: DashboardScope) {
         loadRecentMonths(userId, thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() + 1),
     ]);
     const recorded = summarizeDashboardRecordedCashflow(recordedMonths);
-    const overdue = getOverdueExpenseTotals(recentMonths.flatMap((item) => item.expenses), now);
+    const overdue = getOverdueExpenseTotals(
+        recentMonths.flatMap((item) => item.expenses),
+        now,
+    );
 
     return (
         <FinancialOverview

@@ -8,18 +8,28 @@ import type { InvoicePaymentItem } from './invoice-payment-item';
 import { formatDate } from '@/lib/format';
 
 /** Manual invoice payments, including ones just registered in the form (see live-list). */
-export function InvoicePaymentList({ cardId, period, payments: serverPayments }: { cardId: string; period: string; payments: InvoicePaymentItem[] }) {
+export function InvoicePaymentList({
+    cardId,
+    period,
+    payments: serverPayments,
+}: {
+    cardId: string;
+    period: string;
+    payments: InvoicePaymentItem[];
+}) {
     const payments = useLiveItems(LIVE_LISTS.invoicePayments(cardId, period), serverPayments);
-    return <>
-        {payments.length === 0 && <p>Nenhum pagamento registrado.</p>}
-        <ul className="valuation-history">
-            {payments.map((payment) => (
-                <li key={payment.id}>
-                    {formatDate(new Date(payment.paidAt + 'T00:00:00Z'))}
-                    {' — '}
-                    {formatCurrency(BigInt(payment.amountInCents))}
-                </li>
-            ))}
-        </ul>
-    </>;
+    return (
+        <>
+            {payments.length === 0 && <p>Nenhum pagamento registrado.</p>}
+            <ul className="valuation-history">
+                {payments.map((payment) => (
+                    <li key={payment.id}>
+                        {formatDate(new Date(payment.paidAt + 'T00:00:00Z'))}
+                        {' — '}
+                        {formatCurrency(BigInt(payment.amountInCents))}
+                    </li>
+                ))}
+            </ul>
+        </>
+    );
 }

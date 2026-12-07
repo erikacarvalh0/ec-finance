@@ -17,10 +17,7 @@ export async function GET() {
         const userId = await requireCurrentUserId();
         const categories = await listCategories(prisma, userId);
 
-        return Response.json(
-            { categories },
-            { headers: { 'Cache-Control': 'no-store' } },
-        );
+        return Response.json({ categories }, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
         return toErrorResponse(error);
     }

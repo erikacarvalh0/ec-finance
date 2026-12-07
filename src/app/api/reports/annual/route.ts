@@ -18,9 +18,7 @@ export async function GET(request: NextRequest) {
         return Response.json({ error: 'Invalid annual reporting year' }, { status: 400 });
     }
 
-    const months = await getUserMonthlyCashflowReport(
-        prisma, session.user.id, new Date(Date.UTC(year, 0, 1)), 12,
-    );
+    const months = await getUserMonthlyCashflowReport(prisma, session.user.id, new Date(Date.UTC(year, 0, 1)), 12);
     const annual = summarizeAnnualCashflow(year, months);
 
     return new Response('\uFEFF' + formatAnnualCashflowCsv([annual]), {

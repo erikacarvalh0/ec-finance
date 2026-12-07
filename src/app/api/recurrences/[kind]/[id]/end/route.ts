@@ -10,10 +10,7 @@ const endSchema = z.object({
     endsOn: z.iso.date(),
 });
 
-export async function PATCH(
-    request: Request,
-    { params }: { params: Promise<{ kind: string; id: string }> },
-) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ kind: string; id: string }> }) {
     try {
         const userId = await requireCurrentUserId();
         const { kind, id } = await params;
@@ -25,9 +22,12 @@ export async function PATCH(
         const data = endSchema.parse(await request.json());
         await endOwnedRecurrence(prisma, userId, kind, id, data.endsOn);
 
-        return Response.json({ endsOn: data.endsOn }, {
-            headers: { 'Cache-Control': 'no-store' },
-        });
+        return Response.json(
+            { endsOn: data.endsOn },
+            {
+                headers: { 'Cache-Control': 'no-store' },
+            },
+        );
     } catch (error) {
         return toErrorResponse(error, { invalidMessage: 'Invalid recurrence end date' });
     }

@@ -13,30 +13,40 @@ describe('income history filters and pagination', () => {
     });
 
     it('only accepts supported income types and short search queries', () => {
-        expect(parseIncomeHistoryFilters({ type: 'SALARY', search: '  salary  ' }))
-            .toEqual({ type: 'SALARY', search: 'salary', cursor: undefined });
-        expect(() => parseIncomeHistoryFilters({ type: 'INVALID' } as unknown as Parameters<typeof parseIncomeHistoryFilters>[0])).toThrow();
+        expect(parseIncomeHistoryFilters({ type: 'SALARY', search: '  salary  ' })).toEqual({
+            type: 'SALARY',
+            search: 'salary',
+            cursor: undefined,
+        });
+        expect(() =>
+            parseIncomeHistoryFilters({ type: 'INVALID' } as unknown as Parameters<
+                typeof parseIncomeHistoryFilters
+            >[0]),
+        ).toThrow();
         expect(() => parseIncomeHistoryFilters({ search: 'x'.repeat(101) })).toThrow();
     });
 
     it('queries only the authenticated owner and filters by income type and name', async () => {
         await listFilteredIncomes(db, 'owner-a', {
-            type: 'RECURRING', search: 'rent',
+            type: 'RECURRING',
+            search: 'rent',
         });
 
-        expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: {
-                userId: 'owner-a',
-                archivedAt: null,
-                type: 'RECURRING',
-                OR: [
-                    { description: { contains: 'rent', mode: 'insensitive' } },
-                    { responsible: { contains: 'rent', mode: 'insensitive' } },
-                ],
-            },
-            take: 21,
-            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        }));
+        expect(findMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: {
+                    userId: 'owner-a',
+                    archivedAt: null,
+                    type: 'RECURRING',
+                    OR: [
+                        { description: { contains: 'rent', mode: 'insensitive' } },
+                        { responsible: { contains: 'rent', mode: 'insensitive' } },
+                    ],
+                },
+                take: 21,
+                orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+            }),
+        );
     });
 
     it('returns a stable cursor without losing entries across pages', async () => {
@@ -53,21 +63,25 @@ describe('income history filters and pagination', () => {
 
         await listFilteredIncomes(db, 'owner-a', { cursor: 'income-19' });
 
-        expect(findMany).toHaveBeenLastCalledWith(expect.objectContaining({
-            cursor: { id: 'income-19' },
-            skip: 1,
-        }));
+        expect(findMany).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                cursor: { id: 'income-19' },
+                skip: 1,
+            }),
+        );
     });
 
     it('filters archived records without exposing another user', async () => {
         await listFilteredIncomes(db, 'owner-a', { archived: true });
 
-        expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({
-                userId: 'owner-a',
-                archivedAt: { not: null },
+        expect(findMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({
+                    userId: 'owner-a',
+                    archivedAt: { not: null },
+                }),
             }),
-        }));
+        );
     });
 
     it('rejects anonymous access before database reads', async () => {

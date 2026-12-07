@@ -16,12 +16,11 @@ describe('recorded cashflow reports', () => {
             ],
             [{ amountInCents: BigInt(4500), date: new Date('2026-11-15T00:00:00Z') }],
         );
-        expect(result.map((month) => [month.incomeInCents, month.expenseInCents, month.netInCents]))
-            .toEqual([
-                [BigInt(20000), BigInt(11000), BigInt(9000)],
-                [BigInt(10000), BigInt(0), BigInt(10000)],
-                [BigInt(0), BigInt(0), BigInt(0)],
-            ]);
+        expect(result.map((month) => [month.incomeInCents, month.expenseInCents, month.netInCents])).toEqual([
+            [BigInt(20000), BigInt(11000), BigInt(9000)],
+            [BigInt(10000), BigInt(0), BigInt(10000)],
+            [BigInt(0), BigInt(0), BigInt(0)],
+        ]);
     });
 
     it('queries only the signed-in user and a bounded period', async () => {
@@ -34,13 +33,13 @@ describe('recorded cashflow reports', () => {
             transaction: { findMany: transactionFind },
         } as unknown as Parameters<typeof getUserMonthlyCashflowReport>[0];
 
-        await getUserMonthlyCashflowReport(
-            database, 'owner-a', new Date('2026-11-01T00:00:00Z'), 6,
-        );
+        await getUserMonthlyCashflowReport(database, 'owner-a', new Date('2026-11-01T00:00:00Z'), 6);
         for (const spy of [incomeFind, expenseFind, transactionFind]) {
-            expect(spy).toHaveBeenCalledWith(expect.objectContaining({
-                where: expect.objectContaining({ userId: 'owner-a' }),
-            }));
+            expect(spy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    where: expect.objectContaining({ userId: 'owner-a' }),
+                }),
+            );
         }
     });
 
@@ -52,12 +51,12 @@ describe('recorded cashflow reports', () => {
             transaction: { findMany },
         } as unknown as Parameters<typeof getUserMonthlyCashflowReport>[0];
 
-        await expect(getUserMonthlyCashflowReport(
-            database, ' ', new Date('2026-11-01T00:00:00Z'), 6,
-        )).rejects.toThrow();
-        await expect(getUserMonthlyCashflowReport(
-            database, 'owner-a', new Date('2026-11-01T00:00:00Z'), 37,
-        )).rejects.toThrow();
+        await expect(
+            getUserMonthlyCashflowReport(database, ' ', new Date('2026-11-01T00:00:00Z'), 6),
+        ).rejects.toThrow();
+        await expect(
+            getUserMonthlyCashflowReport(database, 'owner-a', new Date('2026-11-01T00:00:00Z'), 37),
+        ).rejects.toThrow();
         expect(findMany).not.toHaveBeenCalled();
     });
 });
@@ -69,19 +68,29 @@ describe('combined financial report filters', () => {
             { amountInCents: BigInt(1001), date: new Date('2026-11-05'), linkedTransactionId: 'txn' },
             { amountInCents: BigInt(502), date: new Date('2026-11-05'), linkedTransactionId: null },
         ]);
-        const transaction = vi.fn().mockResolvedValue([
-            { amountInCents: BigInt(1001), occurredAt: new Date('2026-11-05') },
-        ]);
+        const transaction = vi
+            .fn()
+            .mockResolvedValue([{ amountInCents: BigInt(1001), occurredAt: new Date('2026-11-05') }]);
         const database = {
-            income: { findMany: income }, expense: { findMany: expense },
+            income: { findMany: income },
+            expense: { findMany: expense },
             transaction: { findMany: transaction },
         } as unknown as Parameters<typeof getUserMonthlyCashflowReport>[0];
-        const [month] = await getUserMonthlyCashflowReport(database, 'owner', new Date('2026-11-01'), 1, 'category', 'card');
+        const [month] = await getUserMonthlyCashflowReport(
+            database,
+            'owner',
+            new Date('2026-11-01'),
+            1,
+            'category',
+            'card',
+        );
         expect(income).not.toHaveBeenCalled();
         for (const query of [expense, transaction]) {
-            expect(query).toHaveBeenCalledWith(expect.objectContaining({
-                where: expect.objectContaining({ userId: 'owner', categoryId: 'category', cardId: 'card' }),
-            }));
+            expect(query).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    where: expect.objectContaining({ userId: 'owner', categoryId: 'category', cardId: 'card' }),
+                }),
+            );
         }
         expect(month.expenseInCents).toBe(BigInt(1503));
         expect(month.netInCents).toBe(BigInt(-1503));

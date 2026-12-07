@@ -15,10 +15,7 @@ export function summarizeInvoicePayments(
     now: Date,
     closingDate: Date,
 ): InvoicePaymentSummary {
-    const paidInCents = payments.reduce(
-        (sum, payment) => sum + payment.amountInCents,
-        BigInt(0),
-    );
+    const paidInCents = payments.reduce((sum, payment) => sum + payment.amountInCents, BigInt(0));
 
     if (paidInCents < BigInt(0) || paidInCents > invoice.totalInCents) {
         throw new ConflictError('Payments exceed invoice total');

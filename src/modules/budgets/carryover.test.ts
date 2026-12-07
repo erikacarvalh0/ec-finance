@@ -8,12 +8,14 @@ describe('monthly budget carryover preview', () => {
     });
 
     it('adds unspent previous budget to the current remaining amount', () => {
-        expect(calculateBudgetCarryover({
-            previousLimitInCents: BigInt(10000),
-            previousSpentInCents: BigInt(6000),
-            currentLimitInCents: BigInt(12000),
-            currentSpentInCents: BigInt(5000),
-        })).toEqual({
+        expect(
+            calculateBudgetCarryover({
+                previousLimitInCents: BigInt(10000),
+                previousSpentInCents: BigInt(6000),
+                currentLimitInCents: BigInt(12000),
+                currentSpentInCents: BigInt(5000),
+            }),
+        ).toEqual({
             previousUnusedInCents: BigInt(4000),
             currentRemainingInCents: BigInt(7000),
             combinedAvailableInCents: BigInt(11000),
@@ -21,21 +23,25 @@ describe('monthly budget carryover preview', () => {
     });
 
     it('does not carry previous overspending forward as a negative credit', () => {
-        expect(calculateBudgetCarryover({
-            previousLimitInCents: BigInt(10000),
-            previousSpentInCents: BigInt(13000),
-            currentLimitInCents: BigInt(12000),
-            currentSpentInCents: BigInt(5000),
-        }).combinedAvailableInCents).toBe(BigInt(7000));
+        expect(
+            calculateBudgetCarryover({
+                previousLimitInCents: BigInt(10000),
+                previousSpentInCents: BigInt(13000),
+                currentLimitInCents: BigInt(12000),
+                currentSpentInCents: BigInt(5000),
+            }).combinedAvailableInCents,
+        ).toBe(BigInt(7000));
     });
 
     it('does not carry over missing previous budgets', () => {
-        expect(calculateBudgetCarryover({
-            previousLimitInCents: null,
-            previousSpentInCents: BigInt(2000),
-            currentLimitInCents: BigInt(5000),
-            currentSpentInCents: BigInt(1000),
-        }).previousUnusedInCents).toBe(BigInt(0));
+        expect(
+            calculateBudgetCarryover({
+                previousLimitInCents: null,
+                previousSpentInCents: BigInt(2000),
+                currentLimitInCents: BigInt(5000),
+                currentSpentInCents: BigInt(1000),
+            }).previousUnusedInCents,
+        ).toBe(BigInt(0));
     });
 
     it('keeps current overspending visible and never rounds money through Number', () => {
@@ -54,11 +60,13 @@ describe('monthly budget carryover preview', () => {
 
     it('rejects invalid periods and negative budget values', () => {
         expect(() => previousBudgetPeriod('2026-13')).toThrow();
-        expect(() => calculateBudgetCarryover({
-            previousLimitInCents: BigInt(-1),
-            previousSpentInCents: BigInt(0),
-            currentLimitInCents: BigInt(100),
-            currentSpentInCents: BigInt(0),
-        })).toThrow();
+        expect(() =>
+            calculateBudgetCarryover({
+                previousLimitInCents: BigInt(-1),
+                previousSpentInCents: BigInt(0),
+                currentLimitInCents: BigInt(100),
+                currentSpentInCents: BigInt(0),
+            }),
+        ).toThrow();
     });
 });

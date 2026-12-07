@@ -13,7 +13,7 @@ export function InvestmentPageSize({ size, query }: { size: number; query: strin
             label="Itens por página"
             value={String(size)}
             options={PAGE_SIZE_OPTIONS}
-            onValueChange={value => {
+            onValueChange={(value) => {
                 const params = new URLSearchParams(query);
                 params.set('size', value);
                 params.set('page', '1');

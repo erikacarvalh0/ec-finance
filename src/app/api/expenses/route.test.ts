@@ -27,20 +27,17 @@ describe('POST /api/expenses missing resources', () => {
         mocks.requireCurrentUserId.mockResolvedValue('owner-a');
     });
 
-    it.each(['Category not found', 'Card not found'])(
-        'returns the matching 404 error for %s',
-        async (message) => {
-            mocks.createExpense.mockRejectedValue(new NotFoundError(message));
-            const request = new Request('http://localhost/api/expenses', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ description: 'Groceries', amountInCents: '1250' }),
-            });
+    it.each(['Category not found', 'Card not found'])('returns the matching 404 error for %s', async (message) => {
+        mocks.createExpense.mockRejectedValue(new NotFoundError(message));
+        const request = new Request('http://localhost/api/expenses', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ description: 'Groceries', amountInCents: '1250' }),
+        });
 
-            const response = await POST(request);
+        const response = await POST(request);
 
-            expect(response.status).toBe(404);
-            expect(await response.json()).toEqual({ error: message });
-        },
-    );
+        expect(response.status).toBe(404);
+        expect(await response.json()).toEqual({ error: message });
+    });
 });

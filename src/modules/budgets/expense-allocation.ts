@@ -13,15 +13,16 @@ export type BudgetExpenseInput = {
 
 export function calculateBudgetExpenseAmount(expense: BudgetExpenseInput, period: string): bigint {
     if (expense.type === 'FIXED') {
-        return allocateRecurringExpenseToMonth({
-            amountInCents: expense.amountInCents,
-            date: expense.date,
-            endsOn: expense.endsOn ?? null,
-        }, period);
+        return allocateRecurringExpenseToMonth(
+            {
+                amountInCents: expense.amountInCents,
+                date: expense.date,
+                endsOn: expense.endsOn ?? null,
+            },
+            period,
+        );
     }
-    if (expense.paymentMethod === 'CREDIT'
-        && expense.card?.closingDay != null
-        && expense.card.dueDay != null) {
+    if (expense.paymentMethod === 'CREDIT' && expense.card?.closingDay != null && expense.card.dueDay != null) {
         return allocateCardInstallmentToDueMonth(expense, expense.card, period);
     }
     return allocateInstallmentToMonth(expense, period);

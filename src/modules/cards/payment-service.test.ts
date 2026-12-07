@@ -18,12 +18,14 @@ describe('recording manual invoice payments', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         findCard.mockResolvedValue({ id: 'card-a', closingDay: 10, dueDay: 20 });
-        findPurchases.mockResolvedValue([{
-            id: 'charge-a',
-            description: 'Groceries',
-            amountInCents: BigInt(10000),
-            occurredAt: new Date('2026-11-08T00:00:00.000Z'),
-        }]);
+        findPurchases.mockResolvedValue([
+            {
+                id: 'charge-a',
+                description: 'Groceries',
+                amountInCents: BigInt(10000),
+                occurredAt: new Date('2026-11-08T00:00:00.000Z'),
+            },
+        ]);
         findExpenses.mockResolvedValue([]);
         listPayments.mockResolvedValue([]);
         findExisting.mockResolvedValue(null);
@@ -59,10 +61,12 @@ describe('recording manual invoice payments', () => {
     });
 
     it('rejects an overpayment before writing to the database', async () => {
-        await expect(recordInvoicePayment(db, 'owner-a', 'card-a', '2026-11', {
-            ...input,
-            amountInCents: '10001',
-        })).rejects.toThrow('Payment exceeds remaining invoice balance');
+        await expect(
+            recordInvoicePayment(db, 'owner-a', 'card-a', '2026-11', {
+                ...input,
+                amountInCents: '10001',
+            }),
+        ).rejects.toThrow('Payment exceeds remaining invoice balance');
 
         expect(insertPayment).not.toHaveBeenCalled();
     });
@@ -70,8 +74,7 @@ describe('recording manual invoice payments', () => {
     it('prevents cross-tenant writes when card ownership fails', async () => {
         findCard.mockResolvedValue(null);
 
-        await expect(recordInvoicePayment(db, 'owner-b', 'card-a', '2026-11', input))
-            .rejects.toThrow('Card not found');
+        await expect(recordInvoicePayment(db, 'owner-b', 'card-a', '2026-11', input)).rejects.toThrow('Card not found');
 
         expect(insertPayment).not.toHaveBeenCalled();
     });
@@ -104,17 +107,20 @@ describe('recording manual invoice payments', () => {
             paidAt: new Date('2026-11-16T00:00:00.000Z'),
         });
 
-        await expect(recordInvoicePayment(db, 'owner-a', 'card-a', '2026-11', input))
-            .rejects.toThrow('Payment request key already used');
+        await expect(recordInvoicePayment(db, 'owner-a', 'card-a', '2026-11', input)).rejects.toThrow(
+            'Payment request key already used',
+        );
 
         expect(insertPayment).not.toHaveBeenCalled();
     });
 
     it.each(['0', '-100', '1.5', 'abc'])('rejects invalid payment cents %s', async (amountInCents) => {
-        await expect(recordInvoicePayment(db, 'owner-a', 'card-a', '2026-11', {
-            ...input,
-            amountInCents,
-        })).rejects.toThrow();
+        await expect(
+            recordInvoicePayment(db, 'owner-a', 'card-a', '2026-11', {
+                ...input,
+                amountInCents,
+            }),
+        ).rejects.toThrow();
 
         expect(insertPayment).not.toHaveBeenCalled();
     });

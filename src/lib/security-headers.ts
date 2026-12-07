@@ -11,9 +11,7 @@ export const securityHeaders = [
 ] as const;
 
 export function productionSecurityHeaders(production: boolean) {
-    return production ? [
-        { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
-    ] : [];
+    return production ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000' }] : [];
 }
 
 /**

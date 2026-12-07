@@ -7,8 +7,12 @@ type Cashflow = {
 
 export type MoneyWeightedReturn = {
     percentage: number | null;
-    method: 'MWR_XIRR' | 'UNAVAILABLE_VALUATIONS'
-        | 'UNAVAILABLE_STARTING_BALANCE' | 'INVALID_CASHFLOWS' | 'NO_UNIQUE_SOLUTION';
+    method:
+        | 'MWR_XIRR'
+        | 'UNAVAILABLE_VALUATIONS'
+        | 'UNAVAILABLE_STARTING_BALANCE'
+        | 'INVALID_CASHFLOWS'
+        | 'NO_UNIQUE_SOLUTION';
 };
 
 const MS_PER_YEAR = 365.25 * 24 * 60 * 60 * 1000;
@@ -20,10 +24,7 @@ const MS_PER_YEAR = 365.25 * 24 * 60 * 60 * 1000;
  * A single sign-changing bracket is required; no arbitrary result is returned
  * for irregular or unsolvable cashflow patterns.
  */
-export function calculateMoneyWeightedReturn(
-    valuations: Valuation[],
-    cashflows: Cashflow[],
-): MoneyWeightedReturn {
+export function calculateMoneyWeightedReturn(valuations: Valuation[], cashflows: Cashflow[]): MoneyWeightedReturn {
     const sorted = [...valuations].sort((a, b) => a.recordedAt.getTime() - b.recordedAt.getTime());
     const first = sorted[0];
     const last = sorted.at(-1);
@@ -33,11 +34,16 @@ export function calculateMoneyWeightedReturn(
     if (first.amountInCents <= BigInt(0)) {
         return { percentage: null, method: 'UNAVAILABLE_STARTING_BALANCE' };
     }
-    if (last.amountInCents < BigInt(0) || cashflows.some((flow) =>
-        flow.amountInCents <= BigInt(0)
-        || !Number.isFinite(flow.occurredAt.getTime())
-        || flow.occurredAt <= first.recordedAt
-        || flow.occurredAt >= last.recordedAt)) {
+    if (
+        last.amountInCents < BigInt(0) ||
+        cashflows.some(
+            (flow) =>
+                flow.amountInCents <= BigInt(0) ||
+                !Number.isFinite(flow.occurredAt.getTime()) ||
+                flow.occurredAt <= first.recordedAt ||
+                flow.occurredAt >= last.recordedAt,
+        )
+    ) {
         return { percentage: null, method: 'INVALID_CASHFLOWS' };
     }
     const entries = [
@@ -51,15 +57,17 @@ export function calculateMoneyWeightedReturn(
     if (entries.some((entry) => !Number.isFinite(entry.amount))) {
         return { percentage: null, method: 'INVALID_CASHFLOWS' };
     }
-    const npv = (rate: number) => entries.reduce((sum, entry) =>
-        sum + entry.amount / Math.pow(1 + rate,
-            (entry.date - first.recordedAt.getTime()) / MS_PER_YEAR), 0);
+    const npv = (rate: number) =>
+        entries.reduce(
+            (sum, entry) =>
+                sum + entry.amount / Math.pow(1 + rate, (entry.date - first.recordedAt.getTime()) / MS_PER_YEAR),
+            0,
+        );
     let low = -0.999999;
     let high = 1000000;
     let lowValue = npv(low);
     const highValue = npv(high);
-    if (!Number.isFinite(lowValue) || !Number.isFinite(highValue)
-        || lowValue * highValue > 0) {
+    if (!Number.isFinite(lowValue) || !Number.isFinite(highValue) || lowValue * highValue > 0) {
         return { percentage: null, method: 'NO_UNIQUE_SOLUTION' };
     }
     for (let index = 0; index < 160; index += 1) {

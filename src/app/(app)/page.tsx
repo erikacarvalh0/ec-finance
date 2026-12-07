@@ -37,17 +37,17 @@ export default async function DashboardPage({
     return (
         <div data-full-bleed className={dashboardStyles.main}>
             <div className={dashboardStyles.dashboard}>
-                <DashboardHeader
-                    name={user.name ?? user.email}
-                    month={periodKey(scope.year, scope.month)}
-                />
+                <DashboardHeader name={user.name ?? user.email} month={periodKey(scope.year, scope.month)} />
                 <Suspense fallback={<SectionSkeleton height={140} />}>
                     <OverviewSection {...scope} />
                 </Suspense>
                 <Suspense fallback={<SectionSkeleton height={360} />}>
                     <IndicatorsSection {...scope} />
                 </Suspense>
-                <section className={overviewStyles['dashboard-overview']} aria-label="Planejamento e acompanhamento financeiro">
+                <section
+                    className={overviewStyles['dashboard-overview']}
+                    aria-label="Planejamento e acompanhamento financeiro"
+                >
                     <Suspense fallback={<SectionSkeleton height={420} />}>
                         <ForecastSection {...scope} />
                     </Suspense>

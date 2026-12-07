@@ -10,10 +10,7 @@ const month = (period: string, income: number, expense: number) => ({
 
 describe('annual recorded cashflow comparison', () => {
     it('aggregates 12 recorded months into a single annual total', () => {
-        const result = summarizeAnnualCashflow(2026, [
-            month('2026-01', 20000, 15000),
-            month('2026-02', 10000, 3000),
-        ]);
+        const result = summarizeAnnualCashflow(2026, [month('2026-01', 20000, 15000), month('2026-02', 10000, 3000)]);
         expect(result).toEqual({
             year: 2026,
             incomeInCents: BigInt(30000),
@@ -35,19 +32,19 @@ describe('annual recorded cashflow comparison', () => {
 
     it('rejects months from another year and duplicates rather than silently double-counting', () => {
         expect(() => summarizeAnnualCashflow(2026, [month('2025-12', 1, 1)])).toThrow();
-        expect(() => summarizeAnnualCashflow(2026, [
-            month('2026-01', 1, 1), month('2026-01', 1, 1),
-        ])).toThrow();
+        expect(() => summarizeAnnualCashflow(2026, [month('2026-01', 1, 1), month('2026-01', 1, 1)])).toThrow();
     });
 
     it('handles negative net balances and preserves exact bigint totals', () => {
         const large = BigInt('90071992547409930');
-        const result = summarizeAnnualCashflow(2026, [{
-            period: '2026-12',
-            incomeInCents: BigInt(0),
-            expenseInCents: large,
-            netInCents: -large,
-        }]);
+        const result = summarizeAnnualCashflow(2026, [
+            {
+                period: '2026-12',
+                incomeInCents: BigInt(0),
+                expenseInCents: large,
+                netInCents: -large,
+            },
+        ]);
         expect(result.netInCents).toBe(-large);
     });
 

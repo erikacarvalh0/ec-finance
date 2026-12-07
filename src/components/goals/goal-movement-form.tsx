@@ -19,20 +19,23 @@ export function GoalMovementForm({ goalId }: { goalId: string }) {
         const form = event.currentTarget;
         const data = new FormData(form);
 
-        await submit.run(async () => {
-            const result = await addGoalMovementAction(goalId, {
-                type: String(data.get('type')),
-                amountInCents: reaisInputToCents(String(data.get('amount') ?? ''), {
-                    invalid: 'Informe um valor válido, com até duas casas decimais.',
-                    notPositive: 'Informe um valor maior que zero.',
-                }),
-            });
-            if (!result.ok) throw new Error('Não foi possível registrar a movimentação.');
-            // The action revalidates the page (totals) and returns the new movement, shown right away.
-            push(result.data.map(goalMovementItem));
-            form.reset();
-            return 'Movimentação registrada.';
-        }, { refresh: 'action' });
+        await submit.run(
+            async () => {
+                const result = await addGoalMovementAction(goalId, {
+                    type: String(data.get('type')),
+                    amountInCents: reaisInputToCents(String(data.get('amount') ?? ''), {
+                        invalid: 'Informe um valor válido, com até duas casas decimais.',
+                        notPositive: 'Informe um valor maior que zero.',
+                    }),
+                });
+                if (!result.ok) throw new Error('Não foi possível registrar a movimentação.');
+                // The action revalidates the page (totals) and returns the new movement, shown right away.
+                push(result.data.map(goalMovementItem));
+                form.reset();
+                return 'Movimentação registrada.';
+            },
+            { refresh: 'action' },
+        );
     }
 
     return (
@@ -47,10 +50,13 @@ export function GoalMovementForm({ goalId }: { goalId: string }) {
                 defaultValue="DEPOSIT"
                 required
             />
-            <label>Valor (R$)
+            <label>
+                Valor (R$)
                 <input name="amount" inputMode="decimal" placeholder="100,00" required />
             </label>
-            <button type="submit" disabled={submit.pending}>Registrar</button>
+            <button type="submit" disabled={submit.pending}>
+                Registrar
+            </button>
             <span role="status">{submit.error}</span>
             <FormFeedback message={submit.success} />
         </form>

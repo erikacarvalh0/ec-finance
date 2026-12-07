@@ -6,7 +6,11 @@ import { Button } from '@/components/ecds-v1/compat';
 import { ExpenseArchiveButton } from '@/components/finance/expense-archive-button';
 import { ExpenseDetails, type ExpenseDetailsData } from './index';
 
-export function ExpenseDetailsDialog({ id, expense, archived }: {
+export function ExpenseDetailsDialog({
+    id,
+    expense,
+    archived,
+}: {
     id: string;
     expense: ExpenseDetailsData;
     archived: boolean;
@@ -23,7 +27,9 @@ export function ExpenseDetailsDialog({ id, expense, archived }: {
 
     return (
         <>
-            <Button type="button" onClick={openDialog}>Ver detalhes</Button>
+            <Button type="button" onClick={openDialog}>
+                Ver detalhes
+            </Button>
             <Dialog
                 isOpen={open}
                 toggleDialog={closeDialog}

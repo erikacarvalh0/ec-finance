@@ -41,7 +41,7 @@ export function InvestmentSnapshotEditor({
                 errorMessage: 'Não foi possível corrigir o valor.',
                 preferApiError: false,
             });
-            const saved = await response.json().catch(() => null) as { snapshot?: typeof snapshot } | null;
+            const saved = (await response.json().catch(() => null)) as { snapshot?: typeof snapshot } | null;
             if (saved?.snapshot) setCorrected({ from: snapshot, value: saved.snapshot });
             setEditing(false);
             return 'Atualização corrigida.';
@@ -61,37 +61,41 @@ export function InvestmentSnapshotEditor({
         });
     }
 
-    return (<>
-        {formatDate(new Date(shown.recordedAt + 'T00:00:00Z'))}
-        {' — R$ '}
-        {(Number(shown.amountInCents) / 100).toFixed(2)}
-        <div>
-            <Button type="button" size="sm" variant="secondary" onClick={() => setEditing(!editing)}>
-                {editing ? 'Fechar edição' : 'Corrigir'}
-            </Button>
-            <Button type="button" size="sm" variant="secondary" disabled={submit.pending} onClick={remove}>
-                Excluir
-            </Button>
-            {editing && (
-                <form className="finance-form" onSubmit={save}>
-                    <label>
-                        Saldo atualizado (R$)
-                        <Input
-                            name="amount"
-                            inputMode="decimal"
-                            defaultValue={centsToReaisInput(shown.amountInCents)}
-                            required
-                        />
-                    </label>
-                    <label>
-                        Data
-                        <Input name="date" type="date" defaultValue={shown.recordedAt} required />
-                    </label>
-                    <Button type="submit" disabled={submit.pending}>Salvar correção</Button>
-                </form>
-            )}
-            <span role="status">{submit.error}</span>
-            <FormFeedback message={submit.success} />
-        </div>
-    </>);
+    return (
+        <>
+            {formatDate(new Date(shown.recordedAt + 'T00:00:00Z'))}
+            {' — R$ '}
+            {(Number(shown.amountInCents) / 100).toFixed(2)}
+            <div>
+                <Button type="button" size="sm" variant="secondary" onClick={() => setEditing(!editing)}>
+                    {editing ? 'Fechar edição' : 'Corrigir'}
+                </Button>
+                <Button type="button" size="sm" variant="secondary" disabled={submit.pending} onClick={remove}>
+                    Excluir
+                </Button>
+                {editing && (
+                    <form className="finance-form" onSubmit={save}>
+                        <label>
+                            Saldo atualizado (R$)
+                            <Input
+                                name="amount"
+                                inputMode="decimal"
+                                defaultValue={centsToReaisInput(shown.amountInCents)}
+                                required
+                            />
+                        </label>
+                        <label>
+                            Data
+                            <Input name="date" type="date" defaultValue={shown.recordedAt} required />
+                        </label>
+                        <Button type="submit" disabled={submit.pending}>
+                            Salvar correção
+                        </Button>
+                    </form>
+                )}
+                <span role="status">{submit.error}</span>
+                <FormFeedback message={submit.success} />
+            </div>
+        </>
+    );
 }

@@ -13,54 +13,55 @@ export default async function ForecastPage() {
 
     const today = new Date();
     const thisMonth = currentMonthStart(today);
-    const start = new Date(Date.UTC(
-        thisMonth.getUTCFullYear(),
-        thisMonth.getUTCMonth() - 6,
-        1,
-    ));
-    const months = await getUserCashflowForecast(
-        prisma,
-        user.id,
-        start,
-        24,
-    );
+    const start = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() - 6, 1));
+    const months = await getUserCashflowForecast(prisma, user.id, start, 24);
 
     return (
         <>
             <div className="finance-page">
-            <ForecastScenario history={months.slice(0,6).map(month => ({
-                period: `${month.year}-${String(month.month).padStart(2,'0')}`,
-                incomeInCents: month.incomeTotalInCents.toString(),
-                expenseInCents: month.expenseTotalInCents.toString(),
-            }))} months={months.slice(6).map(month => ({
-                period: `${month.year}-${String(month.month).padStart(2,'0')}`,
-                incomeInCents: month.incomeTotalInCents.toString(),
-                expenseInCents: month.expenseTotalInCents.toString(),
-            }))}/>
-            <ForecastDetails initialPeriod={currentMonth(today)} months={months.slice(0, 12).map(month => ({
-                period: `${month.year}-${String(month.month).padStart(2, '0')}`,
-                expense: month.expenseTotalInCents.toString(),
-                income: month.incomeTotalInCents.toString(),
-                balance: month.balanceInCents.toString(),
-                paid: month.settledExpenseInCents.toString(),
-                pendingExpense: month.pendingExpenseInCents.toString(),
-                received: month.settledIncomeInCents.toString(),
-                pendingIncome: month.pendingIncomeInCents.toString(),
-                expenses: month.expenses.map(item => ({
-                    sourceId: item.sourceId,
-                    description: item.description + (item.installmentCount > 1 ? ` (${item.installmentNumber}/${item.installmentCount})` : ''),
-                    planned: item.amountInCents.toString(),
-                    status: item.status,
-                    overdue: isOccurrenceOverdue(item.status, item.dueDate, today),
-                })),
-                incomes: month.incomes.map(item => ({
-                    sourceId: item.sourceId,
-                    description: item.description,
-                    planned: item.amountInCents.toString(),
-                    status: item.status,
-                    overdue: false,
-                })),
-            }))} />
+                <ForecastScenario
+                    history={months.slice(0, 6).map((month) => ({
+                        period: `${month.year}-${String(month.month).padStart(2, '0')}`,
+                        incomeInCents: month.incomeTotalInCents.toString(),
+                        expenseInCents: month.expenseTotalInCents.toString(),
+                    }))}
+                    months={months.slice(6).map((month) => ({
+                        period: `${month.year}-${String(month.month).padStart(2, '0')}`,
+                        incomeInCents: month.incomeTotalInCents.toString(),
+                        expenseInCents: month.expenseTotalInCents.toString(),
+                    }))}
+                />
+                <ForecastDetails
+                    initialPeriod={currentMonth(today)}
+                    months={months.slice(0, 12).map((month) => ({
+                        period: `${month.year}-${String(month.month).padStart(2, '0')}`,
+                        expense: month.expenseTotalInCents.toString(),
+                        income: month.incomeTotalInCents.toString(),
+                        balance: month.balanceInCents.toString(),
+                        paid: month.settledExpenseInCents.toString(),
+                        pendingExpense: month.pendingExpenseInCents.toString(),
+                        received: month.settledIncomeInCents.toString(),
+                        pendingIncome: month.pendingIncomeInCents.toString(),
+                        expenses: month.expenses.map((item) => ({
+                            sourceId: item.sourceId,
+                            description:
+                                item.description +
+                                (item.installmentCount > 1
+                                    ? ` (${item.installmentNumber}/${item.installmentCount})`
+                                    : ''),
+                            planned: item.amountInCents.toString(),
+                            status: item.status,
+                            overdue: isOccurrenceOverdue(item.status, item.dueDate, today),
+                        })),
+                        incomes: month.incomes.map((item) => ({
+                            sourceId: item.sourceId,
+                            description: item.description,
+                            planned: item.amountInCents.toString(),
+                            status: item.status,
+                            overdue: false,
+                        })),
+                    }))}
+                />
             </div>
         </>
     );

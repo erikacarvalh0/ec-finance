@@ -2,7 +2,15 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
-import { LiveListGate, LiveListProvider, LiveRows, usePushLiveItems, useUpdateLiveItems, type LiveChanges, type LiveRow } from './index';
+import {
+    LiveListGate,
+    LiveListProvider,
+    LiveRows,
+    usePushLiveItems,
+    useUpdateLiveItems,
+    type LiveChanges,
+    type LiveRow,
+} from './index';
 
 afterEach(cleanup);
 
@@ -22,14 +30,20 @@ function Pusher({ liveKey }: { liveKey: string }) {
     return null;
 }
 const row = (id: string, text = id): LiveRow => ({ id, node: <li>{text}</li> });
-const texts = () => screen.queryAllByRole('listitem').map(item => item.textContent);
+const texts = () => screen.queryAllByRole('listitem').map((item) => item.textContent);
 
 function Page({ server, otherList = [] }: { server: LiveRow[]; otherList?: LiveRow[] }) {
-    return <LiveListProvider>
-        <Pusher liveKey="things" />
-        <ul aria-label="things"><LiveRows liveKey="things" rows={server} /></ul>
-        <ul aria-label="others"><LiveRows liveKey="others" rows={otherList} /></ul>
-    </LiveListProvider>;
+    return (
+        <LiveListProvider>
+            <Pusher liveKey="things" />
+            <ul aria-label="things">
+                <LiveRows liveKey="things" rows={server} />
+            </ul>
+            <ul aria-label="others">
+                <LiveRows liveKey="others" rows={otherList} />
+            </ul>
+        </LiveListProvider>
+    );
 }
 
 describe('live list', () => {
@@ -75,10 +89,14 @@ describe('live list', () => {
     });
 
     it('reveals a list that is hidden while empty once something is added', () => {
-        render(<LiveListProvider>
-            <Pusher liveKey="things" />
-            <LiveListGate liveKey="things" visible={false}><p>histórico</p></LiveListGate>
-        </LiveListProvider>);
+        render(
+            <LiveListProvider>
+                <Pusher liveKey="things" />
+                <LiveListGate liveKey="things" visible={false}>
+                    <p>histórico</p>
+                </LiveListGate>
+            </LiveListProvider>,
+        );
         expect(screen.queryByText('histórico')).toBeNull();
         act(() => push([row('a')]));
         expect(screen.getByText('histórico')).toBeTruthy();

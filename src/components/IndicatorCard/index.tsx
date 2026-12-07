@@ -30,16 +30,7 @@ type IndicatorCardProps = {
     tone?: 'positive' | 'negative';
 };
 
-export function IndicatorCard({
-    title,
-    value,
-    icon,
-    detail,
-    children,
-    footer,
-    tone,
-    highlighted,
-}: IndicatorCardProps) {
+export function IndicatorCard({ title, value, icon, detail, children, footer, tone, highlighted }: IndicatorCardProps) {
     const Icon = typeof icon === 'string' ? icons[icon as keyof typeof icons] : undefined;
 
     return (
@@ -53,15 +44,11 @@ export function IndicatorCard({
                     <strong className={styles['indicator-card__value']} data-tone={tone}>
                         {value}
                     </strong>
-                    {detail && (
-                        <small className={styles['indicator-card__detail']}>{detail}</small>
-                    )}
+                    {detail && <small className={styles['indicator-card__detail']}>{detail}</small>}
                     {children}
                 </div>
             </div>
-            {footer && (
-                <div className={styles['indicator-card__footer']}>{footer}</div>
-            )}
+            {footer && <div className={styles['indicator-card__footer']}>{footer}</div>}
         </article>
     );
 }

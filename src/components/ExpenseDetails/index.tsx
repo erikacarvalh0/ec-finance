@@ -12,7 +12,15 @@ export type ExpenseDetailsData = {
     status: string;
 };
 
-export function ExpenseDetails({ expense, children, footer }: { expense: ExpenseDetailsData; children?: ReactNode; footer?: ReactNode }) {
+export function ExpenseDetails({
+    expense,
+    children,
+    footer,
+}: {
+    expense: ExpenseDetailsData;
+    children?: ReactNode;
+    footer?: ReactNode;
+}) {
     const fields = [
         ['Tipo', expense.type],
         ['Categoria', expense.category],
@@ -24,7 +32,10 @@ export function ExpenseDetails({ expense, children, footer }: { expense: Expense
 
     return (
         <section className={styles['expense-details']}>
-            <div className={styles['expense-details__summary']}><strong>{expense.description}</strong><strong className={styles['expense-details__amount']}>{expense.amount}</strong></div>
+            <div className={styles['expense-details__summary']}>
+                <strong>{expense.description}</strong>
+                <strong className={styles['expense-details__amount']}>{expense.amount}</strong>
+            </div>
             <dl className={styles['expense-details__fields']}>
                 {fields.map(([label, value]) => (
                     <div key={label}>

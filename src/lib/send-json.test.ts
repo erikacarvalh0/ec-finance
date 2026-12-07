@@ -39,26 +39,33 @@ describe('sendJson', () => {
     it('throws the API error message when present', async () => {
         stubFetch({ ok: false, json: async () => ({ error: 'Categoria já existe.' }) });
 
-        await expect(sendJson('/api/categories', { body: {}, errorMessage: 'Falhou.' }))
-            .rejects.toThrow('Categoria já existe.');
+        await expect(sendJson('/api/categories', { body: {}, errorMessage: 'Falhou.' })).rejects.toThrow(
+            'Categoria já existe.',
+        );
     });
 
     it('falls back to the given message when the API body has no error', async () => {
-        stubFetch({ ok: false, json: async () => { throw new SyntaxError('not json'); } });
+        stubFetch({
+            ok: false,
+            json: async () => {
+                throw new SyntaxError('not json');
+            },
+        });
 
-        await expect(sendJson('/api/categories', { body: {}, errorMessage: 'Falhou.' }))
-            .rejects.toThrow('Falhou.');
+        await expect(sendJson('/api/categories', { body: {}, errorMessage: 'Falhou.' })).rejects.toThrow('Falhou.');
     });
 
     it('ignores the API error message when preferApiError is false', async () => {
         const json = vi.fn(async () => ({ error: 'Internal detail' }));
         stubFetch({ ok: false, json });
 
-        await expect(sendJson('/api/goals', {
-            body: {},
-            errorMessage: 'Não foi possível cadastrar a meta.',
-            preferApiError: false,
-        })).rejects.toThrow('Não foi possível cadastrar a meta.');
+        await expect(
+            sendJson('/api/goals', {
+                body: {},
+                errorMessage: 'Não foi possível cadastrar a meta.',
+                preferApiError: false,
+            }),
+        ).rejects.toThrow('Não foi possível cadastrar a meta.');
         expect(json).not.toHaveBeenCalled();
     });
 

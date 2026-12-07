@@ -11,20 +11,21 @@ type InstallmentExpense = {
  * Remainder cents are assigned to the earliest installments so the sum
  * exactly matches the original amount. Does not represent invoice due dates.
  */
-export function allocateInstallmentToMonth(
-    expense: InstallmentExpense,
-    period: string,
-): bigint {
+export function allocateInstallmentToMonth(expense: InstallmentExpense, period: string): bigint {
     const { start } = monthBounds(period);
-    if (expense.amountInCents < BigInt(0)
-        || !Number.isInteger(expense.installments)
-        || expense.installments < 1
-        || expense.installments > 360
-        || !Number.isFinite(expense.date.getTime())) {
+    if (
+        expense.amountInCents < BigInt(0) ||
+        !Number.isInteger(expense.installments) ||
+        expense.installments < 1 ||
+        expense.installments > 360 ||
+        !Number.isFinite(expense.date.getTime())
+    ) {
         throw new Error('Invalid installment expense');
     }
-    const offset = (start.getUTCFullYear() - expense.date.getUTCFullYear()) * 12
-        + start.getUTCMonth() - expense.date.getUTCMonth();
+    const offset =
+        (start.getUTCFullYear() - expense.date.getUTCFullYear()) * 12 +
+        start.getUTCMonth() -
+        expense.date.getUTCMonth();
     if (offset < 0 || offset >= expense.installments) {
         return BigInt(0);
     }
@@ -43,9 +44,11 @@ export function allocateRecurringExpenseToMonth(
     period: string,
 ): bigint {
     const { start, end } = monthBounds(period);
-    if (expense.amountInCents < BigInt(0)
-        || !Number.isFinite(expense.date.getTime())
-        || (expense.endsOn !== null && !Number.isFinite(expense.endsOn.getTime()))) {
+    if (
+        expense.amountInCents < BigInt(0) ||
+        !Number.isFinite(expense.date.getTime()) ||
+        (expense.endsOn !== null && !Number.isFinite(expense.endsOn.getTime()))
+    ) {
         throw new Error('Invalid recurring expense');
     }
     if (expense.date >= end || (expense.endsOn !== null && expense.endsOn < start)) {

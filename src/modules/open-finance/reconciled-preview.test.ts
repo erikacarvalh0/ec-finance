@@ -10,12 +10,14 @@ const database = {
 
 const batch = {
     cardExternalId: 'external-card',
-    transactions: [{
-        externalId: 'external-purchase',
-        description: 'Coffee',
-        amountInCents: '1200',
-        occurredAt: '2026-11-15T12:00:00.000Z',
-    }],
+    transactions: [
+        {
+            externalId: 'external-purchase',
+            description: 'Coffee',
+            amountInCents: '1200',
+            occurredAt: '2026-11-15T12:00:00.000Z',
+        },
+    ],
 };
 
 describe('reconciled provider preview', () => {
@@ -25,12 +27,11 @@ describe('reconciled provider preview', () => {
     });
 
     it('maps the provider card to its owner and previews new transactions', async () => {
-        const result = await previewReconciledProviderBatch(
-            database, 'owner-a', 'connection-a', batch,
-        );
+        const result = await previewReconciledProviderBatch(database, 'owner-a', 'connection-a', batch);
         expect(findCard).toHaveBeenCalledWith({
             where: {
-                userId: 'owner-a', connectionId: 'connection-a',
+                userId: 'owner-a',
+                connectionId: 'connection-a',
                 externalAccountId: 'external-card',
             },
             select: { id: true },
@@ -40,20 +41,24 @@ describe('reconciled provider preview', () => {
         expect(result.toImport[0].amountInCents).toBe('1200');
         expect(result.duplicates).toEqual([]);
         expect(result.conflicts).toEqual([]);
-        expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({ userId: 'owner-a', cardId: 'card-a' }),
-        }));
+        expect(findMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({ userId: 'owner-a', cardId: 'card-a' }),
+            }),
+        );
     });
 
     it('returns JSON-safe persisted duplicates without writing', async () => {
-        findMany.mockResolvedValue([{
-            cardId: 'card-a', providerTransactionId: 'external-purchase',
-            amountInCents: BigInt(1200), description: 'Coffee',
-            occurredAt: new Date('2026-11-15T12:00:00.000Z'),
-        }]);
-        const result = await previewReconciledProviderBatch(
-            database, 'owner-a', 'connection-a', batch,
-        );
+        findMany.mockResolvedValue([
+            {
+                cardId: 'card-a',
+                providerTransactionId: 'external-purchase',
+                amountInCents: BigInt(1200),
+                description: 'Coffee',
+                occurredAt: new Date('2026-11-15T12:00:00.000Z'),
+            },
+        ]);
+        const result = await previewReconciledProviderBatch(database, 'owner-a', 'connection-a', batch);
         expect(result.toImport).toEqual([]);
         expect(result.duplicates).toHaveLength(1);
         expect(result.duplicates[0].amountInCents).toBe('1200');
@@ -61,14 +66,16 @@ describe('reconciled provider preview', () => {
     });
 
     it('serializes conflicts when persisted values differ', async () => {
-        findMany.mockResolvedValue([{
-            cardId: 'card-a', providerTransactionId: 'external-purchase',
-            amountInCents: BigInt(2000), description: 'Coffee',
-            occurredAt: new Date('2026-11-15T12:00:00.000Z'),
-        }]);
-        const result = await previewReconciledProviderBatch(
-            database, 'owner-a', 'connection-a', batch,
-        );
+        findMany.mockResolvedValue([
+            {
+                cardId: 'card-a',
+                providerTransactionId: 'external-purchase',
+                amountInCents: BigInt(2000),
+                description: 'Coffee',
+                occurredAt: new Date('2026-11-15T12:00:00.000Z'),
+            },
+        ]);
+        const result = await previewReconciledProviderBatch(database, 'owner-a', 'connection-a', batch);
         expect(result.conflicts).toHaveLength(1);
         expect(result.conflicts[0].existing.amountInCents).toBe('2000');
         expect(() => JSON.stringify(result)).not.toThrow();
@@ -76,9 +83,9 @@ describe('reconciled provider preview', () => {
 
     it('fails closed for unmapped cards before reading transactions', async () => {
         findCard.mockResolvedValue(null);
-        await expect(previewReconciledProviderBatch(
-            database, 'owner-a', 'connection-a', batch,
-        )).rejects.toThrow('Provider card not found');
+        await expect(previewReconciledProviderBatch(database, 'owner-a', 'connection-a', batch)).rejects.toThrow(
+            'Provider card not found',
+        );
         expect(findMany).not.toHaveBeenCalled();
     });
 });

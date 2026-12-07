@@ -39,11 +39,7 @@ export async function listMonthCardTransactions(
 }
 
 /** Most recent card transactions, used to link manual expenses to imported ones. */
-export async function listRecentCardTransactions(
-    database: TransactionDatabase,
-    userId: string,
-    take = 100,
-) {
+export async function listRecentCardTransactions(database: TransactionDatabase, userId: string, take = 100) {
     requireOwnerId(userId);
 
     return database.transaction.findMany({

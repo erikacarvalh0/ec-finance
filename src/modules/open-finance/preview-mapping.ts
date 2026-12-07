@@ -4,10 +4,7 @@ import { normalizeCardImportBatch, type ProviderCardBatch } from './adapter';
  * Maps a validated provider payload to the authenticated card import preview
  * contract. The caller must resolve the provider card to a user-owned card.
  */
-export function mapProviderBatchToImportPreview(
-    batch: ProviderCardBatch,
-    ownedCardId: string,
-) {
+export function mapProviderBatchToImportPreview(batch: ProviderCardBatch, ownedCardId: string) {
     if (!ownedCardId.trim()) {
         throw new Error('An owned card mapping is required');
     }

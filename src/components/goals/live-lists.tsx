@@ -10,11 +10,23 @@ import { LIVE_LISTS } from '@/components/live-list/keys';
 export function GoalsGrid({ goals: serverGoals }: { goals: LiveRow[] }) {
     const goals = useLiveItems(LIVE_LISTS.goals, serverGoals);
     if (!goals.length) return <p>Nenhuma meta cadastrada.</p>;
-    return <div className="investment-grid">{goals.map(goal => <Fragment key={goal.id}>{goal.node}</Fragment>)}</div>;
+    return (
+        <div className="investment-grid">
+            {goals.map((goal) => (
+                <Fragment key={goal.id}>{goal.node}</Fragment>
+            ))}
+        </div>
+    );
 }
 
 export function GoalMovementHistory({ goalId, movements: serverMovements }: { goalId: string; movements: LiveRow[] }) {
     const movements = useLiveItems(LIVE_LISTS.goalMovements(goalId), serverMovements);
     if (!movements.length) return <p>Nenhuma movimentação registrada.</p>;
-    return <ul className="valuation-history">{movements.map(movement => <li key={movement.id}>{movement.node}</li>)}</ul>;
+    return (
+        <ul className="valuation-history">
+            {movements.map((movement) => (
+                <li key={movement.id}>{movement.node}</li>
+            ))}
+        </ul>
+    );
 }

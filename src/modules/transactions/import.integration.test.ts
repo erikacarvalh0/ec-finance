@@ -9,12 +9,14 @@ if (!(process.env.DATABASE_URL ?? '').includes('ec_finance_test')) {
 
 const prisma = new PrismaClient();
 const runId = randomUUID();
-const input = [{
-    providerTransactionId: 'purchase-1',
-    description: 'Groceries',
-    amountInCents: '2500',
-    occurredAt: '2026-11-15T12:00:00.000Z',
-}];
+const input = [
+    {
+        providerTransactionId: 'purchase-1',
+        description: 'Groceries',
+        amountInCents: '2500',
+        occurredAt: '2026-11-15T12:00:00.000Z',
+    },
+];
 
 describe('PostgreSQL atomic transaction import', () => {
     let ownerId = '';
@@ -39,14 +41,18 @@ describe('PostgreSQL atomic transaction import', () => {
         });
         const card = await prisma.creditCard.create({
             data: {
-                userId: ownerId, connectionId: ownerConnection.id,
-                externalAccountId: `owner-card-${runId}`, name: 'Owner card',
+                userId: ownerId,
+                connectionId: ownerConnection.id,
+                externalAccountId: `owner-card-${runId}`,
+                name: 'Owner card',
             },
         });
         const otherCard = await prisma.creditCard.create({
             data: {
-                userId: otherId, connectionId: otherConnection.id,
-                externalAccountId: `other-card-${runId}`, name: 'Other card',
+                userId: otherId,
+                connectionId: otherConnection.id,
+                externalAccountId: `other-card-${runId}`,
+                name: 'Other card',
             },
         });
         cardId = card.id;
@@ -73,29 +79,39 @@ describe('PostgreSQL atomic transaction import', () => {
     });
 
     it('rolls back the entire batch on an existing amount conflict', async () => {
-        await expect(importCardTransactions(prisma, ownerId, cardId, [
-            { ...input[0], amountInCents: '9999' },
-            { ...input[0], providerTransactionId: 'new-after-conflict' },
-        ])).rejects.toThrow('Conflicting imported transactions');
-        expect(await prisma.transaction.count({
-            where: { userId: ownerId, cardId, providerTransactionId: 'new-after-conflict' },
-        })).toBe(0);
+        await expect(
+            importCardTransactions(prisma, ownerId, cardId, [
+                { ...input[0], amountInCents: '9999' },
+                { ...input[0], providerTransactionId: 'new-after-conflict' },
+            ]),
+        ).rejects.toThrow('Conflicting imported transactions');
+        expect(
+            await prisma.transaction.count({
+                where: { userId: ownerId, cardId, providerTransactionId: 'new-after-conflict' },
+            }),
+        ).toBe(0);
     });
 
     it('blocks another user card and keeps tenant records separate', async () => {
-        await expect(importCardTransactions(prisma, otherId, cardId, input))
-            .rejects.toThrow('Credit card not found');
+        await expect(importCardTransactions(prisma, otherId, cardId, input)).rejects.toThrow('Credit card not found');
         const result = await importCardTransactions(prisma, otherId, otherCardId, input);
         expect(result).toEqual({ importedCount: 1, duplicateCount: 0 });
-        expect(await prisma.transaction.count({
-            where: { userId: otherId, cardId: otherCardId, providerTransactionId: 'purchase-1' },
-        })).toBe(1);
+        expect(
+            await prisma.transaction.count({
+                where: { userId: otherId, cardId: otherCardId, providerTransactionId: 'purchase-1' },
+            }),
+        ).toBe(1);
     });
 
     it('rejects invalid amounts without database writes', async () => {
-        await expect(importCardTransactions(prisma, ownerId, cardId, [{
-            ...input[0], amountInCents: '0',
-        }])).rejects.toThrow();
+        await expect(
+            importCardTransactions(prisma, ownerId, cardId, [
+                {
+                    ...input[0],
+                    amountInCents: '0',
+                },
+            ]),
+        ).rejects.toThrow();
         expect(await prisma.transaction.count({ where: { userId: ownerId, cardId } })).toBe(1);
     });
 });

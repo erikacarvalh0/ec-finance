@@ -10,30 +10,35 @@ type Database = Pick<
 
 const optionalEndDate = z.iso.date().nullable().optional();
 
-const expenseEditSchema = expenseInputSchema.safeExtend({
-    endsOn: optionalEndDate,
-}).superRefine((value, ctx) => {
-    if (value.endsOn && (value.type !== 'FIXED' || value.installments > 1)) {
-        ctx.addIssue({
-            code: 'custom',
-            path: ['endsOn'],
-            message: 'Only monthly fixed expenses can have an end date',
-        });
-    }
+const expenseEditSchema = expenseInputSchema
+    .safeExtend({
+        endsOn: optionalEndDate,
+    })
+    .superRefine((value, ctx) => {
+        if (value.endsOn && (value.type !== 'FIXED' || value.installments > 1)) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['endsOn'],
+                message: 'Only monthly fixed expenses can have an end date',
+            });
+        }
 
-    if (value.endsOn && value.date && value.endsOn < value.date) {
-        ctx.addIssue({
-            code: 'custom',
-            path: ['endsOn'],
-            message: 'End date must not precede the start date',
-        });
-    }
-});
+        if (value.endsOn && value.date && value.endsOn < value.date) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['endsOn'],
+                message: 'End date must not precede the start date',
+            });
+        }
+    });
 
 const incomeEditSchema = z.discriminatedUnion('type', [
     z.object({
         type: z.literal('SALARY'),
-        amountInCents: z.string().regex(/^[1-9]\d*$/).max(18),
+        amountInCents: z
+            .string()
+            .regex(/^[1-9]\d*$/)
+            .max(18),
         description: z.string().trim().min(1).max(255).optional(),
         date: z.iso.date().optional(),
         categoryId: z.string().trim().min(1).nullable().optional(),
@@ -41,24 +46,32 @@ const incomeEditSchema = z.discriminatedUnion('type', [
     }),
     z.object({
         type: z.literal('OTHER'),
-        amountInCents: z.string().regex(/^[1-9]\d*$/).max(18),
+        amountInCents: z
+            .string()
+            .regex(/^[1-9]\d*$/)
+            .max(18),
         description: z.string().trim().min(1).max(255).optional(),
         date: z.iso.date().optional(),
         categoryId: z.string().trim().min(1).nullable().optional(),
         endsOn: z.null().optional(),
     }),
-    z.object({
-        type: z.literal('RECURRING'),
-        amountInCents: z.string().regex(/^[1-9]\d*$/).max(18),
-        categoryId: z.string().trim().min(1).nullable().optional(),
-        responsible: z.string().trim().min(1).max(150).optional(),
-        description: z.string().trim().min(1).max(255),
-        date: z.iso.date(),
-        endsOn: optionalEndDate,
-    }).refine((data) => !data.endsOn || data.endsOn >= data.date, {
-        path: ['endsOn'],
-        message: 'End date must not precede the start date',
-    }),
+    z
+        .object({
+            type: z.literal('RECURRING'),
+            amountInCents: z
+                .string()
+                .regex(/^[1-9]\d*$/)
+                .max(18),
+            categoryId: z.string().trim().min(1).nullable().optional(),
+            responsible: z.string().trim().min(1).max(150).optional(),
+            description: z.string().trim().min(1).max(255),
+            date: z.iso.date(),
+            endsOn: optionalEndDate,
+        })
+        .refine((data) => !data.endsOn || data.endsOn >= data.date, {
+            path: ['endsOn'],
+            message: 'End date must not precede the start date',
+        }),
 ]);
 
 function toDate(value: string | null | undefined): Date | null {
@@ -83,10 +96,9 @@ export async function updateOwnedExpense(
     expenseId: string,
     input: z.input<typeof expenseEditSchema>,
 ) {
-    return database.$transaction(
-        (tx) => applyExpenseUpdate(tx, userId, expenseId, input),
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+    return database.$transaction((tx) => applyExpenseUpdate(tx, userId, expenseId, input), {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    });
 }
 
 async function applyExpenseUpdate(
@@ -133,7 +145,10 @@ async function applyExpenseUpdate(
         }
     }
 
-    if (data.cardId && !await database.creditCard.findFirst({ where: { id: data.cardId, userId }, select: { id: true } })) {
+    if (
+        data.cardId &&
+        !(await database.creditCard.findFirst({ where: { id: data.cardId, userId }, select: { id: true } }))
+    ) {
         throw new NotFoundError('Card not found');
     }
     return database.expense.update({
@@ -146,7 +161,7 @@ async function applyExpenseUpdate(
             date: toDate(data.date),
             installments: data.installments,
             categoryId: data.categoryId ?? null,
-            cardId: data.paymentMethod === 'CREDIT' ? data.cardId ?? null : null,
+            cardId: data.paymentMethod === 'CREDIT' ? (data.cardId ?? null) : null,
             endsOn: toDate(data.endsOn),
         },
     });
@@ -158,10 +173,9 @@ export async function updateOwnedIncome(
     incomeId: string,
     input: z.input<typeof incomeEditSchema>,
 ) {
-    return database.$transaction(
-        (tx) => applyIncomeUpdate(tx, userId, incomeId, input),
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+    return database.$transaction((tx) => applyIncomeUpdate(tx, userId, incomeId, input), {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    });
 }
 
 async function applyIncomeUpdate(
@@ -197,19 +211,36 @@ async function applyIncomeUpdate(
         throw new ConflictError('Settled occurrences prevent editing');
     }
 
-    if (data.type !== 'SALARY' && data.categoryId && !await database.category.findFirst({
-        where: { id: data.categoryId, userId, type: 'INCOME' },
-        select: { id: true },
-    })) throw new NotFoundError('Category not found');
+    if (
+        data.type !== 'SALARY' &&
+        data.categoryId &&
+        !(await database.category.findFirst({
+            where: { id: data.categoryId, userId, type: 'INCOME' },
+            select: { id: true },
+        }))
+    )
+        throw new NotFoundError('Category not found');
 
-    const salaryCategory = data.type === 'SALARY' ? await database.category.upsert({ where: { userId_type_name: { userId, type: 'INCOME', name: 'Salário' } }, create: { userId, type: 'INCOME', name: 'Salário' }, update: {}, select: { id: true } }) : null;
+    const salaryCategory =
+        data.type === 'SALARY'
+            ? await database.category.upsert({
+                  where: { userId_type_name: { userId, type: 'INCOME', name: 'Salário' } },
+                  create: { userId, type: 'INCOME', name: 'Salário' },
+                  update: {},
+                  select: { id: true },
+              })
+            : null;
     return database.income.update({
         where: { id: incomeId, userId },
         data: {
             amountInCents,
             type: data.type,
-            ...(salaryCategory ? { categoryId: salaryCategory.id } : data.categoryId !== undefined ? { categoryId: data.categoryId } : {}),
-            responsible: data.type === 'RECURRING' ? data.responsible ?? null : null,
+            ...(salaryCategory
+                ? { categoryId: salaryCategory.id }
+                : data.categoryId !== undefined
+                  ? { categoryId: data.categoryId }
+                  : {}),
+            responsible: data.type === 'RECURRING' ? (data.responsible ?? null) : null,
             ...(data.description !== undefined ? { description: data.description } : {}),
             ...(data.date !== undefined ? { date: toDate(data.date) } : {}),
             endsOn: data.type === 'RECURRING' ? toDate(data.endsOn) : null,

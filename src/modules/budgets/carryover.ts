@@ -21,18 +21,21 @@ export function previousBudgetPeriod(period: string) {
 export function calculateBudgetCarryover(input: CarryoverInput) {
     const { previousLimitInCents, previousSpentInCents, currentLimitInCents, currentSpentInCents } = input;
 
-    if (currentLimitInCents <= BigInt(0)
-        || previousLimitInCents !== null && previousLimitInCents <= BigInt(0)
-        || previousSpentInCents < BigInt(0)
-        || currentSpentInCents < BigInt(0)) {
+    if (
+        currentLimitInCents <= BigInt(0) ||
+        (previousLimitInCents !== null && previousLimitInCents <= BigInt(0)) ||
+        previousSpentInCents < BigInt(0) ||
+        currentSpentInCents < BigInt(0)
+    ) {
         throw new Error('Invalid budget carryover values');
     }
 
-    const previousUnusedInCents = previousLimitInCents === null
-        ? BigInt(0)
-        : previousLimitInCents > previousSpentInCents
-            ? previousLimitInCents - previousSpentInCents
-            : BigInt(0);
+    const previousUnusedInCents =
+        previousLimitInCents === null
+            ? BigInt(0)
+            : previousLimitInCents > previousSpentInCents
+              ? previousLimitInCents - previousSpentInCents
+              : BigInt(0);
     const currentRemainingInCents = currentLimitInCents - currentSpentInCents;
 
     return {

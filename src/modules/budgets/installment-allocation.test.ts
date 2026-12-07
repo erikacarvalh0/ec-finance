@@ -16,12 +16,26 @@ describe('monthly installment budget allocation', () => {
         expect(allocateInstallmentToMonth({ ...base, installments: 1 }, '2027-01')).toBe(BigInt(0));
     });
     it('rejects invalid installments and negative amounts', () => {
-        expect(() => allocateInstallmentToMonth({
-            amountInCents: BigInt(100), installments: 0, date: new Date('2027-01-01'),
-        }, '2027-01')).toThrow();
-        expect(() => allocateInstallmentToMonth({
-            amountInCents: BigInt(-100), installments: 1, date: new Date('2027-01-01'),
-        }, '2027-01')).toThrow();
+        expect(() =>
+            allocateInstallmentToMonth(
+                {
+                    amountInCents: BigInt(100),
+                    installments: 0,
+                    date: new Date('2027-01-01'),
+                },
+                '2027-01',
+            ),
+        ).toThrow();
+        expect(() =>
+            allocateInstallmentToMonth(
+                {
+                    amountInCents: BigInt(-100),
+                    installments: 1,
+                    date: new Date('2027-01-01'),
+                },
+                '2027-01',
+            ),
+        ).toThrow();
     });
 });
 
@@ -39,7 +53,6 @@ describe('recurring fixed expense allocation', () => {
         expect(allocateRecurringExpenseToMonth(fixed, '2026-12')).toBe(BigInt(0));
     });
     it('supports recurring expenses without an end date', () => {
-        expect(allocateRecurringExpenseToMonth({ ...fixed, endsOn: null }, '2028-01'))
-            .toBe(BigInt(5000));
+        expect(allocateRecurringExpenseToMonth({ ...fixed, endsOn: null }, '2028-01')).toBe(BigInt(5000));
     });
 });

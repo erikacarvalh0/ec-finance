@@ -3,14 +3,32 @@ import { PrismaClient } from '@prisma/client';
 import { expect, test } from '@playwright/test';
 
 test('income actions confirm archive and restore without deleting records', async ({ page, context }) => {
-    const db = new PrismaClient({ datasourceUrl: 'postgresql://postgres:postgres@127.0.0.1:5432/ec_finance_test?schema=public' });
+    const db = new PrismaClient({
+        datasourceUrl: 'postgresql://postgres:postgres@127.0.0.1:5432/ec_finance_test?schema=public',
+    });
     const userId = randomUUID();
     const sessionToken = randomUUID();
     try {
         await db.user.create({ data: { id: userId, name: 'Income actions' } });
         await db.session.create({ data: { userId, sessionToken, expires: new Date(Date.now() + 3600000) } });
-        await context.addCookies([{ name: 'authjs.session-token', value: sessionToken, url: 'http://127.0.0.1:3100', httpOnly: true, sameSite: 'Lax' }]);
-        const income = await db.income.create({ data: { userId, type: 'OTHER', amountInCents: BigInt(250000), description: 'Projeto teste', date: new Date('2026-11-01T00:00:00Z') } });
+        await context.addCookies([
+            {
+                name: 'authjs.session-token',
+                value: sessionToken,
+                url: 'http://127.0.0.1:3100',
+                httpOnly: true,
+                sameSite: 'Lax',
+            },
+        ]);
+        const income = await db.income.create({
+            data: {
+                userId,
+                type: 'OTHER',
+                amountInCents: BigInt(250000),
+                description: 'Projeto teste',
+                date: new Date('2026-11-01T00:00:00Z'),
+            },
+        });
         await page.goto('/incomes');
         await expect(page.getByRole('heading', { name: 'Histórico de entradas' })).toBeVisible();
         await expect(page.getByRole('link', { name: 'Entradas arquivadas' })).toHaveCount(0);

@@ -66,11 +66,13 @@ describe('invoice payment API', () => {
                 paidInCents: BigInt(3000),
                 balanceInCents: BigInt(7000),
             },
-            payments: [{
-                id: 'payment-a',
-                amountInCents: BigInt(3000),
-                paidAt: new Date('2026-11-16T00:00:00.000Z'),
-            }],
+            payments: [
+                {
+                    id: 'payment-a',
+                    amountInCents: BigInt(3000),
+                    paidAt: new Date('2026-11-16T00:00:00.000Z'),
+                },
+            ],
         });
 
         const response = await GET(new Request('http://localhost'), params);
@@ -79,9 +81,7 @@ describe('invoice payment API', () => {
         expect(response.status).toBe(200);
         expect(body.summary.balanceInCents).toBe('7000');
         expect(body.payments[0].amountInCents).toBe('3000');
-        expect(mocks.getInvoicePaymentSummary).toHaveBeenCalledWith(
-            expect.anything(), 'owner-a', 'card-a', '2026-11',
-        );
+        expect(mocks.getInvoicePaymentSummary).toHaveBeenCalledWith(expect.anything(), 'owner-a', 'card-a', '2026-11');
     });
 
     it('records payments with the server owner in a transaction', async () => {
@@ -92,25 +92,29 @@ describe('invoice payment API', () => {
             paidAt: new Date('2026-11-16T00:00:00.000Z'),
         });
 
-        const response = await POST(request({
-            amountInCents: '3000',
-            paidAt: '2026-11-16',
-            idempotencyKey: 'unique-payment-a',
-            userId: 'forged-user',
-        }), params);
+        const response = await POST(
+            request({
+                amountInCents: '3000',
+                paidAt: '2026-11-16',
+                idempotencyKey: 'unique-payment-a',
+                userId: 'forged-user',
+            }),
+            params,
+        );
 
         expect(response.status).toBe(201);
         expect(mocks.recordInvoicePayment).toHaveBeenCalledWith(
-            expect.anything(), 'owner-a', 'card-a', '2026-11',
+            expect.anything(),
+            'owner-a',
+            'card-a',
+            '2026-11',
             expect.objectContaining({ userId: 'forged-user' }),
         );
     });
 
     it('returns a conflict instead of recording an overpayment', async () => {
         mocks.requireCurrentUserId.mockResolvedValue('owner-a');
-        mocks.recordInvoicePayment.mockRejectedValue(
-            new ConflictError('Payment exceeds remaining invoice balance'),
-        );
+        mocks.recordInvoicePayment.mockRejectedValue(new ConflictError('Payment exceeds remaining invoice balance'));
 
         const response = await POST(request({}), params);
 

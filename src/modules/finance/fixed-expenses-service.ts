@@ -2,26 +2,17 @@ import type { PrismaClient } from '@prisma/client';
 import { normalizeMerchant } from './fixed-expenses';
 import { NotFoundError } from '@/lib/errors';
 
-type Database = Pick<
-    PrismaClient,
-    'transaction' | 'fixedExpenseRule'
->;
+type Database = Pick<PrismaClient, 'transaction' | 'fixedExpenseRule'>;
 
 export async function markCardTransactionFixed(
     database: Pick<PrismaClient, '$transaction'>,
     userId: string,
     transactionId: string,
 ) {
-    return database.$transaction(
-        (tx) => applyFixedMark(tx, userId, transactionId),
-    );
+    return database.$transaction((tx) => applyFixedMark(tx, userId, transactionId));
 }
 
-async function applyFixedMark(
-    database: Database,
-    userId: string,
-    transactionId: string,
-) {
+async function applyFixedMark(database: Database, userId: string, transactionId: string) {
     if (!userId.trim()) {
         throw new Error('Authenticated user ID is required');
     }

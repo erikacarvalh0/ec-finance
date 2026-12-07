@@ -5,11 +5,13 @@ const correlation = new AsyncLocalStorage<string>();
 
 // Keep this allowlist fixed: Auth.js errors can contain tokens and adapter data.
 export function logAuthFailure(): void {
-    console.error(JSON.stringify({
-        level: 'error',
-        event: 'auth.failure',
-        correlationId: correlation.getStore() ?? randomUUID(),
-    }));
+    console.error(
+        JSON.stringify({
+            level: 'error',
+            event: 'auth.failure',
+            correlationId: correlation.getStore() ?? randomUUID(),
+        }),
+    );
 }
 
 export function withAuthMonitoring<TRequest extends Request>(handler: (request: TRequest) => Promise<Response>) {
@@ -22,10 +24,13 @@ export function withAuthMonitoring<TRequest extends Request>(handler: (request: 
                 response = await handler(request);
             } catch {
                 logAuthFailure();
-                response = Response.json({ error: 'Authentication unavailable' }, {
-                    status: 500,
-                    headers: { 'Cache-Control': 'no-store' },
-                });
+                response = Response.json(
+                    { error: 'Authentication unavailable' },
+                    {
+                        status: 500,
+                        headers: { 'Cache-Control': 'no-store' },
+                    },
+                );
             }
 
             const headers = new Headers(response.headers);

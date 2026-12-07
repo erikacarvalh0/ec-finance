@@ -27,25 +27,35 @@ describe('owner-scoped budget service', () => {
 
     it('rejects a category owned by another user without writing a budget', async () => {
         categoryFind.mockResolvedValue(null);
-        await expect(setCategoryBudget(database, 'owner-a', {
-            categoryId: 'private-category', period: '2026-11', limitInCents: '20000',
-        })).rejects.toThrow('Category not found');
+        await expect(
+            setCategoryBudget(database, 'owner-a', {
+                categoryId: 'private-category',
+                period: '2026-11',
+                limitInCents: '20000',
+            }),
+        ).rejects.toThrow('Category not found');
         expect(budgetUpsert).not.toHaveBeenCalled();
     });
 
     it('creates or replaces one budget per category per month for the owner', async () => {
         await setCategoryBudget(database, 'owner-a', {
-            categoryId: 'category-a', period: '2026-11', limitInCents: '20000',
+            categoryId: 'category-a',
+            period: '2026-11',
+            limitInCents: '20000',
         });
         expect(budgetUpsert).toHaveBeenCalledWith({
             where: {
                 userId_categoryId_period: {
-                    userId: 'owner-a', categoryId: 'category-a', period: '2026-11',
+                    userId: 'owner-a',
+                    categoryId: 'category-a',
+                    period: '2026-11',
                 },
             },
             create: {
-                userId: 'owner-a', categoryId: 'category-a',
-                period: '2026-11', limitInCents: BigInt(20000),
+                userId: 'owner-a',
+                categoryId: 'category-a',
+                period: '2026-11',
+                limitInCents: BigInt(20000),
             },
             update: { limitInCents: BigInt(20000) },
         });
@@ -53,36 +63,54 @@ describe('owner-scoped budget service', () => {
 
     it('rejects empty and negative budgets', async () => {
         for (const limitInCents of ['0', '-10', '1.5']) {
-            await expect(setCategoryBudget(database, 'owner-a', {
-                categoryId: 'category-a', period: '2026-11', limitInCents,
-            })).rejects.toThrow();
+            await expect(
+                setCategoryBudget(database, 'owner-a', {
+                    categoryId: 'category-a',
+                    period: '2026-11',
+                    limitInCents,
+                }),
+            ).rejects.toThrow();
         }
         expect(budgetUpsert).not.toHaveBeenCalled();
     });
 
     it('applies persisted rollover to limits, remaining balance and thresholds', async () => {
-        budgetList.mockResolvedValue([{
-            categoryId: 'category-a', limitInCents: BigInt(10000),
-            rolloverInCents: BigInt(5000), rolloverAppliedAt: new Date(),
-        }]);
-        expenseList.mockResolvedValue([{
-            id: 'expense', categoryId: 'category-a', amountInCents: BigInt(11000),
-            linkedTransactionId: null,
-        }]);
+        budgetList.mockResolvedValue([
+            {
+                categoryId: 'category-a',
+                limitInCents: BigInt(10000),
+                rolloverInCents: BigInt(5000),
+                rolloverAppliedAt: new Date(),
+            },
+        ]);
+        expenseList.mockResolvedValue([
+            {
+                id: 'expense',
+                categoryId: 'category-a',
+                amountInCents: BigInt(11000),
+                linkedTransactionId: null,
+            },
+        ]);
         const report = await getCategoryBudgetReport(database, 'owner-a', '2026-11');
         expect(report.categories[0]).toMatchObject({
-            limitInCents: BigInt(15000), remainingInCents: BigInt(4000),
-            status: 'ON_TRACK', rolloverApplied: true,
+            limitInCents: BigInt(15000),
+            remainingInCents: BigInt(4000),
+            status: 'ON_TRACK',
+            rolloverApplied: true,
         });
     });
 
     it('scopes all report reads to the authenticated owner and month', async () => {
         await getCategoryBudgetReport(database, 'owner-a', '2026-11');
-        expect(categoryList).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: 'owner-a', type: 'EXPENSE' } }));
+        expect(categoryList).toHaveBeenCalledWith(
+            expect.objectContaining({ where: { userId: 'owner-a', type: 'EXPENSE' } }),
+        );
         for (const query of [categoryList, budgetList, expenseList, transactionList]) {
-            expect(query).toHaveBeenCalledWith(expect.objectContaining({
-                where: expect.objectContaining({ userId: 'owner-a' }),
-            }));
+            expect(query).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    where: expect.objectContaining({ userId: 'owner-a' }),
+                }),
+            );
         }
     });
 });

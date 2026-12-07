@@ -29,5 +29,9 @@ it('renders three metrics and review link without overdue count', () => {
     render(<FinancialOverview balance={-10000} fixed={0} overdue={100} />);
     expect(screen.queryByText(/ocorrências? pendentes?/)).toBeNull();
     expect(screen.getByRole('link', { name: 'Revisar pagamentos →' }).getAttribute('href')).toBe('/forecast');
-    expect(screen.getAllByRole('heading').map(heading => heading.textContent)).toEqual(['Saldo do mês', 'Despesas fixas', 'Despesas atrasadas']);
+    expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
+        'Saldo do mês',
+        'Despesas fixas',
+        'Despesas atrasadas',
+    ]);
 });

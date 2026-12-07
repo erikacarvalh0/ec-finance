@@ -41,9 +41,7 @@ describe('listUserTransactions', () => {
     });
 
     it.each(['', '   '])('rejects invalid authenticated IDs (%j)', async (id) => {
-        await expect(listUserTransactions(database, id)).rejects.toThrow(
-            'Authenticated user ID is required',
-        );
+        await expect(listUserTransactions(database, id)).rejects.toThrow('Authenticated user ID is required');
 
         expect(findMany).not.toHaveBeenCalled();
     });

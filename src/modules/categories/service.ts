@@ -9,11 +9,7 @@ function requireOwnerId(userId: string) {
     }
 }
 
-export async function listCategories(
-    database: CategoryDatabase,
-    userId: string,
-    type: CategoryType = 'EXPENSE',
-) {
+export async function listCategories(database: CategoryDatabase, userId: string, type: CategoryType = 'EXPENSE') {
     requireOwnerId(userId);
 
     return database.category.findMany({
@@ -29,11 +25,7 @@ export async function listCategories(
     });
 }
 
-export async function createCategory(
-    database: CategoryDatabase,
-    userId: string,
-    name: string,
-) {
+export async function createCategory(database: CategoryDatabase, userId: string, name: string) {
     requireOwnerId(userId);
 
     const normalizedName = name.trim();

@@ -1,16 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { auth } from '@/lib/auth';
-import {
-    requireCurrentUserId,
-    requirePageUser,
-    UnauthorizedError,
-} from './require-user';
+import { requireCurrentUserId, requirePageUser, UnauthorizedError } from './require-user';
 
 vi.mock('@/lib/auth', () => ({
     auth: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({
-    redirect: vi.fn((path: string) => { throw new Error(`redirect:${path}`); }),
+    redirect: vi.fn((path: string) => {
+        throw new Error(`redirect:${path}`);
+    }),
 }));
 
 const mockedAuth = auth as unknown as ReturnType<typeof vi.fn>;
@@ -33,9 +31,7 @@ describe('requireCurrentUserId', () => {
     it('rejects an unauthenticated session', async () => {
         mockedAuth.mockResolvedValue(null);
 
-        await expect(requireCurrentUserId()).rejects.toBeInstanceOf(
-            UnauthorizedError,
-        );
+        await expect(requireCurrentUserId()).rejects.toBeInstanceOf(UnauthorizedError);
     });
 
     it('rejects sessions without an ID', async () => {
@@ -45,9 +41,7 @@ describe('requireCurrentUserId', () => {
             },
         });
 
-        await expect(requireCurrentUserId()).rejects.toBeInstanceOf(
-            UnauthorizedError,
-        );
+        await expect(requireCurrentUserId()).rejects.toBeInstanceOf(UnauthorizedError);
     });
 
     it('rejects whitespace-only session IDs', async () => {
@@ -57,21 +51,14 @@ describe('requireCurrentUserId', () => {
             },
         });
 
-        await expect(requireCurrentUserId()).rejects.toBeInstanceOf(
-            UnauthorizedError,
-        );
+        await expect(requireCurrentUserId()).rejects.toBeInstanceOf(UnauthorizedError);
     });
 
-    it.each([undefined, null, 123, true, {}, []])(
-        'rejects a non-string session ID: %j',
-        async (id) => {
-            mockedAuth.mockResolvedValue({ user: { id } });
+    it.each([undefined, null, 123, true, {}, []])('rejects a non-string session ID: %j', async (id) => {
+        mockedAuth.mockResolvedValue({ user: { id } });
 
-            await expect(requireCurrentUserId()).rejects.toBeInstanceOf(
-                UnauthorizedError,
-            );
-        },
-    );
+        await expect(requireCurrentUserId()).rejects.toBeInstanceOf(UnauthorizedError);
+    });
 });
 
 describe('requirePageUser', () => {
@@ -84,8 +71,11 @@ describe('requirePageUser', () => {
         await expect(requirePageUser()).resolves.toEqual({ id: 'owner-123', name: 'Ana', email: 'ana@example.test' });
     });
 
-    it.each([null, { user: {} }, { user: { id: '  ' } }])('redirects to sign-in without a user (%o)', async (session) => {
-        mockedAuth.mockResolvedValue(session);
-        await expect(requirePageUser()).rejects.toThrow('redirect:/sign-in');
-    });
+    it.each([null, { user: {} }, { user: { id: '  ' } }])(
+        'redirects to sign-in without a user (%o)',
+        async (session) => {
+            mockedAuth.mockResolvedValue(session);
+            await expect(requirePageUser()).rejects.toThrow('redirect:/sign-in');
+        },
+    );
 });

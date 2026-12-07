@@ -18,19 +18,37 @@ import { createFinancialGoal } from '@/modules/goals/service';
  */
 
 export async function createGoalAction(input: unknown): Promise<ActionResult<FinancialGoal[]>> {
-    return runAction(async () => {
-        const userId = await requireCurrentUserId();
-        const goal = await createFinancialGoal(prisma, userId, input as Parameters<typeof createFinancialGoal>[2]);
-        revalidatePath('/goals');
-        return [goal];
-    }, { invalidMessage: 'Invalid goal' });
+    return runAction(
+        async () => {
+            const userId = await requireCurrentUserId();
+            const goal = await createFinancialGoal(prisma, userId, input as Parameters<typeof createFinancialGoal>[2]);
+            revalidatePath('/goals');
+            return [goal];
+        },
+        { invalidMessage: 'Invalid goal' },
+    );
 }
 
 export async function addGoalMovementAction(goalId: string, input: unknown): Promise<ActionResult<Movement[]>> {
-    return runAction(async () => {
-        const userId = await requireCurrentUserId();
-        const movement = await recordGoalMovement(prisma, userId, String(goalId), input as Parameters<typeof recordGoalMovement>[3]);
-        revalidatePath('/goals');
-        return [{ id: movement.id, type: movement.type, amountInCents: movement.amountInCents, createdAt: movement.createdAt }];
-    }, { invalidMessage: 'Invalid goal movement' });
+    return runAction(
+        async () => {
+            const userId = await requireCurrentUserId();
+            const movement = await recordGoalMovement(
+                prisma,
+                userId,
+                String(goalId),
+                input as Parameters<typeof recordGoalMovement>[3],
+            );
+            revalidatePath('/goals');
+            return [
+                {
+                    id: movement.id,
+                    type: movement.type,
+                    amountInCents: movement.amountInCents,
+                    createdAt: movement.createdAt,
+                },
+            ];
+        },
+        { invalidMessage: 'Invalid goal movement' },
+    );
 }

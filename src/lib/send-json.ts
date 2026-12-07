@@ -23,16 +23,16 @@ export async function sendJson(
     const response = await fetch(url, {
         method,
         credentials: 'same-origin',
-        ...(body === undefined ? {} : {
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-        }),
+        ...(body === undefined
+            ? {}
+            : {
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(body),
+              }),
     });
 
     if (!response.ok) {
-        const data = preferApiError
-            ? await response.json().catch(() => ({}))
-            : {};
+        const data = preferApiError ? await response.json().catch(() => ({})) : {};
 
         throw new Error(typeof data.error === 'string' ? data.error : errorMessage);
     }

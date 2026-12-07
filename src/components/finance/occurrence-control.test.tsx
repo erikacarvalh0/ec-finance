@@ -21,20 +21,10 @@ describe('forecast occurrence control', () => {
         vi.stubGlobal('fetch', fetchMock);
         const user = userEvent.setup();
 
-        render(
-            <OccurrenceControl
-                kind="expense"
-                sourceId="expense-a"
-                month="2027-02"
-                initialStatus="PENDING"
-            />,
-        );
+        render(<OccurrenceControl kind="expense" sourceId="expense-a" month="2027-02" initialStatus="PENDING" />);
 
         await chooseOption(user, screen.getByLabelText('Status do lançamento'), 'Pago');
-        await user.type(
-            screen.getByLabelText('Valor realizado em reais (opcional)'),
-            '29,50',
-        );
+        await user.type(screen.getByLabelText('Valor realizado em reais (opcional)'), '29,50');
         await user.click(screen.getByRole('button', { name: 'Salvar' }));
 
         await waitFor(() => {
@@ -57,18 +47,10 @@ describe('forecast occurrence control', () => {
         vi.stubGlobal('fetch', fetchMock);
         const user = userEvent.setup();
 
-        render(
-            <OccurrenceControl
-                kind="income"
-                sourceId="income-a"
-                month="2027-02"
-                initialStatus="PENDING"
-            />,
-        );
+        render(<OccurrenceControl kind="income" sourceId="income-a" month="2027-02" initialStatus="PENDING" />);
 
         await chooseOption(user, screen.getByLabelText('Status do lançamento'), 'Cancelado');
-        expect(screen.queryByLabelText('Valor realizado em reais (opcional)'))
-            .toBeNull();
+        expect(screen.queryByLabelText('Valor realizado em reais (opcional)')).toBeNull();
 
         await user.click(screen.getByRole('button', { name: 'Salvar' }));
 

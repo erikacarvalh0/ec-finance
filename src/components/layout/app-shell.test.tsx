@@ -6,26 +6,65 @@ import { AppShell } from './app-shell';
 import { signOut } from 'next-auth/react';
 
 vi.mock('next-auth/react', () => ({ signOut: vi.fn().mockResolvedValue(undefined) }));
-vi.mock('@erikacarvalho/react/Button', () => ({ Button: ({ children, action }: { children: ReactNode; action: () => void }) => <button type="button" onClick={action}>{children}</button> }));
-const { push, prefetch, pathname } = vi.hoisted(() => ({ push: vi.fn(), prefetch: vi.fn(), pathname: { value: '/expenses' } }));
+vi.mock('@erikacarvalho/react/Button', () => ({
+    Button: ({ children, action }: { children: ReactNode; action: () => void }) => (
+        <button type="button" onClick={action}>
+            {children}
+        </button>
+    ),
+}));
+const { push, prefetch, pathname } = vi.hoisted(() => ({
+    push: vi.fn(),
+    prefetch: vi.fn(),
+    pathname: { value: '/expenses' },
+}));
 vi.mock('next/navigation', () => ({ usePathname: () => pathname.value, useRouter: () => ({ push, prefetch }) }));
 vi.mock('@erikacarvalho/react/Header', () => ({
-    Header: ({ links, footerContent, isFixed, logo, routerContext }: {
+    Header: ({
+        links,
+        footerContent,
+        isFixed,
+        logo,
+        routerContext,
+    }: {
         links: { href: string; text: string; isActive: boolean; icon: ReactNode }[];
-        footerContent?: ReactNode; isFixed: boolean; logo: ReactNode; routerContext: (href: string) => void;
+        footerContent?: ReactNode;
+        isFixed: boolean;
+        logo: ReactNode;
+        routerContext: (href: string) => void;
     }) => (
         <nav aria-label="Menu principal" data-fixed={isFixed}>
             {logo}
-            {links.map(item => <a key={item.href} href={item.href} onClick={event => { event.preventDefault(); routerContext(item.href); }} aria-current={item.isActive ? 'page' : undefined}>{item.icon}{item.text}</a>)}
+            {links.map((item) => (
+                <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={(event) => {
+                        event.preventDefault();
+                        routerContext(item.href);
+                    }}
+                    aria-current={item.isActive ? 'page' : undefined}
+                >
+                    {item.icon}
+                    {item.text}
+                </a>
+            ))}
             {footerContent}
         </nav>
     ),
 }));
-afterEach(() => { cleanup(); pathname.value = '/expenses'; });
+afterEach(() => {
+    cleanup();
+    pathname.value = '/expenses';
+});
 
 describe('AppShell', () => {
     it('renders one sidebar and places children inside main', () => {
-        render(<AppShell><h1>Despesas</h1></AppShell>);
+        render(
+            <AppShell>
+                <h1>Despesas</h1>
+            </AppShell>,
+        );
         expect(screen.getAllByRole('navigation')).toHaveLength(1);
         expect(screen.getByRole('navigation').getAttribute('data-fixed')).toBe('true');
         expect(screen.getByText('ec finance.')).toBeTruthy();

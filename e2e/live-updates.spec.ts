@@ -9,7 +9,12 @@ function trackRequests(page: Page) {
         const headers = request.headers();
         const url = new URL(request.url());
         if (url.host !== '127.0.0.1:3100' || url.pathname.startsWith('/_next/static')) return;
-        seen.push({ method: request.method(), url: url.pathname, action: 'next-action' in headers, rsc: headers.rsc === '1' && !('next-action' in headers) });
+        seen.push({
+            method: request.method(),
+            url: url.pathname,
+            action: 'next-action' in headers,
+            rsc: headers.rsc === '1' && !('next-action' in headers),
+        });
     });
     return seen;
 }
@@ -23,10 +28,20 @@ test('a new expense shows up in the list without reloading the page', async ({ p
     try {
         await db.user.create({ data: { id: userId, name: 'Live updates' } });
         await db.session.create({ data: { userId, sessionToken, expires: new Date(Date.now() + 3600000) } });
-        await context.addCookies([{ name: 'authjs.session-token', value: sessionToken, url: 'http://127.0.0.1:3100', httpOnly: true, sameSite: 'Lax' }]);
+        await context.addCookies([
+            {
+                name: 'authjs.session-token',
+                value: sessionToken,
+                url: 'http://127.0.0.1:3100',
+                httpOnly: true,
+                sameSite: 'Lax',
+            },
+        ]);
         await page.goto('/expenses');
         let reloads = 0;
-        page.on('load', () => { reloads += 1; });
+        page.on('load', () => {
+            reloads += 1;
+        });
 
         await page.getByRole('button', { name: /nova despesa/i }).click();
         const requests = trackRequests(page);
@@ -58,10 +73,20 @@ test('a new income shows up in the list without reloading the page', async ({ pa
     try {
         await db.user.create({ data: { id: userId, name: 'Live updates' } });
         await db.session.create({ data: { userId, sessionToken, expires: new Date(Date.now() + 3600000) } });
-        await context.addCookies([{ name: 'authjs.session-token', value: sessionToken, url: 'http://127.0.0.1:3100', httpOnly: true, sameSite: 'Lax' }]);
+        await context.addCookies([
+            {
+                name: 'authjs.session-token',
+                value: sessionToken,
+                url: 'http://127.0.0.1:3100',
+                httpOnly: true,
+                sameSite: 'Lax',
+            },
+        ]);
         await page.goto('/incomes');
         let reloads = 0;
-        page.on('load', () => { reloads += 1; });
+        page.on('load', () => {
+            reloads += 1;
+        });
 
         await page.getByRole('button', { name: /nova entrada/i }).click();
         const requests = trackRequests(page);

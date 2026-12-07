@@ -10,9 +10,15 @@ import {
 type Database = Pick<PrismaClient, 'user'>;
 const select = { name: true, email: true } as const;
 
-export const profileUpdateSchema = z.object({
-    name: z.string().trim().min(PROFILE_NAME_MIN_LENGTH, PROFILE_NAME_TOO_SHORT).max(PROFILE_NAME_MAX_LENGTH, PROFILE_NAME_TOO_LONG),
-}).strict();
+export const profileUpdateSchema = z
+    .object({
+        name: z
+            .string()
+            .trim()
+            .min(PROFILE_NAME_MIN_LENGTH, PROFILE_NAME_TOO_SHORT)
+            .max(PROFILE_NAME_MAX_LENGTH, PROFILE_NAME_TOO_LONG),
+    })
+    .strict();
 
 export async function updateProfile(database: Database, userId: string, input: unknown) {
     if (!userId.trim()) throw new Error('User required');

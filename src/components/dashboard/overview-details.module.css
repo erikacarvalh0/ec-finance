@@ -28,14 +28,16 @@
         line-height: 1.35;
     }
 
-    & .dashboard-overview__link, & .dashboard-overview__footer-link {
+    & .dashboard-overview__link,
+    & .dashboard-overview__footer-link {
         color: var(--overview-accent);
         font-size: var(--finance-font-12);
         font-weight: 600;
         text-decoration: none;
     }
 
-    & .dashboard-overview__link:hover, & .dashboard-overview__footer-link:hover {
+    & .dashboard-overview__link:hover,
+    & .dashboard-overview__footer-link:hover {
         text-decoration: underline;
     }
 
@@ -67,7 +69,8 @@
         background: var(--finance-color-f0f3f6);
     }
 
-    & .dashboard-overview__table th, & .dashboard-overview__table td {
+    & .dashboard-overview__table th,
+    & .dashboard-overview__table td {
         padding: 15px 14px;
         height: 52px;
         border-bottom: 1px solid var(--overview-border);
@@ -79,11 +82,13 @@
         font-weight: 600;
     }
 
-    & .dashboard-overview__table th:first-child, & .dashboard-overview__table td:first-child {
+    & .dashboard-overview__table th:first-child,
+    & .dashboard-overview__table td:first-child {
         text-align: left;
     }
 
-    & .dashboard-overview__table th:not(:first-child), & .dashboard-overview__table td:not(:first-child) {
+    & .dashboard-overview__table th:not(:first-child),
+    & .dashboard-overview__table td:not(:first-child) {
         text-align: right;
     }
 
@@ -106,7 +111,8 @@
         font-weight: 700;
     }
 
-    & .dashboard-overview__balance--positive, & .dashboard-overview__balance--negative {
+    & .dashboard-overview__balance--positive,
+    & .dashboard-overview__balance--negative {
         font-weight: 700;
     }
 
@@ -380,13 +386,16 @@
         margin: 0;
         list-style: none;
     }
-    & li, & .preview__card-row a {
+    & li,
+    & .preview__card-row a {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, auto);
         align-items: center;
         gap: var(--finance-space-16);
-        padding: var(--finance-space-12) var(--finance-space-16); border: 1px solid var(--overview-border);
-        border-radius: 12px; background: var(--finance-page-background);
+        padding: var(--finance-space-12) var(--finance-space-16);
+        border: 1px solid var(--overview-border);
+        border-radius: 12px;
+        background: var(--finance-page-background);
         & div {
             min-width: 0;
             overflow-wrap: anywhere;

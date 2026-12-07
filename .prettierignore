@@ -1,0 +1,6 @@
+# Formatting is enforced on application and test code only.
+*
+!src/
+!src/**
+!e2e/
+!e2e/**

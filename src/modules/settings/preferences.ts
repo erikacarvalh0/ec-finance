@@ -1,12 +1,14 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 
-export const preferencesSchema = z.object({
-    currency: z.enum(['BRL', 'USD', 'EUR']),
-    theme: z.enum(['LIGHT', 'DARK', 'SYSTEM']),
-    billReminders: z.boolean(),
-    monthlySummary: z.boolean(),
-}).strict();
+export const preferencesSchema = z
+    .object({
+        currency: z.enum(['BRL', 'USD', 'EUR']),
+        theme: z.enum(['LIGHT', 'DARK', 'SYSTEM']),
+        billReminders: z.boolean(),
+        monthlySummary: z.boolean(),
+    })
+    .strict();
 
 export type Preferences = z.infer<typeof preferencesSchema>;
 

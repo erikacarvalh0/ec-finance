@@ -6,6 +6,6 @@ import type { ComponentPropsWithoutRef } from 'react';
 export function Input(props: ComponentPropsWithoutRef<'input'>) {
     return props.type === 'date' ? <DatePicker {...props} /> : <input {...props} />;
 }
-export function Button({type = 'button', ...props}: ComponentPropsWithoutRef<'button'>) {
+export function Button({ type = 'button', ...props }: ComponentPropsWithoutRef<'button'>) {
     return <button type={type} {...props} />;
 }

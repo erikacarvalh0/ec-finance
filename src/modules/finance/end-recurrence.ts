@@ -16,10 +16,9 @@ export async function endOwnedRecurrence(
     sourceId: string,
     endDate: string,
 ) {
-    return database.$transaction(
-        (tx) => applyRecurrenceEnd(tx, userId, kind, sourceId, endDate),
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+    return database.$transaction((tx) => applyRecurrenceEnd(tx, userId, kind, sourceId, endDate), {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    });
 }
 
 async function applyRecurrenceEnd(
@@ -58,11 +57,7 @@ async function applyRecurrenceEnd(
 
         const startsOn = expense.date ?? expense.createdAt;
 
-        if (endsOn.getTime() < Date.UTC(
-            startsOn.getUTCFullYear(),
-            startsOn.getUTCMonth(),
-            startsOn.getUTCDate(),
-        )) {
+        if (endsOn.getTime() < Date.UTC(startsOn.getUTCFullYear(), startsOn.getUTCMonth(), startsOn.getUTCDate())) {
             throw new ValidationError('End date precedes start date');
         }
 

@@ -12,7 +12,10 @@ const createSchema = z.object({
     cardId: z.string().trim().min(1),
     categoryId: z.string().trim().min(1).nullable().optional(),
     description: z.string().trim().min(1).max(255),
-    amountInCents: z.string().regex(/^[1-9][0-9]*$/).max(18),
+    amountInCents: z
+        .string()
+        .regex(/^[1-9][0-9]*$/)
+        .max(18),
     occurredAt: z.iso.datetime({ offset: true }),
 });
 
@@ -50,12 +53,15 @@ export async function POST(request: Request) {
 
         const transaction = await createManualTransaction(prisma, userId, input.data);
 
-        return Response.json({
-            transaction: {
-                ...transaction,
-                amountInCents: transaction.amountInCents.toString(),
+        return Response.json(
+            {
+                transaction: {
+                    ...transaction,
+                    amountInCents: transaction.amountInCents.toString(),
+                },
             },
-        }, { status: 201 });
+            { status: 201 },
+        );
     } catch (error) {
         if (error instanceof SyntaxError) {
             return Response.json({ error: 'Malformed JSON' }, { status: 400 });

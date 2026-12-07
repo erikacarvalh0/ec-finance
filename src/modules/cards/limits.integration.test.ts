@@ -38,7 +38,8 @@ describe('PostgreSQL card limits', () => {
         cardId = card.id;
         await prisma.transaction.create({
             data: {
-                userId: ownerId, cardId,
+                userId: ownerId,
+                cardId,
                 description: 'Groceries',
                 providerTransactionId: `groceries-${uid}`,
                 occurredAt: new Date('2026-11-15T12:00:00Z'),
@@ -47,7 +48,9 @@ describe('PostgreSQL card limits', () => {
         });
         await prisma.invoicePayment.create({
             data: {
-                userId: ownerId, cardId, period: '2026-11',
+                userId: ownerId,
+                cardId,
+                period: '2026-11',
                 amountInCents: BigInt(10000),
                 idempotencyKey: `limit-payment-${uid}`,
                 paidAt: new Date('2026-11-16T00:00:00Z'),
@@ -67,25 +70,30 @@ describe('PostgreSQL card limits', () => {
             creditLimitInCents: '100000',
         });
         const result = await getCardLimitOverview(prisma, ownerId, cardId);
-        expect(result).toEqual(expect.objectContaining({
-            creditLimitInCents: BigInt(100000),
-            estimatedUsedInCents: BigInt(40000),
-            estimatedAvailableInCents: BigInt(60000),
-        }));
+        expect(result).toEqual(
+            expect.objectContaining({
+                creditLimitInCents: BigInt(100000),
+                estimatedUsedInCents: BigInt(40000),
+                estimatedAvailableInCents: BigInt(60000),
+            }),
+        );
     });
 
     it('does not allow another user to read or update the limit', async () => {
-        await expect(getCardLimitOverview(prisma, otherId, cardId))
-            .rejects.toThrow('Card not found');
-        await expect(configureCardLimit(prisma, otherId, cardId, {
-            creditLimitInCents: '1000',
-        })).rejects.toThrow('Card not found');
+        await expect(getCardLimitOverview(prisma, otherId, cardId)).rejects.toThrow('Card not found');
+        await expect(
+            configureCardLimit(prisma, otherId, cardId, {
+                creditLimitInCents: '1000',
+            }),
+        ).rejects.toThrow('Card not found');
     });
 
     it('rejects zero-valued credit limits at the database boundary', async () => {
-        await expect(prisma.creditCard.update({
-            where: { id: cardId },
-            data: { creditLimitInCents: BigInt(0) },
-        })).rejects.toThrow();
+        await expect(
+            prisma.creditCard.update({
+                where: { id: cardId },
+                data: { creditLimitInCents: BigInt(0) },
+            }),
+        ).rejects.toThrow();
     });
 });

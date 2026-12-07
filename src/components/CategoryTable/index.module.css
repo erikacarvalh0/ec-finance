@@ -40,7 +40,7 @@
 
         &:disabled {
             background: transparent;
-            opacity: .4;
+            opacity: 0.4;
             cursor: not-allowed;
         }
 

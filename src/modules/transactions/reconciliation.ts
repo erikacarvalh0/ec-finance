@@ -36,11 +36,14 @@ export function reconcileImportedTransactions(candidates: Candidate[], existing:
     const conflicts: Conflict[] = [];
 
     for (const candidate of candidates) {
-        if (!candidate.cardId.trim() || !candidate.providerTransactionId.trim()
-            || !candidate.description.trim()
-            || candidate.amountInCents <= BigInt(0)
-            || candidate.amountInCents > BigInt('9223372036854775807')
-            || Number.isNaN(candidate.occurredAt.getTime())) {
+        if (
+            !candidate.cardId.trim() ||
+            !candidate.providerTransactionId.trim() ||
+            !candidate.description.trim() ||
+            candidate.amountInCents <= BigInt(0) ||
+            candidate.amountInCents > BigInt('9223372036854775807') ||
+            Number.isNaN(candidate.occurredAt.getTime())
+        ) {
             throw new Error('Invalid imported transaction');
         }
 
@@ -49,11 +52,13 @@ export function reconcileImportedTransactions(candidates: Candidate[], existing:
         if (!previous) {
             toImport.push(candidate);
             known.set(key, candidate);
-        } else if ((previous.amountInCents !== undefined
-            && previous.amountInCents !== candidate.amountInCents)
-            || (previous.description !== undefined && previous.occurredAt !== undefined
-                && (previous.description !== candidate.description
-                    || previous.occurredAt.getTime() !== candidate.occurredAt.getTime()))) {
+        } else if (
+            (previous.amountInCents !== undefined && previous.amountInCents !== candidate.amountInCents) ||
+            (previous.description !== undefined &&
+                previous.occurredAt !== undefined &&
+                (previous.description !== candidate.description ||
+                    previous.occurredAt.getTime() !== candidate.occurredAt.getTime()))
+        ) {
             conflicts.push({ candidate, existing: previous });
         } else {
             duplicates.push(candidate);

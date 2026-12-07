@@ -13,14 +13,17 @@ export async function GET(_request: Request, { params }: Context) {
         const userId = await requireCurrentUserId();
         const { id } = await params;
         const estimate = await getCardLimitOverview(prisma, userId, id);
-        return Response.json({
-            estimate: estimate && {
-                ...estimate,
-                creditLimitInCents: estimate.creditLimitInCents.toString(),
-                estimatedUsedInCents: estimate.estimatedUsedInCents.toString(),
-                estimatedAvailableInCents: estimate.estimatedAvailableInCents.toString(),
+        return Response.json(
+            {
+                estimate: estimate && {
+                    ...estimate,
+                    creditLimitInCents: estimate.creditLimitInCents.toString(),
+                    estimatedUsedInCents: estimate.estimatedUsedInCents.toString(),
+                    estimatedAvailableInCents: estimate.estimatedAvailableInCents.toString(),
+                },
             },
-        }, { headers: { 'Cache-Control': 'no-store' } });
+            { headers: { 'Cache-Control': 'no-store' } },
+        );
     } catch (error) {
         return toErrorResponse(error, { invalidMessage: 'Invalid card limit' });
     }
@@ -31,9 +34,12 @@ export async function PATCH(request: Request, { params }: Context) {
         const userId = await requireCurrentUserId();
         const { id } = await params;
         const card = await configureCardLimit(prisma, userId, id, await request.json());
-        return Response.json({
-            creditLimitInCents: card.creditLimitInCents?.toString() ?? null,
-        }, { headers: { 'Cache-Control': 'no-store' } });
+        return Response.json(
+            {
+                creditLimitInCents: card.creditLimitInCents?.toString() ?? null,
+            },
+            { headers: { 'Cache-Control': 'no-store' } },
+        );
     } catch (error) {
         return toErrorResponse(error, { invalidMessage: 'Invalid card limit' });
     }

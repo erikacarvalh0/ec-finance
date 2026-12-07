@@ -4,11 +4,7 @@ import { auth, signIn } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
-export default async function SignInPage({
-    searchParams,
-}: {
-    searchParams: Promise<{ error?: string | string[] }>;
-}) {
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string | string[] }> }) {
     const session = await auth();
 
     if (session?.user?.id) {
@@ -16,19 +12,19 @@ export default async function SignInPage({
     }
 
     const { error } = await searchParams;
-    const errorMessage = error === 'OAuthAccountNotLinked'
-        ? 'Please sign in with the same account you used originally.'
-        : error ? 'Unable to sign in. Please try again.' : null;
+    const errorMessage =
+        error === 'OAuthAccountNotLinked'
+            ? 'Please sign in with the same account you used originally.'
+            : error
+              ? 'Unable to sign in. Please try again.'
+              : null;
 
     return (
         <main className="auth-page">
             <Card className="auth-card" padding="lg">
                 <p className="eyebrow">WELCOME TO EC FINANCE</p>
                 <h1>Access your account</h1>
-                <p>
-                    Sign in securely to manage your finances.
-                    Your bank accounts are not connected yet.
-                </p>
+                <p>Sign in securely to manage your finances. Your bank accounts are not connected yet.</p>
 
                 {errorMessage && <p role="alert">{errorMessage}</p>}
 
@@ -41,9 +37,7 @@ export default async function SignInPage({
                         });
                     }}
                 >
-                    <Button type="submit">
-                        Continue with Google
-                    </Button>
+                    <Button type="submit">Continue with Google</Button>
                 </form>
             </Card>
         </main>

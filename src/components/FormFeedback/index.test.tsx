@@ -2,7 +2,10 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { FormFeedback } from './index';
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+});
 it('keeps a stable polite status region and renders only confirmed messages', () => {
     const { rerender } = render(<FormFeedback message="" />);
     const status = screen.getByRole('status');

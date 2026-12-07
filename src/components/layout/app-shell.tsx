@@ -4,7 +4,19 @@ import { Button } from '@erikacarvalho/react/Button';
 import { signOut } from 'next-auth/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Header } from '@erikacarvalho/react/Header';
-import { Dashboard, Wallet, ArrowDown, ArrowUp, ChartBar, Calendar, CreditCard, Target, Bookmark, Logout, User } from '@erikacarvalho/react/Icons';
+import {
+    Dashboard,
+    Wallet,
+    ArrowDown,
+    ArrowUp,
+    ChartBar,
+    Calendar,
+    CreditCard,
+    Target,
+    Bookmark,
+    Logout,
+    User,
+} from '@erikacarvalho/react/Icons';
 
 const navigation = [
     { href: '/', label: 'Visão geral', Icon: Dashboard },
@@ -28,7 +40,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         navigation.forEach(({ href }) => router.prefetch(href));
     }, [router]);
     const items = navigation.map(({ Icon, href, label }) => ({
-        href, text: label, icon: <Icon />,
+        href,
+        text: label,
+        icon: <Icon />,
         isActive: href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/'),
     }));
     return (
@@ -41,7 +55,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                 links={items}
                 routerContext={(href: string) => router.push(href)}
                 footerContent={
-                    <Button theme="neutral" type="button" action={() => { void signOut({ redirectTo: '/sign-in' }); }}>
+                    <Button
+                        theme="neutral"
+                        type="button"
+                        action={() => {
+                            void signOut({ redirectTo: '/sign-in' });
+                        }}
+                    >
                         <Logout aria-hidden="true" /> Sair
                     </Button>
                 }

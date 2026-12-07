@@ -2,21 +2,30 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '@prisma/client';
 import { listUserTransactions } from './repository';
-import { createExpense, createIncome, createInvestment, addInvestmentSnapshot, listInvestments } from '@/modules/finance/service';
+import {
+    createExpense,
+    createIncome,
+    createInvestment,
+    addInvestmentSnapshot,
+    listInvestments,
+} from '@/modules/finance/service';
 import { markCardTransactionFixed, classifyImportedCardTransaction } from '@/modules/finance/fixed-expenses-service';
 import { createManualTransaction } from './create';
 import { createCategory } from '@/modules/categories/service';
 import { endOwnedRecurrence } from '@/modules/finance/end-recurrence';
 import { updateOwnedExpense } from '@/modules/finance/edit-record';
 import { getUserCashflowForecast } from '@/modules/forecast/repository';
-import { configureCardCycle, getUserCardInvoice, linkManualCardExpense, createManualCard } from '@/modules/cards/service';
+import {
+    configureCardCycle,
+    getUserCardInvoice,
+    linkManualCardExpense,
+    createManualCard,
+} from '@/modules/cards/service';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
 
 if (!databaseUrl.includes('ec_finance_test')) {
-    throw new Error(
-        'Integration tests require a dedicated ec_finance_test PostgreSQL database.',
-    );
+    throw new Error('Integration tests require a dedicated ec_finance_test PostgreSQL database.');
 }
 
 const prisma = new PrismaClient();
@@ -142,54 +151,54 @@ describe('PostgreSQL tenant isolation', () => {
             'Owner transport',
             'Owner groceries',
         ]);
-        expect(transactions.every((transaction) =>
-            transaction.description !== 'Other private purchase',
-        )).toBe(true);
+        expect(transactions.every((transaction) => transaction.description !== 'Other private purchase')).toBe(true);
     });
 
     it('rejects linking another user credit card to a transaction', async () => {
-        await expect(prisma.transaction.create({
-            data: {
-                userId: ownerId,
-                cardId: otherCardId,
-                providerTransactionId: `invalid-card-${runId}`,
-                description: 'Invalid ownership',
-                amountInCents: BigInt(100),
-                occurredAt: new Date(),
-            },
-        })).rejects.toThrow();
+        await expect(
+            prisma.transaction.create({
+                data: {
+                    userId: ownerId,
+                    cardId: otherCardId,
+                    providerTransactionId: `invalid-card-${runId}`,
+                    description: 'Invalid ownership',
+                    amountInCents: BigInt(100),
+                    occurredAt: new Date(),
+                },
+            }),
+        ).rejects.toThrow();
     });
 
     it('rejects linking another user category to a transaction', async () => {
-        await expect(prisma.transaction.create({
-            data: {
-                userId: ownerId,
-                cardId: ownerCardId,
-                categoryId: otherCategoryId,
-                providerTransactionId: `invalid-category-${runId}`,
-                description: 'Invalid ownership',
-                amountInCents: BigInt(100),
-                occurredAt: new Date(),
-            },
-        })).rejects.toThrow();
+        await expect(
+            prisma.transaction.create({
+                data: {
+                    userId: ownerId,
+                    cardId: ownerCardId,
+                    categoryId: otherCategoryId,
+                    providerTransactionId: `invalid-category-${runId}`,
+                    description: 'Invalid ownership',
+                    amountInCents: BigInt(100),
+                    occurredAt: new Date(),
+                },
+            }),
+        ).rejects.toThrow();
     });
 
     it('rejects linking a credit card to another user bank connection', async () => {
-        await expect(prisma.creditCard.create({
-            data: {
-                userId: ownerId,
-                connectionId: otherConnectionId,
-                externalAccountId: `invalid-connection-${runId}`,
-                name: 'Invalid ownership',
-            },
-        })).rejects.toThrow();
+        await expect(
+            prisma.creditCard.create({
+                data: {
+                    userId: ownerId,
+                    connectionId: otherConnectionId,
+                    externalAccountId: `invalid-connection-${runId}`,
+                    name: 'Invalid ownership',
+                },
+            }),
+        ).rejects.toThrow();
     });
     it('persists category and manual transactions for the correct owner', async () => {
-        const category = await createCategory(
-            prisma,
-            ownerId,
-            ` Groceries ${runId} `,
-        );
+        const category = await createCategory(prisma, ownerId, ` Groceries ${runId} `);
 
         const transaction = await createManualTransaction(prisma, ownerId, {
             cardId: ownerCardId,
@@ -210,13 +219,15 @@ describe('PostgreSQL tenant isolation', () => {
     });
 
     it('rejects cross-tenant manual writes before inserting records', async () => {
-        await expect(createManualTransaction(prisma, ownerId, {
-            cardId: otherCardId,
-            categoryId: null,
-            description: 'Forbidden transaction',
-            amountInCents: '500',
-            occurredAt: '2026-11-15T13:00:00.000Z',
-        })).rejects.toThrow('Credit card not found');
+        await expect(
+            createManualTransaction(prisma, ownerId, {
+                cardId: otherCardId,
+                categoryId: null,
+                description: 'Forbidden transaction',
+                amountInCents: '500',
+                occurredAt: '2026-11-15T13:00:00.000Z',
+            }),
+        ).rejects.toThrow('Credit card not found');
     });
 
     it('persists expenses and incomes only for their owner', async () => {
@@ -258,16 +269,15 @@ describe('PostgreSQL tenant isolation', () => {
         const investments = await listInvestments(prisma, ownerId);
         const owned = investments.find((item) => item.id === investment.id);
 
-        expect(owned?.snapshots.map((item) => item.amountInCents)).toEqual([
-            BigInt(100000),
-            BigInt(95000),
-        ]);
+        expect(owned?.snapshots.map((item) => item.amountInCents)).toEqual([BigInt(100000), BigInt(95000)]);
         expect(await listInvestments(prisma, otherUserId)).toEqual([]);
 
-        await expect(addInvestmentSnapshot(prisma, otherUserId, investment.id, {
-            amountInCents: '500',
-            recordedAt: '2026-11-16',
-        })).rejects.toThrow('Investment not found');
+        await expect(
+            addInvestmentSnapshot(prisma, otherUserId, investment.id, {
+                amountInCents: '500',
+                recordedAt: '2026-11-16',
+            }),
+        ).rejects.toThrow('Investment not found');
     });
 
     it('reuses a manually fixed card merchant rule for a later import', async () => {
@@ -323,22 +333,22 @@ describe('PostgreSQL tenant isolation', () => {
         const ownerMonths = await getUserCashflowForecast(prisma, ownerId, start, 3);
         const otherMonths = await getUserCashflowForecast(prisma, otherUserId, start, 3);
 
-        expect(ownerMonths.map((month) => month.expenses.find(
-            (item) => item.sourceId === installment.id,
-        )?.amountInCents)).toEqual([
-            BigInt(3334),
-            BigInt(3334),
-            BigInt(3333),
+        expect(
+            ownerMonths.map((month) => month.expenses.find((item) => item.sourceId === installment.id)?.amountInCents),
+        ).toEqual([BigInt(3334), BigInt(3334), BigInt(3333)]);
+        expect(ownerMonths.map((month) => month.incomes.some((item) => item.sourceId === recurring.id))).toEqual([
+            false,
+            true,
+            true,
         ]);
-        expect(ownerMonths.map((month) => month.incomes.some(
-            (item) => item.sourceId === recurring.id,
-        ))).toEqual([false, true, true]);
-        expect(ownerMonths.every((month) => month.expenses.every(
-            (item) => item.description !== 'Other user private expense',
-        ))).toBe(true);
-        expect(otherMonths.every((month) => month.expenses.every(
-            (item) => item.sourceId !== installment.id,
-        ))).toBe(true);
+        expect(
+            ownerMonths.every((month) =>
+                month.expenses.every((item) => item.description !== 'Other user private expense'),
+            ),
+        ).toBe(true);
+        expect(otherMonths.every((month) => month.expenses.every((item) => item.sourceId !== installment.id))).toBe(
+            true,
+        );
     });
 
     it('ends recurring expenses without removing existing source records', async () => {
@@ -353,27 +363,18 @@ describe('PostgreSQL tenant isolation', () => {
             },
         });
 
-        await endOwnedRecurrence(
-            prisma,
-            ownerId,
-            'expense',
-            fixed.id,
-            '2026-12-31',
-        );
+        await endOwnedRecurrence(prisma, ownerId, 'expense', fixed.id, '2026-12-31');
 
-        const months = await getUserCashflowForecast(
-            prisma,
-            ownerId,
-            new Date('2026-11-01T00:00:00.000Z'),
-            4,
-        );
+        const months = await getUserCashflowForecast(prisma, ownerId, new Date('2026-11-01T00:00:00.000Z'), 4);
 
-        expect(months.map((month) => month.expenses.some(
-            (expense) => expense.sourceId === fixed.id,
-        ))).toEqual([true, true, false, false]);
+        expect(months.map((month) => month.expenses.some((expense) => expense.sourceId === fixed.id))).toEqual([
+            true,
+            true,
+            false,
+            false,
+        ]);
 
-        expect(await prisma.expense.findUnique({ where: { id: fixed.id } }))
-            .not.toBeNull();
+        expect(await prisma.expense.findUnique({ where: { id: fixed.id } })).not.toBeNull();
     });
 
     it('blocks editing another user records through the service', async () => {
@@ -387,13 +388,15 @@ describe('PostgreSQL tenant isolation', () => {
             },
         });
 
-        await expect(updateOwnedExpense(prisma, ownerId, expense.id, {
-            description: 'Modified',
-            amountInCents: '200',
-            paymentMethod: 'PIX',
-            type: 'VARIABLE',
-            installments: 1,
-        })).rejects.toThrow('Record not found');
+        await expect(
+            updateOwnedExpense(prisma, ownerId, expense.id, {
+                description: 'Modified',
+                amountInCents: '200',
+                paymentMethod: 'PIX',
+                type: 'VARIABLE',
+                installments: 1,
+            }),
+        ).rejects.toThrow('Record not found');
 
         const actual = await prisma.expense.findUniqueOrThrow({
             where: { id: expense.id },
@@ -423,14 +426,14 @@ describe('PostgreSQL tenant isolation', () => {
 
         const invoice = await getUserCardInvoice(prisma, ownerId, card.id, '2026-12');
 
-        expect(invoice.lines.find((line) => line.id === `${expense.id}:2`))
-            ?.toEqual(expect.objectContaining({
+        expect(invoice.lines.find((line) => line.id === `${expense.id}:2`))?.toEqual(
+            expect.objectContaining({
                 amountInCents: BigInt(3334),
                 installmentLabel: '2/3',
-            }));
+            }),
+        );
 
-        await expect(getUserCardInvoice(prisma, otherUserId, card.id, '2026-12'))
-            .rejects.toThrow('Card not found');
+        await expect(getUserCardInvoice(prisma, otherUserId, card.id, '2026-12')).rejects.toThrow('Card not found');
     });
 
     it('does not duplicate explicitly linked transactions in the same card invoice', async () => {
@@ -461,16 +464,12 @@ describe('PostgreSQL tenant isolation', () => {
 
         const invoice = await getUserCardInvoice(prisma, ownerId, ownerCardId, '2026-11');
 
-        expect(invoice.lines.filter((line) =>
-            line.id === expense.id + ':1' || line.id === transaction.id,
-        )).toHaveLength(1);
+        expect(
+            invoice.lines.filter((line) => line.id === expense.id + ':1' || line.id === transaction.id),
+        ).toHaveLength(1);
 
-        await expect(linkManualCardExpense(
-            prisma,
-            otherUserId,
-            expense.id,
-            transaction.id,
-        )).rejects.toThrow('Record not found');
+        await expect(linkManualCardExpense(prisma, otherUserId, expense.id, transaction.id)).rejects.toThrow(
+            'Record not found',
+        );
     });
-
 });

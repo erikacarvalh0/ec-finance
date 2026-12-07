@@ -29,18 +29,23 @@ export function calculateInvoiceCharges(input: InvoiceChargeInput) {
     const dueDate = getInvoiceDueDate(input.period, input.closingDay, input.dueDay);
     const asOfDay = utcDay(input.asOf);
     const firstLateDay = utcDay(dueDate) + 1;
-    if (input.dailyInterestBasisPoints < BigInt(0)
-        || input.lateFineBasisPoints < BigInt(0)
-        || input.lateFeeInCents < BigInt(0)) {
+    if (
+        input.dailyInterestBasisPoints < BigInt(0) ||
+        input.lateFineBasisPoints < BigInt(0) ||
+        input.lateFeeInCents < BigInt(0)
+    ) {
         throw new Error('Charge rates and fees must be nonnegative');
     }
 
-    const credits = input.credits.map((credit) => {
-        if (credit.amountInCents <= BigInt(0)) {
-            throw new Error('Invoice credits must be positive');
-        }
-        return { day: utcDay(credit.occurredAt), amountInCents: credit.amountInCents };
-    }).filter((credit) => credit.day <= asOfDay).sort((a, b) => a.day - b.day);
+    const credits = input.credits
+        .map((credit) => {
+            if (credit.amountInCents <= BigInt(0)) {
+                throw new Error('Invoice credits must be positive');
+            }
+            return { day: utcDay(credit.occurredAt), amountInCents: credit.amountInCents };
+        })
+        .filter((credit) => credit.day <= asOfDay)
+        .sort((a, b) => a.day - b.day);
 
     let principal = input.totalInCents;
     let cursor = firstLateDay;

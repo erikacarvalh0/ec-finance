@@ -15,11 +15,7 @@ import { formatDate, formatMonth } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
-export default async function InvoicePage({
-    params,
-}: {
-    params: Promise<{ id: string; period: string }>;
-}) {
+export default async function InvoicePage({ params }: { params: Promise<{ id: string; period: string }> }) {
     const user = await requirePageUser();
 
     const { id, period } = await params;
@@ -46,10 +42,19 @@ export default async function InvoicePage({
     }
 
     const { invoice, payments, summary } = record;
-    const card = await prisma.creditCard.findFirst({where:{id,userId:user.id},select:{name:true}});
-    if(!card)notFound();
-    const date=new Date(period+'-01T00:00:00Z');
-    const closing=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),Math.min(invoice.closingDay,new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate())));
+    const card = await prisma.creditCard.findFirst({ where: { id, userId: user.id }, select: { name: true } });
+    if (!card) notFound();
+    const date = new Date(period + '-01T00:00:00Z');
+    const closing = new Date(
+        Date.UTC(
+            date.getUTCFullYear(),
+            date.getUTCMonth(),
+            Math.min(
+                invoice.closingDay,
+                new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate(),
+            ),
+        ),
+    );
     const adjustments = summarizeInvoiceAdjustments(invoice.lines);
     const statusLabels = {
         OPEN: 'Aberta',
@@ -61,7 +66,9 @@ export default async function InvoicePage({
     return (
         <div className="finance-page">
             <Link href="/cards">← Voltar aos cartões</Link>
-            <h1>{card.name} · {formatMonth(date)}</h1>
+            <h1>
+                {card.name} · {formatMonth(date)}
+            </h1>
             <Card padding="lg">
                 <h2>Total previsto e registrado</h2>
                 <p className="metric">{formatCurrency(invoice.totalInCents)}</p>
@@ -70,16 +77,18 @@ export default async function InvoicePage({
                 {adjustments.creditCount > 0 && (
                     <p>{adjustments.creditCount} lançamento(s) de crédito identificado(s) pelo valor negativo.</p>
                 )}
-                <p><strong>Status: {statusLabels[summary.status]}</strong></p>
-                <p>Total pago: {formatCurrency(summary.paidInCents)}</p>
-                <p><strong>Saldo devedor: {formatCurrency(summary.balanceInCents)}</strong></p>
-                <p>Fechamento: {formatDate(closing)}</p>
                 <p>
-                    Vencimento: {formatDate(invoice.dueDate)}
+                    <strong>Status: {statusLabels[summary.status]}</strong>
                 </p>
+                <p>Total pago: {formatCurrency(summary.paidInCents)}</p>
                 <p>
-                    Essa é uma visão calculada. Não significa que o banco confirmou
-                    o fechamento ou o pagamento da fatura.
+                    <strong>Saldo devedor: {formatCurrency(summary.balanceInCents)}</strong>
+                </p>
+                <p>Fechamento: {formatDate(closing)}</p>
+                <p>Vencimento: {formatDate(invoice.dueDate)}</p>
+                <p>
+                    Essa é uma visão calculada. Não significa que o banco confirmou o fechamento ou o pagamento da
+                    fatura.
                 </p>
             </Card>
             <Card padding="lg">
@@ -94,18 +103,45 @@ export default async function InvoicePage({
                 <InvoicePaymentList
                     cardId={id}
                     period={period}
-                    payments={payments.map(payment => invoicePaymentItem({
-                        id: payment.id,
-                        paidAt: payment.paidAt.toISOString().slice(0, 10),
-                        amountInCents: payment.amountInCents.toString(),
-                    }))}
+                    payments={payments.map((payment) =>
+                        invoicePaymentItem({
+                            id: payment.id,
+                            paidAt: payment.paidAt.toISOString().slice(0, 10),
+                            amountInCents: payment.amountInCents.toString(),
+                        }),
+                    )}
                 />
                 <p>Esses pagamentos são declarações manuais, não confirmações bancárias.</p>
             </Card>
             <Card padding="lg">
                 <h2>Compras e parcelas</h2>
                 {invoice.lines.length === 0 && <p>Nenhum lançamento neste ciclo.</p>}
-                <div className={styles.scroll}><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Parcela</th><th>Valor</th><th>Origem</th></tr></thead><tbody>{invoice.lines.map(line=><tr key={line.id}><td>{formatDate(line.date)}</td><td>{line.description}</td><td>{line.category??'Não informada'}</td><td>{line.installmentLabel??'—'}</td><td className={styles.amount}>{formatCurrency(line.amountInCents)}</td><td>{line.source==='MANUAL'?'Manual':'Transação do cartão'}</td></tr>)}</tbody></table></div>
+                <div className={styles.scroll}>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Descrição</th>
+                                <th>Categoria</th>
+                                <th>Parcela</th>
+                                <th>Valor</th>
+                                <th>Origem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {invoice.lines.map((line) => (
+                                <tr key={line.id}>
+                                    <td>{formatDate(line.date)}</td>
+                                    <td>{line.description}</td>
+                                    <td>{line.category ?? 'Não informada'}</td>
+                                    <td>{line.installmentLabel ?? '—'}</td>
+                                    <td className={styles.amount}>{formatCurrency(line.amountInCents)}</td>
+                                    <td>{line.source === 'MANUAL' ? 'Manual' : 'Transação do cartão'}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             </Card>
         </div>
     );

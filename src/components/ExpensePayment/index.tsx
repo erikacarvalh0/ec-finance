@@ -6,7 +6,19 @@ import { refreshServerData } from '@/components/server-render/watchdog';
 import styles from './index.module.css';
 import { Button } from '@/components/ecds-v1/compat';
 
-export function ExpensePayment({ id, month, paid, direct = false, onSuccess }: { id: string; month: string; paid: boolean; direct?: boolean; onSuccess?: () => void }) {
+export function ExpensePayment({
+    id,
+    month,
+    paid,
+    direct = false,
+    onSuccess,
+}: {
+    id: string;
+    month: string;
+    paid: boolean;
+    direct?: boolean;
+    onSuccess?: () => void;
+}) {
     const router = useRouter();
     const [confirming, setConfirming] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -48,14 +60,28 @@ export function ExpensePayment({ id, month, paid, direct = false, onSuccess }: {
 
     return (
         <div>
-            {!direct && <Button type="button" disabled={saving} onClick={requestConfirmation}>
-                {paid ? 'Marcar como pendente' : 'Marcar como paga'}
-            </Button>}
+            {!direct && (
+                <Button type="button" disabled={saving} onClick={requestConfirmation}>
+                    {paid ? 'Marcar como pendente' : 'Marcar como paga'}
+                </Button>
+            )}
             {(direct || confirming) && (
-                <div className={direct ? styles['expense-payment__actions'] : undefined} role="group" aria-label="Confirmar pagamento">
-                    {!direct && <p>{paid ? 'Reverter o pagamento desta parcela?' : 'Confirmar pagamento desta parcela?'}</p>}
-                    {!direct && <Button variant="secondary" type="button" disabled={saving} onClick={cancelConfirmation}>Cancelar</Button>}
-                    <Button type="button" disabled={saving} onClick={savePayment}>Confirmar</Button>
+                <div
+                    className={direct ? styles['expense-payment__actions'] : undefined}
+                    role="group"
+                    aria-label="Confirmar pagamento"
+                >
+                    {!direct && (
+                        <p>{paid ? 'Reverter o pagamento desta parcela?' : 'Confirmar pagamento desta parcela?'}</p>
+                    )}
+                    {!direct && (
+                        <Button variant="secondary" type="button" disabled={saving} onClick={cancelConfirmation}>
+                            Cancelar
+                        </Button>
+                    )}
+                    <Button type="button" disabled={saving} onClick={savePayment}>
+                        Confirmar
+                    </Button>
                 </div>
             )}
             <p role="status">{message}</p>

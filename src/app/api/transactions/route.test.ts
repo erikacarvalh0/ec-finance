@@ -72,10 +72,7 @@ describe('GET /api/transactions', () => {
 
         expect(response.status).toBe(200);
         expect(response.headers.get('Cache-Control')).toBe('no-store');
-        expect(mocks.listUserTransactions).toHaveBeenCalledWith(
-            expect.anything(),
-            'owner-123',
-        );
+        expect(mocks.listUserTransactions).toHaveBeenCalledWith(expect.anything(), 'owner-123');
         expect(await response.json()).toEqual({
             transactions: [
                 {
@@ -130,10 +127,12 @@ describe('POST /api/transactions', () => {
     it('rejects invalid financial amounts', async () => {
         mocks.requireCurrentUserId.mockResolvedValue('owner-a');
 
-        const response = await POST(request({
-            ...payload,
-            amountInCents: '-250',
-        }));
+        const response = await POST(
+            request({
+                ...payload,
+                amountInCents: '-250',
+            }),
+        );
 
         expect(response.status).toBe(400);
         expect(mocks.createManualTransaction).not.toHaveBeenCalled();
@@ -149,11 +148,7 @@ describe('POST /api/transactions', () => {
         const response = await POST(request(payload));
 
         expect(response.status).toBe(201);
-        expect(mocks.createManualTransaction).toHaveBeenCalledWith(
-            expect.anything(),
-            'owner-a',
-            payload,
-        );
+        expect(mocks.createManualTransaction).toHaveBeenCalledWith(expect.anything(), 'owner-a', payload);
         expect(await response.json()).toEqual({
             transaction: {
                 id: 'new-transaction',
@@ -164,9 +159,7 @@ describe('POST /api/transactions', () => {
 
     it('does not reveal another user card or category', async () => {
         mocks.requireCurrentUserId.mockResolvedValue('owner-a');
-        mocks.createManualTransaction.mockRejectedValue(
-            new NotFoundError('Credit card not found'),
-        );
+        mocks.createManualTransaction.mockRejectedValue(new NotFoundError('Credit card not found'));
 
         const response = await POST(request(payload));
 

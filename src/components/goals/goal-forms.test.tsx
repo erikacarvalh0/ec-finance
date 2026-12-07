@@ -7,7 +7,10 @@ import { FinancialGoalForm } from './financial-goal-form';
 import { GoalMovementForm } from './goal-movement-form';
 import { GoalContributionProjection } from './goal-contribution-projection';
 
-const { createGoalAction, addGoalMovementAction } = vi.hoisted(() => ({ createGoalAction: vi.fn(), addGoalMovementAction: vi.fn() }));
+const { createGoalAction, addGoalMovementAction } = vi.hoisted(() => ({
+    createGoalAction: vi.fn(),
+    addGoalMovementAction: vi.fn(),
+}));
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ refresh: vi.fn() }),
@@ -32,7 +35,11 @@ describe('goal forms in reais', () => {
         await user.click(screen.getByRole('button', { name: 'Criar meta' }));
 
         await waitFor(() => expect(createGoalAction).toHaveBeenCalledTimes(1));
-        expect(createGoalAction).toHaveBeenCalledWith({ name: 'Viagem', targetInCents: '150050', savedInCents: '20000' });
+        expect(createGoalAction).toHaveBeenCalledWith({
+            name: 'Viagem',
+            targetInCents: '150050',
+            savedInCents: '20000',
+        });
         expect(await screen.findByText('Meta cadastrada.')).toBeTruthy();
     });
 
@@ -72,7 +79,8 @@ describe('goal forms in reais', () => {
 
         await user.clear(input);
         await user.type(input, '12,345');
-        expect(screen.getByRole('alert').textContent)
-            .toBe('Informe um valor não negativo em reais, com até duas casas decimais.');
+        expect(screen.getByRole('alert').textContent).toBe(
+            'Informe um valor não negativo em reais, com até duas casas decimais.',
+        );
     });
 });

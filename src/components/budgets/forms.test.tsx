@@ -16,7 +16,9 @@ afterEach(() => {
 
 describe('budget and category forms', () => {
     it('creates a category with a name supplied by the user', async () => {
-        const mockFetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ category: { id: 'category-new', name: 'Mercado' } }) });
+        const mockFetch = vi
+            .fn()
+            .mockResolvedValue({ ok: true, json: async () => ({ category: { id: 'category-new', name: 'Mercado' } }) });
         vi.stubGlobal('fetch', mockFetch);
         const user = userEvent.setup();
 
@@ -41,11 +43,7 @@ describe('budget and category forms', () => {
         vi.stubGlobal('fetch', mockFetch);
         const user = userEvent.setup();
 
-        render(<BudgetLimitForm
-            categoryId="category-a"
-            period="2026-11"
-            currentLimitInCents={null}
-        />);
+        render(<BudgetLimitForm categoryId="category-a" period="2026-11" currentLimitInCents={null} />);
         await user.type(screen.getByLabelText('Limite mensal (R$)'), '750,50');
         await user.click(screen.getByRole('button', { name: 'Salvar limite' }));
 

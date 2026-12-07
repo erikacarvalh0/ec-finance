@@ -10,7 +10,10 @@ const manualTransactionSchema = z.object({
     cardId: z.string().trim().min(1),
     categoryId: z.string().trim().min(1).nullable().optional(),
     description: z.string().trim().min(1).max(255),
-    amountInCents: z.string().regex(/^[1-9][0-9]*$/).max(18),
+    amountInCents: z
+        .string()
+        .regex(/^[1-9][0-9]*$/)
+        .max(18),
     occurredAt: z.iso.datetime({ offset: true }),
 });
 

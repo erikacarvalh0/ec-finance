@@ -21,13 +21,18 @@ import { incomesViewFromSearch } from './view';
  * re-render. Newest incomes come first, so it only belongs to page 1; the
  * page's own filter decides the rest.
  */
-async function incomeRows(userId: string, id: string, search: string, archived: boolean): Promise<RowData<IncomeHistoryRow>[]> {
+async function incomeRows(
+    userId: string,
+    id: string,
+    search: string,
+    archived: boolean,
+): Promise<RowData<IncomeHistoryRow>[]> {
     const { filters } = incomesViewFromSearch(search);
     const [incomes, categories] = await Promise.all([
         prisma.income.findMany({ where: { AND: [incomeHistoryWhere(userId, { ...filters, archived }), { id }] } }),
         listCategories(prisma, userId, 'INCOME'),
     ]);
-    return incomes.map(income => incomeRowData(income, categories));
+    return incomes.map((income) => incomeRowData(income, categories));
 }
 
 async function newIncomeRows(userId: string, id: string, search: string): Promise<RowData<IncomeHistoryRow>[]> {
@@ -43,14 +48,20 @@ async function newIncomeRows(userId: string, id: string, search: string): Promis
 
 /** See expenses/actions.ts: one round trip for the mutation and the refreshed page. */
 // Action arguments come from the client: createIncome re-validates them with zod.
-export async function createIncomeAction(input: unknown, search = ''): Promise<ActionResult<RowData<IncomeHistoryRow>[]>> {
-    return runAction(async () => {
-        const userId = await requireCurrentUserId();
-        const income = await createIncome(prisma, userId, input as Parameters<typeof createIncome>[2]);
-        revalidatePath('/incomes');
-        revalidatePath('/');
-        return newIncomeRows(userId, income.id, typeof search === 'string' ? search : '');
-    }, { invalidMessage: 'Invalid income' });
+export async function createIncomeAction(
+    input: unknown,
+    search = '',
+): Promise<ActionResult<RowData<IncomeHistoryRow>[]>> {
+    return runAction(
+        async () => {
+            const userId = await requireCurrentUserId();
+            const income = await createIncome(prisma, userId, input as Parameters<typeof createIncome>[2]);
+            revalidatePath('/incomes');
+            revalidatePath('/');
+            return newIncomeRows(userId, income.id, typeof search === 'string' ? search : '');
+        },
+        { invalidMessage: 'Invalid income' },
+    );
 }
 
 /**
@@ -59,17 +70,34 @@ export async function createIncomeAction(input: unknown, search = ''): Promise<A
  * then leaves the list to the page re-render. Editing keeps it active or
  * archived, so it stays in the list it was in.
  */
-export async function updateIncomeAction(id: string, input: unknown, search = ''): Promise<ActionResult<RowData<IncomeHistoryRow>[] | null>> {
-    return runAction(async () => {
-        const userId = await requireCurrentUserId();
-        if (typeof id !== 'string' || !id.trim()) throw new ValidationError('Invalid income id');
-        const income = await updateOwnedIncome(prisma, userId, id, input as Parameters<typeof updateOwnedIncome>[3]);
-        revalidatePath('/incomes');
-        revalidatePath('/');
-        try {
-            return await incomeRows(userId, id, typeof search === 'string' ? search : '', income.archivedAt !== null);
-        } catch {
-            return null;
-        }
-    }, { invalidMessage: 'Invalid income update' });
+export async function updateIncomeAction(
+    id: string,
+    input: unknown,
+    search = '',
+): Promise<ActionResult<RowData<IncomeHistoryRow>[] | null>> {
+    return runAction(
+        async () => {
+            const userId = await requireCurrentUserId();
+            if (typeof id !== 'string' || !id.trim()) throw new ValidationError('Invalid income id');
+            const income = await updateOwnedIncome(
+                prisma,
+                userId,
+                id,
+                input as Parameters<typeof updateOwnedIncome>[3],
+            );
+            revalidatePath('/incomes');
+            revalidatePath('/');
+            try {
+                return await incomeRows(
+                    userId,
+                    id,
+                    typeof search === 'string' ? search : '',
+                    income.archivedAt !== null,
+                );
+            } catch {
+                return null;
+            }
+        },
+        { invalidMessage: 'Invalid income update' },
+    );
 }

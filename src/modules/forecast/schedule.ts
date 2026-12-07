@@ -62,11 +62,7 @@ export function addMonthsClamped(date: Date, offset: number): Date {
     const day = date.getUTCDate();
     const endOfTarget = new Date(Date.UTC(year, month + offset + 1, 0)).getUTCDate();
 
-    return new Date(Date.UTC(
-        year,
-        month + offset,
-        Math.min(day, endOfTarget),
-    ));
+    return new Date(Date.UTC(year, month + offset, Math.min(day, endOfTarget)));
 }
 
 export function buildInstallments(
@@ -109,8 +105,7 @@ export function buildMonthlyForecast({
     expenses: ForecastExpense[];
     incomes: ForecastIncome[];
 }): ForecastMonth[] {
-    if (!Number.isInteger(monthCount) || monthCount < 1 || monthCount > 24
-        || Number.isNaN(start.getTime())) {
+    if (!Number.isInteger(monthCount) || monthCount < 1 || monthCount > 24 || Number.isNaN(start.getTime())) {
         throw new Error('Invalid forecast window');
     }
 
@@ -139,9 +134,7 @@ export function buildMonthlyForecast({
                     scheduledExpenses.push({
                         sourceId: expense.id,
                         description: expense.description,
-                        amountInCents: base + (BigInt(monthsSinceStart) < remainder
-                            ? BigInt(1)
-                            : BigInt(0)),
+                        amountInCents: base + (BigInt(monthsSinceStart) < remainder ? BigInt(1) : BigInt(0)),
                         dueDate: addMonthsClamped(firstDueDate, monthsSinceStart),
                         installmentNumber: monthsSinceStart + 1,
                         installmentCount: expense.installments,
@@ -175,19 +168,15 @@ export function buildMonthlyForecast({
                 continue;
             }
             const monthsSinceStart = monthIndex(current) - monthIndex(firstDueDate);
-            const isDue = income.type === 'RECURRING'
-                ? monthsSinceStart >= 0
-                : monthsSinceStart === 0;
+            const isDue = income.type === 'RECURRING' ? monthsSinceStart >= 0 : monthsSinceStart === 0;
 
             if (isDue) {
                 scheduledIncomes.push({
                     sourceId: income.id,
-                    description: income.description
-                        ?? (income.type === 'SALARY' ? 'Salário' : 'Entrada'),
+                    description: income.description ?? (income.type === 'SALARY' ? 'Salário' : 'Entrada'),
                     amountInCents: income.amountInCents,
-                    dueDate: income.type === 'RECURRING'
-                        ? addMonthsClamped(firstDueDate, monthsSinceStart)
-                        : firstDueDate,
+                    dueDate:
+                        income.type === 'RECURRING' ? addMonthsClamped(firstDueDate, monthsSinceStart) : firstDueDate,
                 });
             }
         }
@@ -196,10 +185,7 @@ export function buildMonthlyForecast({
             (total, expense) => total + expense.amountInCents,
             BigInt(0),
         );
-        const incomeTotalInCents = scheduledIncomes.reduce(
-            (total, income) => total + income.amountInCents,
-            BigInt(0),
-        );
+        const incomeTotalInCents = scheduledIncomes.reduce((total, income) => total + income.amountInCents, BigInt(0));
 
         return {
             year: current.getUTCFullYear(),

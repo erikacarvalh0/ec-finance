@@ -10,7 +10,7 @@
         color: var(--field-accent, var(--finance-color-field-line));
     }
 
-    & input:not([type="hidden"]),
+    & input:not([type='hidden']),
     & select {
         width: 100%;
         min-width: 0;
@@ -22,7 +22,9 @@
         padding: var(--finance-space-8) var(--finance-space-12);
         font-size: var(--finance-font-12);
         color: var(--field-text, var(--finance-ink));
-        &:focus { outline: none; border-bottom: 3px solid var(--field-focus, var(--finance-color-primary)); }
+        &:focus {
+            outline: none;
+            border-bottom: 3px solid var(--field-focus, var(--finance-color-primary));
+        }
     }
-
 }

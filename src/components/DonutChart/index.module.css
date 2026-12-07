@@ -7,7 +7,10 @@
     & .donut-chart__graphic {
         position: relative;
         width: min(200px, 100%);
-        & svg { display: block; width: 100%; }
+        & svg {
+            display: block;
+            width: 100%;
+        }
     }
 
     & .donut-chart__center {
@@ -21,7 +24,9 @@
         overflow-wrap: anywhere;
         color: var(--finance-ink);
         font-size: var(--finance-font-14);
-        & strong { font-size: var(--finance-font-18); }
+        & strong {
+            font-size: var(--finance-font-18);
+        }
     }
 
     & .donut-chart__legend {
@@ -36,7 +41,11 @@
             gap: var(--finance-space-8);
             margin-block: var(--finance-space-8);
             font-size: var(--finance-font-14);
-            & > span:first-child { width: 12px; height: 12px; border-radius: 50%; }
+            & > span:first-child {
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+            }
         }
     }
 }

@@ -8,12 +8,14 @@ const database = {
 
 const batch = {
     cardExternalId: 'provider-card',
-    transactions: [{
-        externalId: 'provider-purchase',
-        description: 'Coffee',
-        amountInCents: '1200',
-        occurredAt: '2026-11-15T12:00:00.000Z',
-    }],
+    transactions: [
+        {
+            externalId: 'provider-purchase',
+            description: 'Coffee',
+            amountInCents: '1200',
+            occurredAt: '2026-11-15T12:00:00.000Z',
+        },
+    ],
 };
 
 describe('owner-scoped provider card preview', () => {
@@ -22,46 +24,46 @@ describe('owner-scoped provider card preview', () => {
     });
 
     it('resolves provider cards using the owner and bank connection', async () => {
-        const result = await previewOwnedProviderCardBatch(
-            database, 'owner-a', 'connection-a', batch,
-        );
+        const result = await previewOwnedProviderCardBatch(database, 'owner-a', 'connection-a', batch);
         expect(findFirst).toHaveBeenCalledWith({
             where: {
-                userId: 'owner-a', connectionId: 'connection-a',
+                userId: 'owner-a',
+                connectionId: 'connection-a',
                 externalAccountId: 'provider-card',
             },
             select: { id: true },
         });
         expect(result.cardId).toBe('owned-card');
-        expect(result.transactions).toEqual([{
-            providerTransactionId: 'provider-purchase',
-            description: 'Coffee', amountInCents: '1200',
-            occurredAt: '2026-11-15T12:00:00.000Z',
-        }]);
+        expect(result.transactions).toEqual([
+            {
+                providerTransactionId: 'provider-purchase',
+                description: 'Coffee',
+                amountInCents: '1200',
+                occurredAt: '2026-11-15T12:00:00.000Z',
+            },
+        ]);
     });
 
     it('rejects unowned or unmapped provider cards', async () => {
         findFirst.mockResolvedValue(null);
-        await expect(previewOwnedProviderCardBatch(
-            database, 'owner-a', 'connection-a', batch,
-        )).rejects.toThrow('Provider card not found');
+        await expect(previewOwnedProviderCardBatch(database, 'owner-a', 'connection-a', batch)).rejects.toThrow(
+            'Provider card not found',
+        );
     });
 
     it('rejects missing owner and connection before database access', async () => {
-        await expect(previewOwnedProviderCardBatch(
-            database, '', 'connection-a', batch,
-        )).rejects.toThrow();
-        await expect(previewOwnedProviderCardBatch(
-            database, 'owner-a', '', batch,
-        )).rejects.toThrow();
+        await expect(previewOwnedProviderCardBatch(database, '', 'connection-a', batch)).rejects.toThrow();
+        await expect(previewOwnedProviderCardBatch(database, 'owner-a', '', batch)).rejects.toThrow();
         expect(findFirst).not.toHaveBeenCalled();
     });
 
     it('rejects invalid provider batches before database access', async () => {
-        await expect(previewOwnedProviderCardBatch(
-            database, 'owner-a', 'connection-a',
-            { ...batch, transactions: [{ ...batch.transactions[0], amountInCents: '-1' }] },
-        )).rejects.toThrow();
+        await expect(
+            previewOwnedProviderCardBatch(database, 'owner-a', 'connection-a', {
+                ...batch,
+                transactions: [{ ...batch.transactions[0], amountInCents: '-1' }],
+            }),
+        ).rejects.toThrow();
         expect(findFirst).not.toHaveBeenCalled();
     });
 });

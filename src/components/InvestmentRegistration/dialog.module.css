@@ -8,6 +8,12 @@
     border-radius: 18px;
     background: var(--finance-color-surface);
     color: var(--finance-ink);
-    & header { display: flex; justify-content: space-between; align-items: center; }
-    &::backdrop { background: rgb(0 0 0 / 35%); }
+    & header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    &::backdrop {
+        background: rgb(0 0 0 / 35%);
+    }
 }

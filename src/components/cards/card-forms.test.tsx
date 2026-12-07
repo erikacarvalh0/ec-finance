@@ -46,14 +46,18 @@ describe('credit-card controls', () => {
         const fetchMock = vi.fn().mockResolvedValue({ ok: true });
         vi.stubGlobal('fetch', fetchMock);
 
-        render(<LinkImportedTransactionForm
-            expenseId="expense-a"
-            transactions={[{
-                id: 'transaction-a',
-                description: 'Spotify',
-                amountInCents: '2990',
-            }]}
-        />);
+        render(
+            <LinkImportedTransactionForm
+                expenseId="expense-a"
+                transactions={[
+                    {
+                        id: 'transaction-a',
+                        description: 'Spotify',
+                        amountInCents: '2990',
+                    },
+                ]}
+            />,
+        );
 
         await chooseOption(
             user,

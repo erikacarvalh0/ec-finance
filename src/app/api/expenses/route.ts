@@ -11,12 +11,15 @@ export async function GET() {
         const userId = await requireCurrentUserId();
         const expenses = await listExpenses(prisma, userId);
 
-        return Response.json({
-            expenses: expenses.map((expense) => ({
-                ...expense,
-                amountInCents: expense.amountInCents.toString(),
-            })),
-        }, { headers: { 'Cache-Control': 'no-store' } });
+        return Response.json(
+            {
+                expenses: expenses.map((expense) => ({
+                    ...expense,
+                    amountInCents: expense.amountInCents.toString(),
+                })),
+            },
+            { headers: { 'Cache-Control': 'no-store' } },
+        );
     } catch (error) {
         return toErrorResponse(error);
     }
@@ -27,12 +30,15 @@ export async function POST(request: Request) {
         const userId = await requireCurrentUserId();
         const expense = await createExpense(prisma, userId, await request.json());
 
-        return Response.json({
-            expense: {
-                ...expense,
-                amountInCents: expense.amountInCents.toString(),
+        return Response.json(
+            {
+                expense: {
+                    ...expense,
+                    amountInCents: expense.amountInCents.toString(),
+                },
             },
-        }, { status: 201 });
+            { status: 201 },
+        );
     } catch (error) {
         return toErrorResponse(error, { invalidMessage: 'Invalid expense' });
     }

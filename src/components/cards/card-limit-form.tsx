@@ -7,13 +7,7 @@ import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { centsToReaisInput, reaisInputToCents } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
 
-export function CardLimitForm({
-    cardId,
-    currentLimit,
-}: {
-    cardId: string;
-    currentLimit: string | null;
-}) {
+export function CardLimitForm({ cardId, currentLimit }: { cardId: string; currentLimit: string | null }) {
     const submit = useSubmitAction();
 
     async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -39,11 +33,16 @@ export function CardLimitForm({
         <form onChange={submit.clear} className="finance-form" onSubmit={onSubmit}>
             <label>
                 Limite informado do cartão (R$)
-                <Input name="amount" inputMode="decimal"
+                <Input
+                    name="amount"
+                    inputMode="decimal"
                     defaultValue={currentLimit ? centsToReaisInput(currentLimit) : ''}
-                    required />
+                    required
+                />
             </label>
-            <Button size="sm" type="submit" disabled={submit.pending}>Salvar limite</Button>
+            <Button size="sm" type="submit" disabled={submit.pending}>
+                Salvar limite
+            </Button>
             <span role="status">{submit.error}</span>
             <FormFeedback message={submit.success} />
         </form>

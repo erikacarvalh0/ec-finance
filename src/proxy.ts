@@ -18,11 +18,13 @@ export function proxy(request: NextRequest) {
 
 export const config = {
     // Pages only: APIs return JSON, and static files and prefetches need no nonce.
-    matcher: [{
-        source: '/((?!api|_next/static|_next/image|favicon.ico).*)',
-        missing: [
-            { type: 'header', key: 'next-router-prefetch' },
-            { type: 'header', key: 'purpose', value: 'prefetch' },
-        ],
-    }],
+    matcher: [
+        {
+            source: '/((?!api|_next/static|_next/image|favicon.ico).*)',
+            missing: [
+                { type: 'header', key: 'next-router-prefetch' },
+                { type: 'header', key: 'purpose', value: 'prefetch' },
+            ],
+        },
+    ],
 };

@@ -29,10 +29,13 @@ describe('card limit form', () => {
         await user.click(screen.getByRole('button', { name: 'Salvar limite' }));
 
         expect(await screen.findByText('Limite atualizado.')).toBeTruthy();
-        expect(fetchMock).toHaveBeenCalledWith('/api/cards/card-a/limit', expect.objectContaining({
-            method: 'PATCH',
-            body: JSON.stringify({ creditLimitInCents: '300050' }),
-        }));
+        expect(fetchMock).toHaveBeenCalledWith(
+            '/api/cards/card-a/limit',
+            expect.objectContaining({
+                method: 'PATCH',
+                body: JSON.stringify({ creditLimitInCents: '300050' }),
+            }),
+        );
     });
 
     it('rejects a zero limit before calling the API', async () => {

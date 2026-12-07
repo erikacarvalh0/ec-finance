@@ -8,9 +8,7 @@ import { Button } from '@/components/ecds-v1/compat';
 
 import styles from './index.module.css';
 
-export function IncomeHeader({ categories }: {
-    categories: Array<{ id: string; name: string }>;
-}) {
+export function IncomeHeader({ categories }: { categories: Array<{ id: string; name: string }> }) {
     const [open, setOpen] = useState(false);
     const [success, setSuccess] = useState('');
     const container = useRef<HTMLDivElement>(null);
@@ -64,13 +62,14 @@ export function IncomeHeader({ categories }: {
         function handleTab(event: KeyboardEvent) {
             if (event.key !== 'Tab') return;
 
-            const focusable = Array.from(dialog!.querySelectorAll<HTMLElement>(
-                'button, input, select, textarea, a[href], [tabindex]',
-            )).filter(element =>
-                element.tabIndex >= 0
-                && !element.matches(':disabled')
-                && element.getClientRects().length > 0
-                && getComputedStyle(element).visibility === 'visible'
+            const focusable = Array.from(
+                dialog!.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]'),
+            ).filter(
+                (element) =>
+                    element.tabIndex >= 0 &&
+                    !element.matches(':disabled') &&
+                    element.getClientRects().length > 0 &&
+                    getComputedStyle(element).visibility === 'visible',
             );
 
             const first = focusable[0];
@@ -106,7 +105,7 @@ export function IncomeHeader({ categories }: {
                 <Button
                     type="button"
                     className={styles['income-header__action']}
-                    onClick={event => {
+                    onClick={(event) => {
                         trigger.current = event.currentTarget;
                         setSuccess('');
                         setOpen(true);
@@ -116,18 +115,21 @@ export function IncomeHeader({ categories }: {
                 </Button>
             </header>
             {open && (
-                <div
-                    className={styles['income-dialog']}
-                    onClickCapture={handleCloseClick}
-                    ref={container}
-                >
+                <div className={styles['income-dialog']} onClickCapture={handleCloseClick} ref={container}>
                     <Dialog
                         isOpen={open}
                         toggleDialog={requestClose}
                         title="Nova entrada"
                         icon={
                             <span className={styles['income-dialog__icon']} aria-hidden="true">
-                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <svg
+                                    width="28"
+                                    height="28"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                >
                                     <rect x="3" y="5" width="18" height="14" rx="2" />
                                     <path d="M12 8v8m-4-4h8" />
                                 </svg>

@@ -31,10 +31,7 @@ export function parseReaisToCents(value: string): bigint | null {
  * messages so form handlers can surface them as feedback. Returns the cents
  * as a decimal string, ready for a JSON payload.
  */
-export function reaisInputToCents(
-    value: string,
-    messages: { invalid: string; notPositive?: string },
-): string {
+export function reaisInputToCents(value: string, messages: { invalid: string; notPositive?: string }): string {
     const cents = parseReaisToCents(value);
 
     if (cents === null) {
@@ -70,9 +67,8 @@ export function formatCurrency(cents: bigint | number): string {
     const fraction = cents % HUNDRED;
     const absoluteFraction = fraction < ZERO ? -fraction : fraction;
 
-    return brl.formatToParts(cents < ZERO && whole === ZERO ? -0 : whole)
-        .map((part) => part.type === 'fraction'
-            ? absoluteFraction.toString().padStart(2, '0')
-            : part.value)
+    return brl
+        .formatToParts(cents < ZERO && whole === ZERO ? -0 : whole)
+        .map((part) => (part.type === 'fraction' ? absoluteFraction.toString().padStart(2, '0') : part.value))
         .join('');
 }

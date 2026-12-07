@@ -20,19 +20,17 @@ export function normalizeMerchant(description: string): string {
         .replace(/\s+/g, ' ');
 }
 
-export function classifyFixedExpense(
-    transaction: FixedExpenseMatch,
-    rules: FixedExpenseRuleMatch[],
-): boolean {
+export function classifyFixedExpense(transaction: FixedExpenseMatch, rules: FixedExpenseRuleMatch[]): boolean {
     const merchantKey = normalizeMerchant(transaction.description);
 
     if (!merchantKey) {
         return false;
     }
 
-    return rules.some((rule) => (
-        rule.userId === transaction.userId
-        && rule.cardId === transaction.cardId
-        && rule.merchantKey === merchantKey
-    ));
+    return rules.some(
+        (rule) =>
+            rule.userId === transaction.userId &&
+            rule.cardId === transaction.cardId &&
+            rule.merchantKey === merchantKey,
+    );
 }

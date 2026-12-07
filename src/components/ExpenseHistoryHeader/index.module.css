@@ -5,7 +5,9 @@
     flex-wrap: wrap;
     gap: var(--finance-space-16);
 
-    & h2 { margin: 0; }
+    & h2 {
+        margin: 0;
+    }
     & a {
         display: inline-flex;
         align-items: center;

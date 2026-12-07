@@ -10,12 +10,7 @@ function requireIds(userId: string, investmentId: string, snapshotId: string) {
     }
 }
 
-async function requireOwnedSnapshot(
-    database: Database,
-    userId: string,
-    investmentId: string,
-    snapshotId: string,
-) {
+async function requireOwnedSnapshot(database: Database, userId: string, investmentId: string, snapshotId: string) {
     const investment = await database.investment.findFirst({
         where: { id: investmentId, userId },
         select: { id: true },

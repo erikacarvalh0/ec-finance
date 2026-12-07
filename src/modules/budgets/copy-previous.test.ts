@@ -41,8 +41,12 @@ describe('copying previous monthly budgets', () => {
 
     it('does not issue a write when no source budgets exist', async () => {
         findMany.mockResolvedValue([]);
-        expect(await copyPreviousMonthBudgets(database, 'owner-a', '2027-01'))
-            .toEqual({ sourcePeriod: '2026-12', targetPeriod: '2027-01', copied: 0, found: 0 });
+        expect(await copyPreviousMonthBudgets(database, 'owner-a', '2027-01')).toEqual({
+            sourcePeriod: '2026-12',
+            targetPeriod: '2027-01',
+            copied: 0,
+            found: 0,
+        });
         expect(createMany).not.toHaveBeenCalled();
     });
 

@@ -16,8 +16,7 @@ function monthIndex(date: Date) {
 }
 
 function validateRange(start: Date, count: number) {
-    if (!Number.isFinite(start.getTime())
-        || !Number.isInteger(count) || count < 1 || count > 36) {
+    if (!Number.isFinite(start.getTime()) || !Number.isInteger(count) || count < 1 || count > 36) {
         throw new Error('Invalid reporting period');
     }
 }
@@ -33,11 +32,7 @@ export function summarizeRecordedCashflow(
     const startMonth = firstOfMonth(start);
 
     const months = Array.from({ length: count }, (_, offset) => {
-        const date = new Date(Date.UTC(
-            startMonth.getUTCFullYear(),
-            startMonth.getUTCMonth() + offset,
-            1,
-        ));
+        const date = new Date(Date.UTC(startMonth.getUTCFullYear(), startMonth.getUTCMonth() + offset, 1));
 
         return {
             period: `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`,
@@ -55,7 +50,8 @@ export function summarizeRecordedCashflow(
     };
 
     incomes.forEach((income) => add(income, 'incomeInCents'));
-    expenses.filter((expense) => expense.linkedTransactionId === null)
+    expenses
+        .filter((expense) => expense.linkedTransactionId === null)
         .forEach((expense) => add(expense, 'expenseInCents'));
     transactions.forEach((transaction) => add(transaction, 'expenseInCents'));
 
@@ -79,31 +75,26 @@ export async function getUserMonthlyCashflowReport(
     validateRange(start, count);
 
     const from = firstOfMonth(start);
-    const to = new Date(Date.UTC(
-        from.getUTCFullYear(),
-        from.getUTCMonth() + count,
-        1,
-    ));
+    const to = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + count, 1));
 
-    const categoryWhere = { ...reportCategoryWhere(userId, categoryId), ...(cardId === undefined ? {} : reportCardWhere(userId, cardId)) };
+    const categoryWhere = {
+        ...reportCategoryWhere(userId, categoryId),
+        ...(cardId === undefined ? {} : reportCardWhere(userId, cardId)),
+    };
     const [incomes, expenses, transactions] = await Promise.all([
-        categoryId !== undefined || cardId !== undefined ? Promise.resolve([]) : database.income.findMany({
-            where: {
-                userId,
-                OR: [
-                    { date: { gte: from, lt: to } },
-                    { date: null, createdAt: { gte: from, lt: to } },
-                ],
-            },
-            select: { amountInCents: true, date: true, createdAt: true },
-        }),
+        categoryId !== undefined || cardId !== undefined
+            ? Promise.resolve([])
+            : database.income.findMany({
+                  where: {
+                      userId,
+                      OR: [{ date: { gte: from, lt: to } }, { date: null, createdAt: { gte: from, lt: to } }],
+                  },
+                  select: { amountInCents: true, date: true, createdAt: true },
+              }),
         database.expense.findMany({
             where: {
                 ...categoryWhere,
-                OR: [
-                    { date: { gte: from, lt: to } },
-                    { date: null, createdAt: { gte: from, lt: to } },
-                ],
+                OR: [{ date: { gte: from, lt: to } }, { date: null, createdAt: { gte: from, lt: to } }],
             },
             select: {
                 amountInCents: true,

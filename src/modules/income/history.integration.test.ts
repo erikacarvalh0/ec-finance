@@ -71,8 +71,7 @@ describe('PostgreSQL income history filtering', () => {
         expect(first.incomes).toHaveLength(20);
         expect(second.incomes).toHaveLength(3);
         expect(second.nextCursor).toBeNull();
-        expect(new Set([...first.incomes, ...second.incomes].map((item) => item.id)).size)
-            .toBe(23);
+        expect(new Set([...first.incomes, ...second.incomes].map((item) => item.id)).size).toBe(23);
         expect(first.incomes.every((item) => item.userId === ownerId)).toBe(true);
         expect(second.incomes.every((item) => item.userId === ownerId)).toBe(true);
     });

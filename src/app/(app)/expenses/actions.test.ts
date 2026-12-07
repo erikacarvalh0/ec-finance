@@ -1,6 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { revalidatePath, requireCurrentUserId, createExpense, updateOwnedExpense, createIncome, listExpenseTableRecords, expenseRowData, listCategories } = vi.hoisted(() => ({
+const {
+    revalidatePath,
+    requireCurrentUserId,
+    createExpense,
+    updateOwnedExpense,
+    createIncome,
+    listExpenseTableRecords,
+    expenseRowData,
+    listCategories,
+} = vi.hoisted(() => ({
     listExpenseTableRecords: vi.fn(),
     expenseRowData: vi.fn(),
     listCategories: vi.fn(),
@@ -40,15 +49,23 @@ describe('finance server actions', () => {
         listCategories.mockResolvedValue([]);
         expenseRowData.mockReturnValue([{ id: 'expense-new:2026-10' }]);
 
-        await expect(createExpenseAction({ description: 'Mercado' }, 'month=2026-10&type=FIXED&search=%20Mer%20'))
-            .resolves.toEqual({ ok: true, data: [{ id: 'expense-new:2026-10' }] });
+        await expect(
+            createExpenseAction({ description: 'Mercado' }, 'month=2026-10&type=FIXED&search=%20Mer%20'),
+        ).resolves.toEqual({ ok: true, data: [{ id: 'expense-new:2026-10' }] });
         expect(createExpense).toHaveBeenCalledWith({ tag: 'prisma' }, 'user-a', { description: 'Mercado' });
         expect(revalidatePath).toHaveBeenCalledWith('/expenses');
         expect(revalidatePath).toHaveBeenCalledWith('/');
         // The page's own query, narrowed to the new expense, decides whether it belongs to the view.
-        expect(listExpenseTableRecords).toHaveBeenCalledWith({ tag: 'prisma' }, 'user-a',
-            expect.objectContaining({ month: '2026-10', type: 'FIXED', search: 'Mer', archived: false }), { ids: ['expense-new'] });
-        expect(expenseRowData).toHaveBeenCalledWith({ id: 'expense-new' }, expect.objectContaining({ month: '2026-10' }));
+        expect(listExpenseTableRecords).toHaveBeenCalledWith(
+            { tag: 'prisma' },
+            'user-a',
+            expect.objectContaining({ month: '2026-10', type: 'FIXED', search: 'Mer', archived: false }),
+            { ids: ['expense-new'] },
+        );
+        expect(expenseRowData).toHaveBeenCalledWith(
+            { id: 'expense-new' },
+            expect.objectContaining({ month: '2026-10' }),
+        );
     });
 
     it('returns no rows for the archived view, or when the rows cannot be built', async () => {
@@ -64,8 +81,13 @@ describe('finance server actions', () => {
 
     it('updates an owned expense and rejects an empty id', async () => {
         // The mocked database cannot build the rows: the form then waits for the page re-render.
-        await expect(updateExpenseAction('expense-a', { amountInCents: '100' })).resolves.toEqual({ ok: true, data: null });
-        expect(updateOwnedExpense).toHaveBeenCalledWith({ tag: 'prisma' }, 'user-a', 'expense-a', { amountInCents: '100' });
+        await expect(updateExpenseAction('expense-a', { amountInCents: '100' })).resolves.toEqual({
+            ok: true,
+            data: null,
+        });
+        expect(updateOwnedExpense).toHaveBeenCalledWith({ tag: 'prisma' }, 'user-a', 'expense-a', {
+            amountInCents: '100',
+        });
 
         await expect(updateExpenseAction(' ', {})).resolves.toEqual({ ok: false, error: 'Invalid expense update' });
     });

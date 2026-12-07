@@ -22,8 +22,11 @@ describe('PostgreSQL recurring income settlement', () => {
         ownerId = owner.id;
         foreignId = foreign.id;
         const income = await createIncome(prisma, ownerId, {
-            type: 'RECURRING', amountInCents: '12000',
-            responsible: 'Tenant', description: 'Rent', date: '2027-07-15',
+            type: 'RECURRING',
+            amountInCents: '12000',
+            responsible: 'Tenant',
+            description: 'Rent',
+            date: '2027-07-15',
         });
         incomeId = income.id;
     });
@@ -35,20 +38,26 @@ describe('PostgreSQL recurring income settlement', () => {
     });
     it('settles one recurring month and leaves adjacent months pending', async () => {
         await updateForecastOccurrence(prisma, ownerId, 'income', incomeId, {
-            month: '2027-08', status: 'SETTLED', actualAmountInCents: '12500',
+            month: '2027-08',
+            status: 'SETTLED',
+            actualAmountInCents: '12500',
         });
-        const forecast = await getUserCashflowForecast(
-            prisma, ownerId, new Date('2027-07-01T00:00:00.000Z'), 3,
-        );
-        expect(forecast.map(month => month.incomes.find(row => row.sourceId === incomeId)?.status))
-            .toEqual(['PENDING', 'SETTLED', 'PENDING']);
+        const forecast = await getUserCashflowForecast(prisma, ownerId, new Date('2027-07-01T00:00:00.000Z'), 3);
+        expect(forecast.map((month) => month.incomes.find((row) => row.sourceId === incomeId)?.status)).toEqual([
+            'PENDING',
+            'SETTLED',
+            'PENDING',
+        ]);
         expect(forecast[1].settledIncomeInCents).toBe(BigInt(12500));
         expect(await prisma.incomeOccurrence.count({ where: { incomeId } })).toBe(1);
     });
     it('does not allow another owner to settle the recurring income', async () => {
-        await expect(updateForecastOccurrence(prisma, foreignId, 'income', incomeId, {
-            month: '2027-09', status: 'SETTLED',
-        })).rejects.toThrow('Forecast source not found');
+        await expect(
+            updateForecastOccurrence(prisma, foreignId, 'income', incomeId, {
+                month: '2027-09',
+                status: 'SETTLED',
+            }),
+        ).rejects.toThrow('Forecast source not found');
         expect(await prisma.incomeOccurrence.count({ where: { userId: foreignId } })).toBe(0);
     });
 });

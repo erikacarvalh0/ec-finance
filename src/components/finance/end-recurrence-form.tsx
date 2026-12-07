@@ -36,12 +36,7 @@ export function EndRecurrenceForm({
         <form onChange={submit.clear} onSubmit={onSubmit} className="recurrence-end-form">
             <label>
                 Encerrar recorrência em
-                <Input
-                    name="endsOn"
-                    type="date"
-                    defaultValue={currentDate}
-                    required
-                />
+                <Input name="endsOn" type="date" defaultValue={currentDate} required />
             </label>
             <Button type="submit" size="sm" disabled={submit.pending}>
                 Encerrar

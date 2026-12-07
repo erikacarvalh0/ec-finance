@@ -19,7 +19,17 @@
             color: var(--finance-ink);
         }
 
-        & a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--finance-space-24); border: 1px solid var(--finance-color-primary); border-radius: 6px; color: var(--finance-color-primary); text-decoration: none; font-weight: 600; }
+        & a {
+            display: inline-flex;
+            align-items: center;
+            min-height: 40px;
+            padding: 0 var(--finance-space-24);
+            border: 1px solid var(--finance-color-primary);
+            border-radius: 6px;
+            color: var(--finance-color-primary);
+            text-decoration: none;
+            font-weight: 600;
+        }
     }
 
     & .income-history__filters {
@@ -40,7 +50,8 @@
             text-transform: uppercase;
         }
 
-        & input:not([type="hidden"]), & select {
+        & input:not([type='hidden']),
+        & select {
             box-sizing: border-box;
             min-width: 0;
             width: 100%;
@@ -53,11 +64,19 @@
             font-size: var(--finance-font-14);
             color: var(--finance-ink);
 
-            &:focus { outline: none; border-bottom: 3px solid var(--finance-color-primary); }
+            &:focus {
+                outline: none;
+                border-bottom: 3px solid var(--finance-color-primary);
+            }
         }
 
-        & label:has(input[type='month']) { width: 100%; box-sizing: border-box; }
-        & label:has(input[type='month']) input { height: 100%; }
+        & label:has(input[type='month']) {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        & label:has(input[type='month']) input {
+            height: 100%;
+        }
         & button[type='submit'] {
             grid-column: 1 / -1;
             justify-self: end;
@@ -68,7 +87,9 @@
         }
     }
 
-    & .income-history__scroll { overflow-x: auto; }
+    & .income-history__scroll {
+        overflow-x: auto;
+    }
 
     & table {
         width: 100%;
@@ -86,15 +107,39 @@
             vertical-align: middle;
         }
 
-        & th, & td { padding: var(--finance-space-12); min-width: 0; }
-        & td { height: 52px; border-bottom: 1px solid var(--finance-color-border-subtle); }
-        & th:last-child { white-space: nowrap; }
-        & td:first-child { white-space: nowrap; }
-        & td:nth-child(2) { min-width: 0; }
-        & td:nth-child(5), & th:nth-child(5) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-        & td:nth-child(5) { font-weight: 600; }
-        & tbody tr:hover { background: var(--finance-color-surface-accent); }
-        & small { font-size: inherit; }
+        & th,
+        & td {
+            padding: var(--finance-space-12);
+            min-width: 0;
+        }
+        & td {
+            height: 52px;
+            border-bottom: 1px solid var(--finance-color-border-subtle);
+        }
+        & th:last-child {
+            white-space: nowrap;
+        }
+        & td:first-child {
+            white-space: nowrap;
+        }
+        & td:nth-child(2) {
+            min-width: 0;
+        }
+        & td:nth-child(5),
+        & th:nth-child(5) {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        & td:nth-child(5) {
+            font-weight: 600;
+        }
+        & tbody tr:hover {
+            background: var(--finance-color-surface-accent);
+        }
+        & small {
+            font-size: inherit;
+        }
     }
 
     & .income-history__pagination {
@@ -104,15 +149,26 @@
         gap: var(--finance-space-8);
         margin-top: var(--finance-space-24);
 
-        & a { padding: var(--finance-space-8) var(--finance-space-12); color: var(--finance-color-primary); border-radius: 6px; }
-        & a[aria-current="page"] { background: var(--finance-color-primary); color: white; }
+        & a {
+            padding: var(--finance-space-8) var(--finance-space-12);
+            color: var(--finance-color-primary);
+            border-radius: 6px;
+        }
+        & a[aria-current='page'] {
+            background: var(--finance-color-primary);
+            color: white;
+        }
     }
 
     @media (max-width: 1200px) {
-        & .income-history__filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        & .income-history__filters {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
     }
     @media (max-width: 600px) {
         padding: var(--finance-space-16);
-        & .income-history__filters { grid-template-columns: minmax(0, 1fr); }
+        & .income-history__filters {
+            grid-template-columns: minmax(0, 1fr);
+        }
     }
 }

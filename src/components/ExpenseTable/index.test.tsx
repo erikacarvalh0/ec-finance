@@ -7,10 +7,18 @@ import { ExpenseTable } from './index';
 vi.mock('@erikacarvalho/react/Table', () => ({
     Table: ({ data, children }: { data: Record<string, ReactNode>[]; children: ReactNode }) => (
         <table>
-            <thead><tr>{children}</tr></thead>
-            <tbody>{data.map((row, index) => (
-                <tr key={index}>{Object.values(row).map((cell, column) => <td key={column}>{cell}</td>)}</tr>
-            ))}</tbody>
+            <thead>
+                <tr>{children}</tr>
+            </thead>
+            <tbody>
+                {data.map((row, index) => (
+                    <tr key={index}>
+                        {Object.values(row).map((cell, column) => (
+                            <td key={column}>{cell}</td>
+                        ))}
+                    </tr>
+                ))}
+            </tbody>
         </table>
     ),
 }));
@@ -23,28 +31,39 @@ it('renders an empty state', () => {
 });
 
 it('renders expense data and row actions without exposing the identifier', () => {
-    render(<ExpenseTable rows={[{
-        id: 'internal-id',
-        date: '18/11/2026',
-        description: 'Mercado',
-        category: 'Alimentação',
-        paymentMethod: 'Pix',
-        installments: '—',
-        amount: 'R$ 50,00',
-        status: 'Pendente',
-        actions: <button>Detalhes</button>,
-    }]} />);
+    render(
+        <ExpenseTable
+            rows={[
+                {
+                    id: 'internal-id',
+                    date: '18/11/2026',
+                    description: 'Mercado',
+                    category: 'Alimentação',
+                    paymentMethod: 'Pix',
+                    installments: '—',
+                    amount: 'R$ 50,00',
+                    status: 'Pendente',
+                    actions: <button>Detalhes</button>,
+                },
+            ]}
+        />,
+    );
     expect(screen.getByText('Mercado')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Detalhes' })).toBeTruthy();
     expect(screen.queryByText('internal-id')).toBeNull();
 });
 
-
 it.each([1, 20, 21])('shows history pagination only when needed (%s rows)', (count) => {
     const rows = Array.from({ length: count }, (_, index) => ({
-        id: String(index), date: '18/11/2026', description: 'Despesa ' + index,
-        category: 'Outros', paymentMethod: 'Pix', installments: '1/1',
-        amount: 'R$ 50,00', status: 'Pendente', actions: null,
+        id: String(index),
+        date: '18/11/2026',
+        description: 'Despesa ' + index,
+        category: 'Outros',
+        paymentMethod: 'Pix',
+        installments: '1/1',
+        amount: 'R$ 50,00',
+        status: 'Pendente',
+        actions: null,
     }));
     render(<ExpenseTable rows={rows} />);
     if (count <= 20) {

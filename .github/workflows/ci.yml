@@ -31,6 +31,9 @@ jobs:
             - name: Lint
               run: npm run lint
 
+            - name: Check formatting
+              run: npm run format:check
+
             - name: Run automated tests and check coverage
               run: npm run test:coverage
 

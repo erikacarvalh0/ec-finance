@@ -1,8 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-    classifyImportedCardTransaction,
-    markCardTransactionFixed,
-} from './fixed-expenses-service';
+import { classifyImportedCardTransaction, markCardTransactionFixed } from './fixed-expenses-service';
 
 const findTransaction = vi.fn();
 const updateTransaction = vi.fn();
@@ -65,8 +62,7 @@ describe('fixed credit-card expense rules', () => {
         findTransaction.mockResolvedValue({ cardId: 'card-a', description: 'Spotify' });
         updateTransaction.mockRejectedValue(new Error('write failed'));
 
-        await expect(markCardTransactionFixed(database, 'owner-a', 'transaction-a'))
-            .rejects.toThrow('write failed');
+        await expect(markCardTransactionFixed(database, 'owner-a', 'transaction-a')).rejects.toThrow('write failed');
 
         expect(upsertRule).toHaveBeenCalledTimes(1);
         expect(runTransaction).toHaveBeenCalledTimes(1);
@@ -75,11 +71,9 @@ describe('fixed credit-card expense rules', () => {
     it('prevents creating a fixed rule for another user transaction', async () => {
         findTransaction.mockResolvedValue(null);
 
-        await expect(markCardTransactionFixed(
-            database,
-            'owner-a',
-            'transaction-b',
-        )).rejects.toThrow('Transaction not found');
+        await expect(markCardTransactionFixed(database, 'owner-a', 'transaction-b')).rejects.toThrow(
+            'Transaction not found',
+        );
 
         expect(upsertRule).not.toHaveBeenCalled();
     });
@@ -109,10 +103,12 @@ describe('fixed credit-card expense rules', () => {
     it('does not auto-mark purchases without a matching rule', async () => {
         findRule.mockResolvedValue(null);
 
-        expect(await classifyImportedCardTransaction(tx, {
-            userId: 'owner-b',
-            cardId: 'card-a',
-            description: 'Spotify',
-        })).toBe(false);
+        expect(
+            await classifyImportedCardTransaction(tx, {
+                userId: 'owner-b',
+                cardId: 'card-a',
+                description: 'Spotify',
+            }),
+        ).toBe(false);
     });
 });

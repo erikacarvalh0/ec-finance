@@ -3,24 +3,27 @@ import { z } from 'zod';
 import { buildMonthlyForecast } from './schedule';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 
-type Database = Pick<
-    PrismaClient,
-    'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence'
->;
+type Database = Pick<PrismaClient, 'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence'>;
 
-const updateSchema = z.object({
-    month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
-    status: z.enum(['PENDING', 'SETTLED', 'CANCELED']),
-    actualAmountInCents: z.string().regex(/^(0|[1-9]\d*)$/).max(18).optional(),
-}).superRefine((data, context) => {
-    if (data.status !== 'SETTLED' && data.actualAmountInCents !== undefined) {
-        context.addIssue({
-            code: 'custom',
-            path: ['actualAmountInCents'],
-            message: 'Only settled occurrences can have a recorded amount',
-        });
-    }
-});
+const updateSchema = z
+    .object({
+        month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+        status: z.enum(['PENDING', 'SETTLED', 'CANCELED']),
+        actualAmountInCents: z
+            .string()
+            .regex(/^(0|[1-9]\d*)$/)
+            .max(18)
+            .optional(),
+    })
+    .superRefine((data, context) => {
+        if (data.status !== 'SETTLED' && data.actualAmountInCents !== undefined) {
+            context.addIssue({
+                code: 'custom',
+                path: ['actualAmountInCents'],
+                message: 'Only settled occurrences can have a recorded amount',
+            });
+        }
+    });
 
 export type OccurrenceUpdate = z.input<typeof updateSchema>;
 
@@ -34,10 +37,9 @@ export async function updateForecastOccurrence(
     sourceId: string,
     input: OccurrenceUpdate,
 ) {
-    return database.$transaction(
-        (tx) => applyOccurrenceUpdate(tx, userId, kind, sourceId, input),
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-    );
+    return database.$transaction((tx) => applyOccurrenceUpdate(tx, userId, kind, sourceId, input), {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+    });
 }
 
 async function applyOccurrenceUpdate(
@@ -55,13 +57,14 @@ async function applyOccurrenceUpdate(
     const [year, month] = parsed.month.split('-').map(Number);
     const dueMonth = new Date(Date.UTC(year, month - 1, 1));
 
-    const source = kind === 'expense'
-        ? await database.expense.findFirst({
-            where: { id: sourceId, userId },
-        })
-        : await database.income.findFirst({
-            where: { id: sourceId, userId },
-        });
+    const source =
+        kind === 'expense'
+            ? await database.expense.findFirst({
+                  where: { id: sourceId, userId },
+              })
+            : await database.income.findFirst({
+                  where: { id: sourceId, userId },
+              });
 
     if (!source) {
         throw new NotFoundError('Forecast source not found');
@@ -70,24 +73,20 @@ async function applyOccurrenceUpdate(
     const forecast = buildMonthlyForecast({
         start: dueMonth,
         monthCount: 1,
-        expenses: kind === 'expense'
-            ? [source as Extract<typeof source, { installments: number }>]
-            : [],
-        incomes: kind === 'income'
-            ? [source as Extract<typeof source, { type: 'SALARY' | 'RECURRING' | 'OTHER' }>]
-            : [],
+        expenses: kind === 'expense' ? [source as Extract<typeof source, { installments: number }>] : [],
+        incomes:
+            kind === 'income' ? [source as Extract<typeof source, { type: 'SALARY' | 'RECURRING' | 'OTHER' }>] : [],
     })[0];
-    const exists = kind === 'expense'
-        ? forecast.expenses.some((item) => item.sourceId === sourceId)
-        : forecast.incomes.some((item) => item.sourceId === sourceId);
+    const exists =
+        kind === 'expense'
+            ? forecast.expenses.some((item) => item.sourceId === sourceId)
+            : forecast.incomes.some((item) => item.sourceId === sourceId);
 
     if (!exists) {
         throw new NotFoundError('Forecast occurrence not found');
     }
 
-    const amount = parsed.actualAmountInCents !== undefined
-        ? BigInt(parsed.actualAmountInCents)
-        : null;
+    const amount = parsed.actualAmountInCents !== undefined ? BigInt(parsed.actualAmountInCents) : null;
 
     if (amount !== null && amount > BigInt('9223372036854775807')) {
         throw new ValidationError('Recorded amount exceeds the supported range');

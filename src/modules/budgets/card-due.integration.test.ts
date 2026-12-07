@@ -20,20 +20,36 @@ describe('PostgreSQL card due-month category spending', () => {
         otherId = other.id;
         const category = await prisma.category.create({ data: { userId: ownerId, name: 'Transport' } });
         categoryId = category.id;
-        const connection = await prisma.bankConnection.create({ data: {
-            userId: ownerId, provider: 'MANUAL', externalItemId: `card-budget-${id}`,
-        } });
-        const card = await prisma.creditCard.create({ data: {
-            userId: ownerId, connectionId: connection.id,
-            externalAccountId: `card-budget-${id}`, name: 'Test card',
-            closingDay: 20, dueDay: 10,
-        } });
-        await prisma.expense.create({ data: {
-            userId: ownerId, categoryId, cardId: card.id,
-            description: 'After closing', amountInCents: BigInt(10001),
-            type: 'VARIABLE', paymentMethod: 'CREDIT', installments: 3,
-            date: new Date('2027-01-21T00:00:00.000Z'),
-        } });
+        const connection = await prisma.bankConnection.create({
+            data: {
+                userId: ownerId,
+                provider: 'MANUAL',
+                externalItemId: `card-budget-${id}`,
+            },
+        });
+        const card = await prisma.creditCard.create({
+            data: {
+                userId: ownerId,
+                connectionId: connection.id,
+                externalAccountId: `card-budget-${id}`,
+                name: 'Test card',
+                closingDay: 20,
+                dueDay: 10,
+            },
+        });
+        await prisma.expense.create({
+            data: {
+                userId: ownerId,
+                categoryId,
+                cardId: card.id,
+                description: 'After closing',
+                amountInCents: BigInt(10001),
+                type: 'VARIABLE',
+                paymentMethod: 'CREDIT',
+                installments: 3,
+                date: new Date('2027-01-21T00:00:00.000Z'),
+            },
+        });
     });
     afterAll(async () => {
         if (ownerId && otherId) {
@@ -43,7 +59,9 @@ describe('PostgreSQL card due-month category spending', () => {
     });
     it('allocates installments to invoice due months without leaking to other owners', async () => {
         const spent = async (period: string) =>
-            (await getCategoryBudgetReport(prisma, ownerId, period)).categories.find(row => row.categoryId === categoryId)!.spentInCents;
+            (await getCategoryBudgetReport(prisma, ownerId, period)).categories.find(
+                (row) => row.categoryId === categoryId,
+            )!.spentInCents;
         expect(await spent('2027-01')).toBe(BigInt(0));
         expect(await spent('2027-02')).toBe(BigInt(0));
         expect(await spent('2027-03')).toBe(BigInt(3334));
@@ -51,6 +69,8 @@ describe('PostgreSQL card due-month category spending', () => {
         expect(await spent('2027-05')).toBe(BigInt(3333));
         const otherCategories = (await getCategoryBudgetReport(prisma, otherId, '2027-03')).categories;
         expect(otherCategories).toHaveLength(5);
-        expect(otherCategories.every(row => row.categoryId !== categoryId && row.spentInCents === BigInt(0))).toBe(true);
+        expect(otherCategories.every((row) => row.categoryId !== categoryId && row.spentInCents === BigInt(0))).toBe(
+            true,
+        );
     });
 });

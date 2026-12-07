@@ -27,16 +27,36 @@ export default async function SettingsPage() {
         <SettingsLayout>
             <SettingsHeader />
             <SettingsGrid>
-                <SettingsCard id="profile-title" title="Perfil" description="Atualize suas informações pessoais." icon={<User />}>
+                <SettingsCard
+                    id="profile-title"
+                    title="Perfil"
+                    description="Atualize suas informações pessoais."
+                    icon={<User />}
+                >
                     <ProfileSettings name={user.name ?? null} email={user.email ?? null} />
                 </SettingsCard>
-                <SettingsCard id="preferences-title" title="Preferências" description="Personalize a experiência do Finanças." icon={<Target />}>
+                <SettingsCard
+                    id="preferences-title"
+                    title="Preferências"
+                    description="Personalize a experiência do Finanças."
+                    icon={<Target />}
+                >
                     <PreferencesSettings initialPreferences={preferences} />
                 </SettingsCard>
-                <SettingsCard id="categories-title" title="Categorias" description="Gerencie as categorias de receitas e despesas." icon={<Wallet />}>
+                <SettingsCard
+                    id="categories-title"
+                    title="Categorias"
+                    description="Gerencie as categorias de receitas e despesas."
+                    icon={<Wallet />}
+                >
                     <CategorySettings initialCategories={categories} />
                 </SettingsCard>
-                <SettingsCard id="security-title" title="Segurança" description="Gerencie o acesso à sua conta." icon={<Info />}>
+                <SettingsCard
+                    id="security-title"
+                    title="Segurança"
+                    description="Gerencie o acesso à sua conta."
+                    icon={<Info />}
+                >
                     <SecuritySettings googleConnected={security.googleConnected} />
                 </SettingsCard>
             </SettingsGrid>

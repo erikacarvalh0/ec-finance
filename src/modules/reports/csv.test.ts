@@ -23,14 +23,18 @@ describe('cashflow CSV export', () => {
     );
 
     it('exports exact integer cents and signed net balances', () => {
-        expect(formatCashflowCsv([{
-            period: '2026-11',
-            incomeInCents: BigInt('90071992547409930'),
-            expenseInCents: BigInt(500),
-            netInCents: BigInt('90071992547409430'),
-        }])).toBe(
-            'period,income_in_cents,expense_in_cents,net_in_cents\r\n'
-            + '2026-11,90071992547409930,500,90071992547409430\r\n',
+        expect(
+            formatCashflowCsv([
+                {
+                    period: '2026-11',
+                    incomeInCents: BigInt('90071992547409930'),
+                    expenseInCents: BigInt(500),
+                    netInCents: BigInt('90071992547409430'),
+                },
+            ]),
+        ).toBe(
+            'period,income_in_cents,expense_in_cents,net_in_cents\r\n' +
+                '2026-11,90071992547409930,500,90071992547409430\r\n',
         );
     });
 
@@ -39,32 +43,38 @@ describe('cashflow CSV export', () => {
     });
 
     it('preserves row order, zero totals and negative net balances', () => {
-        expect(formatCashflowCsv([
-            {
-                period: '2026-12',
-                incomeInCents: BigInt(0),
-                expenseInCents: BigInt('90071992547409930'),
-                netInCents: BigInt('-90071992547409930'),
-            },
-            {
-                period: '2026-11',
-                incomeInCents: BigInt(0),
-                expenseInCents: BigInt(0),
-                netInCents: BigInt(0),
-            },
-        ])).toBe(
-            'period,income_in_cents,expense_in_cents,net_in_cents\r\n'
-            + '2026-12,0,90071992547409930,-90071992547409930\r\n'
-            + '2026-11,0,0,0\r\n',
+        expect(
+            formatCashflowCsv([
+                {
+                    period: '2026-12',
+                    incomeInCents: BigInt(0),
+                    expenseInCents: BigInt('90071992547409930'),
+                    netInCents: BigInt('-90071992547409930'),
+                },
+                {
+                    period: '2026-11',
+                    incomeInCents: BigInt(0),
+                    expenseInCents: BigInt(0),
+                    netInCents: BigInt(0),
+                },
+            ]),
+        ).toBe(
+            'period,income_in_cents,expense_in_cents,net_in_cents\r\n' +
+                '2026-12,0,90071992547409930,-90071992547409930\r\n' +
+                '2026-11,0,0,0\r\n',
         );
     });
 
     it('rejects malformed periods instead of allowing spreadsheet formulas', () => {
-        expect(() => formatCashflowCsv([{
-            period: '=1+1',
-            incomeInCents: BigInt(0),
-            expenseInCents: BigInt(0),
-            netInCents: BigInt(0),
-        }])).toThrow();
+        expect(() =>
+            formatCashflowCsv([
+                {
+                    period: '=1+1',
+                    incomeInCents: BigInt(0),
+                    expenseInCents: BigInt(0),
+                    netInCents: BigInt(0),
+                },
+            ]),
+        ).toThrow();
     });
 });
