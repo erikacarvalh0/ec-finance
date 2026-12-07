@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, type MouseEvent, type ReactNode } from 'react';
 import { Button } from '@erikacarvalho/react/Button';
 import { signOut } from 'next-auth/react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -31,6 +31,18 @@ const navigation = [
     { href: '/settings', label: 'Configurações', Icon: User },
 ];
 
+/**
+ * The DS Header opens its (mobile) menu when a link gains focus, and that
+ * re-render remounts the link's text. A mouse press focuses the link, so the
+ * text under the pointer is replaced before the release and the browser never
+ * fires `click`: the first click on a menu item was lost (#171). Keeping the
+ * focus where it is on mouse presses avoids the re-render; keyboard focus
+ * still opens the menu.
+ */
+function keepFocusOnMenuClick(event: MouseEvent<HTMLDivElement>) {
+    if (event.button === 0 && (event.target as HTMLElement).closest('.header__menu-link')) event.preventDefault();
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
     const pathname = usePathname() ?? '';
     const router = useRouter();
@@ -46,7 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         isActive: href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/'),
     }));
     return (
-        <div className="layout">
+        <div className="layout" onMouseDownCapture={keepFocusOnMenuClick}>
             <Header
                 isFixed
                 title="EC Finance"
