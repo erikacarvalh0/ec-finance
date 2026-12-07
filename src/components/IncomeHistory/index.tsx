@@ -6,6 +6,7 @@ import type { HistoryQuery } from '@/modules/income/paged-history';
 import styles from './index.module.css';
 import { IncomeHistoryTable } from './table';
 import { categoryOptions, INCOME_TYPE_OPTIONS } from '@/components/finance/select-options';
+import { FilterBar, FormField } from '@/components/form-field';
 
 export type IncomeHistoryRow = {
     id: string;
@@ -55,7 +56,7 @@ export function IncomeHistory({
                     </Link>
                 )}
             </header>
-            <form action="/incomes" className={styles['income-history__filters']}>
+            <FilterBar action="/incomes" actions={<Button type="submit">Aplicar filtros</Button>}>
                 {filters.archived && <input type="hidden" name="view" value="archived" />}
                 <MonthSelector key={filters.month ?? ''} month={filters.month ?? ''} filter />
                 <Select
@@ -70,12 +71,10 @@ export function IncomeHistory({
                     defaultValue={filters.categoryId ?? ''}
                     options={[{ value: '', label: 'Todas' }, ...categoryOptions(categories)]}
                 />
-                <label>
-                    Pesquisar descrição
+                <FormField label="Pesquisar descrição" wide>
                     <Input name="search" type="search" maxLength={100} defaultValue={filters.search ?? ''} />
-                </label>
-                <Button type="submit">Aplicar filtros</Button>
-            </form>
+                </FormField>
+            </FilterBar>
             <IncomeHistoryTable rows={rows} />
             {pages > 1 && (
                 <nav aria-label="Paginação de entradas" className={styles['income-history__pagination']}>

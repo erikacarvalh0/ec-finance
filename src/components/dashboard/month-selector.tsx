@@ -1,46 +1,29 @@
 'use client';
 
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { MonthField } from '@/components/form-field/month-field';
 import styles from './month-selector.module.css';
 
+/**
+ * The dashboard's month: navigates on change. With `filter`, it is a plain
+ * `month` field of the surrounding filter form instead.
+ */
 export function MonthSelector({ month, filter = false }: { month: string; filter?: boolean }) {
     const router = useRouter();
 
-    const [selected, setSelected] = useState(month);
-    const value = filter ? selected : month;
-    const formattedMonth = value
-        ? new Intl.DateTimeFormat('pt-BR', {
-              month: 'long',
-              year: 'numeric',
-              timeZone: 'UTC',
-          }).format(new Date(`${value}-01T00:00:00Z`))
-        : 'Todos';
+    if (filter) {
+        return <MonthField name="month" defaultValue={month} />;
+    }
 
     return (
-        <label className={styles['month-selector']}>
-            <span className={styles['month-selector__label']}>Mês</span>
-            <span className={styles['month-selector__value']} aria-hidden="true">
-                {formattedMonth}
-            </span>
-            <span className={styles['month-selector__chevron']} aria-hidden="true" />
-            <input
-                className={styles['month-selector__input']}
-                lang="pt-BR"
-                type="month"
-                aria-label="Mês"
-                name={filter ? 'month' : undefined}
-                value={value}
-                onChange={(event) => {
-                    if (filter) {
-                        setSelected(event.target.value);
-                        return;
-                    }
-                    if (/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(event.target.value)) {
-                        router.push('/?month=' + event.target.value);
-                    }
-                }}
-            />
-        </label>
+        <MonthField
+            className={styles['month-selector']}
+            value={month}
+            onChange={(value) => {
+                if (/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(value)) {
+                    router.push('/?month=' + value);
+                }
+            }}
+        />
     );
 }

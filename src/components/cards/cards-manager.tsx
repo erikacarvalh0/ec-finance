@@ -9,6 +9,8 @@ import { PAGE_SIZE_OPTIONS } from '@/components/finance/select-options';
 import { useLiveItems, usePushLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { formatCurrency } from '@/lib/money';
+import { FilterBar, FormField } from '@/components/form-field';
+import { MonthField } from '@/components/form-field/month-field';
 type Card = {
     id: string;
     name: string;
@@ -83,17 +85,20 @@ export function CardsManager({
                 </div>
                 <Button onClick={() => setEditing('new')}>+ Novo cartão</Button>
             </header>
-            <section className={styles.filters}>
-                <label>
-                    Competência
-                    <Input type="month" lang="pt-BR" value={period} onChange={(e) => setPeriod(e.target.value)} />
-                </label>
+            <FilterBar
+                className={styles.periodFilters}
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    apply(ids);
+                }}
+                actions={<Button type="submit">Aplicar filtros</Button>}
+            >
+                <MonthField label="Competência" value={period} onChange={setPeriod} />
                 <details>
                     <summary>Cartões: {ids.length ? ids.length + ' selecionado(s)' : 'Todos'}</summary>
-                    <label>
-                        Buscar cartão
+                    <FormField label="Buscar cartão">
                         <Input value={filterSearch} onChange={(e) => setFilterSearch(e.target.value)} />
-                    </label>
+                    </FormField>
                     <Button variant="secondary" onClick={() => setIds([])}>
                         Todos os cartões
                     </Button>
@@ -114,8 +119,7 @@ export function CardsManager({
                             </label>
                         ))}
                 </details>
-                <Button onClick={() => apply(ids)}>Aplicar filtros</Button>
-            </section>
+            </FilterBar>
             {children}
             <section className={styles.card}>
                 <h2>{archived ? 'Cartões arquivados' : 'Meus cartões'}</h2>
@@ -130,8 +134,7 @@ export function CardsManager({
                 </Button>
                 <p role="status">{archiveError}</p>
                 <div className={styles.filters}>
-                    <label>
-                        Buscar cartão
+                    <FormField label="Buscar cartão">
                         <Input
                             value={search}
                             onChange={(e) => {
@@ -139,7 +142,7 @@ export function CardsManager({
                                 setPage(1);
                             }}
                         />
-                    </label>
+                    </FormField>
                     <Select
                         name="size"
                         label="Itens por página"
