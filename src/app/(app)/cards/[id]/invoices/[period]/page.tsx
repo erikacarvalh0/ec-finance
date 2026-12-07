@@ -13,6 +13,7 @@ import { formatDate, formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
 import { DataTable } from '@/components/data-table';
 import { MarkFixedButton } from '@/components/finance/forms';
+import { InvoiceImport } from '@/components/cards/invoice-import';
 import { EmptyState } from '@/components/empty-state';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 
@@ -73,6 +74,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             <PageHeader
                 back={{ href: '/cards', label: 'Voltar aos cartões' }}
                 title={`${card.name} · ${formatMonth(date)}`}
+                actions={<InvoiceImport cardId={id} period={period} closingDay={invoice.closingDay} />}
             />
             <IndicatorGrid label="Resumo da fatura">
                 <IndicatorCard

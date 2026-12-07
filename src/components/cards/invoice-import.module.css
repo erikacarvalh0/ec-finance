@@ -1,0 +1,29 @@
+.import {
+    display: grid;
+    gap: var(--gridSize2x, var(--finance-space-16));
+    min-width: 0;
+
+    & p {
+        margin: 0;
+    }
+
+    & details ul {
+        margin: var(--gridSizeDefault, var(--finance-space-8)) 0 0;
+        padding-left: var(--gridSize2x, var(--finance-space-16));
+        font-size: 14px;
+    }
+}
+
+.summary {
+    font-weight: 600;
+}
+
+.warning {
+    color: var(--finance-color-text-muted, #626b85);
+    font-size: 14px;
+}
+
+.table {
+    max-height: 360px;
+    overflow: auto;
+}
