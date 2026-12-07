@@ -3,9 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ManagedCategory } from '@/modules/categories/management';
+import { Input } from '@erikacarvalho/react/Input';
 import { CategoryForm } from '.';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+});
 
 const row: ManagedCategory = {
     id: 'lazer',
@@ -57,5 +61,19 @@ describe('CategoryForm', () => {
         render(<CategoryForm busy={false} save={vi.fn()} />);
         expect(swatch('Cinza').getAttribute('aria-checked')).toBe('true');
         expect(preview().textContent).toBe('…Cor: Cinza');
+    });
+
+    it('keeps its name label when the profile form on the same page draws the same id suffix', () => {
+        vi.spyOn(Math, 'random').mockReturnValue(0);
+        render(
+            <>
+                <Input name="name" label="Nome do perfil" />
+                <CategoryForm busy={false} save={vi.fn()} />
+            </>,
+        );
+        const profile = screen.getByLabelText('Nome do perfil');
+        const category = screen.getByLabelText('Nome');
+        expect(category).not.toBe(profile);
+        expect(category.id).not.toBe(profile.id);
     });
 });

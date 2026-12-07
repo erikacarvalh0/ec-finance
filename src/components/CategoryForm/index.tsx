@@ -27,10 +27,12 @@ export function CategoryForm({
         <fieldset disabled={busy} className={styles['category-form']}>
             <Form
                 buttonText="Salvar categoria"
-                handleSubmit={(values) => save({ name: values.name, color: values.color, icon: values.icon })}
+                handleSubmit={(values) => save({ name: values.categoryName, color: values.color, icon: values.icon })}
             >
+                {/* Not "name": the DS derives the input id from it plus a 0–9 random suffix,
+                    and the profile form on the same page has a "name" field too. */}
                 <Input
-                    name="name"
+                    name="categoryName"
                     label="Nome"
                     defaultValue={row?.name ?? ''}
                     isRequired
