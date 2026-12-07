@@ -9,9 +9,9 @@
 - `ecds-v1/` wraps the design system (`@erikacarvalho/react`). Import
   `Button`, `Card`, `Input` and `Select` from `@/components/ecds-v1/compat`.
 - File names are kebab-case and match the main export
-  (`metric-card.tsx` exports `MetricCard`). A file may export a few small
+  (`month-selector.tsx` exports `MonthSelector`). A file may export a few small
   closely related components (e.g. `finance/forms.tsx`).
-- Tests sit next to the component: `metric-card.test.tsx`.
+- Tests sit next to the component: `month-selector.test.tsx`.
 - Styles: global classes in `src/app/globals.css`; component-only styles in
   a CSS module next to the file (`page-header/index.module.css`). Avoid
   inline `style`, except for values computed from data (e.g. bar heights).

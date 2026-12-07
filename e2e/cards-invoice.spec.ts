@@ -103,7 +103,13 @@ test('reconciles an imported invoice and restores the limit after partial and fu
 }) => {
     test.setTimeout(60000);
     const invoiceUrl = `/cards/${invoice.cardId}/invoices/2020-01`;
-    const balance = (amount: string) => page.getByText(`Saldo devedor: R$ ${amount}`, { exact: true });
+    // The invoice summary shows each figure as an indicator card: title + value.
+    const indicator = (title: string, amount: string) =>
+        page
+            .getByRole('article')
+            .filter({ has: page.getByRole('heading', { name: title, exact: true }) })
+            .getByText(new RegExp(`^R\\$\\s${amount.replace('.', '\\.')}$`));
+    const balance = (amount: string) => indicator('Saldo devedor', amount);
 
     // A future cycle stays open; historical cycles are closed regardless of the run date.
     await page.goto(`/cards/${invoice.cardId}/invoices/2099-01`);
@@ -147,7 +153,7 @@ test('reconciles an imported invoice and restores the limit after partial and fu
         expect((await response).status()).toBe(201);
         await expect(page.getByText(`Status: ${status}`, { exact: true })).toBeVisible();
         await expect(balance(remaining)).toBeVisible();
-        await expect(page.getByText(`Total pago: R$ ${paid}`, { exact: true })).toBeVisible();
+        await expect(indicator('Total pago', paid)).toBeVisible();
         if (status === 'Parcialmente paga') {
             const excess = await page.request.post(`/api/cards/${invoice.cardId}/invoices/2020-01/payments`, {
                 data: {

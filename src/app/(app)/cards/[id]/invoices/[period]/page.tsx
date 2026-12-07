@@ -13,6 +13,7 @@ import { formatDate, formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
+import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -72,21 +73,29 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                 back={{ href: '/cards', label: 'Voltar aos cartões' }}
                 title={`${card.name} · ${formatMonth(date)}`}
             />
+            <IndicatorGrid label="Resumo da fatura">
+                <IndicatorCard
+                    title="Total previsto e registrado"
+                    icon="card"
+                    value={formatCurrency(invoice.totalInCents)}
+                    detail={`Vencimento em ${formatDate(invoice.dueDate)}`}
+                    highlighted
+                />
+                <IndicatorCard title="Total pago" icon="deposit" value={formatCurrency(summary.paidInCents)} />
+                <IndicatorCard
+                    title="Saldo devedor"
+                    icon="balance"
+                    value={formatCurrency(summary.balanceInCents)}
+                    detail={`Status: ${statusLabels[summary.status]}`}
+                />
+            </IndicatorGrid>
             <Card padding="lg">
-                <h2>Total previsto e registrado</h2>
-                <p className="metric">{formatCurrency(invoice.totalInCents)}</p>
+                <h2>Composição da fatura</h2>
                 <p>Compras e parcelas: {formatCurrency(adjustments.chargesInCents)}</p>
                 <p>Créditos e estornos importados: {formatCurrency(adjustments.creditsInCents)}</p>
                 {adjustments.creditCount > 0 && (
                     <p>{adjustments.creditCount} lançamento(s) de crédito identificado(s) pelo valor negativo.</p>
                 )}
-                <p>
-                    <strong>Status: {statusLabels[summary.status]}</strong>
-                </p>
-                <p>Total pago: {formatCurrency(summary.paidInCents)}</p>
-                <p>
-                    <strong>Saldo devedor: {formatCurrency(summary.balanceInCents)}</strong>
-                </p>
                 <p>Fechamento: {formatDate(closing)}</p>
                 <p>Vencimento: {formatDate(invoice.dueDate)}</p>
                 <p>

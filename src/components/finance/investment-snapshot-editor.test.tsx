@@ -52,13 +52,13 @@ describe('investment snapshot editor', () => {
             }),
         );
         render(<Page />);
-        expect(screen.getByRole('listitem').textContent).toContain('10/01/2026 — R$ 500.00');
+        expect(screen.getByRole('listitem').textContent).toMatch(/10\/01\/2026 — R\$\s500,00/);
 
         await user.click(screen.getByRole('button', { name: 'Corrigir' }));
         await user.click(screen.getByRole('button', { name: 'Salvar correção' }));
 
         expect(await screen.findByText('Atualização corrigida.')).toBeTruthy();
-        expect(screen.getByRole('listitem').textContent).toContain('15/01/2026 — R$ 612.34');
+        expect(screen.getByRole('listitem').textContent).toMatch(/15\/01\/2026 — R\$\s612,34/);
     });
 
     it('removes a deleted valuation from the list right away', async () => {
