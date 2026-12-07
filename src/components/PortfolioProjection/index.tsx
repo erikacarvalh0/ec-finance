@@ -5,13 +5,14 @@ import { Select, Button } from '@/components/ecds-v1/compat';
 import { Accordion } from '@erikacarvalho/react/Accordion';
 import { useState } from 'react';
 import { projectPortfolio } from '@/modules/investments/projection-engine';
-import type { ProjectionAssumptions } from '@/modules/investments/projection-assumptions';
-import { ProjectionEditor } from './Editor';
+import { ProjectionEditor, type ProjectionItem } from './Editor';
 import fields from '@/components/InvestmentFilterFields/index.module.css';
 import styles from './index.module.css';
 import { formatCurrency } from '@/lib/money';
-type Item = { id: string; name: string; assumptions: Partial<Record<string, ProjectionAssumptions | null>> };
+import { formatDate, formatMonth } from '@/lib/format';
+type Item = ProjectionItem;
 const money = (n: number) => formatCurrency(n);
+const day = (iso: string) => formatDate(new Date(iso + 'T00:00:00Z'));
 export function PortfolioProjection({ items, today }: { items: Item[]; today: string }) {
     const [data, setData] = useState(items),
         [scenario, setScenario] = useState('BASE'),
@@ -187,11 +188,11 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
                             <g key={p.date}>
                                 {(i === 0 || i === points.length - 1 || i % Math.ceil(points.length / 6) === 0) && (
                                     <text x={x(i)} y="245" textAnchor="middle">
-                                        {p.date.slice(0, 7)}
+                                        {formatMonth(p.date, 'short')}
                                     </text>
                                 )}
                                 <circle cx={x(i)} cy={y(p.projected)} r="4" className={styles.point}>
-                                    <title>{`${p.date}: patrimônio ${money(p.projected)}; base ${money(p.baseline)}; ganho/perda ${money(p.gain)}`}</title>
+                                    <title>{`${day(p.date)}: patrimônio ${money(p.projected)}; base ${money(p.baseline)}; ganho/perda ${money(p.gain)}`}</title>
                                 </circle>
                             </g>
                         ))}
@@ -212,7 +213,7 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
                                 <tbody>
                                     {points.map((p) => (
                                         <tr key={p.date}>
-                                            <td>{p.date}</td>
+                                            <td>{day(p.date)}</td>
                                             <td>{money(p.projected)}</td>
                                             <td>{money(p.baseline)}</td>
                                             <td>{money(p.gain)}</td>

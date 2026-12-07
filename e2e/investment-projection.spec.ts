@@ -1,0 +1,73 @@
+import { randomUUID } from 'node:crypto';
+import { PrismaClient } from '@prisma/client';
+import { expect, test as base } from '@playwright/test';
+
+// Keep fixture writes on the same disposable database as playwright.config.ts.
+const databaseUrl = 'postgresql://postgres:postgres@127.0.0.1:5432/ec_finance_test?schema=public';
+
+const test = base.extend<{ seed: { prisma: PrismaClient; investmentId: string } }>({
+    seed: async ({ context }, use) => {
+        const prisma = new PrismaClient({ datasourceUrl: databaseUrl });
+        const userId = randomUUID();
+        const sessionToken = randomUUID();
+
+        try {
+            await prisma.user.create({ data: { id: userId } });
+            await prisma.session.create({
+                data: { userId, sessionToken, expires: new Date(Date.now() + 3600000) },
+            });
+            await context.addCookies([
+                {
+                    name: 'authjs.session-token',
+                    value: sessionToken,
+                    url: 'http://127.0.0.1:3100',
+                    httpOnly: true,
+                    sameSite: 'Lax',
+                },
+            ]);
+            // Recorded a month ago: saved assumptions must keep working on later days.
+            const recordedAt = new Date(Date.now() - 30 * 86400000);
+            recordedAt.setUTCHours(0, 0, 0, 0);
+            const investment = await prisma.investment.create({
+                data: {
+                    userId,
+                    name: 'CDB projeção',
+                    snapshots: { create: { amountInCents: BigInt(100000), recordedAt } },
+                },
+            });
+            await use({ prisma, investmentId: investment.id });
+        } finally {
+            await prisma.user.deleteMany({ where: { id: userId } });
+            await prisma.$disconnect();
+        }
+    },
+});
+
+test('projects an investment from assumptions saved against an earlier balance', async ({ page, seed }) => {
+    await page.goto('/investments');
+    const panel = page
+        .locator('section')
+        .filter({ has: page.getByRole('heading', { name: 'Projeção de ganhos e perdas' }) });
+    await expect(panel.getByText('Projeção de 0 de 1 investimentos.', { exact: false })).toBeVisible();
+
+    await panel.getByRole('button', { name: 'Editar premissas' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Editar premissas' });
+    // Defaults come from the latest recorded balance.
+    await expect(dialog.getByLabel(/^Saldo na data de referência/)).toHaveValue('1000.00');
+    await dialog.getByLabel('Taxa esperada (%)').fill('12');
+    await dialog.getByRole('button', { name: 'Salvar premissas' }).click();
+    await expect(dialog.getByText('Premissas salvas.')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Fechar' }).click();
+
+    await expect(panel.getByText('Projeção de 1 de 1 investimentos.', { exact: false })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Patrimônio projetado' })).toBeVisible();
+
+    // Still projected after a reload: the reference date is in the past.
+    await page.reload();
+    await expect(panel.getByText('Projeção de 1 de 1 investimentos.', { exact: false })).toBeVisible();
+    const stored = await seed.prisma.investmentProjectionAssumption.findFirstOrThrow({
+        where: { investmentId: seed.investmentId },
+    });
+    expect(stored.scenario).toBe('BASE');
+    expect(stored.assumptions).toMatchObject({ initialBalanceInCents: '100000', expectedRate: 12 });
+});

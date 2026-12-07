@@ -77,7 +77,36 @@ describe('projection engine', () => {
         expect(
             projectInvestment({ ...base, costsAndTaxes: 'EXPLICIT', annualCostRate: 0, gainTaxRate: 20 }, start, [end]),
         ).toMatchObject({ points: [{ projected: 109600, gain: 9600 }], gross: false });
-        expect(projectInvestment(base, '2026-02-01', [end])).toHaveProperty('reason');
+        expect(projectInvestment(base, '2025-12-01', ['2026-06-01'])).toEqual({
+            reason: 'Data de referência posterior ao início da projeção',
+        });
+    });
+    it('rolls earlier assumptions forward to the start and measures gains from there', () => {
+        // Saved on 2026-01-01; projected from 2027-01-01 (one year later) for another year.
+        const result = projectInvestment(base, end, [end, '2028-01-01']);
+        expect(result).toMatchObject({
+            points: [
+                { date: end, projected: 112000, baseline: 112000, gain: 0, deposits: 0 },
+                { date: '2028-01-01', projected: 125440, baseline: 112000, gain: 13440, deposits: 0 },
+            ],
+        });
+    });
+    it('folds flows between the reference and the start into the starting balance', () => {
+        const withDeposit = {
+            ...base,
+            flows: [
+                { date: '2026-07-01', type: 'DEPOSIT' as const, amountInCents: '50000' },
+                { date: '2027-07-01', type: 'DEPOSIT' as const, amountInCents: '10000' },
+            ],
+        };
+        const result = projectInvestment(withDeposit, end, [end, '2028-01-01']);
+        if ('reason' in result) throw new Error(result.reason);
+        const [first, last] = result.points;
+        expect(first.deposits).toBe(0);
+        expect(first.projected).toBeGreaterThan(112000 + 50000);
+        expect(last.deposits).toBe(10000);
+        expect(last.projected - last.baseline).toBe(last.gain);
+        expect(last.baseline).toBe(first.baseline + 10000);
     });
     it('rejects withdrawals exceeding projected funds', () => {
         expect(

@@ -23,10 +23,10 @@ function annualRate(a: ProjectionAssumptions) {
 }
 export function projectInvestment(a: Assumptions, start: string, dates: string[]): Result | Failure {
     if (!a) return failure('Premissas insuficientes ou inválidas');
-    const origin = timestamp(start);
+    const from = timestamp(start);
     if (
-        !Number.isFinite(origin) ||
-        iso(origin) !== start ||
+        !Number.isFinite(from) ||
+        iso(from) !== start ||
         !dates.length ||
         dates.length > 600 ||
         dates.some(
@@ -35,7 +35,10 @@ export function projectInvestment(a: Assumptions, start: string, dates: string[]
         )
     )
         return failure('Horizonte inválido');
-    if (a.referenceDate !== start) return failure('Atualize o saldo para a data de referência comum');
+    // Assumptions saved earlier stay valid: the balance is rolled forward from the
+    // reference date to the start, then the projection is rebased there.
+    if (a.referenceDate > start) return failure('Data de referência posterior ao início da projeção');
+    const origin = timestamp(a.referenceDate);
     if (a.rateKind === 'INDEXED' && (a.periodicity !== 'ANNUAL' || a.expectedRate < 0))
         return failure('Informe o percentual anual não negativo do indexador');
     const rate = annualRate(a);
@@ -48,6 +51,7 @@ export function projectInvestment(a: Assumptions, start: string, dates: string[]
     const events = [
         ...new Set([
             origin,
+            from,
             ...dates.map(timestamp),
             ...flows.map((f) => timestamp(f.date)),
             ...(maturity > origin && maturity < end ? [maturity] : []),
@@ -66,6 +70,12 @@ export function projectInvestment(a: Assumptions, start: string, dates: string[]
         const effective = previous >= maturity ? (a.reinvestmentAnnualRate ?? rate) : rate;
         balance *= Math.exp(Math.log1p(effective / 100) * years);
         if (!gross) balance *= Math.exp(Math.log1p(-(a.annualCostRate ?? 0) / 100) * years);
+        if (date === from) {
+            // Rebase: from here on, gains, deposits and withdrawals count from the start date.
+            baseline = Math.round(balance);
+            deposits = 0;
+            withdrawals = 0;
+        }
         for (const flow of flows.filter((f) => timestamp(f.date) === date)) {
             const amount = Number(flow.amountInCents);
             if (flow.type === 'DEPOSIT') {
