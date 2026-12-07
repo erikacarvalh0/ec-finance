@@ -16,7 +16,8 @@ Do not change tests merely to hide implementation bugs. Never merge a failing wo
 - **Unit tests (Vitest):** money calculations, categorization, billing installments, authentication guards, domain services and edge cases.
 - **API / repository contract tests (Vitest):** HTTP response status, serialization, authorization and tenant filters.
 - **Database integration tests (implemented):** disposable PostgreSQL database, Prisma-backed user-scoped reads and database-level ownership constraints. Migration verification and concurrency/idempotency remain future work.
-- **UI / E2E tests (planned):** React Testing Library for component interactions and Playwright for Google sign-in redirect, dashboard protection and critical finance workflows. Actual Google OAuth handshake requires a dedicated test environment; do not place real Google credentials in CI.
+- **Component tests (Vitest + React Testing Library, jsdom):** forms, tables and live lists. Design system Selects do not render a native `<select>`: pick options with `chooseOption(user, combobox, label)` from `src/test/select.ts`.
+- **E2E tests (Playwright, `e2e/`):** sign-in redirect, route protection and the critical finance flows, using a real database session instead of the Google OAuth handshake. Do not place real Google credentials in CI.
 
 ## Commands
 
@@ -25,11 +26,13 @@ npm test
 npm run test:watch
 npm run test:coverage
 npm run test:integration # requires a disposable ec_finance_test PostgreSQL database
+npm run test:e2e         # Playwright; see below
+npm run lint
 npm run typecheck
 npm run build
 ```
 
-The initial coverage gate measures the security-sensitive authentication guard, transaction repository and transactions GET route only. Thresholds: **85% lines, functions and statements; 75% branches**. Expand to all domain modules as production functionality is added. Coverage percentage alone cannot prove security.
+The coverage gate (`vitest.config.ts`) measures `src/modules`, `src/lib` and `src/app/api`. Thresholds: **76% lines and statements, 84% functions, 83% branches**, a little below the measured values. Components (`src/components`) are not measured yet. Coverage percentage alone cannot prove security.
 
 ## Card invoice E2E
 
@@ -51,6 +54,11 @@ npx playwright install chromium
 npm run test:e2e -- e2e/cards-invoice.spec.ts
 ```
 
+Locally, Playwright starts `npm run dev` on port 3100 (or reuses a server already
+running there). In CI it runs `npm run build && npm run start` instead, so the
+E2E suite exercises a production build, as deployed. To reproduce CI locally, set
+`CI=1` (this also enables retries).
+
 Use the Playwright-managed server, or an existing server configured with that same
 database. Each execution creates its own user, session and card records and removes
 them afterward. Historical and future invoice periods keep status assertions
@@ -58,6 +66,6 @@ independent of the current month.
 
 ## CI and PR checks
 
-The GitHub Actions pipeline installs dependencies, compiles the upstream Design System, generates Prisma Client, runs coverage checks, validates TypeScript and builds Next.js. A separate job starts PostgreSQL 16 and executes the database integration suite.
+The GitHub Actions pipeline (`.github/workflows/ci.yml`) has three jobs on every PR: `build` (`npm ci`, Design System, Prisma Client, lint, coverage, typecheck and `next build`), `postgres-integration` (PostgreSQL 16 and the integration suite) and `browser-smoke` (migrations on a disposable database and the Playwright suite on a production build).
 
 Unit tests still use mocks, while the integration job runs against a real disposable PostgreSQL instance. Review migration and deployment safeguards before handling production financial data. See [PostgreSQL integration tests](database-testing.md).

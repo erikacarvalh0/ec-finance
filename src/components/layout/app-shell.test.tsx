@@ -44,6 +44,11 @@ describe('AppShell', () => {
         fireEvent.click(screen.getByRole('link', { name: 'Entradas' }));
         expect(push).toHaveBeenCalledWith('/incomes');
     });
+    it('lists goals and marks it active on a goal page', () => {
+        pathname.value = '/goals';
+        render(<AppShell>Metas</AppShell>);
+        expect(screen.getByRole('link', { name: 'Metas' }).getAttribute('aria-current')).toBe('page');
+    });
     it('marks settings as active', () => {
         pathname.value = '/settings';
         render(<AppShell>Configurações</AppShell>);

@@ -4,13 +4,14 @@ import { prisma } from '@/lib/prisma';
 import { getCategoryBudgetReport } from '@/modules/budgets/service';
 import { previousBudgetPeriod } from '@/modules/budgets/carryover';
 import { BudgetOverview } from '@/components/budgets/overview';
+import { currentMonth } from '@/lib/local-date';
 
 export const dynamic = 'force-dynamic';
 export default async function BudgetsPage({searchParams}:{searchParams:Promise<{period?:string}>}){
     const session=await auth();
     if(!session?.user?.id)redirect('/sign-in');
     const {period:requested}=await searchParams;
-    const period=requested&&/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(requested)?requested:new Date().toISOString().slice(0,7);
+    const period=requested&&/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(requested)?requested:currentMonth();
     const previous=previousBudgetPeriod(period);
     const [report,previousReport,saved]=await Promise.all([
         getCategoryBudgetReport(prisma,session.user.id,period),

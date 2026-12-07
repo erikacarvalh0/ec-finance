@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { Button } from '@/components/ecds-v1/compat';
 import styles from './index.module.css';
 
-export type ExpenseAction = 'details' | 'edit' | 'pay' | 'reopen' | 'installments' | 'duplicate' | 'archive' | 'restore' | 'delete' | 'end';
+export type ExpenseAction = 'details' | 'edit' | 'pay' | 'reopen' | 'installments' | 'archive' | 'restore' | 'delete' | 'end';
 
 export function ExpenseActions({
     description,
@@ -73,7 +73,6 @@ export function ExpenseActions({
             ['restore', 'Restaurar despesa'],
             ['delete', 'Excluir permanentemente'],
         ] : [
-            ['duplicate', 'Duplicar despesa'],
             ['archive', 'Arquivar despesa'],
         ]) as Array<[ExpenseAction, string]>,
     ];

@@ -19,7 +19,8 @@ function requireOwner(userId: string): void {
     }
 }
 
-function parseMoney(amount: string): bigint {
+/** Amounts arrive already in cents (validated as digits by zod); this only enforces the bigint range. */
+function parseCentsAmount(amount: string): bigint {
     const cents = BigInt(amount);
 
     if (cents > BigInt('9223372036854775807')) {
@@ -67,7 +68,7 @@ export async function createExpense(
         data: {
             userId,
             description: data.description,
-            amountInCents: parseMoney(data.amountInCents),
+            amountInCents: parseCentsAmount(data.amountInCents),
             paymentMethod: data.paymentMethod,
             type: data.type,
             date: data.date ? toDate(data.date) : null,
@@ -96,7 +97,7 @@ export async function createIncome(
         data: {
             userId,
             type: data.type,
-            amountInCents: parseMoney(data.amountInCents),
+            amountInCents: parseCentsAmount(data.amountInCents),
             ...(salaryCategory ? { categoryId: salaryCategory.id } : data.categoryId ? { categoryId: data.categoryId } : {}),
             responsible: data.type === 'RECURRING' ? data.responsible ?? null : null,
             description: data.description ?? null,
@@ -123,7 +124,7 @@ export async function createInvestment(
             ...(data.appliedAt ? { appliedAt: toDate(data.appliedAt) } : {}),
             ...(data.maturityAt ? { maturityAt: toDate(data.maturityAt) } : {}),
             ...(data.contractedRate ? { contractedRate: data.contractedRate } : {}),
-            ...(data.amountInCents && data.appliedAt ? { snapshots: { create: { amountInCents: parseMoney(data.amountInCents), recordedAt: toDate(data.appliedAt) } } } : {}),
+            ...(data.amountInCents && data.appliedAt ? { snapshots: { create: { amountInCents: parseCentsAmount(data.amountInCents), recordedAt: toDate(data.appliedAt) } } } : {}),
         },
     });
 }
@@ -154,7 +155,7 @@ export async function addInvestmentSnapshot(
         data: {
             userId,
             investmentId,
-            amountInCents: parseMoney(data.amountInCents),
+            amountInCents: parseCentsAmount(data.amountInCents),
             recordedAt: toDate(data.recordedAt),
         },
     });

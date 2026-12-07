@@ -5,6 +5,7 @@ import { getUserCashflowForecast } from '@/modules/forecast/repository';
 import { isOccurrenceOverdue } from '@/modules/forecast/overdue';
 import { ForecastDetails } from '@/components/finance/forecast-details';
 import { ForecastScenario } from '@/components/finance/forecast-scenario';
+import { currentMonth, currentMonthStart } from '@/lib/local-date';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,9 +17,10 @@ export default async function ForecastPage() {
     }
 
     const today = new Date();
+    const thisMonth = currentMonthStart(today);
     const start = new Date(Date.UTC(
-        today.getUTCFullYear(),
-        today.getUTCMonth() - 6,
+        thisMonth.getUTCFullYear(),
+        thisMonth.getUTCMonth() - 6,
         1,
     ));
     const months = await getUserCashflowForecast(
@@ -40,7 +42,7 @@ export default async function ForecastPage() {
                 incomeInCents: month.incomeTotalInCents.toString(),
                 expenseInCents: month.expenseTotalInCents.toString(),
             }))}/>
-            <ForecastDetails initialPeriod={today.toISOString().slice(0, 7)} months={months.slice(0, 12).map(month => ({
+            <ForecastDetails initialPeriod={currentMonth(today)} months={months.slice(0, 12).map(month => ({
                 period: `${month.year}-${String(month.month).padStart(2, '0')}`,
                 expense: month.expenseTotalInCents.toString(),
                 income: month.incomeTotalInCents.toString(),

@@ -11,6 +11,7 @@ import { IndicatorsSection, OverviewSection } from '@/components/dashboard/overv
 import { SectionSkeleton } from '@/components/layout/page-skeleton';
 import { auth } from '@/lib/auth';
 import { periodKey, type DashboardScope } from '@/modules/dashboard/queries';
+import { currentMonthStart } from '@/lib/local-date';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,13 +30,13 @@ export default async function DashboardPage({
         redirect('/sign-in');
     }
 
-    const now = new Date();
+    const thisMonth = currentMonthStart();
     const requested = (await searchParams).month;
     const valid = typeof requested === 'string' && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(requested);
     const scope: DashboardScope = {
         userId: session.user.id,
-        year: valid ? Number(requested.slice(0, 4)) : now.getUTCFullYear(),
-        month: valid ? Number(requested.slice(5)) : now.getUTCMonth() + 1,
+        year: valid ? Number(requested.slice(0, 4)) : thisMonth.getUTCFullYear(),
+        month: valid ? Number(requested.slice(5)) : thisMonth.getUTCMonth() + 1,
     };
 
     return (

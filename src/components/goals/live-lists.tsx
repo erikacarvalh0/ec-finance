@@ -5,7 +5,7 @@ import { useLiveItems, type LiveRow } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 
 // Client lists of the goals page, so goals and movements just added show up
-// right away (see live-list). Items are built on the server (src/app/goals/rows.tsx).
+// right away (see live-list). Items are built on the server (src/app/(app)/goals/rows.tsx).
 
 export function GoalsGrid({ goals: serverGoals }: { goals: LiveRow[] }) {
     const goals = useLiveItems(LIVE_LISTS.goals, serverGoals);
