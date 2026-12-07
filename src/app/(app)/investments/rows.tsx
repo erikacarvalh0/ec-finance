@@ -3,6 +3,7 @@ import { listInvestments } from '@/modules/finance/service';
 import { summarizeInvestmentPerformance } from '@/modules/investments/performance';
 import { formatCurrency } from '@/lib/money';
 import { currentDate } from '@/lib/local-date';
+import { formatDate, formatNumber } from '@/lib/format';
 
 type Database = Parameters<typeof listInvestments>[0];
 export type PortfolioInvestment = Awaited<ReturnType<typeof listInvestments>>[number];
@@ -25,11 +26,12 @@ export function matchesInvestmentFilters(i: PortfolioInvestment, filters: Invest
 /** Portfolio table row as plain data; `totalInCents` is the portfolio total used for the share column. */
 export function investmentRowData(i: PortfolioInvestment, { totalInCents, now }: { totalInCents: bigint; now: Date }): InvestmentRowData {
     const p=summarizeInvestmentPerformance(i.snapshots,i.cashflows);
+    const lastValuation=i.snapshots.reduce<Date|null>((latest,s)=>!latest||s.recordedAt>latest?s.recordedAt:latest,null);
     return {
         id: i.id, name: i.name, product: i.product, type: i.type, institution: i.institution,
         balance: p.currentBalanceInCents===null?'—':formatCurrency(p.currentBalanceInCents),
-        valuedAt: i.snapshots.reduce<Date|null>((latest,s)=>!latest||s.recordedAt>latest?s.recordedAt:latest,null)?.toLocaleDateString('pt-BR',{timeZone:'UTC'})??'—',
-        share: p.currentBalanceInCents!==null&&totalInCents>BigInt(0)?(Number(p.currentBalanceInCents)*100/Number(totalInCents)).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%':'—',
+        valuedAt: lastValuation ? formatDate(lastValuation) : '—',
+        share: p.currentBalanceInCents!==null&&totalInCents>BigInt(0)?formatNumber(Number(p.currentBalanceInCents)*100/Number(totalInCents), 2) + '%':'—',
         status: investmentStatus(i, now),
         archived: Boolean(i.archivedAt),
     };

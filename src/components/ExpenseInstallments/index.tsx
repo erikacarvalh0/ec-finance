@@ -1,9 +1,9 @@
 import { getExpenseInstallments, type InstallmentOccurrence } from './utils';
+import { formatCurrency } from '@/lib/money';
 
-const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 function formatAmount(amount: bigint) {
-    return currency.format(Number(amount) / 100);
+    return formatCurrency(Number(amount));
 }
 
 const labels = { PENDING: 'Pendente', SETTLED: 'Paga', CANCELED: 'Cancelada' };

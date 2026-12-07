@@ -6,8 +6,10 @@ import { useState } from 'react';
 import type { portfolioCharts } from '@/modules/investments/portfolio-charts';
 import fields from '@/components/InvestmentFilterFields/index.module.css';
 import styles from './index.module.css';
-const money=(v:string)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(v)/100);
-const label=(p:string)=>new Intl.DateTimeFormat('pt-BR',{month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(p+'-01T00:00:00Z'));
+import { formatCurrency } from '@/lib/money';
+import { formatMonth } from '@/lib/format';
+const money=(v:string)=>formatCurrency(Number(v));
+const label=(p:string)=>formatMonth(p, 'short');
 export function PortfolioCharts({data}:{data:ReturnType<typeof portfolioCharts>}) {
     const [period,setPeriod]=useState('6');
     const [group,setGroup]=useState<'types'|'institutions'>('types');

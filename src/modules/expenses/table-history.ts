@@ -2,8 +2,8 @@ import type { PrismaClient } from '@prisma/client';
 import { buildMonthlyForecast, type ForecastExpense } from '../forecast/schedule';
 import { parseExpenseHistoryFilters, type ExpenseHistoryFilters } from './history';
 import { currentMonth } from '@/lib/local-date';
+import { formatCurrency } from '@/lib/money';
 
-const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const labels = { PENDING: 'Pendente', SETTLED: 'Paga', CANCELED: 'Cancelada' } as const;
 const methods: Record<string, string> = { PIX: 'Pix', CREDIT: 'Crédito', DEBIT: 'Débito', AUTOMATIC_DEBIT: 'Débito automático', OTHER: 'Outros' };
 type Status = keyof typeof labels;
@@ -19,7 +19,7 @@ export function mapExpenseTableRows(expense: ForecastExpense & { occurrences: Ar
             date: item.dueDate.toISOString().slice(0, 10).split('-').reverse().join('/'),
             description: expense.description, category, paymentMethod: methods[expense.paymentMethod] ?? expense.paymentMethod,
             installments: item.installmentNumber + '/' + item.installmentCount,
-            amount: currency.format(Number(amount) / 100), status: labels[state],
+            amount: formatCurrency(amount), status: labels[state],
         }];
     });
 }

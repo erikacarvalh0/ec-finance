@@ -1,11 +1,11 @@
 import type { summarizeIncomeCharts } from '@/modules/income/charts';
 import { DonutChart } from '@/components/DonutChart';
 import styles from './index.module.css';
+import { formatCurrency } from '@/lib/money';
 
 type Data = ReturnType<typeof summarizeIncomeCharts>;
-const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const monthLabel = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' });
-const format = (cents: bigint) => money.format(Number(cents) / 100);
+const format = (cents: bigint) => formatCurrency(cents);
 
 export function IncomeEvolutionChart({ months }: { months: Data['months'] }) {
     const max = Math.max(1, ...months.map(month => Number(month.cents) / 100));
@@ -17,7 +17,7 @@ export function IncomeEvolutionChart({ months }: { months: Data['months'] }) {
             <svg viewBox="0 0 520 240" role="img" aria-label="Evolução das receitas registradas nos últimos seis meses" className={styles['income-charts__bars']}>
                 {Array.from({ length: 5 }, (_, index) => {
                     const y = 20 + index * 45;
-                    return <g key={index}><line x1="100" x2="510" y1={y} y2={y} stroke="#E7ECF2" /><text x="92" y={y + 4} textAnchor="end">{money.format(ceiling * (4 - index) / 4)}</text></g>;
+                    return <g key={index}><line x1="100" x2="510" y1={y} y2={y} stroke="#E7ECF2" /><text x="92" y={y + 4} textAnchor="end">{/* ceiling is in reais */ formatCurrency(Math.round(ceiling * (4 - index) / 4 * 100))}</text></g>;
                 })}
                 {months.map((month, index) => {
                     const height = Number(month.cents) / 100 / ceiling * 180;

@@ -5,13 +5,15 @@ import { Card } from '@erikacarvalho/react/Card';
 import type { getFinancialIndicators } from '@/modules/reports/financial-indicators';
 import { ProgressBar } from '@/components/ProgressBar';
 import styles from './index.module.css';
+import { formatCurrency } from '@/lib/money';
+import { formatNumber } from '@/lib/format';
 
 type Data = Awaited<ReturnType<typeof getFinancialIndicators>>;
-const money = (cents: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
+const money = (cents: number) => formatCurrency(cents);
 function percent(value: number, total: number, digits: number) {
     const ratio = total > 0 ? value / total * 100 : 0;
     const minimum = 10 ** -digits;
-    const format = (n: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    const format = (n: number) => formatNumber(n, digits);
     return ratio > 0 && ratio < minimum ? '< ' + format(minimum) + '%' : format(ratio) + '%';
 }
 export function FinancialIndicators({ data }: { data: Data }) {

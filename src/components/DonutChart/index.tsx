@@ -1,7 +1,7 @@
 import styles from './index.module.css';
+import { formatPercent } from '@/lib/format';
 
 type Segment = { name: string; color: string; fraction: number };
-const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
 
 export function DonutChart({ segments, total, label = 'Total' }: { segments: Segment[]; total: string; label?: string }) {
     const fractions = segments.map(segment => Math.max(0, Math.min(1, segment.fraction)));
@@ -20,7 +20,7 @@ export function DonutChart({ segments, total, label = 'Total' }: { segments: Seg
                 <div className={styles['donut-chart__center']}><strong>{total}</strong><span>{label}</span></div>
             </div>
             <ul className={styles['donut-chart__legend']}>
-                {segments.map(segment => <li key={segment.name}><span aria-hidden="true" style={{ backgroundColor: segment.color }} /><span>{segment.name}</span><strong>{percent.format(segment.fraction)}</strong></li>)}
+                {segments.map(segment => <li key={segment.name}><span aria-hidden="true" style={{ backgroundColor: segment.color }} /><span>{segment.name}</span><strong>{formatPercent(segment.fraction)}</strong></li>)}
             </ul>
         </div>
     );

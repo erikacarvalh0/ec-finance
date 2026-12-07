@@ -8,6 +8,7 @@ import { centsToReaisInput, reaisInputToCents } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
 import { useUpdateLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
+import { formatDate } from '@/lib/format';
 
 export function InvestmentSnapshotEditor({
     investmentId,
@@ -61,7 +62,7 @@ export function InvestmentSnapshotEditor({
     }
 
     return (<>
-        {new Date(shown.recordedAt + 'T00:00:00Z').toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
+        {formatDate(new Date(shown.recordedAt + 'T00:00:00Z'))}
         {' — R$ '}
         {(Number(shown.amountInCents) / 100).toFixed(2)}
         <div>

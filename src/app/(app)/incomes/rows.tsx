@@ -3,6 +3,7 @@ import { IncomeActions } from '@/components/IncomeActions';
 import type { IncomeHistoryRow } from '@/components/IncomeHistory';
 import type { RowData } from '@/components/live-list';
 import { formatCurrency } from '@/lib/money';
+import { formatDate } from '@/lib/format';
 
 type Category = { id: string; name: string };
 
@@ -10,7 +11,7 @@ type Category = { id: string; name: string };
 export function incomeRowData(income: Income, categories: Category[]): RowData<IncomeHistoryRow> {
     return {
         id: income.id,
-        date: (income.date ?? income.createdAt).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
+        date: formatDate(income.date ?? income.createdAt),
         description: income.description ?? income.responsible ?? (income.type === 'SALARY' ? 'Salário' : 'Outra entrada'),
         type: income.type === 'RECURRING' ? 'Recorrente' : income.type === 'SALARY' ? 'Salário' : 'Eventual',
         category: categories.find(category => category.id === income.categoryId)?.name ?? 'Sem categoria',

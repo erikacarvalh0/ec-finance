@@ -9,8 +9,9 @@ import type { ProjectionAssumptions } from '@/modules/investments/projection-ass
 import { ProjectionEditor } from './Editor';
 import fields from '@/components/InvestmentFilterFields/index.module.css';
 import styles from './index.module.css';
+import { formatCurrency } from '@/lib/money';
 type Item={id:string;name:string;assumptions:Partial<Record<string,ProjectionAssumptions|null>>};
-const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(n/100);
+const money=(n:number)=>formatCurrency(n);
 export function PortfolioProjection({items,today}:{items:Item[];today:string}){
  const [data,setData]=useState(items),[scenario,setScenario]=useState('BASE'),[scope,setScope]=useState('all'),[selected,setSelected]=useState<string[]>([]),[horizon,setHorizon]=useState('12'),[custom,setCustom]=useState(''),[editor,setEditor]=useState(false);
  const start=new Date(today+'T00:00:00Z');
