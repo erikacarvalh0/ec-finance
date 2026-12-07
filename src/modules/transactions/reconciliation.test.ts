@@ -4,6 +4,17 @@ import { reconcileImportedTransactions } from './reconciliation';
 const date = (value: string) => new Date(value + 'T00:00:00.000Z');
 
 describe('import reconciliation preview', () => {
+    it('accepts negative amounts as credits', () => {
+        const credit = {
+            providerTransactionId: 'refund-1',
+            cardId: 'card-a',
+            amountInCents: BigInt(-3550),
+            occurredAt: date('2026-11-21'),
+            description: 'Estorno',
+        };
+        expect(reconcileImportedTransactions([credit], []).toImport).toEqual([credit]);
+    });
+
     it('matches existing provider IDs only within the same card', () => {
         const result = reconcileImportedTransactions(
             [
@@ -168,7 +179,7 @@ describe('import reconciliation preview', () => {
                     {
                         providerTransactionId: 'p-1',
                         cardId: 'card-a',
-                        amountInCents: BigInt(-1),
+                        amountInCents: BigInt(0),
                         occurredAt: date('2026-11-01'),
                         description: 'Coffee',
                     },

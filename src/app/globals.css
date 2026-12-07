@@ -475,3 +475,16 @@ body dialog .dialog__title {
     clip: rect(0 0 0 0);
     white-space: nowrap;
 }
+
+/*
+ * Sidebar hover underline (#170). The DS `.link::after` is absolutely positioned
+ * without `bottom`, so inside the inline-flex menu link it lands on top of the
+ * text. Put it under the label, starting after the icon.
+ */
+.header__menu-link::after {
+    bottom: -4px;
+}
+
+.header__menu-link:has(.header__item-icon)::after {
+    left: calc(1.25em + var(--gridSize2x, 16px));
+}

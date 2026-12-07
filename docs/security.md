@@ -3,3 +3,11 @@
 Prototype only, no real financial accounts.
 
 Before processing production data: authenticate users server-side, authorize each query using verified user identity, add cross-tenant tests, encrypt bank tokens, validate webhook signatures, support consent revocation and retention under LGPD, and implement audit logs, rate limits and monitoring.
+
+## Content Security Policy
+
+`src/proxy.ts` sends an enforced `Content-Security-Policy` with a per-request nonce on every page (production builds only; see `contentSecurityPolicy` in `src/lib/security-headers.ts`). Pages must render per request so their scripts carry the nonce; that is why `src/app/not-found.tsx` calls `connection()`. `e2e/csp.spec.ts` visits every page, a 404 and the Google sign-in redirect, and fails on any violation: run it before adding a third-party script, style, font or connection. Vercel preview tools (the toolbar from vercel.live) are blocked by this policy.
+
+## Server error logs
+
+`src/instrumentation.ts` writes one JSON line per unhandled server error (`"event":"request_error"`) to the Vercel runtime logs: digest, method, route pattern, route type and a truncated message, with no ids, query strings, headers or cookies. The error screens (`src/app/(app)/error.tsx`, `src/app/global-error.tsx`) show the same digest as "Código do erro", so a reported code can be searched in the logs (Vercel dashboard → project → Logs, filter by the code).

@@ -7,10 +7,11 @@ const itemSchema = z
     .object({
         providerTransactionId: z.string().trim().min(1).max(255),
         description: z.string().trim().min(1).max(255),
+        // Negative amounts are credits and refunds (see cards/adjustments.ts).
         amountInCents: z
             .string()
-            .regex(/^[1-9][0-9]*$/)
-            .max(19),
+            .regex(/^-?[1-9][0-9]*$/)
+            .max(20),
         occurredAt: z.iso.datetime({ offset: true }),
     })
     .strict();
@@ -27,7 +28,7 @@ export async function importCardTransactions(
     const parsed = z.array(itemSchema).max(500).parse(input);
     const candidates = parsed.map((item) => {
         const amountInCents = BigInt(item.amountInCents);
-        if (amountInCents > BigInt('9223372036854775807')) {
+        if (amountInCents > BigInt('9223372036854775807') || amountInCents < BigInt('-9223372036854775808')) {
             throw new ValidationError('Transaction amount exceeds the supported range');
         }
         return {
