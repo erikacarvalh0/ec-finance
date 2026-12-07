@@ -12,6 +12,7 @@ import { formatCurrency } from '@/lib/money';
 import { FilterBar, FormField } from '@/components/form-field';
 import { MonthField } from '@/components/form-field/month-field';
 import { PageHeader } from '@/components/page-header';
+import { Pagination } from '@/components/pagination';
 type Card = {
     id: string;
     name: string;
@@ -222,19 +223,7 @@ export function CardsManager({
                         </table>
                     </div>
                 )}
-                {pages > 1 && (
-                    <nav className={styles.pagination} aria-label="Paginação dos cartões">
-                        <Button disabled={current === 1} onClick={() => setPage(current - 1)}>
-                            Anterior
-                        </Button>
-                        <span>
-                            {current} de {pages}
-                        </span>
-                        <Button disabled={current === pages} onClick={() => setPage(current + 1)}>
-                            Próxima
-                        </Button>
-                    </nav>
-                )}
+                <Pagination label="Paginação dos cartões" page={current} pages={pages} onPageChange={setPage} />
             </section>
             {editing && <CardDialog card={editing === 'new' ? undefined : editing} close={() => setEditing(null)} />}
         </>

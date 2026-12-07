@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { Button } from '@/components/ecds-v1/compat';
 import { Table } from '@erikacarvalho/react/Table';
 import { useLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 
 import styles from './index.module.css';
+import { Pagination } from '@/components/pagination';
 
 const badgeVariants: Record<string, string> = {
     Alimentação: 'food',
@@ -79,24 +79,7 @@ export function ExpenseTable({ rows: serverRows }: { rows: ExpenseTableRow[] }) 
                 <th scope="col">Status</th>
                 <th scope="col">Ações</th>
             </Table>
-            {pageCount > 1 && (
-                <nav aria-label="Paginação de despesas" className={styles['expense-table__pagination']}>
-                    <Button type="button" variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>
-                        Anterior
-                    </Button>
-                    <span>
-                        Página {page} de {pageCount}
-                    </span>
-                    <Button
-                        type="button"
-                        variant="secondary"
-                        disabled={page === pageCount}
-                        onClick={() => setPage(page + 1)}
-                    >
-                        Próxima
-                    </Button>
-                </nav>
-            )}
+            <Pagination label="Paginação de despesas" page={page} pages={pageCount} onPageChange={setPage} />
         </div>
     );
 }

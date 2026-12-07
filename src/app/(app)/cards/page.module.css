@@ -4,8 +4,7 @@
     min-width: 0;
 }
 .header,
-.filters,
-.pagination {
+.filters {
     display: flex;
     align-items: center;
     justify-content: space-between;
