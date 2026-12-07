@@ -160,6 +160,7 @@ export async function getUserCardInvoice(database: CardDatabase, userId: string,
                 description: true,
                 amountInCents: true,
                 occurredAt: true,
+                isFixed: true,
             },
         }),
         database.expense.findMany({

@@ -12,6 +12,7 @@ import { requirePageUser } from '@/lib/auth/require-user';
 import { formatDate, formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
 import { DataTable } from '@/components/data-table';
+import { MarkFixedButton } from '@/components/finance/forms';
 import { EmptyState } from '@/components/empty-state';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 
@@ -137,6 +138,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                             <th>Parcela</th>
                             <th data-align="end">Valor</th>
                             <th>Origem</th>
+                            <th>Despesa fixa</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -148,6 +150,15 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                                 <td>{line.installmentLabel ?? '—'}</td>
                                 <td data-align="end">{formatCurrency(line.amountInCents)}</td>
                                 <td>{line.source === 'MANUAL' ? 'Manual' : 'Transação do cartão'}</td>
+                                <td>
+                                    {line.source === 'MANUAL' ? (
+                                        '—'
+                                    ) : line.isFixed ? (
+                                        'Sim'
+                                    ) : (
+                                        <MarkFixedButton transactionId={line.id} description={line.description} />
+                                    )}
+                                </td>
                             </tr>
                         ))}
                     </tbody>
