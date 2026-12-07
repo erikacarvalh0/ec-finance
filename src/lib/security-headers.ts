@@ -15,8 +15,8 @@ export function productionSecurityHeaders(production: boolean) {
 }
 
 /**
- * Content Security Policy for pages. Still report-only: browsers log what it
- * would block but block nothing, so it can be enforced once reports are clean.
+ * Content Security Policy for pages, enforced. e2e/csp.spec.ts visits every
+ * page and fails on any violation; run it before widening or adding sources.
  *
  * - script-src: Next's inline scripts carry `nonce`; 'strict-dynamic' lets
  *   them load the app's chunks.
@@ -39,4 +39,4 @@ export function contentSecurityPolicy(nonce: string) {
     ].join('; ');
 }
 
-export const CSP_HEADER = 'Content-Security-Policy-Report-Only';
+export const CSP_HEADER = 'Content-Security-Policy';
