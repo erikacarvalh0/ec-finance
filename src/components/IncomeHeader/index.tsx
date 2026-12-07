@@ -7,6 +7,7 @@ import { IncomeForm } from '@/components/finance/forms';
 import { Button } from '@/components/ecds-v1/compat';
 
 import styles from './index.module.css';
+import { PageHeader } from '@/components/page-header';
 
 export function IncomeHeader({ categories }: { categories: Array<{ id: string; name: string }> }) {
     const [open, setOpen] = useState(false);
@@ -97,23 +98,22 @@ export function IncomeHeader({ categories }: { categories: Array<{ id: string; n
 
     return (
         <>
-            <header className={styles['income-header']}>
-                <div>
-                    <h1>Entradas</h1>
-                    <p>Registre e acompanhe todas as suas receitas.</p>
-                </div>
-                <Button
-                    type="button"
-                    className={styles['income-header__action']}
-                    onClick={(event) => {
-                        trigger.current = event.currentTarget;
-                        setSuccess('');
-                        setOpen(true);
-                    }}
-                >
-                    Nova entrada
-                </Button>
-            </header>
+            <PageHeader
+                title="Entradas"
+                description="Registre e acompanhe todas as suas receitas."
+                actions={
+                    <Button
+                        type="button"
+                        onClick={(event) => {
+                            trigger.current = event.currentTarget;
+                            setSuccess('');
+                            setOpen(true);
+                        }}
+                    >
+                        Nova entrada
+                    </Button>
+                }
+            />
             {open && (
                 <div className={styles['income-dialog']} onClickCapture={handleCloseClick} ref={container}>
                     <Dialog

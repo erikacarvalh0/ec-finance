@@ -5,17 +5,6 @@
     background: var(--finance-color-page);
     color: var(--finance-ink);
     min-width: 0;
-    & h1 {
-        font-size: var(--finance-page-title-size);
-        line-height: 1.15em;
-        margin: 0;
-    }
-    & header p {
-        font-size: var(--finance-font-16);
-        line-height: 26px;
-        margin: var(--finance-space-4) 0 0;
-        color: var(--grey3);
-    }
     & .panel {
         background: var(--finance-color-surface);
         border: 1px solid var(--finance-color-border);
@@ -105,13 +94,6 @@
     font-size: var(--finance-font-22);
 }
 
-.header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--finance-space-16);
-}
 .product {
     display: block;
     color: var(--grey3);

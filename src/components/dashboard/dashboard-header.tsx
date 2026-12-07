@@ -1,5 +1,5 @@
 import { MonthSelector } from './month-selector';
-import styles from './dashboard-header.module.css';
+import { PageHeader } from '@/components/page-header';
 
 type DashboardHeaderProps = {
     name?: string | null;
@@ -8,13 +8,12 @@ type DashboardHeaderProps = {
 
 export function DashboardHeader({ name, month }: DashboardHeaderProps) {
     return (
-        <header className={styles.header}>
-            <div>
-                <h1 className={styles.title}>Visão geral</h1>
-                <p className={styles.greeting}>{name ? `Olá, ${name}.` : 'Olá! :)'}</p>
-                <p className={styles.support}>Acompanhe suas finanças.</p>
-            </div>
-            <MonthSelector month={month} />
-        </header>
+        <PageHeader
+            title="Visão geral"
+            description={name ? `Olá, ${name}.` : 'Olá! :)'}
+            actions={<MonthSelector month={month} />}
+        >
+            <p>Acompanhe suas finanças.</p>
+        </PageHeader>
     );
 }

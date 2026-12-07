@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import styles from '@/app/(app)/cards/page.module.css';
 import { notFound } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
@@ -12,6 +11,7 @@ import { summarizeInvoiceAdjustments } from '@/modules/cards/adjustments';
 import { formatCurrency } from '@/lib/money';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { formatDate, formatMonth } from '@/lib/format';
+import { PageHeader } from '@/components/page-header';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,9 +31,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         if (error instanceof ValidationError) {
             return (
                 <div className="finance-page">
-                    <Link href="/cards">← Voltar aos cartões</Link>
-                    <h1>Fatura indisponível</h1>
-                    <p>Confira as datas de fechamento e vencimento deste cartão.</p>
+                    <PageHeader
+                        back={{ href: '/cards', label: 'Voltar aos cartões' }}
+                        title="Fatura indisponível"
+                        description="Confira as datas de fechamento e vencimento deste cartão."
+                    />
                 </div>
             );
         }
@@ -65,10 +67,10 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
 
     return (
         <div className="finance-page">
-            <Link href="/cards">← Voltar aos cartões</Link>
-            <h1>
-                {card.name} · {formatMonth(date)}
-            </h1>
+            <PageHeader
+                back={{ href: '/cards', label: 'Voltar aos cartões' }}
+                title={`${card.name} · ${formatMonth(date)}`}
+            />
             <Card padding="lg">
                 <h2>Total previsto e registrado</h2>
                 <p className="metric">{formatCurrency(invoice.totalInCents)}</p>

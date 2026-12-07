@@ -5,6 +5,7 @@ import { Input, Select, Button } from '@/components/ecds-v1/compat';
 import { compareCashflowScenarios } from '@/modules/forecast/comparison';
 import { formatCurrency } from '@/lib/money';
 import styles from './forecast-scenario.module.css';
+import { PageHeader } from '@/components/page-header';
 
 type Month = { period: string; incomeInCents: string; expenseInCents: string };
 const monthLabel = (period: string) => {
@@ -84,26 +85,28 @@ export function ForecastScenario({ months, history = [] }: { months: Month[]; hi
     );
     return (
         <div className={styles.planning}>
-            <header className={styles.header}>
-                <h1>Planejamento financeiro</h1>
-                <label className={styles.field}>
-                    Horizonte da previsão
-                    <Select
-                        name="horizon"
-                        aria-label="Horizonte"
-                        value={horizon}
-                        onValueChange={setHorizon}
-                        options={[3, 6, 12, 18]
-                            .filter((n) => n <= months.length)
-                            .map((n) => ({ value: String(n), label: `${n} meses` }))}
-                    />
-                    <small>
-                        {source.length
-                            ? monthLabel(source[0].period) + ' a ' + monthLabel(source[source.length - 1].period)
-                            : 'Sem previsão'}
-                    </small>
-                </label>
-            </header>
+            <PageHeader
+                title="Planejamento financeiro"
+                actions={
+                    <label className={styles.field}>
+                        Horizonte da previsão
+                        <Select
+                            name="horizon"
+                            aria-label="Horizonte"
+                            value={horizon}
+                            onValueChange={setHorizon}
+                            options={[3, 6, 12, 18]
+                                .filter((n) => n <= months.length)
+                                .map((n) => ({ value: String(n), label: `${n} meses` }))}
+                        />
+                        <small>
+                            {source.length
+                                ? monthLabel(source[0].period) + ' a ' + monthLabel(source[source.length - 1].period)
+                                : 'Sem previsão'}
+                        </small>
+                    </label>
+                }
+            />
             <IndicatorGrid label="Resumo do horizonte">
                 <IndicatorCard
                     title="Saldo projetado"
