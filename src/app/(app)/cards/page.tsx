@@ -11,6 +11,7 @@ import { requirePageUser } from '@/lib/auth/require-user';
 import { formatDate, formatMonth } from '@/lib/format';
 import { Pagination } from '@/components/pagination';
 import { DataTable } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 
 export const dynamic = 'force-dynamic';
 const label = (period: string) => formatMonth(period);
@@ -121,7 +122,7 @@ export default async function CardsPage({
                 <section className={styles.card}>
                     <h2>Faturas · {label(month)}</h2>
                     {!rows.length ? (
-                        <p>Nenhuma fatura com lançamentos neste recorte.</p>
+                        <EmptyState message="Nenhuma fatura com lançamentos neste recorte." />
                     ) : (
                         <DataTable label="Faturas">
                             <thead>

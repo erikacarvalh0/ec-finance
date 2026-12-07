@@ -14,6 +14,7 @@ import { requirePageUser } from '@/lib/auth/require-user';
 import { formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
 import { DataTable } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 
 export const dynamic = 'force-dynamic';
 
@@ -234,7 +235,9 @@ export default async function ReportsPage({
                         <p>
                             Total categorizado: <strong>{formatCurrency(breakdown.totalInCents)}</strong>
                         </p>
-                        {breakdown.categories.length === 0 && <p>Nenhum gasto categorizado registrado.</p>}
+                        {breakdown.categories.length === 0 && (
+                            <EmptyState compact message="Nenhum gasto categorizado registrado." />
+                        )}
                         {breakdown.categories.map((c) => {
                             const share = (Number(c.spentInCents) / Number(breakdown.totalInCents)) * 100;
                             return (

@@ -7,6 +7,7 @@ import { LIVE_LISTS } from '@/components/live-list/keys';
 
 import styles from './index.module.css';
 import { Pagination } from '@/components/pagination';
+import { EmptyState } from '@/components/empty-state';
 
 const badgeVariants: Record<string, string> = {
     Alimentação: 'food',
@@ -52,7 +53,7 @@ export function ExpenseTable({ rows: serverRows }: { rows: ExpenseTableRow[] }) 
     const visibleRows = rows.slice((page - 1) * pageSize, page * pageSize);
 
     if (!rows.length) {
-        return <p>Nenhuma despesa registrada.</p>;
+        return <EmptyState message="Nenhuma despesa registrada." />;
     }
 
     return (

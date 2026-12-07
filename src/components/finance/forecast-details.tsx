@@ -5,6 +5,7 @@ import { OccurrenceControl } from './occurrence-control';
 import styles from './forecast-details.module.css';
 import { formatMonth } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
+import { EmptyState } from '@/components/empty-state';
 
 type Item = {
     sourceId: string;
@@ -117,7 +118,12 @@ export function ForecastDetails({ months, initialPeriod }: { months: Month[]; in
                         <section key={kind}>
                             <h3>{title}</h3>
                             {items.length === 0 ? (
-                                <p>{kind === 'expense' ? 'Nenhuma despesa prevista.' : 'Nenhuma entrada prevista.'}</p>
+                                <EmptyState
+                                    compact
+                                    message={
+                                        kind === 'expense' ? 'Nenhuma despesa prevista.' : 'Nenhuma entrada prevista.'
+                                    }
+                                />
                             ) : (
                                 <div
                                     className={styles['forecast-details__scroll']}

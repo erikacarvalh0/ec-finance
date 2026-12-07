@@ -14,6 +14,7 @@ import { MonthField } from '@/components/form-field/month-field';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
 import { DataTable } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 type Card = {
     id: string;
     name: string;
@@ -156,7 +157,7 @@ export function CardsManager({
                     />
                 </div>
                 {!filtered.length ? (
-                    <p>{cards.length ? 'Nenhum cartão encontrado.' : 'Nenhum cartão cadastrado.'}</p>
+                    <EmptyState message={cards.length ? 'Nenhum cartão encontrado.' : 'Nenhum cartão cadastrado.'} />
                 ) : (
                     <DataTable label="Meus cartões">
                         <thead>

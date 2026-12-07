@@ -5,11 +5,12 @@ import { LIVE_LISTS } from '@/components/live-list/keys';
 import type { IncomeHistoryRow } from './index';
 import { DataTable } from '@/components/data-table';
 import styles from './index.module.css';
+import { EmptyState } from '@/components/empty-state';
 
 /** History table, including incomes just added on this page (see live-list). */
 export function IncomeHistoryTable({ rows: serverRows }: { rows: IncomeHistoryRow[] }) {
     const rows = useLiveItems(LIVE_LISTS.incomes, serverRows);
-    if (!rows.length) return <p>Nenhuma entrada registrada.</p>;
+    if (!rows.length) return <EmptyState message="Nenhuma entrada registrada." />;
     return (
         <DataTable label="Histórico de entradas">
             <thead>

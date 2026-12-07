@@ -149,7 +149,7 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                         })}
                     </tbody>
                 </DataTable>
-                {!filtered.length && <p>Nenhuma categoria encontrada.</p>}
+                {!filtered.length && <EmptyState message="Nenhuma categoria encontrada." />}
                 <Pagination label="Paginação das categorias" page={current} pages={pages} onPageChange={setPage} />
             </section>
             <section className={styles.grid}>
@@ -172,7 +172,7 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                                 </div>
                             ))
                     ) : (
-                        <p>Nenhum gasto registrado nas categorias.</p>
+                        <EmptyState compact message="Nenhum gasto registrado nas categorias." />
                     )}
                 </article>
                 <article className={styles.card}>
@@ -238,6 +238,7 @@ import { formatCurrency } from '@/lib/money';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
 import { DataTable } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 function BulkBudget({ rows, period }: { rows: readonly Row[]; period: string }) {
     const router = useRouter(),
         confirmation = useFormConfirmation(),
