@@ -7,6 +7,8 @@ Two long-lived branches, each tied to an environment:
 | `staging` | Vercel preview (behind Vercel Authentication) | `stg-finance.erikacarvalho.dev` | Neon `staging` branch |
 | `main` | Vercel production | `finance.erikacarvalho.dev` | Neon `production` branch |
 
+Both branches are protected from deletion by the GitHub ruleset **Protect long-lived branches** (Settings → Rules → Rulesets). The "Delete branch" button after merging a release PR is refused for `staging`. Deleting it twice on 2026-12-07 retargeted open PRs to `main`. Don't disable the ruleset to clean up branches.
+
 ## Path of a change
 
 1. Branch from `origin/staging` with a `feat/`, `fix/`, `refactor/`, `test/`, `chore/`, `perf/`, `build/`, `ci/` or `docs/` prefix.
