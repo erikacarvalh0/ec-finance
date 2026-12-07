@@ -10,12 +10,12 @@ it('shows the message, hint and action', () => {
         <EmptyState
             message="Nenhum investimento corresponde aos filtros."
             hint="Ajuste a busca."
-            action={<a href="/investments">Limpar filtros</a>}
+            action={<button type="button">Limpar filtros</button>}
         />,
     );
     expect(screen.getByText('Nenhum investimento corresponde aos filtros.')).toBeTruthy();
     expect(screen.getByText('Ajuste a busca.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Limpar filtros' }).getAttribute('href')).toBe('/investments');
+    expect(screen.getByRole('button', { name: 'Limpar filtros' })).toBeTruthy();
 });
 
 it('uses a different look when compact and renders only the message', () => {
