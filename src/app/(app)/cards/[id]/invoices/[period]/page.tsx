@@ -1,4 +1,3 @@
-import styles from '@/app/(app)/cards/page.module.css';
 import { notFound } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
 import { NotFoundError, ValidationError } from '@/lib/errors';
@@ -12,6 +11,10 @@ import { formatCurrency } from '@/lib/money';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { formatDate, formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
+import { DataTable } from '@/components/data-table';
+import { MarkFixedButton } from '@/components/finance/forms';
+import { EmptyState } from '@/components/empty-state';
+import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,21 +74,29 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                 back={{ href: '/cards', label: 'Voltar aos cartões' }}
                 title={`${card.name} · ${formatMonth(date)}`}
             />
+            <IndicatorGrid label="Resumo da fatura">
+                <IndicatorCard
+                    title="Total previsto e registrado"
+                    icon="card"
+                    value={formatCurrency(invoice.totalInCents)}
+                    detail={`Vencimento em ${formatDate(invoice.dueDate)}`}
+                    highlighted
+                />
+                <IndicatorCard title="Total pago" icon="deposit" value={formatCurrency(summary.paidInCents)} />
+                <IndicatorCard
+                    title="Saldo devedor"
+                    icon="balance"
+                    value={formatCurrency(summary.balanceInCents)}
+                    detail={`Status: ${statusLabels[summary.status]}`}
+                />
+            </IndicatorGrid>
             <Card padding="lg">
-                <h2>Total previsto e registrado</h2>
-                <p className="metric">{formatCurrency(invoice.totalInCents)}</p>
+                <h2>Composição da fatura</h2>
                 <p>Compras e parcelas: {formatCurrency(adjustments.chargesInCents)}</p>
                 <p>Créditos e estornos importados: {formatCurrency(adjustments.creditsInCents)}</p>
                 {adjustments.creditCount > 0 && (
                     <p>{adjustments.creditCount} lançamento(s) de crédito identificado(s) pelo valor negativo.</p>
                 )}
-                <p>
-                    <strong>Status: {statusLabels[summary.status]}</strong>
-                </p>
-                <p>Total pago: {formatCurrency(summary.paidInCents)}</p>
-                <p>
-                    <strong>Saldo devedor: {formatCurrency(summary.balanceInCents)}</strong>
-                </p>
                 <p>Fechamento: {formatDate(closing)}</p>
                 <p>Vencimento: {formatDate(invoice.dueDate)}</p>
                 <p>
@@ -117,33 +128,41 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             </Card>
             <Card padding="lg">
                 <h2>Compras e parcelas</h2>
-                {invoice.lines.length === 0 && <p>Nenhum lançamento neste ciclo.</p>}
-                <div className={styles.scroll}>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Data</th>
-                                <th>Descrição</th>
-                                <th>Categoria</th>
-                                <th>Parcela</th>
-                                <th>Valor</th>
-                                <th>Origem</th>
+                {invoice.lines.length === 0 && <EmptyState message="Nenhum lançamento neste ciclo." />}
+                <DataTable label="Compras e parcelas da fatura">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Descrição</th>
+                            <th>Categoria</th>
+                            <th>Parcela</th>
+                            <th data-align="end">Valor</th>
+                            <th>Origem</th>
+                            <th>Despesa fixa</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {invoice.lines.map((line) => (
+                            <tr key={line.id}>
+                                <td>{formatDate(line.date)}</td>
+                                <td>{line.description}</td>
+                                <td>{line.category ?? 'Não informada'}</td>
+                                <td>{line.installmentLabel ?? '—'}</td>
+                                <td data-align="end">{formatCurrency(line.amountInCents)}</td>
+                                <td>{line.source === 'MANUAL' ? 'Manual' : 'Transação do cartão'}</td>
+                                <td>
+                                    {line.source === 'MANUAL' ? (
+                                        '—'
+                                    ) : line.isFixed ? (
+                                        'Sim'
+                                    ) : (
+                                        <MarkFixedButton transactionId={line.id} description={line.description} />
+                                    )}
+                                </td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            {invoice.lines.map((line) => (
-                                <tr key={line.id}>
-                                    <td>{formatDate(line.date)}</td>
-                                    <td>{line.description}</td>
-                                    <td>{line.category ?? 'Não informada'}</td>
-                                    <td>{line.installmentLabel ?? '—'}</td>
-                                    <td className={styles.amount}>{formatCurrency(line.amountInCents)}</td>
-                                    <td>{line.source === 'MANUAL' ? 'Manual' : 'Transação do cartão'}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                        ))}
+                    </tbody>
+                </DataTable>
             </Card>
         </div>
     );

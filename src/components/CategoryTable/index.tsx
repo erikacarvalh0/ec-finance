@@ -1,6 +1,7 @@
 import { Button } from '@erikacarvalho/react/Button';
 import type { ManagedCategory } from '@/modules/categories/management';
 import styles from './index.module.css';
+import { EmptyState } from '@/components/empty-state';
 
 const symbols: Record<string, string> = {
     'shopping-cart': '🛒',
@@ -138,7 +139,7 @@ export function CategoryTable({
                     ))}
                 </tbody>
             </table>
-            {rows.length === 0 && <p>Nenhuma categoria cadastrada.</p>}
+            {rows.length === 0 && <EmptyState message="Nenhuma categoria cadastrada." />}
         </div>
     );
 }

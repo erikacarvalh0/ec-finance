@@ -4,6 +4,7 @@ import dashboardStyles from '@/components/DashboardLayout/index.module.css';
 import overviewStyles from '@/components/dashboard/overview-details.module.css';
 import { formatCurrency } from '@/lib/money';
 import { loadBudgetReport, loadCategoryMetadata, type DashboardScope } from '@/modules/dashboard/queries';
+import { EmptyState } from '@/components/empty-state';
 
 export async function BudgetsSection({ userId, year, month }: DashboardScope) {
     const [budgetReport, categoryMetadata] = await Promise.all([
@@ -18,7 +19,7 @@ export async function BudgetsSection({ userId, year, month }: DashboardScope) {
         >
             <h2>Orçamentos deste mês</h2>
             {budgetReport.categories.length === 0 ? (
-                <p className={overviewStyles['dashboard-overview__muted']}>Nenhuma categoria cadastrada.</p>
+                <EmptyState compact message="Nenhuma categoria cadastrada." />
             ) : (
                 <ul className={overviewStyles['dashboard-overview__budget-list']}>
                     {budgetReport.categories.map((category) => {

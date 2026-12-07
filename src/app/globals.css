@@ -170,7 +170,7 @@ p {
 }
 
 a {
-    color: var(--finance-color-6244ba);
+    color: var(--finance-color-primary);
 }
 
 .grid,
@@ -215,12 +215,6 @@ th {
     padding: var(--finance-space-12);
     text-align: left;
     border-bottom: 1px solid var(--finance-color-eae7f2);
-}
-
-.metric {
-    font-size: var(--finance-font-28);
-    font-weight: 700;
-    color: var(--finance-color-6244ba);
 }
 
 .finance-page {

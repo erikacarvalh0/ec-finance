@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { InvestmentPageSize } from '@/components/InvestmentFilters/PageSize';
 import { InvestmentFilters } from '@/components/InvestmentFilters';
@@ -9,7 +10,6 @@ import { portfolioCharts } from '@/modules/investments/portfolio-charts';
 import { PortfolioCharts } from '@/components/PortfolioCharts';
 
 import { InvestmentRegistrationDialog } from '@/components/InvestmentRegistration/Dialog';
-import Link from 'next/link';
 import styles from './page.module.css';
 import { formatCurrency } from '@/lib/money';
 import { LiveRows } from '@/components/live-list';
@@ -19,23 +19,32 @@ import { investmentRowData, loadPortfolio, matchesInvestmentFilters, type Invest
 import { currentDate, currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { PageHeader } from '@/components/page-header';
-
-// Temporarily disabled pending review in issue #250.
-const projectionEnabled = false;
+import { Pagination } from '@/components/pagination';
+import { DataTable } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 
 export const dynamic = 'force-dynamic';
+
+/** The most recent valuation, as the projection editor's default starting balance. */
+function latestSnapshot(snapshots: { amountInCents: bigint; recordedAt: Date }[]) {
+    const last = snapshots.reduce<(typeof snapshots)[number] | null>(
+        (found, snapshot) => (!found || snapshot.recordedAt > found.recordedAt ? snapshot : found),
+        null,
+    );
+    return (
+        last && { amountInCents: last.amountInCents.toString(), recordedAt: last.recordedAt.toISOString().slice(0, 10) }
+    );
+}
 
 export default async function InvestmentsPage({ searchParams }: { searchParams: Promise<InvestmentsSearchParams> }) {
     const user = await requirePageUser();
 
     const now = new Date();
     const investments = await loadPortfolio(prisma, user.id, now);
-    const assumptions = projectionEnabled
-        ? await prisma.investmentProjectionAssumption.findMany({
-              where: { userId: user.id },
-              select: { investmentId: true, scenario: true, assumptions: true },
-          })
-        : [];
+    const assumptions = await prisma.investmentProjectionAssumption.findMany({
+        where: { userId: user.id },
+        select: { investmentId: true, scenario: true, assumptions: true },
+    });
     const projectionItems = investments.map((i) => ({
         id: i.id,
         name: i.name,
@@ -44,6 +53,7 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
                 .filter((a) => a.investmentId === i.id)
                 .map((a) => [a.scenario, parseProjectionAssumptions(a.assumptions)]),
         ),
+        latest: latestSnapshot(i.snapshots),
     }));
     const portfolio = summarizeInvestmentPortfolio(investments);
     const charts = portfolioCharts(investments, now);
@@ -120,7 +130,7 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
                     />
                 </IndicatorGrid>
                 <PortfolioCharts data={charts} />
-                {projectionEnabled && <PortfolioProjection items={projectionItems} today={currentDate(now)} />}
+                <PortfolioProjection items={projectionItems} today={currentDate(now)} />
                 <section className={styles.panel}>
                     <h2>Carteira de investimentos</h2>
                     <p>
@@ -132,65 +142,63 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
                         institutions={institutions}
                         size={size}
                     />
-                    <div className={styles.scroll} role="region" aria-label="Carteira de investimentos" tabIndex={0}>
-                        <table>
-                            <thead>
-                                <tr>
-                                    {[
-                                        'Nome / produto',
-                                        'Tipo',
-                                        'Instituição',
-                                        'Último saldo',
-                                        'Avaliado em',
-                                        'Participação',
-                                        'Status',
-                                        'Ações',
-                                    ].map((t) => (
-                                        <th key={t} scope="col">
-                                            {t}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <LiveRows
-                                    liveKey={LIVE_LISTS.investments}
-                                    rows={visible
-                                        .slice((page - 1) * size, page * size)
-                                        .map((i) =>
-                                            investmentRow(
-                                                investmentRowData(i, { totalInCents: portfolio.totalInCents, now }),
-                                            ),
-                                        )}
-                                />
-                            </tbody>
-                        </table>
-                    </div>
+                    <DataTable label="Carteira de investimentos">
+                        <thead>
+                            <tr>
+                                {[
+                                    'Nome / produto',
+                                    'Tipo',
+                                    'Instituição',
+                                    'Último saldo',
+                                    'Avaliado em',
+                                    'Participação',
+                                    'Status',
+                                    'Ações',
+                                ].map((t) => (
+                                    <th
+                                        key={t}
+                                        scope="col"
+                                        data-align={t === 'Último saldo' || t === 'Participação' ? 'end' : undefined}
+                                    >
+                                        {t}
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <LiveRows
+                                liveKey={LIVE_LISTS.investments}
+                                rows={visible
+                                    .slice((page - 1) * size, page * size)
+                                    .map((i) =>
+                                        investmentRow(
+                                            investmentRowData(i, { totalInCents: portfolio.totalInCents, now }),
+                                        ),
+                                    )}
+                            />
+                        </tbody>
+                    </DataTable>
                     <footer className={styles['investments__footer']}>
                         <InvestmentPageSize size={size} query={href(page).split('?')[1] ?? ''} />
                         <span>
                             Exibindo {visible.length ? (page - 1) * size + 1 : 0}–
                             {Math.min(page * size, visible.length)} de {visible.length} investimentos
                         </span>
-                        {pages > 1 && (
-                            <nav aria-label="Paginação">
-                                {page > 1 && <Link href={href(page - 1)}>Anterior</Link>}{' '}
-                                <span>
-                                    Página {page} de {pages}
-                                </span>{' '}
-                                {page < pages && <Link href={href(page + 1)}>Próxima</Link>}
-                            </nav>
-                        )}
+                        <Pagination label="Paginação de investimentos" page={page} pages={pages} href={href} />
                     </footer>
-                    {!visible.length && (
-                        <p>
-                            {investments.length
-                                ? 'Nenhum investimento corresponde aos filtros.'
-                                : 'Nenhum investimento cadastrado.'}
-                        </p>
-                    )}
+                    {!visible.length &&
+                        (investments.length ? (
+                            <EmptyState
+                                message="Nenhum investimento corresponde aos filtros."
+                                action={<Link href="/investments">Limpar filtros</Link>}
+                            />
+                        ) : (
+                            <EmptyState
+                                message="Nenhum investimento cadastrado."
+                                hint="Cadastre sua primeira caixinha ou outro investimento."
+                            />
+                        ))}
                 </section>
-                {investments.length === 0 && <p>Cadastre sua primeira caixinha ou outro investimento.</p>}
             </div>
         </>
     );

@@ -90,75 +90,67 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                         options={PAGE_SIZE_OPTIONS}
                     />
                 </div>
-                <div className={styles.scroll}>
-                    <table>
-                        <thead>
-                            <tr>
-                                {['Categoria', 'Gasto', 'Limite', 'Execução', 'Situação', 'Ação'].map((h) => (
-                                    <th key={h}>{h}</th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {filtered.slice((current - 1) * size, current * size).map((r) => {
-                                const s = BigInt(r.spent),
-                                    l = r.limit === null ? null : BigInt(r.limit),
-                                    p = l === null ? null : pct(s, l),
-                                    status =
-                                        l === null
-                                            ? 'Sem orçamento'
-                                            : s > l
-                                              ? 'Limite excedido'
-                                              : s === l
-                                                ? 'Limite atingido'
-                                                : s * BigInt(100) >= l * BigInt(80)
-                                                  ? 'Atenção'
-                                                  : 'Dentro do limite';
-                                return (
-                                    <tr key={r.id}>
-                                        <td>{r.name}</td>
-                                        <td className={styles.amount}>{money(s)}</td>
-                                        <td className={styles.amount}>{l === null ? 'Não definido' : money(l)}</td>
-                                        <td>
-                                            {p === null ? (
-                                                '—'
-                                            ) : (
-                                                <>
-                                                    <progress
-                                                        max={100}
-                                                        value={Math.max(0, Math.min(100, p))}
-                                                        aria-label={'Execução de ' + r.name}
-                                                    />
-                                                    <span>{percent(p)}</span>
-                                                </>
-                                            )}
-                                        </td>
-                                        <td>{status}</td>
-                                        <td>
-                                            <Button variant="ghost" onClick={() => setDialog(r)}>
-                                                {l === null ? 'Definir limite' : 'Editar limite'}
-                                            </Button>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
-                {!filtered.length && <p>Nenhuma categoria encontrada.</p>}
-                {pages > 1 && (
-                    <nav className={styles.header} aria-label="Paginação das categorias">
-                        <Button disabled={current === 1} onClick={() => setPage(current - 1)}>
-                            Anterior
-                        </Button>
-                        <span>
-                            {current} de {pages}
-                        </span>
-                        <Button disabled={current === pages} onClick={() => setPage(current + 1)}>
-                            Próxima
-                        </Button>
-                    </nav>
-                )}
+                <DataTable label="Orçamento por categoria">
+                    <thead>
+                        <tr>
+                            {['Categoria', 'Gasto', 'Limite', 'Execução', 'Situação', 'Ação'].map((h) => (
+                                <th
+                                    key={h}
+                                    scope="col"
+                                    data-align={h === 'Gasto' || h === 'Limite' ? 'end' : undefined}
+                                >
+                                    {h}
+                                </th>
+                            ))}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {filtered.slice((current - 1) * size, current * size).map((r) => {
+                            const s = BigInt(r.spent),
+                                l = r.limit === null ? null : BigInt(r.limit),
+                                p = l === null ? null : pct(s, l),
+                                status =
+                                    l === null
+                                        ? 'Sem orçamento'
+                                        : s > l
+                                          ? 'Limite excedido'
+                                          : s === l
+                                            ? 'Limite atingido'
+                                            : s * BigInt(100) >= l * BigInt(80)
+                                              ? 'Atenção'
+                                              : 'Dentro do limite';
+                            return (
+                                <tr key={r.id}>
+                                    <td>{r.name}</td>
+                                    <td data-align="end">{money(s)}</td>
+                                    <td data-align="end">{l === null ? 'Não definido' : money(l)}</td>
+                                    <td>
+                                        {p === null ? (
+                                            '—'
+                                        ) : (
+                                            <>
+                                                <progress
+                                                    max={100}
+                                                    value={Math.max(0, Math.min(100, p))}
+                                                    aria-label={'Execução de ' + r.name}
+                                                />
+                                                <span>{percent(p)}</span>
+                                            </>
+                                        )}
+                                    </td>
+                                    <td>{status}</td>
+                                    <td>
+                                        <Button variant="ghost" onClick={() => setDialog(r)}>
+                                            {l === null ? 'Definir limite' : 'Editar limite'}
+                                        </Button>
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </DataTable>
+                {!filtered.length && <EmptyState message="Nenhuma categoria encontrada." />}
+                <Pagination label="Paginação das categorias" page={current} pages={pages} onPageChange={setPage} />
             </section>
             <section className={styles.grid}>
                 <article className={styles.card}>
@@ -180,7 +172,7 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                                 </div>
                             ))
                     ) : (
-                        <p>Nenhum gasto registrado nas categorias.</p>
+                        <EmptyState compact message="Nenhum gasto registrado nas categorias." />
                     )}
                 </article>
                 <article className={styles.card}>
@@ -244,6 +236,9 @@ import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 import { PAGE_SIZE_OPTIONS } from '@/components/finance/select-options';
 import { formatCurrency } from '@/lib/money';
 import { PageHeader } from '@/components/page-header';
+import { Pagination } from '@/components/pagination';
+import { DataTable } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 function BulkBudget({ rows, period }: { rows: readonly Row[]; period: string }) {
     const router = useRouter(),
         confirmation = useFormConfirmation(),

@@ -1,0 +1,6 @@
+.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--finance-space-16);
+    margin-bottom: var(--finance-space-16);
+}

@@ -288,8 +288,12 @@ export function InvestmentForm({ investmentId }: { investmentId?: string }) {
     );
 }
 
-export function MarkFixedButton({ transactionId }: { transactionId: string }) {
-    const feedback = useFeedback();
+/**
+ * Marks an imported card transaction as a fixed expense. Future imports from
+ * the same merchant on this card are marked too (see fixed-expenses-service).
+ */
+export function MarkFixedButton({ transactionId, description }: { transactionId: string; description: string }) {
+    const feedback = useFeedback('Marcada como fixa.');
 
     return (
         <div>
@@ -297,7 +301,10 @@ export function MarkFixedButton({ transactionId }: { transactionId: string }) {
                 size="sm"
                 variant="secondary"
                 disabled={feedback.saving}
-                onClick={() => feedback.save(() => submitJson(`/api/transactions/${transactionId}/fixed`, {}))}
+                aria-label={`Marcar ${description} como despesa fixa`}
+                onClick={() =>
+                    feedback.save(() => submitJson(`/api/transactions/${encodeURIComponent(transactionId)}/fixed`, {}))
+                }
             >
                 Marcar como fixa
             </Button>

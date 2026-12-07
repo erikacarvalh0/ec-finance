@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ProjectionAssumptions } from '@/modules/investments/projection-assumptions';
-import { ProjectionEditor } from './Editor';
+import { ProjectionEditor, type ProjectionItem } from './Editor';
 
 const saved: ProjectionAssumptions = {
     initialBalanceInCents: '100000',
@@ -13,13 +14,19 @@ const saved: ProjectionAssumptions = {
     maturityDate: null,
     reinvestmentAnnualRate: null,
     costsAndTaxes: 'GROSS',
-    flows: [],
+    flows: [{ date: '2027-01-10', type: 'DEPOSIT', amountInCents: '25050' }],
 };
-const items = [{ id: 'inv-1', name: 'CDB', assumptions: { BASE: saved } }];
+const items: ProjectionItem[] = [
+    { id: 'inv-1', name: 'CDB', assumptions: { BASE: saved } },
+    { id: 'inv-2', name: 'Tesouro', assumptions: {}, latest: { amountInCents: '61234', recordedAt: '2026-11-15' } },
+];
 
 beforeAll(() => {
     HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
         this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+        this.removeAttribute('open');
     };
 });
 afterEach(() => {
@@ -28,19 +35,61 @@ afterEach(() => {
 });
 
 function renderEditor(onSaved = vi.fn()) {
-    render(<ProjectionEditor items={items} scenario="BASE" today="2026-11-30" onClose={vi.fn()} onSaved={onSaved} />);
+    render(<ProjectionEditor items={items} scenario="BASE" today="2026-12-07" onClose={vi.fn()} onSaved={onSaved} />);
     return onSaved;
 }
 const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Salvar premissas' }));
+const balance = () => screen.getByLabelText(/^Saldo na data de referência/) as HTMLInputElement;
+const sentBody = (fetch: ReturnType<typeof vi.fn>) => JSON.parse(fetch.mock.calls[0][1].body);
 
 describe('ProjectionEditor', () => {
-    it('prefills the fields from the server-validated assumptions', () => {
+    it('opens in the app dialog and prefills saved assumptions in reais', () => {
         renderEditor();
-        expect((screen.getByLabelText('Saldo inicial (centavos)') as HTMLInputElement).value).toBe('100000');
+        expect(screen.getByRole('dialog', { name: 'Editar premissas' })).toBeTruthy();
+        expect(balance().value).toBe('1000.00');
         expect((screen.getByLabelText('Taxa esperada (%)') as HTMLInputElement).value).toBe('10');
+        expect((screen.getByLabelText('Valor (R$)') as HTMLInputElement).value).toBe('250.50');
     });
 
-    it('shows the validation issues returned by the API', async () => {
+    it('starts a new investment from its latest recorded balance', async () => {
+        const user = userEvent.setup();
+        renderEditor();
+        await user.click(screen.getByRole('combobox', { name: 'Investimento' }));
+        await user.click(screen.getByRole('option', { name: 'Tesouro' }));
+        expect(balance().value).toBe('612.34');
+        expect(screen.getByText('Último saldo registrado.')).toBeTruthy();
+    });
+
+    it('sends amounts typed in reais as cents', async () => {
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValue({ ok: true, status: 200, json: async () => ({ assumptions: saved }) });
+        vi.stubGlobal('fetch', fetchMock);
+        renderEditor();
+        fireEvent.change(balance(), { target: { value: '1500,75' } });
+        submit();
+        await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+        const body = sentBody(fetchMock);
+        expect(body.scenario).toBe('BASE');
+        expect(body.assumptions).toMatchObject({
+            initialBalanceInCents: '150075',
+            flows: [{ date: '2027-01-10', type: 'DEPOSIT', amountInCents: '25050' }],
+        });
+    });
+
+    it('rejects an invalid balance before calling the API', () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal('fetch', fetchMock);
+        renderEditor();
+        fireEvent.change(balance(), { target: { value: 'abc' } });
+        submit();
+        expect(screen.getByRole('status').textContent).toBe(
+            'Saldo: informe um valor em reais, com até duas casas decimais.',
+        );
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('names the fields in the validation issues returned by the API', async () => {
         vi.stubGlobal(
             'fetch',
             vi.fn().mockResolvedValue({
@@ -49,8 +98,13 @@ describe('ProjectionEditor', () => {
                 json: async () => ({
                     error: 'Premissas inválidas',
                     issues: [
-                        { path: ['expectedRate'], message: 'Too small' },
-                        { path: ['flows', 0, 'date'], message: 'Invalid date' },
+                        { path: ['expectedRate'], message: 'Too small', code: 'too_small' },
+                        {
+                            path: ['flows'],
+                            message: 'Movimentações devem ser posteriores à referência.',
+                            code: 'custom',
+                        },
+                        { path: ['flows', 0, 'date'], message: 'Invalid date', code: 'invalid_format' },
                     ],
                 }),
             }),
@@ -58,7 +112,9 @@ describe('ProjectionEditor', () => {
         const onSaved = renderEditor();
         submit();
         await waitFor(() =>
-            expect(screen.getByRole('status').textContent).toBe('expectedRate: Too small · flows.0.date: Invalid date'),
+            expect(screen.getByRole('status').textContent).toBe(
+                'Taxa: valor inválido · Movimentações: Movimentações devem ser posteriores à referência. · Movimentação 1: valor inválido',
+            ),
         );
         expect(onSaved).not.toHaveBeenCalled();
     });

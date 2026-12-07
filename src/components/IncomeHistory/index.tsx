@@ -7,6 +7,7 @@ import styles from './index.module.css';
 import { IncomeHistoryTable } from './table';
 import { categoryOptions, INCOME_TYPE_OPTIONS } from '@/components/finance/select-options';
 import { FilterBar, FormField } from '@/components/form-field';
+import { Pagination } from '@/components/pagination';
 
 export type IncomeHistoryRow = {
     id: string;
@@ -45,7 +46,6 @@ export function IncomeHistory({
         query.set('page', String(target));
         return '/incomes?' + query.toString();
     }
-    const first = Math.max(1, Math.min(page - 2, pages - 4));
     return (
         <section className={styles['income-history']} aria-labelledby="income-history-title">
             <header>
@@ -76,17 +76,7 @@ export function IncomeHistory({
                 </FormField>
             </FilterBar>
             <IncomeHistoryTable rows={rows} />
-            {pages > 1 && (
-                <nav aria-label="Paginação de entradas" className={styles['income-history__pagination']}>
-                    {page > 1 && <Link href={href(page - 1)}>Anterior</Link>}
-                    {Array.from({ length: Math.min(5, pages) }, (_, index) => first + index).map((number) => (
-                        <Link key={number} href={href(number)} aria-current={number === page ? 'page' : undefined}>
-                            {number}
-                        </Link>
-                    ))}
-                    {page < pages && <Link href={href(page + 1)}>Próxima</Link>}
-                </nav>
-            )}
+            <Pagination label="Paginação de entradas" page={page} pages={pages} href={href} />
         </section>
     );
 }

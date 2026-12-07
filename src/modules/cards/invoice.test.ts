@@ -56,6 +56,22 @@ describe('credit-card invoice calendar', () => {
         expect(invoice.lines[1].installmentLabel).toBe('2/3');
     });
 
+    it('carries the fixed flag of imported purchases only', () => {
+        const purchase = (id: string, isFixed?: boolean) => ({
+            id,
+            description: id,
+            amountInCents: BigInt(100),
+            occurredAt: new Date('2026-11-15T12:00:00.000Z'),
+            ...(isFixed === undefined ? {} : { isFixed }),
+        });
+        const invoice = buildCardInvoice(card, '2026-12', [purchase('fixed', true), purchase('loose')], []);
+
+        expect(invoice.lines.map((line) => [line.id, line.isFixed])).toEqual([
+            ['fixed', true],
+            ['loose', false],
+        ]);
+    });
+
     it('does not double count a manual purchase explicitly linked to an imported transaction', () => {
         const invoice = buildCardInvoice(
             card,

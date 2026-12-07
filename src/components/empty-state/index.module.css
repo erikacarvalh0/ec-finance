@@ -1,0 +1,39 @@
+.empty {
+    display: grid;
+    justify-items: center;
+    gap: var(--finance-space-8);
+    margin-block: var(--finance-space-16);
+    padding: var(--finance-space-32) var(--finance-space-24);
+    border: 1px dashed var(--finance-color-border);
+    border-radius: 12px;
+    background: var(--finance-color-surface);
+    text-align: center;
+
+    & .message {
+        color: var(--finance-ink);
+        font-weight: 600;
+    }
+}
+
+.compact {
+    margin-block: var(--finance-space-8);
+
+    & .message {
+        color: var(--finance-color-text-muted);
+    }
+}
+
+.message,
+.hint {
+    margin: 0;
+    font-size: var(--finance-font-14);
+    line-height: 1.5;
+}
+
+.hint {
+    color: var(--finance-color-text-muted);
+}
+
+.action {
+    margin-top: var(--finance-space-8);
+}

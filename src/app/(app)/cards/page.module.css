@@ -4,8 +4,7 @@
     min-width: 0;
 }
 .header,
-.filters,
-.pagination {
+.filters {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -23,26 +22,6 @@
 .card h2 {
     font-size: 22px;
     margin: 0 0 16px;
-}
-.scroll {
-    overflow-x: auto;
-}
-.scroll table {
-    width: 100%;
-    border-collapse: collapse;
-}
-.scroll th,
-.scroll td {
-    padding: 12px;
-    min-height: 52px;
-    height: 52px;
-    white-space: nowrap;
-    text-align: left;
-    border-bottom: 1px solid var(--finance-color-border);
-}
-.scroll .amount {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
 }
 .identifier {
     display: block;

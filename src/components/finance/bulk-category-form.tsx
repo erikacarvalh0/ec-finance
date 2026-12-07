@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Select } from '@/components/ecds-v1/compat';
+import { Button, Select } from '@/components/ecds-v1/compat';
 import { FormFeedback } from '@/components/FormFeedback';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { sendJson } from '@/lib/send-json';
@@ -41,7 +41,7 @@ export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories
 
     return (
         <section aria-label="Reclassificação em massa">
-            <h3>Reclassificar despesas desta página</h3>
+            <h3>Reclassificar despesas deste mês</h3>
             <fieldset disabled={submit.pending} onChange={submit.clear}>
                 <legend>Selecionar despesas</legend>
                 {rows.map((row) => (
@@ -70,9 +70,9 @@ export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories
                     }}
                     disabled={submit.pending}
                 />
-                <button type="button" disabled={!ids.length} onClick={() => void reclassify(true)}>
+                <Button type="button" variant="secondary" disabled={!ids.length} onClick={() => void reclassify(true)}>
                     Visualizar alterações
-                </button>
+                </Button>
                 {preview && (
                     <>
                         <p>
@@ -84,9 +84,9 @@ export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories
                                 <li key={row.id}>{row.description}</li>
                             ))}
                         </ul>
-                        <button type="button" onClick={() => void reclassify(false)}>
+                        <Button type="button" onClick={() => void reclassify(false)}>
                             Confirmar reclassificação
-                        </button>
+                        </Button>
                     </>
                 )}
             </fieldset>

@@ -13,6 +13,8 @@ import { currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
+import { DataTable } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 
 export const dynamic = 'force-dynamic';
 
@@ -169,36 +171,34 @@ export default async function ReportsPage({
                         <h2>Dados do período</h2>
                         <ExportControls kind="monthly" initial={range.lastPeriod} category={category} />
                     </header>
-                    <div className={styles.scroll}>
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Mês</th>
-                                    <th>Entradas</th>
-                                    <th>Despesas</th>
-                                    <th>Resultado</th>
+                    <DataTable label="Dados do período" numbers="after-first">
+                        <thead>
+                            <tr>
+                                <th>Mês</th>
+                                <th>Entradas</th>
+                                <th>Despesas</th>
+                                <th>Resultado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {months.map((m) => (
+                                <tr key={m.period}>
+                                    <td>{monthLabel(m.period)}</td>
+                                    <td>{formatCurrency(m.incomeInCents)}</td>
+                                    <td>{formatCurrency(m.expenseInCents)}</td>
+                                    <td>{formatCurrency(m.netInCents)}</td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                {months.map((m) => (
-                                    <tr key={m.period}>
-                                        <td>{monthLabel(m.period)}</td>
-                                        <td>{formatCurrency(m.incomeInCents)}</td>
-                                        <td>{formatCurrency(m.expenseInCents)}</td>
-                                        <td>{formatCurrency(m.netInCents)}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                            <tfoot>
-                                <tr>
-                                    <th>Total</th>
-                                    <td>{formatCurrency(income)}</td>
-                                    <td>{formatCurrency(expense)}</td>
-                                    <td>{formatCurrency(net)}</td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
+                            ))}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th>Total</th>
+                                <td>{formatCurrency(income)}</td>
+                                <td>{formatCurrency(expense)}</td>
+                                <td>{formatCurrency(net)}</td>
+                            </tr>
+                        </tfoot>
+                    </DataTable>
                 </section>
                 <div className={styles.panels}>
                     <section className={styles.card}>
@@ -208,28 +208,26 @@ export default async function ReportsPage({
                             categorias, independente do filtro principal.
                         </p>
                         <ExportControls kind="annual" initial={String(thisMonth.getUTCFullYear())} />
-                        <div className={styles.scroll}>
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>Ano</th>
-                                        <th>Entradas</th>
-                                        <th>Despesas</th>
-                                        <th>Resultado</th>
+                        <DataTable label="Comparativo anual" numbers="after-first">
+                            <thead>
+                                <tr>
+                                    <th>Ano</th>
+                                    <th>Entradas</th>
+                                    <th>Despesas</th>
+                                    <th>Resultado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {annual.map((a) => (
+                                    <tr key={a.year}>
+                                        <td>{a.year}</td>
+                                        <td>{formatCurrency(a.incomeInCents)}</td>
+                                        <td>{formatCurrency(a.expenseInCents)}</td>
+                                        <td>{formatCurrency(a.netInCents)}</td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    {annual.map((a) => (
-                                        <tr key={a.year}>
-                                            <td>{a.year}</td>
-                                            <td>{formatCurrency(a.incomeInCents)}</td>
-                                            <td>{formatCurrency(a.expenseInCents)}</td>
-                                            <td>{formatCurrency(a.netInCents)}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                ))}
+                            </tbody>
+                        </DataTable>
                     </section>
                     <section className={styles.card}>
                         <h2>Despesas por categoria</h2>
@@ -237,7 +235,9 @@ export default async function ReportsPage({
                         <p>
                             Total categorizado: <strong>{formatCurrency(breakdown.totalInCents)}</strong>
                         </p>
-                        {breakdown.categories.length === 0 && <p>Nenhum gasto categorizado registrado.</p>}
+                        {breakdown.categories.length === 0 && (
+                            <EmptyState compact message="Nenhum gasto categorizado registrado." />
+                        )}
                         {breakdown.categories.map((c) => {
                             const share = (Number(c.spentInCents) / Number(breakdown.totalInCents)) * 100;
                             return (

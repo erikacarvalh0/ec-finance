@@ -12,6 +12,7 @@ export interface CardPurchase {
     description: string;
     amountInCents: bigint;
     occurredAt: Date;
+    isFixed?: boolean;
 }
 
 export interface ManualCardExpense {
@@ -33,6 +34,8 @@ interface InvoiceLine {
     source: 'IMPORTED' | 'MANUAL';
     date: Date;
     category?: string | null;
+    /** Imported card transactions only: marked as a fixed expense. */
+    isFixed?: boolean;
 }
 
 function monthStart(date: Date): Date {
@@ -134,6 +137,7 @@ export function buildCardInvoice(
             installmentLabel: null,
             source: 'IMPORTED',
             date: purchase.occurredAt,
+            isFixed: purchase.isFixed ?? false,
         });
     }
 
