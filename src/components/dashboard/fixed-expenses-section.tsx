@@ -6,6 +6,7 @@ import overviewStyles from '@/components/dashboard/overview-details.module.css';
 import { formatCurrency } from '@/lib/money';
 import { loadFixedExpenses, periodKey, type DashboardScope } from '@/modules/dashboard/queries';
 import { previewFixedExpenses } from '@/modules/finance/dashboard-previews';
+import { EmptyState } from '@/components/empty-state';
 
 export async function FixedExpensesSection({ userId, year, month }: DashboardScope) {
     const fixed = await loadFixedExpenses(userId, year, month);
@@ -24,7 +25,7 @@ export async function FixedExpensesSection({ userId, year, month }: DashboardSco
                         <span className={overviewStyles['dashboard-overview__empty-icon']} aria-hidden="true">
                             <Calendar />
                         </span>
-                        <p>Nenhuma despesa fixa neste mês.</p>
+                        <EmptyState compact message="Nenhuma despesa fixa neste mês." />
                         <Link href="/expenses" className={overviewStyles['dashboard-overview__outline-action']}>
                             Adicionar despesa fixa
                         </Link>

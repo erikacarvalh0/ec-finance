@@ -6,6 +6,7 @@ import { formatCurrency } from '@/lib/money';
 
 import type { InvoicePaymentItem } from './invoice-payment-item';
 import { formatDate } from '@/lib/format';
+import { EmptyState } from '@/components/empty-state';
 
 /** Manual invoice payments, including ones just registered in the form (see live-list). */
 export function InvoicePaymentList({
@@ -20,7 +21,7 @@ export function InvoicePaymentList({
     const payments = useLiveItems(LIVE_LISTS.invoicePayments(cardId, period), serverPayments);
     return (
         <>
-            {payments.length === 0 && <p>Nenhum pagamento registrado.</p>}
+            {payments.length === 0 && <EmptyState compact message="Nenhum pagamento registrado." />}
             <ul className="valuation-history">
                 {payments.map((payment) => (
                     <li key={payment.id}>

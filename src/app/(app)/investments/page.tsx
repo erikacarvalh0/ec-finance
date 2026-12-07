@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { InvestmentPageSize } from '@/components/InvestmentFilters/PageSize';
 import { InvestmentFilters } from '@/components/InvestmentFilters';
@@ -20,6 +21,7 @@ import { requirePageUser } from '@/lib/auth/require-user';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
 import { DataTable } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 
 // Temporarily disabled pending review in issue #250.
 const projectionEnabled = false;
@@ -177,15 +179,19 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
                         </span>
                         <Pagination label="Paginação de investimentos" page={page} pages={pages} href={href} />
                     </footer>
-                    {!visible.length && (
-                        <p>
-                            {investments.length
-                                ? 'Nenhum investimento corresponde aos filtros.'
-                                : 'Nenhum investimento cadastrado.'}
-                        </p>
-                    )}
+                    {!visible.length &&
+                        (investments.length ? (
+                            <EmptyState
+                                message="Nenhum investimento corresponde aos filtros."
+                                action={<Link href="/investments">Limpar filtros</Link>}
+                            />
+                        ) : (
+                            <EmptyState
+                                message="Nenhum investimento cadastrado."
+                                hint="Cadastre sua primeira caixinha ou outro investimento."
+                            />
+                        ))}
                 </section>
-                {investments.length === 0 && <p>Cadastre sua primeira caixinha ou outro investimento.</p>}
             </div>
         </>
     );

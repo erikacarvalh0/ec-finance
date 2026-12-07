@@ -2,6 +2,7 @@ import type { summarizeIncomeCharts } from '@/modules/income/charts';
 import { DonutChart } from '@/components/DonutChart';
 import styles from './index.module.css';
 import { formatCurrency } from '@/lib/money';
+import { EmptyState } from '@/components/empty-state';
 
 type Data = ReturnType<typeof summarizeIncomeCharts>;
 const monthLabel = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' });
@@ -77,7 +78,7 @@ export function IncomeDistributionChart({ types, total }: Pick<Data, 'types' | '
                     fraction: total > BigInt(0) ? Number(type.cents) / Number(total) : 0,
                 }))}
             />
-            {total === BigInt(0) && <p>Nenhuma entrada registrada neste mês.</p>}
+            {total === BigInt(0) && <EmptyState compact message="Nenhuma entrada registrada neste mês." />}
         </article>
     );
 }

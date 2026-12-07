@@ -12,6 +12,7 @@ import { requirePageUser } from '@/lib/auth/require-user';
 import { formatDate, formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
 import { DataTable } from '@/components/data-table';
+import { EmptyState } from '@/components/empty-state';
 
 export const dynamic = 'force-dynamic';
 
@@ -117,7 +118,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             </Card>
             <Card padding="lg">
                 <h2>Compras e parcelas</h2>
-                {invoice.lines.length === 0 && <p>Nenhum lançamento neste ciclo.</p>}
+                {invoice.lines.length === 0 && <EmptyState message="Nenhum lançamento neste ciclo." />}
                 <DataTable label="Compras e parcelas da fatura">
                     <thead>
                         <tr>

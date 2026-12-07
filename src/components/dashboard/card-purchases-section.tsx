@@ -5,6 +5,7 @@ import dashboardStyles from '@/components/DashboardLayout/index.module.css';
 import overviewStyles from '@/components/dashboard/overview-details.module.css';
 import { formatCurrency } from '@/lib/money';
 import { loadCardPurchases, periodKey, type DashboardScope } from '@/modules/dashboard/queries';
+import { EmptyState } from '@/components/empty-state';
 
 export async function CardPurchasesSection({ userId, year, month }: DashboardScope) {
     const cardPreview = await loadCardPurchases(userId, year, month);
@@ -27,7 +28,7 @@ export async function CardPurchasesSection({ userId, year, month }: DashboardSco
                         <span className={overviewStyles['dashboard-overview__empty-icon']} aria-hidden="true">
                             <CreditCard />
                         </span>
-                        <p>Nenhuma compra de cartão registrada neste mês.</p>
+                        <EmptyState compact message="Nenhuma compra de cartão registrada neste mês." />
                         <Link href="/expenses" className={overviewStyles['dashboard-overview__outline-action']}>
                             Registrar compra
                         </Link>
