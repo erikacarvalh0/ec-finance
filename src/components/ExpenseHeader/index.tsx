@@ -6,8 +6,8 @@ import { FormFeedback } from '@/components/FormFeedback';
 import { ExpenseForm } from '@/components/ExpenseForm';
 import { Button } from '@/components/ecds-v1/compat';
 
-import headerStyles from '@/components/IncomeHeader/index.module.css';
 import styles from './index.module.css';
+import { PageHeader } from '@/components/page-header';
 
 export function ExpenseHeader({
     categories,
@@ -73,23 +73,22 @@ export function ExpenseHeader({
 
     return (
         <>
-            <header className={headerStyles['income-header']}>
-                <div>
-                    <h1>Despesas</h1>
-                    <p>Gerencie e acompanhe suas despesas.</p>
-                </div>
-                <Button
-                    type="button"
-                    className={headerStyles['income-header__action']}
-                    onClick={(event) => {
-                        trigger.current = event.currentTarget;
-                        setSuccess('');
-                        setOpen(true);
-                    }}
-                >
-                    Nova despesa
-                </Button>
-            </header>
+            <PageHeader
+                title="Despesas"
+                description="Gerencie e acompanhe suas despesas."
+                actions={
+                    <Button
+                        type="button"
+                        onClick={(event) => {
+                            trigger.current = event.currentTarget;
+                            setSuccess('');
+                            setOpen(true);
+                        }}
+                    >
+                        Nova despesa
+                    </Button>
+                }
+            />
             {open && (
                 <div className={styles['expense-dialog']} onClickCapture={handleCloseClick} ref={container}>
                     <Dialog

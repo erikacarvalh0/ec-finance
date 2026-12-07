@@ -1,4 +1,4 @@
 .month-selector {
-    width: min(100%, 348px);
-    align-self: flex-start;
+    width: 348px;
+    max-width: 100%;
 }

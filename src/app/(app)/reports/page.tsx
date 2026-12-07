@@ -12,6 +12,7 @@ import { formatCurrency } from '@/lib/money';
 import { currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { formatMonth } from '@/lib/format';
+import { PageHeader } from '@/components/page-header';
 
 export const dynamic = 'force-dynamic';
 
@@ -72,10 +73,10 @@ export default async function ReportsPage({
     return (
         <>
             <div className={`finance-page ${styles.page}`}>
-                <header>
-                    <h1>Relatórios financeiros</h1>
-                    <p>Analise entradas e despesas registradas, sem projeções futuras ou investimentos como renda.</p>
-                </header>
+                <PageHeader
+                    title="Relatórios financeiros"
+                    description="Analise entradas e despesas registradas, sem projeções futuras ou investimentos como renda."
+                />
                 <ReportControls
                     key={range.from.toISOString() + range.lastPeriod + category}
                     from={range.from.toISOString().slice(0, 7)}

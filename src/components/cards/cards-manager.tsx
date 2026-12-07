@@ -11,6 +11,7 @@ import { LIVE_LISTS } from '@/components/live-list/keys';
 import { formatCurrency } from '@/lib/money';
 import { FilterBar, FormField } from '@/components/form-field';
 import { MonthField } from '@/components/form-field/month-field';
+import { PageHeader } from '@/components/page-header';
 type Card = {
     id: string;
     name: string;
@@ -78,13 +79,11 @@ export function CardsManager({
     }
     return (
         <>
-            <header className={styles.header}>
-                <div>
-                    <h1>Cartões e faturas</h1>
-                    <p>Organize seus cartões, acompanhe as faturas e consulte as compras vinculadas.</p>
-                </div>
-                <Button onClick={() => setEditing('new')}>+ Novo cartão</Button>
-            </header>
+            <PageHeader
+                title="Cartões e faturas"
+                description="Organize seus cartões, acompanhe as faturas e consulte as compras vinculadas."
+                actions={<Button onClick={() => setEditing('new')}>+ Novo cartão</Button>}
+            />
             <FilterBar
                 className={styles.periodFilters}
                 onSubmit={(event) => {

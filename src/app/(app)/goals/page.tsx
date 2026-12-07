@@ -6,6 +6,7 @@ import { GoalsGrid } from '@/components/goals/live-lists';
 import { listGoalMovements } from '@/modules/goals/movements';
 import { goalItem } from './rows';
 import { requirePageUser } from '@/lib/auth/require-user';
+import { PageHeader } from '@/components/page-header';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,11 +17,10 @@ export default async function GoalsPage() {
 
     return (
         <div className="finance-page">
-            <h1>Metas financeiras</h1>
-            <p>
-                Acompanhe metas e valores reservados informados manualmente. Esses valores não são saldos bancários
-                sincronizados.
-            </p>
+            <PageHeader
+                title="Metas financeiras"
+                description="Acompanhe metas e valores reservados informados manualmente. Esses valores não são saldos bancários sincronizados."
+            />
             <Card padding="lg">
                 <h2>Nova meta</h2>
                 <FinancialGoalForm />

@@ -18,6 +18,7 @@ import { investmentRow } from './row-view';
 import { investmentRowData, loadPortfolio, matchesInvestmentFilters, type InvestmentsSearchParams } from './rows';
 import { currentDate, currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
+import { PageHeader } from '@/components/page-header';
 
 // Temporarily disabled pending review in issue #250.
 const projectionEnabled = false;
@@ -93,13 +94,11 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
     return (
         <>
             <div className={`finance-page ${styles.investments}`}>
-                <header className={styles.header}>
-                    <div>
-                        <h1>Investimentos</h1>
-                        <p>Acompanhe sua carteira de investimentos.</p>
-                    </div>
-                    <InvestmentRegistrationDialog institutions={institutions} />
-                </header>
+                <PageHeader
+                    title="Investimentos"
+                    description="Acompanhe sua carteira de investimentos."
+                    actions={<InvestmentRegistrationDialog institutions={institutions} />}
+                />
                 <IndicatorGrid label="Indicadores de investimentos">
                     <IndicatorCard
                         title={portfolio.unvaluedCount ? 'Patrimônio parcial' : 'Patrimônio informado'}

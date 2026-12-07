@@ -33,13 +33,11 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
         current = Math.min(page, pages);
     return (
         <div className={`finance-page ${styles.page}`}>
-            <header className={styles.header}>
-                <div>
-                    <h1>Orçamentos</h1>
-                    <p>Acompanhe os gastos e configure os limites mensais por categoria.</p>
-                </div>
-                <Button onClick={() => setDialog('all')}>Definir orçamento</Button>
-            </header>
+            <PageHeader
+                title="Orçamentos"
+                description="Acompanhe os gastos e configure os limites mensais por categoria."
+                actions={<Button onClick={() => setDialog('all')}>Definir orçamento</Button>}
+            />
             <FilterBar action="/budgets" actions={<Button type="submit">Consultar</Button>}>
                 <MonthField label="Mês de referência" name="period" defaultValue={period} required />
             </FilterBar>
@@ -245,6 +243,7 @@ import { refreshServerData } from '@/components/server-render/watchdog';
 import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 import { PAGE_SIZE_OPTIONS } from '@/components/finance/select-options';
 import { formatCurrency } from '@/lib/money';
+import { PageHeader } from '@/components/page-header';
 function BulkBudget({ rows, period }: { rows: readonly Row[]; period: string }) {
     const router = useRouter(),
         confirmation = useFormConfirmation(),

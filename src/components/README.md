@@ -13,7 +13,7 @@
   closely related components (e.g. `finance/forms.tsx`).
 - Tests sit next to the component: `metric-card.test.tsx`.
 - Styles: global classes in `src/app/globals.css`; component-only styles in
-  a CSS module next to the file (`dashboard-header.module.css`). Avoid
+  a CSS module next to the file (`page-header/index.module.css`). Avoid
   inline `style`, except for values computed from data (e.g. bar heights).
 
 ## Server vs client
