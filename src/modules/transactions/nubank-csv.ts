@@ -1,22 +1,7 @@
-import { getInvoicePeriod } from '@/modules/cards/invoice';
+import { createRowCollector, InvoiceFileError, MAX_IMPORT_ROWS, parseAmount, type ParsedInvoice } from './invoice-rows';
 
-/** One charge ready for `/api/transactions/import-preview`. */
-export type ImportRow = {
-    providerTransactionId: string;
-    description: string;
-    amountInCents: string;
-    occurredAt: string;
-    /** Purchase date as printed in the file (YYYY-MM-DD). */
-    date: string;
-    /** The charge does not fall in the invoice being imported. */
-    outsidePeriod: boolean;
-};
-export type SkippedRow = { line: number; description: string; reason: string };
-export type ParsedInvoice = { rows: ImportRow[]; skipped: SkippedRow[] };
+export { InvoiceFileError, type ImportRow, type ParsedInvoice } from './invoice-rows';
 
-export class InvoiceFileError extends Error {}
-
-const MAX_ROWS = 500;
 const COLUMNS = {
     date: ['date', 'data'],
     title: ['title', 'titulo', 'título', 'descricao', 'descrição', 'lancamento', 'lançamento'],
@@ -71,39 +56,10 @@ function parseDate(value: string): string | null {
         : null;
 }
 
-/** "123.45", "-1234.5", "1.234,56" or "R$ 12,00" → signed cents. */
-function parseAmount(value: string): bigint | null {
-    let text = value.trim().replace(/^R\$\s*/, '');
-    const negative = /^-/.test(text) || /^\(.*\)$/.test(text);
-    text = text.replace(/^[-(]|\)$/g, '').trim();
-    if (/,\d{1,2}$/.test(text)) text = text.replace(/\./g, '').replace(',', '.');
-    else text = text.replace(/,/g, '');
-    const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(text);
-    if (!match) return null;
-    const cents = BigInt(match[1]) * BigInt(100) + BigInt((match[2] ?? '').padEnd(2, '0'));
-    return negative ? -cents : cents;
-}
-
-function shiftMonths(date: string, months: number): string {
-    const [year, month, day] = date.split('-').map(Number);
-    const target = new Date(Date.UTC(year, month - 1 + months, 1));
-    const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-    target.setUTCDate(Math.min(day, last));
-    return target.toISOString().slice(0, 10);
-}
-
-const periodOf = (date: string, closingDay: number) => getInvoicePeriod(new Date(date + 'T12:00:00Z'), closingDay);
-
 /**
  * Reads a Nubank credit card invoice exported as CSV (`date,title,amount`, with or
- * without `category`) into import rows for one card and invoice period.
- *
- * - Payments and credits (negative or zero amounts) are skipped and listed.
- * - "Parcela n/m" lines dated on the original purchase are moved n−1 months when
- *   that puts them in the invoice being imported.
- * - The file has no ids, so each row gets a deterministic one from its date,
- *   amount and title (plus a counter for identical rows): importing the same
- *   file twice is recognized as duplicates.
+ * without `category`) into import rows for one card and invoice period (see
+ * `createRowCollector` for credits, installments and ids).
  */
 export function parseNubankInvoiceCsv(
     text: string,
@@ -118,46 +74,22 @@ export function parseNubankInvoiceCsv(
         throw new InvoiceFileError(
             'Não reconheci as colunas. O CSV do Nubank tem as colunas date, title e amount na primeira linha.',
         );
-    if (lines.length > MAX_ROWS)
-        throw new InvoiceFileError(`O arquivo tem ${lines.length} linhas; o limite é ${MAX_ROWS} por importação.`);
+    if (lines.length > MAX_IMPORT_ROWS)
+        throw new InvoiceFileError(
+            `O arquivo tem ${lines.length} linhas; o limite é ${MAX_IMPORT_ROWS} por importação.`,
+        );
 
-    const rows: ImportRow[] = [];
-    const skipped: SkippedRow[] = [];
-    const seen = new Map<string, number>();
+    const collector = createRowCollector({ period, closingDay });
     lines.forEach((cells, i) => {
         const line = i + 2;
-        const description = (cells[titleAt] ?? '').trim().replace(/\s+/g, ' ');
+        const description = (cells[titleAt] ?? '').trim();
         const date = parseDate(cells[dateAt] ?? '');
         const cents = parseAmount(cells[amountAt] ?? '');
         if (!description || !date || cents === null) {
-            skipped.push({
-                line,
-                description: description || '—',
-                reason: 'Linha inválida: data, descrição ou valor.',
-            });
+            collector.skip(line, description, 'Linha inválida: data, descrição ou valor.');
             return;
         }
-        if (cents <= BigInt(0)) {
-            skipped.push({ line, description, reason: 'Pagamento ou crédito (valor negativo).' });
-            return;
-        }
-        let occurred = date;
-        const installment = /parcela\s+(\d+)\s*\/\s*(\d+)/i.exec(description);
-        if (installment && periodOf(date, closingDay) !== period) {
-            const shifted = shiftMonths(date, Number(installment[1]) - 1);
-            if (periodOf(shifted, closingDay) === period) occurred = shifted;
-        }
-        const base = `nubank-csv:${date}:${cents}:${description.toLowerCase()}`;
-        const count = (seen.get(base) ?? 0) + 1;
-        seen.set(base, count);
-        rows.push({
-            providerTransactionId: (count > 1 ? `${base}#${count}` : base).slice(0, 255),
-            description: description.slice(0, 255),
-            amountInCents: cents.toString(),
-            occurredAt: `${occurred}T12:00:00-03:00`,
-            date,
-            outsidePeriod: periodOf(occurred, closingDay) !== period,
-        });
+        collector.add(line, date, description, cents);
     });
-    return { rows, skipped };
+    return collector.result();
 }

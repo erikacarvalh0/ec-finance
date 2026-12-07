@@ -32,14 +32,14 @@ const csv = [
 const file = (text: string, name = 'nubank-2026-12.csv') => new File([text], name, { type: 'text/csv' });
 const ok = (body: unknown) => ({ ok: true, json: async () => body });
 const idOf = (description: string, date: string, cents: string) =>
-    `nubank-csv:${date}:${cents}:${description.toLowerCase()}`;
+    `nubank:${date}:${cents}:${description.toLowerCase()}`;
 
 async function openAndUpload(text = csv) {
     const user = userEvent.setup();
     render(<InvoiceImport cardId="card-a" period="2026-12" closingDay={3} />);
     await user.click(screen.getByRole('button', { name: 'Importar fatura' }));
     const dialog = screen.getByRole('dialog', { name: 'Importar fatura do Nubank' });
-    await user.upload(within(dialog).getByLabelText('Arquivo CSV da fatura'), file(text));
+    await user.upload(within(dialog).getByLabelText('Arquivo da fatura (PDF ou CSV)'), file(text));
     return { user, dialog };
 }
 
@@ -86,6 +86,94 @@ describe('InvoiceImport', () => {
         expect(
             JSON.parse(fetchMock.mock.calls[1][1].body).transactions.map((t: { description: string }) => t.description),
         ).toEqual(['Livraria']);
+    });
+
+    it('reads a PDF on the server, checks its total and imports charges and refunds', async () => {
+        const padaria = idOf('Padaria', '2026-11-05', '1890');
+        const estorno = idOf('Estorno de loja', '2026-11-20', '-500');
+        const row = (providerTransactionId: string, description: string, date: string, amountInCents: string) => ({
+            providerTransactionId,
+            description,
+            amountInCents,
+            occurredAt: `${date}T12:00:00-03:00`,
+            date,
+            outsidePeriod: false,
+        });
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValueOnce(
+                ok({
+                    rows: [
+                        row(padaria, 'Padaria', '2026-11-05', '1890'),
+                        row(estorno, 'Estorno de loja', '2026-11-20', '-500'),
+                    ],
+                    skipped: [],
+                    statement: {
+                        dueDate: '2026-12-03',
+                        cycle: { from: '2026-10-27', to: '2026-11-26' },
+                        totalInCents: '1390',
+                        readTotalInCents: '1390',
+                    },
+                }),
+            )
+            .mockResolvedValueOnce(
+                ok({
+                    toImport: [{ providerTransactionId: padaria }, { providerTransactionId: estorno }],
+                    duplicates: [],
+                    conflicts: [],
+                }),
+            )
+            .mockResolvedValueOnce(ok({ importedCount: 2, duplicateCount: 0 }));
+        vi.stubGlobal('fetch', fetchMock);
+        const user = userEvent.setup();
+        render(<InvoiceImport cardId="card-a" period="2026-12" closingDay={3} />);
+        await user.click(screen.getByRole('button', { name: 'Importar fatura' }));
+        const dialog = screen.getByRole('dialog', { name: 'Importar fatura do Nubank' });
+        await user.upload(
+            within(dialog).getByLabelText('Arquivo da fatura (PDF ou CSV)'),
+            new File(['%PDF-1.4'], 'Nubank_2026-12-03.pdf', { type: 'application/pdf' }),
+        );
+
+        expect(await within(dialog).findByText(/Conferido: os lançamentos somam R\$ 13,90/)).toBeTruthy();
+        expect(
+            within(dialog).getByText(/A fatura do PDF fecha no dia 26, mas este cartão está com fechamento no dia 3/),
+        ).toBeTruthy();
+        expect(fetchMock.mock.calls[0][0]).toBe('/api/transactions/import-file');
+        const form = fetchMock.mock.calls[0][1].body as FormData;
+        expect([form.get('period'), form.get('closingDay'), (form.get('file') as File).name]).toEqual([
+            '2026-12',
+            '3',
+            'Nubank_2026-12-03.pdf',
+        ]);
+        expect(within(dialog).getByRole('row', { name: /Estorno de loja/ }).textContent).toMatch(/-R\$\s?5,00/);
+
+        await user.click(within(dialog).getByRole('button', { name: 'Importar 2 lançamentos' }));
+        expect(await within(dialog).findByText('2 lançamentos importados.')).toBeTruthy();
+        expect(
+            JSON.parse(fetchMock.mock.calls[2][1].body).transactions.map(
+                (t: { amountInCents: string }) => t.amountInCents,
+            ),
+        ).toEqual(['1890', '-500']);
+    });
+
+    it('shows the reason when the server cannot read the PDF', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue({
+                ok: false,
+                status: 422,
+                json: async () => ({ error: 'Este PDF não parece uma fatura do cartão Nubank.' }),
+            }),
+        );
+        const user = userEvent.setup();
+        render(<InvoiceImport cardId="card-a" period="2026-12" closingDay={3} />);
+        await user.click(screen.getByRole('button', { name: 'Importar fatura' }));
+        const dialog = screen.getByRole('dialog', { name: 'Importar fatura do Nubank' });
+        await user.upload(
+            within(dialog).getByLabelText('Arquivo da fatura (PDF ou CSV)'),
+            new File(['%PDF'], 'extrato.pdf', { type: 'application/pdf' }),
+        );
+        expect(await within(dialog).findByText('Este PDF não parece uma fatura do cartão Nubank.')).toBeTruthy();
     });
 
     it('explains a file it cannot read, without calling the API', async () => {

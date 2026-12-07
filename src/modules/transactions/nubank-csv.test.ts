@@ -38,17 +38,24 @@ describe('parseNubankInvoiceCsv', () => {
             ['Livraria, Café e Cia', '12000', '2026-11-10T12:00:00-03:00'],
             ['Padaria Pão Quente', '1890', '2026-11-10T12:00:00-03:00'],
             ['Padaria Pão Quente', '1890', '2026-11-10T12:00:00-03:00'],
+            ['Estorno de "Loja X"', '-3550', '2026-11-21T12:00:00-03:00'],
             ['Loja de Móveis - Parcela 3/10', '25000', '2026-11-15T12:00:00-03:00'],
             ['Mercado Bom Preço', '123450', '2026-12-01T12:00:00-03:00'],
         ]);
         expect(rows.every((r) => !r.outsidePeriod)).toBe(true);
     });
 
-    it('skips payments and credits and says why', () => {
+    it('keeps refunds as negative credits but skips invoice payments, saying why', () => {
         expect(skipped).toEqual([
-            { line: 6, description: 'Pagamento recebido', reason: 'Pagamento ou crédito (valor negativo).' },
-            { line: 7, description: 'Estorno de "Loja X"', reason: 'Pagamento ou crédito (valor negativo).' },
+            {
+                line: 6,
+                description: 'Pagamento recebido',
+                reason: 'Pagamento da fatura: registre em “Pagamentos registrados manualmente”.',
+            },
         ]);
+        expect(parseNubankInvoiceCsv('date,title,amount\n2026-11-10,Ajuste,0.00', card).skipped[0].reason).toBe(
+            'Valor zero.',
+        );
     });
 
     it('moves an installment dated on the purchase into the imported invoice', () => {
@@ -66,8 +73,8 @@ describe('parseNubankInvoiceCsv', () => {
     it('gives stable, distinct ids so the same file imports as duplicates', () => {
         const ids = rows.map((r) => r.providerTransactionId);
         expect(new Set(ids).size).toBe(ids.length);
-        expect(ids[2]).toBe('nubank-csv:2026-11-10:1890:padaria pão quente');
-        expect(ids[3]).toBe('nubank-csv:2026-11-10:1890:padaria pão quente#2');
+        expect(ids[2]).toBe('nubank:2026-11-10:1890:padaria pão quente');
+        expect(ids[3]).toBe('nubank:2026-11-10:1890:padaria pão quente#2');
         expect(parseNubankInvoiceCsv(csv, card).rows.map((r) => r.providerTransactionId)).toEqual(ids);
     });
 

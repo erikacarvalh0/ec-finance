@@ -18,8 +18,13 @@
     font-weight: 600;
 }
 
+.check {
+    color: var(--finance-color-primary-strong);
+    font-size: 14px;
+}
+
 .warning {
-    color: var(--finance-color-text-muted, #626b85);
+    color: var(--finance-color-danger-strong);
     font-size: 14px;
 }
 

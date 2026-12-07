@@ -69,7 +69,7 @@ describe('owner-scoped imported transaction preview', () => {
             previewCardTransactionImport(database, 'owner-1', 'card-1', [
                 {
                     ...input[0],
-                    amountInCents: '-100',
+                    amountInCents: '1.25',
                 },
             ]),
         ).rejects.toThrow();

@@ -111,7 +111,7 @@ describe('PostgreSQL card import preview ownership and reconciliation', () => {
             previewCardTransactionImport(prisma, ownerId, ownerCardId, [
                 {
                     ...input[0],
-                    amountInCents: '-1',
+                    amountInCents: '0',
                 },
             ]),
         ).rejects.toThrow();

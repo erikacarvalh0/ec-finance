@@ -10,16 +10,13 @@ import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { formatDate, formatMonth } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
-import {
-    InvoiceFileError,
-    parseNubankInvoiceCsv,
-    type ImportRow,
-    type ParsedInvoice,
-} from '@/modules/transactions/nubank-csv';
+import { InvoiceFileError, parseNubankInvoiceCsv, type ImportRow } from '@/modules/transactions/nubank-csv';
+import type { ParsedNubankPdf } from '@/modules/transactions/nubank-pdf';
 import styles from './invoice-import.module.css';
 
 type Status = 'NEW' | 'DUPLICATE' | 'CONFLICT';
-type Preview = ParsedInvoice & { status: Map<string, Status> };
+type Parsed = Omit<ParsedNubankPdf, 'statement'> & { statement?: ParsedNubankPdf['statement'] };
+type Preview = Parsed & { status: Map<string, Status> };
 const STATUS_LABELS: Record<Status, string> = { NEW: 'Novo', DUPLICATE: 'Já importado', CONFLICT: 'Conflito' };
 const MAX_FILE_BYTES = 1024 * 1024;
 
@@ -41,10 +38,38 @@ const readText = (file: File) =>
               reader.readAsText(file);
           });
 
+const isPdf = (file: File) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+
+/** The invoice PDF is read on the server (in memory, not stored); a CSV is read here. */
+async function readInvoice(file: File, period: string, closingDay: number): Promise<Parsed> {
+    if (isPdf(file)) {
+        const form = new FormData();
+        form.set('file', file);
+        form.set('period', period);
+        form.set('closingDay', String(closingDay));
+        const response = await fetch('/api/transactions/import-file', {
+            method: 'POST',
+            body: form,
+            credentials: 'same-origin',
+        });
+        const body = (await response.json().catch(() => null)) as (ParsedNubankPdf & { error?: string }) | null;
+        if (!response.ok || !body)
+            throw new Error(response.status === 422 && body?.error ? body.error : 'Não foi possível ler o PDF.');
+        return body;
+    }
+    if (file.size > MAX_FILE_BYTES) throw new Error('O arquivo passa de 1 MB.');
+    try {
+        return parseNubankInvoiceCsv(await readText(file), { period, closingDay });
+    } catch (error) {
+        if (error instanceof InvoiceFileError) throw error;
+        throw new Error('Não foi possível ler o arquivo.');
+    }
+}
+
 /**
- * Imports a Nubank invoice exported as CSV into one card's invoice. The file is
- * read in the browser; only the parsed charges are sent, first to the preview
- * (nothing saved), then, after the user confirms, to the import.
+ * Imports a Nubank invoice (the PDF or an exported CSV) into one card's invoice.
+ * Only the parsed lines are sent, first to the preview (nothing saved), then,
+ * after the user confirms, to the import.
  */
 export function InvoiceImport({ cardId, period, closingDay }: { cardId: string; period: string; closingDay: number }) {
     const [open, setOpen] = useState(false);
@@ -66,14 +91,7 @@ export function InvoiceImport({ cardId, period, closingDay }: { cardId: string; 
         if (!file) return;
         await reading.run(
             async () => {
-                if (file.size > MAX_FILE_BYTES) throw new Error('O arquivo passa de 1 MB.');
-                let parsed: ParsedInvoice;
-                try {
-                    parsed = parseNubankInvoiceCsv(await readText(file), { period, closingDay });
-                } catch (error) {
-                    if (error instanceof InvoiceFileError) throw error;
-                    throw new Error('Não foi possível ler o arquivo.');
-                }
+                const parsed = await readInvoice(file, period, closingDay);
                 if (parsed.rows.length === 0) {
                     setPreview({ ...parsed, status: new Map() });
                     return;
@@ -102,6 +120,8 @@ export function InvoiceImport({ cardId, period, closingDay }: { cardId: string; 
     const count = (status: Status) =>
         preview?.rows.filter((r) => preview.status.get(r.providerTransactionId) === status).length ?? 0;
     const outside = fresh.filter((r) => r.outsidePeriod).length;
+    const statement = preview?.statement;
+    const pdfClosingDay = statement?.cycle ? Number(statement.cycle.to.slice(8)) : null;
 
     async function confirm() {
         await saving.run(async () => {
@@ -125,14 +145,14 @@ export function InvoiceImport({ cardId, period, closingDay }: { cardId: string; 
                 <AppDialog title="Importar fatura do Nubank" size="lg" onClose={close} busy={busy}>
                     <div className={styles.import}>
                         <p>
-                            No app do Nubank, exporte a fatura de {formatMonth(period)} em CSV e escolha o arquivo aqui.
-                            Ele é lido no seu navegador; só os lançamentos vão para o servidor, e nada é salvo antes de
-                            você confirmar.
+                            Escolha o PDF da fatura do Nubank (o que chega por e-mail ou é baixado no app) ou o CSV
+                            exportado. O arquivo só é lido para montar a prévia e não fica guardado; nada é salvo antes
+                            de você confirmar.
                         </p>
-                        <FormField label="Arquivo CSV da fatura">
+                        <FormField label="Arquivo da fatura (PDF ou CSV)">
                             <input
                                 type="file"
-                                accept=".csv,text/csv"
+                                accept=".pdf,application/pdf,.csv,text/csv"
                                 disabled={busy}
                                 onChange={(e) => void readFile(e.target.files?.[0])}
                             />
@@ -147,6 +167,27 @@ export function InvoiceImport({ cardId, period, closingDay }: { cardId: string; 
                                     {count('CONFLICT') > 0 && ` · ${count('CONFLICT')} em conflito`} ·{' '}
                                     {preview.skipped.length} ignorado(s)
                                 </p>
+                                {statement?.totalInCents &&
+                                    (statement.totalInCents === statement.readTotalInCents ? (
+                                        <p className={styles.check}>
+                                            Conferido: os lançamentos somam{' '}
+                                            {formatCurrency(BigInt(statement.totalInCents))}, o total da fatura.
+                                        </p>
+                                    ) : (
+                                        <p className={styles.warning}>
+                                            Os lançamentos lidos somam{' '}
+                                            {formatCurrency(BigInt(statement.readTotalInCents))}, mas a fatura diz{' '}
+                                            {formatCurrency(BigInt(statement.totalInCents))}. Confira a lista antes de
+                                            importar.
+                                        </p>
+                                    ))}
+                                {pdfClosingDay !== null && pdfClosingDay !== closingDay && (
+                                    <p className={styles.warning}>
+                                        A fatura do PDF fecha no dia {pdfClosingDay}, mas este cartão está com
+                                        fechamento no dia {closingDay}. Ajuste o cartão para os lançamentos caírem na
+                                        fatura certa.
+                                    </p>
+                                )}
                                 {outside > 0 && (
                                     <p className={styles.warning}>
                                         {outside} lançamento(s) novo(s) não cai(em) na fatura de {formatMonth(period)} e
