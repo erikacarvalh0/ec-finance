@@ -35,7 +35,20 @@ export async function listExpenseTableRecords(database: Pick<PrismaClient, 'expe
         where: {
             userId, archivedAt: filters.archived ? { not: null } : null,
             ...(ids ? { id: { in: ids } } : {}),
-            OR: [{ date: { lt: end } }, { date: null, createdAt: { lt: end } }],
+            AND: [
+                // Started before the end of the month (date, or createdAt when undated)…
+                { OR: [{ date: { lt: end } }, { date: null, createdAt: { lt: end } }] },
+                // …and can still have an occurrence in it (see buildMonthlyForecast): an
+                // installment plan, a fixed expense not ended before the month, or one
+                // that starts in the month. Older one-off expenses never qualify, which
+                // keeps the query to one month of data instead of the whole history.
+                { OR: [
+                    { installments: { gt: 1 } },
+                    { type: 'FIXED', OR: [{ endsOn: null }, { endsOn: { gte: start } }] },
+                    { date: { gte: start } },
+                    { date: null, createdAt: { gte: start } },
+                ] },
+            ],
             ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
             ...(filters.type ? { type: filters.type } : {}),
             ...(filters.paymentMethod ? { paymentMethod: filters.paymentMethod } : {}),
