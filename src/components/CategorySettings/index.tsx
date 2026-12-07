@@ -2,7 +2,7 @@
 import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 import { useRef, useState } from 'react';
 import { Button } from '@erikacarvalho/react/Button';
-import { Dialog } from '@erikacarvalho/react/Dialog';
+import { AppDialog } from '@/components/app-dialog';
 import { CategoryForm } from '@/components/CategoryForm';
 import { CategoryTable } from '@/components/CategoryTable';
 import type { ManagedCategory } from '@/modules/categories/management';
@@ -118,9 +118,9 @@ export function CategorySettings({ initialCategories }: { initialCategories: Man
             <p role="status">{dialog ? '' : message}</p>
             <FormFeedback message={dialog ? '' : confirmation.message} />
             {dialog && (
-                <Dialog
-                    isOpen
-                    toggleDialog={close}
+                <AppDialog
+                    onClose={close}
+                    busy={busy}
                     title={
                         dialog.action === 'delete'
                             ? 'Excluir categoria'
@@ -158,7 +158,7 @@ export function CategorySettings({ initialCategories }: { initialCategories: Man
                         />
                     )}
                     <p role="status">{message}</p>
-                </Dialog>
+                </AppDialog>
             )}
         </div>
     );
