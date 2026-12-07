@@ -1,4 +1,3 @@
-import styles from '@/app/(app)/cards/page.module.css';
 import { notFound } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
 import { NotFoundError, ValidationError } from '@/lib/errors';
@@ -12,6 +11,7 @@ import { formatCurrency } from '@/lib/money';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { formatDate, formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
+import { DataTable } from '@/components/data-table';
 
 export const dynamic = 'force-dynamic';
 
@@ -118,32 +118,30 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             <Card padding="lg">
                 <h2>Compras e parcelas</h2>
                 {invoice.lines.length === 0 && <p>Nenhum lançamento neste ciclo.</p>}
-                <div className={styles.scroll}>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Data</th>
-                                <th>Descrição</th>
-                                <th>Categoria</th>
-                                <th>Parcela</th>
-                                <th>Valor</th>
-                                <th>Origem</th>
+                <DataTable label="Compras e parcelas da fatura">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Descrição</th>
+                            <th>Categoria</th>
+                            <th>Parcela</th>
+                            <th data-align="end">Valor</th>
+                            <th>Origem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {invoice.lines.map((line) => (
+                            <tr key={line.id}>
+                                <td>{formatDate(line.date)}</td>
+                                <td>{line.description}</td>
+                                <td>{line.category ?? 'Não informada'}</td>
+                                <td>{line.installmentLabel ?? '—'}</td>
+                                <td data-align="end">{formatCurrency(line.amountInCents)}</td>
+                                <td>{line.source === 'MANUAL' ? 'Manual' : 'Transação do cartão'}</td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            {invoice.lines.map((line) => (
-                                <tr key={line.id}>
-                                    <td>{formatDate(line.date)}</td>
-                                    <td>{line.description}</td>
-                                    <td>{line.category ?? 'Não informada'}</td>
-                                    <td>{line.installmentLabel ?? '—'}</td>
-                                    <td className={styles.amount}>{formatCurrency(line.amountInCents)}</td>
-                                    <td>{line.source === 'MANUAL' ? 'Manual' : 'Transação do cartão'}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
+                        ))}
+                    </tbody>
+                </DataTable>
             </Card>
         </div>
     );

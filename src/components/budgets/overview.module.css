@@ -27,24 +27,6 @@
     font-size: 22px;
     margin: 0 0 16px;
 }
-.scroll {
-    overflow-x: auto;
-}
-.scroll table {
-    width: 100%;
-    border-collapse: collapse;
-}
-.scroll th,
-.scroll td {
-    height: 52px;
-    padding: 12px;
-    text-align: left;
-    white-space: nowrap;
-    border-bottom: 1px solid var(--finance-color-border);
-}
-.scroll .amount {
-    text-align: right;
-}
 .page progress {
     accent-color: var(--finance-color-primary-strong);
     max-width: 100%;

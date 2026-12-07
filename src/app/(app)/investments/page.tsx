@@ -19,6 +19,7 @@ import { currentDate, currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
+import { DataTable } from '@/components/data-table';
 
 // Temporarily disabled pending review in issue #250.
 const projectionEnabled = false;
@@ -132,40 +133,42 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
                         institutions={institutions}
                         size={size}
                     />
-                    <div className={styles.scroll} role="region" aria-label="Carteira de investimentos" tabIndex={0}>
-                        <table>
-                            <thead>
-                                <tr>
-                                    {[
-                                        'Nome / produto',
-                                        'Tipo',
-                                        'Instituição',
-                                        'Último saldo',
-                                        'Avaliado em',
-                                        'Participação',
-                                        'Status',
-                                        'Ações',
-                                    ].map((t) => (
-                                        <th key={t} scope="col">
-                                            {t}
-                                        </th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <LiveRows
-                                    liveKey={LIVE_LISTS.investments}
-                                    rows={visible
-                                        .slice((page - 1) * size, page * size)
-                                        .map((i) =>
-                                            investmentRow(
-                                                investmentRowData(i, { totalInCents: portfolio.totalInCents, now }),
-                                            ),
-                                        )}
-                                />
-                            </tbody>
-                        </table>
-                    </div>
+                    <DataTable label="Carteira de investimentos">
+                        <thead>
+                            <tr>
+                                {[
+                                    'Nome / produto',
+                                    'Tipo',
+                                    'Instituição',
+                                    'Último saldo',
+                                    'Avaliado em',
+                                    'Participação',
+                                    'Status',
+                                    'Ações',
+                                ].map((t) => (
+                                    <th
+                                        key={t}
+                                        scope="col"
+                                        data-align={t === 'Último saldo' || t === 'Participação' ? 'end' : undefined}
+                                    >
+                                        {t}
+                                    </th>
+                                ))}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <LiveRows
+                                liveKey={LIVE_LISTS.investments}
+                                rows={visible
+                                    .slice((page - 1) * size, page * size)
+                                    .map((i) =>
+                                        investmentRow(
+                                            investmentRowData(i, { totalInCents: portfolio.totalInCents, now }),
+                                        ),
+                                    )}
+                            />
+                        </tbody>
+                    </DataTable>
                     <footer className={styles['investments__footer']}>
                         <InvestmentPageSize size={size} query={href(page).split('?')[1] ?? ''} />
                         <span>

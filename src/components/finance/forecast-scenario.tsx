@@ -6,6 +6,7 @@ import { compareCashflowScenarios } from '@/modules/forecast/comparison';
 import { formatCurrency } from '@/lib/money';
 import styles from './forecast-scenario.module.css';
 import { PageHeader } from '@/components/page-header';
+import { DataTable } from '@/components/data-table';
 
 type Month = { period: string; incomeInCents: string; expenseInCents: string };
 const monthLabel = (period: string) => {
@@ -192,41 +193,39 @@ export function ForecastScenario({ months, history = [] }: { months: Month[]; hi
                             Acumulado no horizonte
                         </Button>
                     </div>
-                    <div className={styles.scroll}>
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Mês</th>
-                                    <th>Base original</th>
-                                    <th>Cenário A</th>
-                                    {appliedCompare && (
-                                        <>
-                                            <th>Cenário B</th>
-                                            <th>Diferença B − A</th>
-                                        </>
-                                    )}
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {display.map((m) => (
-                                    <tr key={m.period}>
-                                        <th scope="row">{monthLabel(m.period)}</th>
-                                        {m.values.slice(0, appliedCompare ? 4 : 2).map((v, i) => (
-                                            <td key={i}>{cell(v)}</td>
-                                        ))}
-                                    </tr>
-                                ))}
-                            </tbody>
-                            <tfoot>
-                                <tr>
-                                    <th>Total do horizonte</th>
-                                    {totals.slice(0, appliedCompare ? 4 : 2).map((v, i) => (
+                    <DataTable label="Resultados da simulação" numbers="after-first">
+                        <thead>
+                            <tr>
+                                <th>Mês</th>
+                                <th>Base original</th>
+                                <th>Cenário A</th>
+                                {appliedCompare && (
+                                    <>
+                                        <th>Cenário B</th>
+                                        <th>Diferença B − A</th>
+                                    </>
+                                )}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {display.map((m) => (
+                                <tr key={m.period}>
+                                    <th scope="row">{monthLabel(m.period)}</th>
+                                    {m.values.slice(0, appliedCompare ? 4 : 2).map((v, i) => (
                                         <td key={i}>{cell(v)}</td>
                                     ))}
                                 </tr>
-                            </tfoot>
-                        </table>
-                    </div>
+                            ))}
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <th>Total do horizonte</th>
+                                {totals.slice(0, appliedCompare ? 4 : 2).map((v, i) => (
+                                    <td key={i}>{cell(v)}</td>
+                                ))}
+                            </tr>
+                        </tfoot>
+                    </DataTable>
                     {appliedCompare && (
                         <p>
                             {equal
