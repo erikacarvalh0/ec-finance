@@ -6,7 +6,7 @@ export function SettingsHeader() {
         <div className={styles.header}>
             <PageHeader
                 title="Configurações"
-                description="Gerencie seus dados, preferências e a personalização do sistema."
+                description="Gerencie seu perfil, suas categorias e o acesso à conta."
             />
         </div>
     );
