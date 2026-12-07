@@ -103,12 +103,12 @@ test('investment: new investment, valuation and movement show up', async ({ page
     await page.getByLabel('Data da atualização').fill('15/02/2026');
     await page.getByRole('button', { name: 'Registrar saldo atualizado' }).click();
     await expect(page.locator('.valuation-history li')).toHaveCount(2);
-    await expect(page.locator('.valuation-history li').last()).toContainText('612.34');
+    await expect(page.locator('.valuation-history li').last()).toContainText(/R\$\s612,34/);
 
     await page.goto(`/investments/${investment.id}?tab=movements`);
     await page.getByLabel('Valor (R$)').fill('75,00');
     await page.getByRole('button', { name: 'Registrar movimento' }).click();
-    await expect(page.locator('.valuation-history li')).toHaveText([/Aporte: R\$ 75\.00/]);
+    await expect(page.locator('.valuation-history li')).toHaveText([/Aporte: R\$\s75,00/]);
 });
 
 test('card: the new card shows up in the list', async ({ page, context }) => {
