@@ -23,22 +23,28 @@ import { Pagination } from '@/components/pagination';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
 
-// Temporarily disabled pending review in issue #250.
-const projectionEnabled = false;
-
 export const dynamic = 'force-dynamic';
+
+/** The most recent valuation, as the projection editor's default starting balance. */
+function latestSnapshot(snapshots: { amountInCents: bigint; recordedAt: Date }[]) {
+    const last = snapshots.reduce<(typeof snapshots)[number] | null>(
+        (found, snapshot) => (!found || snapshot.recordedAt > found.recordedAt ? snapshot : found),
+        null,
+    );
+    return (
+        last && { amountInCents: last.amountInCents.toString(), recordedAt: last.recordedAt.toISOString().slice(0, 10) }
+    );
+}
 
 export default async function InvestmentsPage({ searchParams }: { searchParams: Promise<InvestmentsSearchParams> }) {
     const user = await requirePageUser();
 
     const now = new Date();
     const investments = await loadPortfolio(prisma, user.id, now);
-    const assumptions = projectionEnabled
-        ? await prisma.investmentProjectionAssumption.findMany({
-              where: { userId: user.id },
-              select: { investmentId: true, scenario: true, assumptions: true },
-          })
-        : [];
+    const assumptions = await prisma.investmentProjectionAssumption.findMany({
+        where: { userId: user.id },
+        select: { investmentId: true, scenario: true, assumptions: true },
+    });
     const projectionItems = investments.map((i) => ({
         id: i.id,
         name: i.name,
@@ -47,6 +53,7 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
                 .filter((a) => a.investmentId === i.id)
                 .map((a) => [a.scenario, parseProjectionAssumptions(a.assumptions)]),
         ),
+        latest: latestSnapshot(i.snapshots),
     }));
     const portfolio = summarizeInvestmentPortfolio(investments);
     const charts = portfolioCharts(investments, now);
@@ -123,7 +130,7 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
                     />
                 </IndicatorGrid>
                 <PortfolioCharts data={charts} />
-                {projectionEnabled && <PortfolioProjection items={projectionItems} today={currentDate(now)} />}
+                <PortfolioProjection items={projectionItems} today={currentDate(now)} />
                 <section className={styles.panel}>
                     <h2>Carteira de investimentos</h2>
                     <p>
