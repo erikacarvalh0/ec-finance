@@ -114,4 +114,22 @@ describe('PostgreSQL atomic transaction import', () => {
         ).rejects.toThrow();
         expect(await prisma.transaction.count({ where: { userId: ownerId, cardId } })).toBe(1);
     });
+
+    it('imports refunds as negative credits', async () => {
+        const refund = {
+            providerTransactionId: `refund-${runId}`,
+            description: 'Estorno de Loja (teste)',
+            amountInCents: '-3550',
+            occurredAt: '2026-11-21T12:00:00-03:00',
+        };
+        expect(await importCardTransactions(prisma, ownerId, cardId, [refund])).toEqual({
+            importedCount: 1,
+            duplicateCount: 0,
+        });
+        const saved = await prisma.transaction.findFirstOrThrow({
+            where: { userId: ownerId, cardId, providerTransactionId: refund.providerTransactionId },
+        });
+        expect(saved.amountInCents).toBe(BigInt(-3550));
+        await prisma.transaction.delete({ where: { id: saved.id } });
+    });
 });

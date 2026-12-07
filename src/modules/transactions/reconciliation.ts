@@ -40,8 +40,9 @@ export function reconcileImportedTransactions(candidates: Candidate[], existing:
             !candidate.cardId.trim() ||
             !candidate.providerTransactionId.trim() ||
             !candidate.description.trim() ||
-            candidate.amountInCents <= BigInt(0) ||
+            candidate.amountInCents === BigInt(0) ||
             candidate.amountInCents > BigInt('9223372036854775807') ||
+            candidate.amountInCents < BigInt('-9223372036854775808') ||
             Number.isNaN(candidate.occurredAt.getTime())
         ) {
             throw new Error('Invalid imported transaction');

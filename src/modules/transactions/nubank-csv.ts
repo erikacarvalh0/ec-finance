@@ -1,0 +1,95 @@
+import { createRowCollector, InvoiceFileError, MAX_IMPORT_ROWS, parseAmount, type ParsedInvoice } from './invoice-rows';
+
+export { InvoiceFileError, type ImportRow, type ParsedInvoice } from './invoice-rows';
+
+const COLUMNS = {
+    date: ['date', 'data'],
+    title: ['title', 'titulo', 'título', 'descricao', 'descrição', 'lancamento', 'lançamento'],
+    amount: ['amount', 'valor'],
+};
+
+/** Minimal RFC 4180 reader: quoted fields, doubled quotes, CRLF, `,` or `;` separators. */
+export function parseCsv(text: string): string[][] {
+    const source = text.replace(/^﻿/, '');
+    const firstLine = source.split(/\r?\n/, 1)[0] ?? '';
+    const separator = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
+    const rows: string[][] = [];
+    let row: string[] = [];
+    let field = '';
+    let quoted = false;
+    for (let i = 0; i < source.length; i++) {
+        const char = source[i];
+        if (quoted) {
+            if (char === '"' && source[i + 1] === '"') {
+                field += '"';
+                i++;
+            } else if (char === '"') quoted = false;
+            else field += char;
+        } else if (char === '"' && field === '')
+            quoted = true; // only at the start of a field
+        else if (char === separator) {
+            row.push(field);
+            field = '';
+        } else if (char === '\n' || char === '\r') {
+            if (char === '\r' && source[i + 1] === '\n') i++;
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+        } else field += char;
+    }
+    if (field !== '' || row.length) {
+        row.push(field);
+        rows.push(row);
+    }
+    return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
+}
+
+function parseDate(value: string): string | null {
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+    const br = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
+    const [year, month, day] = iso ? [iso[1], iso[2], iso[3]] : br ? [br[3], br[2], br[1]] : [];
+    if (!year) return null;
+    const date = new Date(`${year}-${month}-${day}T12:00:00Z`);
+    return date.getUTCDate() === Number(day) && date.getUTCMonth() + 1 === Number(month)
+        ? `${year}-${month}-${day}`
+        : null;
+}
+
+/**
+ * Reads a Nubank credit card invoice exported as CSV (`date,title,amount`, with or
+ * without `category`) into import rows for one card and invoice period (see
+ * `createRowCollector` for credits, installments and ids).
+ */
+export function parseNubankInvoiceCsv(
+    text: string,
+    { period, closingDay }: { period: string; closingDay: number },
+): ParsedInvoice {
+    const [header, ...lines] = parseCsv(text);
+    if (!header) throw new InvoiceFileError('O arquivo está vazio.');
+    const names = header.map((name) => name.trim().toLowerCase());
+    const index = (aliases: string[]) => names.findIndex((name) => aliases.includes(name));
+    const [dateAt, titleAt, amountAt] = [index(COLUMNS.date), index(COLUMNS.title), index(COLUMNS.amount)];
+    if (dateAt < 0 || titleAt < 0 || amountAt < 0)
+        throw new InvoiceFileError(
+            'Não reconheci as colunas. O CSV do Nubank tem as colunas date, title e amount na primeira linha.',
+        );
+    if (lines.length > MAX_IMPORT_ROWS)
+        throw new InvoiceFileError(
+            `O arquivo tem ${lines.length} linhas; o limite é ${MAX_IMPORT_ROWS} por importação.`,
+        );
+
+    const collector = createRowCollector({ period, closingDay });
+    lines.forEach((cells, i) => {
+        const line = i + 2;
+        const description = (cells[titleAt] ?? '').trim();
+        const date = parseDate(cells[dateAt] ?? '');
+        const cents = parseAmount(cells[amountAt] ?? '');
+        if (!description || !date || cents === null) {
+            collector.skip(line, description, 'Linha inválida: data, descrição ou valor.');
+            return;
+        }
+        collector.add(line, date, description, cents);
+    });
+    return collector.result();
+}
