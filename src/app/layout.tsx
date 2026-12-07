@@ -29,7 +29,10 @@ export default function RootLayout({
     return (
         <html lang="pt-BR">
             {/* New id on every server render: see components/server-render/watchdog.ts. */}
-            <body><ServerRenderStamp stamp={randomUUID()} /><LiveListProvider>{children}</LiveListProvider></body>
+            <body>
+                <ServerRenderStamp stamp={randomUUID()} />
+                <LiveListProvider>{children}</LiveListProvider>
+            </body>
         </html>
     );
 }

@@ -6,15 +6,29 @@ export function SecuritySettings({ googleConnected }: { googleConnected: boolean
         <div className={styles['security-settings']}>
             <div className={styles['security-settings__account']}>
                 <span>Conta Google</span>
-                <span className={googleConnected ? styles['security-settings__status--connected'] : styles['security-settings__status']}>{googleConnected ? 'Conectada' : 'Não identificada'}</span>
+                <span
+                    className={
+                        googleConnected
+                            ? styles['security-settings__status--connected']
+                            : styles['security-settings__status']
+                    }
+                >
+                    {googleConnected ? 'Conectada' : 'Não identificada'}
+                </span>
             </div>
             <div className={styles['security-settings__notice']}>
-                <span aria-hidden="true"><Info /></span>
+                <span aria-hidden="true">
+                    <Info />
+                </span>
                 <div>
-                    <h3>{googleConnected ? 'Sua senha é gerenciada pelo Google' : 'Método de acesso não identificado'}</h3>
-                    <p>{googleConnected
-                        ? 'O EC Finance não armazena sua senha do Google. Para alterá-la, revisar dispositivos ou configurar a verificação em duas etapas, acesse as configurações de segurança da sua conta Google.'
-                        : 'Não encontramos uma conta Google vinculada a este perfil. A alteração de senha local não está disponível. Entre em contato com o suporte se precisar de ajuda com o acesso.'}</p>
+                    <h3>
+                        {googleConnected ? 'Sua senha é gerenciada pelo Google' : 'Método de acesso não identificado'}
+                    </h3>
+                    <p>
+                        {googleConnected
+                            ? 'O EC Finance não armazena sua senha do Google. Para alterá-la, revisar dispositivos ou configurar a verificação em duas etapas, acesse as configurações de segurança da sua conta Google.'
+                            : 'Não encontramos uma conta Google vinculada a este perfil. A alteração de senha local não está disponível. Entre em contato com o suporte se precisar de ajuda com o acesso.'}
+                    </p>
                 </div>
             </div>
             {googleConnected && (

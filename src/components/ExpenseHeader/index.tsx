@@ -9,7 +9,10 @@ import { Button } from '@/components/ecds-v1/compat';
 import headerStyles from '@/components/IncomeHeader/index.module.css';
 import styles from './index.module.css';
 
-export function ExpenseHeader({ categories, cards }: {
+export function ExpenseHeader({
+    categories,
+    cards,
+}: {
     categories: Array<{ id: string; name: string }>;
     cards: Array<{ id: string; name: string }>;
 }) {
@@ -78,7 +81,7 @@ export function ExpenseHeader({ categories, cards }: {
                 <Button
                     type="button"
                     className={headerStyles['income-header__action']}
-                    onClick={event => {
+                    onClick={(event) => {
                         trigger.current = event.currentTarget;
                         setSuccess('');
                         setOpen(true);
@@ -88,25 +91,30 @@ export function ExpenseHeader({ categories, cards }: {
                 </Button>
             </header>
             {open && (
-                <div
-                    className={styles['expense-dialog']}
-                    onClickCapture={handleCloseClick}
-                    ref={container}
-                >
+                <div className={styles['expense-dialog']} onClickCapture={handleCloseClick} ref={container}>
                     <Dialog
                         isOpen={open}
                         toggleDialog={requestClose}
                         title="Nova despesa"
                         icon={
                             <span className={styles['expense-dialog__icon']} aria-hidden="true">
-                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <svg
+                                    width="28"
+                                    height="28"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                >
                                     <rect x="3" y="5" width="18" height="14" rx="2" />
                                     <path d="M8 12h8" />
                                 </svg>
                             </span>
                         }
                     >
-                        <p className={styles['expense-dialog__intro']}>Registre uma nova despesa no seu controle financeiro.</p>
+                        <p className={styles['expense-dialog__intro']}>
+                            Registre uma nova despesa no seu controle financeiro.
+                        </p>
                         <ExpenseForm
                             cards={cards}
                             categories={categories}

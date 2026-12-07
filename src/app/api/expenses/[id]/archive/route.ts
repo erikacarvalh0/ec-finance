@@ -8,10 +8,7 @@ export const runtime = 'nodejs';
 
 const inputSchema = z.object({ archived: z.boolean() }).strict();
 
-export async function PATCH(
-    request: Request,
-    { params }: { params: Promise<{ id: string }> },
-) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
     try {
         const userId = await requireCurrentUserId();
         const { id } = await params;

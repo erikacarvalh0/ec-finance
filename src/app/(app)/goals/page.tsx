@@ -12,14 +12,15 @@ export const dynamic = 'force-dynamic';
 export default async function GoalsPage() {
     const user = await requirePageUser();
     const goals = await listFinancialGoals(prisma, user.id);
-    const histories = await Promise.all(goals.map((goal) =>
-        listGoalMovements(prisma, user.id, goal.id),
-    ));
+    const histories = await Promise.all(goals.map((goal) => listGoalMovements(prisma, user.id, goal.id)));
 
     return (
         <div className="finance-page">
             <h1>Metas financeiras</h1>
-            <p>Acompanhe metas e valores reservados informados manualmente. Esses valores não são saldos bancários sincronizados.</p>
+            <p>
+                Acompanhe metas e valores reservados informados manualmente. Esses valores não são saldos bancários
+                sincronizados.
+            </p>
             <Card padding="lg">
                 <h2>Nova meta</h2>
                 <FinancialGoalForm />

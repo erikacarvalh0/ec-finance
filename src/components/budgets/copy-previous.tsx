@@ -5,7 +5,13 @@ import { FormFeedback } from '@/components/FormFeedback';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { sendJson } from '@/lib/send-json';
 
-export function CopyPreviousMonthBudgets({ targetPeriod, categoryCount }: { targetPeriod: string; categoryCount?: number }) {
+export function CopyPreviousMonthBudgets({
+    targetPeriod,
+    categoryCount,
+}: {
+    targetPeriod: string;
+    categoryCount?: number;
+}) {
     const submit = useSubmitAction();
 
     function copy() {
@@ -16,7 +22,7 @@ export function CopyPreviousMonthBudgets({ targetPeriod, categoryCount }: { targ
                 preferApiError: false,
             });
             const result: { copied: number; found: number } = await response.json();
-            return `${result.copied} orçamento(s) copiado(s). ${Math.max(0,result.found-result.copied)} ignorado(s). ${categoryCount===undefined?'':Math.max(0,categoryCount-result.found)+' sem origem disponível.'} Limites já configurados foram preservados.`;
+            return `${result.copied} orçamento(s) copiado(s). ${Math.max(0, result.found - result.copied)} ignorado(s). ${categoryCount === undefined ? '' : Math.max(0, categoryCount - result.found) + ' sem origem disponível.'} Limites já configurados foram preservados.`;
         });
     }
 

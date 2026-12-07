@@ -20,12 +20,8 @@ export async function previewReconciledProviderBatch(
     connectionId: string,
     batch: ProviderCardBatch,
 ) {
-    const mapped = await previewOwnedProviderCardBatch(
-        database, userId, connectionId, batch,
-    );
-    const preview = await previewCardTransactionImport(
-        database, userId, mapped.cardId, mapped.transactions,
-    );
+    const mapped = await previewOwnedProviderCardBatch(database, userId, connectionId, batch);
+    const preview = await previewCardTransactionImport(database, userId, mapped.cardId, mapped.transactions);
     return {
         cardId: mapped.cardId,
         duplicateExternalIds: mapped.duplicateExternalIds,
@@ -36,7 +32,8 @@ export async function previewReconciledProviderBatch(
             existing: {
                 ...conflict.existing,
                 ...(conflict.existing.amountInCents === undefined
-                    ? {} : { amountInCents: conflict.existing.amountInCents.toString() }),
+                    ? {}
+                    : { amountInCents: conflict.existing.amountInCents.toString() }),
             },
         })),
     };

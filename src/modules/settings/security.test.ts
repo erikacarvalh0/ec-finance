@@ -7,7 +7,10 @@ describe('getSecuritySettings', () => {
         const findFirst = vi.fn().mockResolvedValue({ provider: 'google' });
         const db = { account: { findFirst } } as unknown as PrismaClient;
         expect(await getSecuritySettings(db, 'owner')).toEqual({ googleConnected: true });
-        expect(findFirst).toHaveBeenCalledWith({ where: { userId: 'owner', provider: 'google' }, select: { provider: true } });
+        expect(findFirst).toHaveBeenCalledWith({
+            where: { userId: 'owner', provider: 'google' },
+            select: { provider: true },
+        });
     });
     it('does not assume Google linkage when no account exists', async () => {
         const findFirst = vi.fn().mockResolvedValue(null);

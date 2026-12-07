@@ -6,6 +6,10 @@ describe('readiness', () => {
         expect(await checkReadiness(async () => {})).toEqual({ status: 200, ready: true });
     });
     it('does not expose database errors', async () => {
-        expect(await checkReadiness(async () => { throw new Error('secret'); })).toEqual({ status: 503, ready: false });
+        expect(
+            await checkReadiness(async () => {
+                throw new Error('secret');
+            }),
+        ).toEqual({ status: 503, ready: false });
     });
 });

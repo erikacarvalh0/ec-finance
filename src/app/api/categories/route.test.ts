@@ -83,11 +83,7 @@ describe('/api/categories', () => {
         const response = await POST(post(JSON.stringify({ name: 'Groceries' })));
 
         expect(response.status).toBe(201);
-        expect(mocks.createCategory).toHaveBeenCalledWith(
-            expect.anything(),
-            'owner-a',
-            'Groceries',
-        );
+        expect(mocks.createCategory).toHaveBeenCalledWith(expect.anything(), 'owner-a', 'Groceries');
     });
 
     it('rejects unauthenticated writes', async () => {

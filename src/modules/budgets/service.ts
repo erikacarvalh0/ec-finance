@@ -4,22 +4,18 @@ import { monthBounds, summarizeCategoryBudgets } from './calculations';
 import { calculateBudgetExpenseAmount } from './expense-allocation';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 
-export type BudgetDatabase = Pick<
-    PrismaClient,
-    'category' | 'categoryBudget' | 'expense' | 'transaction'
->;
+export type BudgetDatabase = Pick<PrismaClient, 'category' | 'categoryBudget' | 'expense' | 'transaction'>;
 
 const budgetSchema = z.object({
     categoryId: z.string().trim().min(1),
     period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
-    limitInCents: z.string().regex(/^[1-9][0-9]*$/).max(18),
+    limitInCents: z
+        .string()
+        .regex(/^[1-9][0-9]*$/)
+        .max(18),
 });
 
-export async function setCategoryBudget(
-    database: BudgetDatabase,
-    userId: string,
-    input: z.input<typeof budgetSchema>,
-) {
+export async function setCategoryBudget(database: BudgetDatabase, userId: string, input: z.input<typeof budgetSchema>) {
     if (!userId.trim()) {
         throw new Error('Authenticated user is required');
     }
@@ -59,11 +55,7 @@ export async function setCategoryBudget(
     });
 }
 
-export async function getCategoryBudgetReport(
-    database: BudgetDatabase,
-    userId: string,
-    period: string,
-) {
+export async function getCategoryBudgetReport(database: BudgetDatabase, userId: string, period: string) {
     if (!userId.trim()) {
         throw new Error('Authenticated user is required');
     }
@@ -85,9 +77,7 @@ export async function getCategoryBudgetReport(
                 OR: [
                     { date: { gte: start, lt: end } },
                     { date: null, createdAt: { gte: start, lt: end } },
-                    { type: 'FIXED', date: { lt: end }, OR: [
-                        { endsOn: null }, { endsOn: { gte: start } },
-                    ] },
+                    { type: 'FIXED', date: { lt: end }, OR: [{ endsOn: null }, { endsOn: { gte: start } }] },
                     { installments: { gt: 1 }, date: { lt: end } },
                     { paymentMethod: 'CREDIT', date: { lt: end } },
                 ],
@@ -116,29 +106,35 @@ export async function getCategoryBudgetReport(
         period,
         categories: summarizeCategoryBudgets({
             categories,
-            budgets: budgets.map(budget => ({
+            budgets: budgets.map((budget) => ({
                 ...budget,
                 limitInCents: budget.limitInCents + (budget.rolloverInCents ?? BigInt(0)),
             })),
-            expenses: expenses.map(expense => ({
-                id: expense.id,
-                categoryId: expense.categoryId,
-                linkedTransactionId: expense.linkedTransactionId,
-                amountInCents: calculateBudgetExpenseAmount({
-                    amountInCents: expense.amountInCents,
-                    type: expense.type ?? 'VARIABLE',
-                    paymentMethod: expense.paymentMethod ?? 'PIX',
-                    card: expense.card ?? null,
-                    installments: expense.installments ?? 1,
-                    date: expense.date ?? expense.createdAt ?? start,
-                    endsOn: expense.endsOn ?? null,
-                }, period),
-            })).filter(expense => expense.amountInCents > BigInt(0)),
+            expenses: expenses
+                .map((expense) => ({
+                    id: expense.id,
+                    categoryId: expense.categoryId,
+                    linkedTransactionId: expense.linkedTransactionId,
+                    amountInCents: calculateBudgetExpenseAmount(
+                        {
+                            amountInCents: expense.amountInCents,
+                            type: expense.type ?? 'VARIABLE',
+                            paymentMethod: expense.paymentMethod ?? 'PIX',
+                            card: expense.card ?? null,
+                            installments: expense.installments ?? 1,
+                            date: expense.date ?? expense.createdAt ?? start,
+                            endsOn: expense.endsOn ?? null,
+                        },
+                        period,
+                    ),
+                }))
+                .filter((expense) => expense.amountInCents > BigInt(0)),
             transactions,
-        }).map(row => ({
+        }).map((row) => ({
             ...row,
-            rolloverApplied: budgets.some(budget => budget.categoryId === row.categoryId
-                && budget.rolloverAppliedAt != null),
+            rolloverApplied: budgets.some(
+                (budget) => budget.categoryId === row.categoryId && budget.rolloverAppliedAt != null,
+            ),
         })),
     };
 }

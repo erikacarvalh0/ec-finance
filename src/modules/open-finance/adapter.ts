@@ -3,17 +3,24 @@ import { ValidationError } from '@/lib/errors';
 
 const MAX_CENTS = BigInt('9223372036854775807');
 
-const providerTransaction = z.object({
-    externalId: z.string().trim().min(1).max(200),
-    description: z.string().trim().min(1).max(255),
-    amountInCents: z.string().regex(/^[1-9][0-9]*$/).max(19),
-    occurredAt: z.iso.datetime({ offset: true }),
-}).strict();
+const providerTransaction = z
+    .object({
+        externalId: z.string().trim().min(1).max(200),
+        description: z.string().trim().min(1).max(255),
+        amountInCents: z
+            .string()
+            .regex(/^[1-9][0-9]*$/)
+            .max(19),
+        occurredAt: z.iso.datetime({ offset: true }),
+    })
+    .strict();
 
-const providerBatch = z.object({
-    cardExternalId: z.string().trim().min(1).max(200),
-    transactions: z.array(providerTransaction).max(500),
-}).strict();
+const providerBatch = z
+    .object({
+        cardExternalId: z.string().trim().min(1).max(200),
+        transactions: z.array(providerTransaction).max(500),
+    })
+    .strict();
 
 export type ProviderCardBatch = z.input<typeof providerBatch>;
 export type NormalizedCardTransaction = {
@@ -42,9 +49,11 @@ export function normalizeCardImportBatch(input: ProviderCardBatch) {
         };
         const existing = unique.get(item.externalId);
         if (existing) {
-            if (existing.description !== normalized.description
-                || existing.amountInCents !== normalized.amountInCents
-                || existing.occurredAt.getTime() !== normalized.occurredAt.getTime()) {
+            if (
+                existing.description !== normalized.description ||
+                existing.amountInCents !== normalized.amountInCents ||
+                existing.occurredAt.getTime() !== normalized.occurredAt.getTime()
+            ) {
                 throw new Error('Conflicting provider transaction ID');
             }
             duplicateExternalIds.push(item.externalId);

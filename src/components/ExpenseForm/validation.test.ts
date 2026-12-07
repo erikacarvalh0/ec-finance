@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { validateAmount, validateDescription, validateInstallments } from './validation';
 
-it.each(['0', '-1', 'abc', '1,234'])('rejects invalid amount %s', value => {
+it.each(['0', '-1', 'abc', '1,234'])('rejects invalid amount %s', (value) => {
     expect(validateAmount(value)).toBeTruthy();
 });
 it('accepts decimal amounts and valid descriptions and installments', () => {

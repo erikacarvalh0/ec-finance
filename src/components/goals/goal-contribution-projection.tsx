@@ -15,11 +15,7 @@ export function GoalContributionProjection({
     const monthlyCents = parseReaisToCents(monthly);
     const valid = monthlyCents !== null && monthlyCents.toString().length <= 18;
     const projection = valid
-        ? projectGoalContributions(
-            BigInt(targetInCents),
-            BigInt(savedInCents),
-            monthlyCents,
-        )
+        ? projectGoalContributions(BigInt(targetInCents), BigInt(savedInCents), monthlyCents)
         : null;
 
     return (

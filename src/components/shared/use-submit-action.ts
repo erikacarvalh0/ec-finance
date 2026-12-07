@@ -41,10 +41,7 @@ export function useSubmitAction() {
         setSuccess('');
     }
 
-    async function run(
-        action: () => Promise<string | void>,
-        { refresh = true }: RunOptions = {},
-    ) {
+    async function run(action: () => Promise<string | void>, { refresh = true }: RunOptions = {}) {
         if (inFlight.current) return;
         inFlight.current = true;
         setRunning(true);

@@ -6,14 +6,13 @@ import { NotFoundError } from '@/lib/errors';
 const schema = z.object({
     categoryId: z.string().trim().min(1),
     period: z.string(),
-    capInCents: z.string().regex(/^[1-9][0-9]*$/).max(18),
+    capInCents: z
+        .string()
+        .regex(/^[1-9][0-9]*$/)
+        .max(18),
 });
 
-export async function applyBudgetRollover(
-    database: BudgetDatabase,
-    userId: string,
-    input: z.input<typeof schema>,
-) {
+export async function applyBudgetRollover(database: BudgetDatabase, userId: string, input: z.input<typeof schema>) {
     if (!userId.trim()) throw new Error('Authenticated user is required');
     const parsed = schema.parse(input);
     const sourcePeriod = previousBudgetPeriod(parsed.period);
@@ -22,7 +21,7 @@ export async function applyBudgetRollover(
     if (!target) throw new NotFoundError('Budget not found');
 
     const report = await getCategoryBudgetReport(database, userId, sourcePeriod);
-    const source = report.categories.find(row => row.categoryId === parsed.categoryId);
+    const source = report.categories.find((row) => row.categoryId === parsed.categoryId);
     const remaining = source?.remainingInCents ?? BigInt(0);
     const cap = BigInt(parsed.capInCents);
     const rolloverInCents = remaining < BigInt(0) ? BigInt(0) : remaining > cap ? cap : remaining;

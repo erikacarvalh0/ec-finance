@@ -22,6 +22,8 @@ it('replaces the Auth.js error logger without forwarding sensitive error details
 
     expect(errorLog).toHaveBeenCalledTimes(1);
     expect(JSON.parse(errorLog.mock.calls[0][0])).toEqual({
-        level: 'error', event: 'auth.failure', correlationId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        level: 'error',
+        event: 'auth.failure',
+        correlationId: expect.stringMatching(/^[0-9a-f-]{36}$/),
     });
 });

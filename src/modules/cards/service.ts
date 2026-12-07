@@ -4,10 +4,7 @@ import { z } from 'zod';
 import { buildCardInvoice } from './invoice';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
-type CardDatabase = Pick<
-    PrismaClient,
-    'creditCard' | 'transaction' | 'expense' | 'bankConnection'
->;
+type CardDatabase = Pick<PrismaClient, 'creditCard' | 'transaction' | 'expense' | 'bankConnection'>;
 
 const billingCycleSchema = z.object({
     closingDay: z.number().int().min(1).max(31),
@@ -20,7 +17,11 @@ function requireOwner(userId: string, cardId: string): void {
     }
 }
 
-const limitSchema = z.string().regex(/^[1-9]\d{0,17}$/).nullable().optional();
+const limitSchema = z
+    .string()
+    .regex(/^[1-9]\d{0,17}$/)
+    .nullable()
+    .optional();
 const manualCardSchema = billingCycleSchema.extend({
     name: z.string().trim().min(1).max(100),
     creditLimitInCents: limitSchema,
@@ -86,9 +87,16 @@ export async function configureCardCycle(
     input: z.input<typeof billingCycleSchema>,
 ) {
     requireOwner(userId, cardId);
-    const parsed = billingCycleSchema.extend({name: z.string().trim().min(1).max(100).optional(), creditLimitInCents: limitSchema}).parse(input);
-    const {creditLimitInCents,...fields}=parsed;
-    const data={...fields,...(creditLimitInCents===undefined?{}:{creditLimitInCents:creditLimitInCents===null?null:BigInt(creditLimitInCents)})};
+    const parsed = billingCycleSchema
+        .extend({ name: z.string().trim().min(1).max(100).optional(), creditLimitInCents: limitSchema })
+        .parse(input);
+    const { creditLimitInCents, ...fields } = parsed;
+    const data = {
+        ...fields,
+        ...(creditLimitInCents === undefined
+            ? {}
+            : { creditLimitInCents: creditLimitInCents === null ? null : BigInt(creditLimitInCents) }),
+    };
 
     const card = await database.creditCard.findFirst({
         where: { id: cardId, userId },
@@ -100,8 +108,14 @@ export async function configureCardCycle(
     }
 
     if ((card.closingDay !== data.closingDay || card.dueDay !== data.dueDay) && card.closingDay && card.dueDay) {
-        const [transactions, expenses] = await Promise.all([database.transaction.count({where:{userId,cardId}}),database.expense.count({where:{userId,cardId,paymentMethod:'CREDIT'}})]);
-        if (transactions || expenses) throw new ConflictError('Não é possível alterar o ciclo de um cartão com lançamentos sem preservar o histórico.');
+        const [transactions, expenses] = await Promise.all([
+            database.transaction.count({ where: { userId, cardId } }),
+            database.expense.count({ where: { userId, cardId, paymentMethod: 'CREDIT' } }),
+        ]);
+        if (transactions || expenses)
+            throw new ConflictError(
+                'Não é possível alterar o ciclo de um cartão com lançamentos sem preservar o histórico.',
+            );
     }
     return database.creditCard.update({
         where: { id: cardId, userId },
@@ -109,12 +123,7 @@ export async function configureCardCycle(
     });
 }
 
-export async function getUserCardInvoice(
-    database: CardDatabase,
-    userId: string,
-    cardId: string,
-    period: string,
-) {
+export async function getUserCardInvoice(database: CardDatabase, userId: string, cardId: string, period: string) {
     requireOwner(userId, cardId);
 
     const card = await database.creditCard.findFirst({
@@ -212,10 +221,12 @@ export async function linkManualCardExpense(
         throw new NotFoundError('Record not found');
     }
 
-    if (expense.paymentMethod !== 'CREDIT'
-        || expense.installments !== 1
-        || !expense.cardId
-        || expense.cardId !== transaction.cardId) {
+    if (
+        expense.paymentMethod !== 'CREDIT' ||
+        expense.installments !== 1 ||
+        !expense.cardId ||
+        expense.cardId !== transaction.cardId
+    ) {
         throw new ValidationError('Card mismatch');
     }
 

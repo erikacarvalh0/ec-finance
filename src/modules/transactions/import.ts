@@ -3,12 +3,17 @@ import { z } from 'zod';
 import { reconcileImportedTransactions } from './reconciliation';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
-const itemSchema = z.object({
-    providerTransactionId: z.string().trim().min(1).max(255),
-    description: z.string().trim().min(1).max(255),
-    amountInCents: z.string().regex(/^[1-9][0-9]*$/).max(19),
-    occurredAt: z.iso.datetime({ offset: true }),
-}).strict();
+const itemSchema = z
+    .object({
+        providerTransactionId: z.string().trim().min(1).max(255),
+        description: z.string().trim().min(1).max(255),
+        amountInCents: z
+            .string()
+            .regex(/^[1-9][0-9]*$/)
+            .max(19),
+        occurredAt: z.iso.datetime({ offset: true }),
+    })
+    .strict();
 
 export async function importCardTransactions(
     database: Pick<PrismaClient, '$transaction'>,
@@ -26,15 +31,18 @@ export async function importCardTransactions(
             throw new ValidationError('Transaction amount exceeds the supported range');
         }
         return {
-            cardId, providerTransactionId: item.providerTransactionId,
-            description: item.description, amountInCents,
+            cardId,
+            providerTransactionId: item.providerTransactionId,
+            description: item.description,
+            amountInCents,
             occurredAt: new Date(item.occurredAt),
         };
     });
 
     return database.$transaction(async (transaction) => {
         const card = await transaction.creditCard.findFirst({
-            where: { id: cardId, userId }, select: { id: true },
+            where: { id: cardId, userId },
+            select: { id: true },
         });
         if (!card) throw new NotFoundError('Credit card not found');
         if (candidates.length === 0) {
@@ -43,12 +51,19 @@ export async function importCardTransactions(
 
         const existing = await transaction.transaction.findMany({
             where: {
-                userId, cardId,
+                userId,
+                cardId,
                 providerTransactionId: {
                     in: [...new Set(candidates.map((item) => item.providerTransactionId))],
                 },
             },
-            select: { providerTransactionId: true, cardId: true, amountInCents: true, description: true, occurredAt: true },
+            select: {
+                providerTransactionId: true,
+                cardId: true,
+                amountInCents: true,
+                description: true,
+                occurredAt: true,
+            },
         });
         const preview = reconcileImportedTransactions(candidates, existing);
         if (preview.conflicts.length > 0) {
@@ -59,8 +74,11 @@ export async function importCardTransactions(
         }
         const created = await transaction.transaction.createMany({
             data: preview.toImport.map((item) => ({
-                userId, cardId, providerTransactionId: item.providerTransactionId,
-                description: item.description, amountInCents: item.amountInCents,
+                userId,
+                cardId,
+                providerTransactionId: item.providerTransactionId,
+                description: item.description,
+                amountInCents: item.amountInCents,
                 occurredAt: item.occurredAt,
             })),
             skipDuplicates: true,

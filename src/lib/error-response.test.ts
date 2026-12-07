@@ -28,17 +28,21 @@ describe('toErrorResponse', () => {
             status: 404,
             body: { error: 'Card not found' },
         });
-        expect(await read(toErrorResponse(
-            new NotFoundError('Investment not found'),
-            { notFoundMessage: 'Snapshot not found' },
-        ))).toEqual({ status: 404, body: { error: 'Snapshot not found' } });
+        expect(
+            await read(
+                toErrorResponse(new NotFoundError('Investment not found'), { notFoundMessage: 'Snapshot not found' }),
+            ),
+        ).toEqual({ status: 404, body: { error: 'Snapshot not found' } });
     });
 
     it('maps ConflictError to 409 with its message', async () => {
-        expect(await read(toErrorResponse(
-            new ConflictError('Settled occurrences prevent editing'),
-            { invalidMessage: 'Invalid expense update' },
-        ))).toEqual({ status: 409, body: { error: 'Settled occurrences prevent editing' } });
+        expect(
+            await read(
+                toErrorResponse(new ConflictError('Settled occurrences prevent editing'), {
+                    invalidMessage: 'Invalid expense update',
+                }),
+            ),
+        ).toEqual({ status: 409, body: { error: 'Settled occurrences prevent editing' } });
     });
 
     it('maps Prisma serialization conflicts (P2034) to 409', async () => {

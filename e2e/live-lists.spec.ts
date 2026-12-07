@@ -25,7 +25,15 @@ async function signIn(context: BrowserContext) {
     users.push(userId);
     await db.user.create({ data: { id: userId, name: 'Live lists' } });
     await db.session.create({ data: { userId, sessionToken, expires: new Date(Date.now() + 3600000) } });
-    await context.addCookies([{ name: 'authjs.session-token', value: sessionToken, url: 'http://127.0.0.1:3100', httpOnly: true, sameSite: 'Lax' }]);
+    await context.addCookies([
+        {
+            name: 'authjs.session-token',
+            value: sessionToken,
+            url: 'http://127.0.0.1:3100',
+            httpOnly: true,
+            sameSite: 'Lax',
+        },
+    ]);
     return userId;
 }
 
@@ -34,7 +42,12 @@ async function blockRefreshes(page: Page) {
     let blocked = 0;
     await page.route('**/*', (route) => {
         const headers = route.request().headers();
-        if (route.request().method() === 'GET' && headers.rsc === '1' && !headers['next-action'] && !headers['next-router-prefetch']) {
+        if (
+            route.request().method() === 'GET' &&
+            headers.rsc === '1' &&
+            !headers['next-action'] &&
+            !headers['next-router-prefetch']
+        ) {
             blocked += 1;
             return; // never answered
         }
@@ -49,7 +62,10 @@ test('income: the new entry shows up in the history', async ({ page, context }) 
     await signIn(context);
     await page.goto('/incomes');
     await blockRefreshes(page);
-    await page.getByRole('button', { name: /nova entrada/i }).first().click();
+    await page
+        .getByRole('button', { name: /nova entrada/i })
+        .first()
+        .click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Descrição').fill('Salário ao vivo');
     await dialog.getByLabel('Valor (R$)').fill('3500,00');
@@ -63,7 +79,10 @@ test('investment: new investment, valuation and movement show up', async ({ page
     const userId = await signIn(context);
     await page.goto('/investments');
     await blockRefreshes(page);
-    await page.getByRole('button', { name: /novo investimento/i }).first().click();
+    await page
+        .getByRole('button', { name: /novo investimento/i })
+        .first()
+        .click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Valor').fill('100000');
     await dialog.getByLabel('Tipo').selectOption('Renda Fixa');
@@ -72,7 +91,13 @@ test('investment: new investment, valuation and movement show up', async ({ page
     await dialog.getByRole('button', { name: 'Salvar' }).click();
     await expect(page.getByRole('row').filter({ hasText: 'CDB ao vivo' })).toHaveCount(1);
 
-    const investment = await db.investment.create({ data: { userId, name: 'Tesouro ao vivo', snapshots: { create: { amountInCents: BigInt(50000), recordedAt: new Date('2026-01-10T00:00:00Z') } } } });
+    const investment = await db.investment.create({
+        data: {
+            userId,
+            name: 'Tesouro ao vivo',
+            snapshots: { create: { amountInCents: BigInt(50000), recordedAt: new Date('2026-01-10T00:00:00Z') } },
+        },
+    });
     await page.goto(`/investments/${investment.id}?tab=valuations`);
     await page.getByLabel('Valor atualizado (R$)').fill('612,34');
     await page.getByLabel('Data da atualização').fill('15/02/2026');
@@ -132,13 +157,27 @@ test('budgets: the new category shows up in the table', async ({ page, context }
 
 test('a refresh that never shows up reloads the page', async ({ page, context }) => {
     const userId = await signIn(context);
-    await db.income.create({ data: { userId, type: 'OTHER', amountInCents: BigInt(250000), description: 'Projeto parado', date: new Date('2026-11-01T00:00:00Z') } });
+    await db.income.create({
+        data: {
+            userId,
+            type: 'OTHER',
+            amountInCents: BigInt(250000),
+            description: 'Projeto parado',
+            date: new Date('2026-11-01T00:00:00Z'),
+        },
+    });
     await page.goto('/incomes');
     await page.waitForLoadState('networkidle');
     const blocked = await blockRefreshes(page);
     let loads = 0;
-    page.on('load', () => { loads += 1; });
-    await page.getByRole('row').filter({ hasText: 'Projeto parado' }).getByRole('button', { name: 'Ações de Projeto parado' }).click();
+    page.on('load', () => {
+        loads += 1;
+    });
+    await page
+        .getByRole('row')
+        .filter({ hasText: 'Projeto parado' })
+        .getByRole('button', { name: 'Ações de Projeto parado' })
+        .click();
     await page.getByRole('button', { name: 'Arquivar entrada', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
     // The refresh is held, so only the watchdog's reload can bring the archived view.
@@ -149,9 +188,29 @@ test('a refresh that never shows up reloads the page', async ({ page, context })
 
 test('expense: an edit replaces the row and archiving removes it', async ({ page, context }) => {
     const userId = await signIn(context);
-    const date = new Date(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())}T00:00:00Z`);
-    await db.expense.create({ data: { userId, description: 'Feira antiga', amountInCents: BigInt(1500), paymentMethod: 'PIX', type: 'VARIABLE', date } });
-    await db.expense.create({ data: { userId, description: 'Padaria', amountInCents: BigInt(900), paymentMethod: 'PIX', type: 'VARIABLE', date } });
+    const date = new Date(
+        `${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())}T00:00:00Z`,
+    );
+    await db.expense.create({
+        data: {
+            userId,
+            description: 'Feira antiga',
+            amountInCents: BigInt(1500),
+            paymentMethod: 'PIX',
+            type: 'VARIABLE',
+            date,
+        },
+    });
+    await db.expense.create({
+        data: {
+            userId,
+            description: 'Padaria',
+            amountInCents: BigInt(900),
+            paymentMethod: 'PIX',
+            type: 'VARIABLE',
+            date,
+        },
+    });
     await page.goto('/expenses');
     await page.waitForLoadState('networkidle');
     await blockRefreshes(page);
@@ -166,6 +225,10 @@ test('expense: an edit replaces the row and archiving removes it', async ({ page
 
     await page.getByRole('button', { name: 'Ações de Padaria' }).click();
     await page.getByRole('button', { name: 'Arquivar despesa', exact: true }).click();
-    await page.getByRole('dialog').getByRole('button', { name: /arquivar|confirmar/i }).last().click();
+    await page
+        .getByRole('dialog')
+        .getByRole('button', { name: /arquivar|confirmar/i })
+        .last()
+        .click();
     await expect(page.getByRole('row').filter({ hasText: 'Padaria' })).toHaveCount(0);
 });

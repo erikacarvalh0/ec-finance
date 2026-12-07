@@ -31,7 +31,7 @@
             }
 
             &:disabled {
-                opacity: .5;
+                opacity: 0.5;
             }
         }
     }
@@ -64,7 +64,7 @@
             min-width: 0;
         }
 
-        & > :global([role="alert"]) {
+        & > :global([role='alert']) {
             display: block;
             margin-top: var(--gridSizeDefault);
             padding-left: var(--gridSizeDefault);

@@ -17,9 +17,11 @@ describe('sign-in page', () => {
     });
 
     async function renderPage(error?: string | string[]) {
-        return renderToStaticMarkup(await SignInPage({
-            searchParams: Promise.resolve({ error }),
-        }));
+        return renderToStaticMarkup(
+            await SignInPage({
+                searchParams: Promise.resolve({ error }),
+            }),
+        );
     }
 
     it('shows no error on an initial visit', async () => {
@@ -38,19 +40,18 @@ describe('sign-in page', () => {
         { error: 'OAuthCallbackError' },
         { error: '<script>private details</script>' },
         { error: ['AccessDenied', 'other'] },
-    ])(
-        'shows a generic message for error $error without exposing its value',
-        async ({ error }) => {
-            const html = await renderPage(error);
+    ])('shows a generic message for error $error without exposing its value', async ({ error }) => {
+        const html = await renderPage(error);
 
-            expect(html).toContain('Unable to sign in. Please try again.');
-            expect(html).not.toContain('private details');
-        },
-    );
+        expect(html).toContain('Unable to sign in. Please try again.');
+        expect(html).not.toContain('private details');
+    });
 
     it('still redirects an authenticated user', async () => {
         vi.mocked(auth).mockResolvedValue({ user: { id: 'owner-123' } } as never);
-        vi.mocked(redirect).mockImplementationOnce(() => { throw new Error('redirect'); });
+        vi.mocked(redirect).mockImplementationOnce(() => {
+            throw new Error('redirect');
+        });
 
         await expect(renderPage('AccessDenied')).rejects.toThrow('redirect');
         expect(redirect).toHaveBeenCalledWith('/');

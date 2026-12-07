@@ -11,8 +11,7 @@ describe('income archive and restore', () => {
     });
 
     it('archives only the authenticated owner record', async () => {
-        await expect(setIncomeArchived(database, 'owner-a', 'record-a', true))
-            .resolves.toBe(true);
+        await expect(setIncomeArchived(database, 'owner-a', 'record-a', true)).resolves.toBe(true);
         expect(updateMany).toHaveBeenCalledWith({
             where: { id: 'record-a', userId: 'owner-a', archivedAt: null },
             data: { archivedAt: expect.any(Date) },
@@ -20,8 +19,7 @@ describe('income archive and restore', () => {
     });
 
     it('restores only a previously archived owner record', async () => {
-        await expect(setIncomeArchived(database, 'owner-a', 'record-a', false))
-            .resolves.toBe(true);
+        await expect(setIncomeArchived(database, 'owner-a', 'record-a', false)).resolves.toBe(true);
         expect(updateMany).toHaveBeenCalledWith({
             where: { id: 'record-a', userId: 'owner-a', archivedAt: { not: null } },
             data: { archivedAt: null },
@@ -30,8 +28,7 @@ describe('income archive and restore', () => {
 
     it('does not disclose missing or other-user records', async () => {
         updateMany.mockResolvedValue({ count: 0 });
-        await expect(setIncomeArchived(database, 'owner-a', 'missing', true))
-            .resolves.toBe(false);
+        await expect(setIncomeArchived(database, 'owner-a', 'missing', true)).resolves.toBe(false);
     });
 
     it('rejects anonymous users and blank record identifiers', async () => {

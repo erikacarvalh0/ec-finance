@@ -7,9 +7,25 @@ import styles from './index.module.css';
 import { IncomeHistoryTable } from './table';
 import { categoryOptions, INCOME_TYPE_OPTIONS } from '@/components/finance/select-options';
 
-export type IncomeHistoryRow = { id: string; date: string; description: string; type: string; category: string; amount: string; actions: ReactNode };
+export type IncomeHistoryRow = {
+    id: string;
+    date: string;
+    description: string;
+    type: string;
+    category: string;
+    amount: string;
+    actions: ReactNode;
+};
 
-export function IncomeHistory({ filters, categories, rows, page, pages, hasActive, hasArchived }: {
+export function IncomeHistory({
+    filters,
+    categories,
+    rows,
+    page,
+    pages,
+    hasActive,
+    hasArchived,
+}: {
     filters: HistoryQuery;
     categories: Array<{ id: string; name: string }>;
     rows: IncomeHistoryRow[];
@@ -33,22 +49,45 @@ export function IncomeHistory({ filters, categories, rows, page, pages, hasActiv
         <section className={styles['income-history']} aria-labelledby="income-history-title">
             <header>
                 <h2 id="income-history-title">{filters.archived ? 'Entradas arquivadas' : 'Histórico de entradas'}</h2>
-                {(filters.archived ? hasActive : hasArchived) && <Link href={filters.archived ? '/incomes' : '/incomes?view=archived'}>{filters.archived ? 'Entradas ativas' : 'Entradas arquivadas'}</Link>}
+                {(filters.archived ? hasActive : hasArchived) && (
+                    <Link href={filters.archived ? '/incomes' : '/incomes?view=archived'}>
+                        {filters.archived ? 'Entradas ativas' : 'Entradas arquivadas'}
+                    </Link>
+                )}
             </header>
             <form action="/incomes" className={styles['income-history__filters']}>
                 {filters.archived && <input type="hidden" name="view" value="archived" />}
-                <MonthSelector key={filters.month ?? ""} month={filters.month ?? ""} filter />
-                <Select name="type" label="Tipo" defaultValue={filters.type ?? ''} options={[{ value: '', label: 'Todos' }, ...INCOME_TYPE_OPTIONS]} />
-                <Select name="categoryId" label="Categoria" defaultValue={filters.categoryId ?? ''} options={[{ value: '', label: 'Todas' }, ...categoryOptions(categories)]} />
-                <label>Pesquisar descrição<Input name="search" type="search" maxLength={100} defaultValue={filters.search ?? ""} /></label>
+                <MonthSelector key={filters.month ?? ''} month={filters.month ?? ''} filter />
+                <Select
+                    name="type"
+                    label="Tipo"
+                    defaultValue={filters.type ?? ''}
+                    options={[{ value: '', label: 'Todos' }, ...INCOME_TYPE_OPTIONS]}
+                />
+                <Select
+                    name="categoryId"
+                    label="Categoria"
+                    defaultValue={filters.categoryId ?? ''}
+                    options={[{ value: '', label: 'Todas' }, ...categoryOptions(categories)]}
+                />
+                <label>
+                    Pesquisar descrição
+                    <Input name="search" type="search" maxLength={100} defaultValue={filters.search ?? ''} />
+                </label>
                 <Button type="submit">Aplicar filtros</Button>
             </form>
             <IncomeHistoryTable rows={rows} />
-            {pages > 1 && <nav aria-label="Paginação de entradas" className={styles['income-history__pagination']}>
-                {page > 1 && <Link href={href(page - 1)}>Anterior</Link>}
-                {Array.from({ length: Math.min(5, pages) }, (_, index) => first + index).map(number => <Link key={number} href={href(number)} aria-current={number === page ? 'page' : undefined}>{number}</Link>)}
-                {page < pages && <Link href={href(page + 1)}>Próxima</Link>}
-            </nav>}
+            {pages > 1 && (
+                <nav aria-label="Paginação de entradas" className={styles['income-history__pagination']}>
+                    {page > 1 && <Link href={href(page - 1)}>Anterior</Link>}
+                    {Array.from({ length: Math.min(5, pages) }, (_, index) => first + index).map((number) => (
+                        <Link key={number} href={href(number)} aria-current={number === page ? 'page' : undefined}>
+                            {number}
+                        </Link>
+                    ))}
+                    {page < pages && <Link href={href(page + 1)}>Próxima</Link>}
+                </nav>
+            )}
         </section>
     );
 }

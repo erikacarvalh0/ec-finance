@@ -13,28 +13,47 @@ describe('financial goals', () => {
     });
 
     it('rejects invalid amounts and deadlines before writing', async () => {
-        await expect(createFinancialGoal(db, 'owner-a', {
-            name: 'Trip', targetInCents: '0', savedInCents: '0',
-        })).rejects.toThrow();
-        await expect(createFinancialGoal(db, 'owner-a', {
-            name: 'Trip', targetInCents: '100', savedInCents: '200',
-        })).rejects.toThrow();
-        await expect(createFinancialGoal(db, 'owner-a', {
-            name: 'Trip', targetInCents: '100', savedInCents: '0', deadline: '2026-02-30',
-        })).rejects.toThrow();
+        await expect(
+            createFinancialGoal(db, 'owner-a', {
+                name: 'Trip',
+                targetInCents: '0',
+                savedInCents: '0',
+            }),
+        ).rejects.toThrow();
+        await expect(
+            createFinancialGoal(db, 'owner-a', {
+                name: 'Trip',
+                targetInCents: '100',
+                savedInCents: '200',
+            }),
+        ).rejects.toThrow();
+        await expect(
+            createFinancialGoal(db, 'owner-a', {
+                name: 'Trip',
+                targetInCents: '100',
+                savedInCents: '0',
+                deadline: '2026-02-30',
+            }),
+        ).rejects.toThrow();
         expect(create).not.toHaveBeenCalled();
     });
 
     it('creates a goal scoped to the authenticated owner', async () => {
         await createFinancialGoal(db, 'owner-a', {
-            name: '  Emergency fund  ', targetInCents: '4500000',
-            savedInCents: '500000', deadline: '2027-12-31',
+            name: '  Emergency fund  ',
+            targetInCents: '4500000',
+            savedInCents: '500000',
+            deadline: '2027-12-31',
         });
-        expect(create).toHaveBeenCalledWith({ data: {
-            userId: 'owner-a', name: 'Emergency fund',
-            targetInCents: BigInt(4500000), savedInCents: BigInt(500000),
-            deadline: new Date('2027-12-31T00:00:00.000Z'),
-        } });
+        expect(create).toHaveBeenCalledWith({
+            data: {
+                userId: 'owner-a',
+                name: 'Emergency fund',
+                targetInCents: BigInt(4500000),
+                savedInCents: BigInt(500000),
+                deadline: new Date('2027-12-31T00:00:00.000Z'),
+            },
+        });
     });
 
     it('reads only goals belonging to the authenticated owner', async () => {
@@ -47,10 +66,12 @@ describe('financial goals', () => {
 
     it('calculates bounded progress with exact bigint arithmetic', () => {
         expect(calculateGoalProgress(BigInt(1), BigInt(3))).toEqual({
-            percentage: 33, remainingInCents: BigInt(2),
+            percentage: 33,
+            remainingInCents: BigInt(2),
         });
         expect(calculateGoalProgress(BigInt(120), BigInt(100))).toEqual({
-            percentage: 100, remainingInCents: BigInt(0),
+            percentage: 100,
+            remainingInCents: BigInt(0),
         });
     });
 

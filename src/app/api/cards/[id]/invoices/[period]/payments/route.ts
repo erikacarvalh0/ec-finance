@@ -2,21 +2,14 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { requireCurrentUserId } from '@/lib/auth/require-user';
 import { toErrorResponse } from '@/lib/error-response';
-import {
-    getInvoicePaymentSummary,
-    recordInvoicePayment,
-} from '@/modules/cards/payment-service';
+import { getInvoicePaymentSummary, recordInvoicePayment } from '@/modules/cards/payment-service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 type Context = { params: Promise<{ id: string; period: string }> };
 
-function serializePayment(payment: {
-    id: string;
-    amountInCents: bigint;
-    paidAt: Date;
-}) {
+function serializePayment(payment: { id: string; amountInCents: bigint; paidAt: Date }) {
     return {
         id: payment.id,
         amountInCents: payment.amountInCents.toString(),
@@ -25,8 +18,7 @@ function serializePayment(payment: {
 }
 
 function handleError(error: unknown) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError
-        && (error.code === 'P2002' || error.code === 'P2034')) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && (error.code === 'P2002' || error.code === 'P2034')) {
         return Response.json({ error: 'Payment update conflict; retry the request' }, { status: 409 });
     }
 
@@ -39,15 +31,18 @@ export async function GET(_request: Request, { params }: Context) {
         const { id, period } = await params;
         const record = await getInvoicePaymentSummary(prisma, userId, id, period);
 
-        return Response.json({
-            summary: {
-                ...record.summary,
-                totalInCents: record.summary.totalInCents.toString(),
-                paidInCents: record.summary.paidInCents.toString(),
-                balanceInCents: record.summary.balanceInCents.toString(),
+        return Response.json(
+            {
+                summary: {
+                    ...record.summary,
+                    totalInCents: record.summary.totalInCents.toString(),
+                    paidInCents: record.summary.paidInCents.toString(),
+                    balanceInCents: record.summary.balanceInCents.toString(),
+                },
+                payments: record.payments.map(serializePayment),
             },
-            payments: record.payments.map(serializePayment),
-        }, { headers: { 'Cache-Control': 'no-store' } });
+            { headers: { 'Cache-Control': 'no-store' } },
+        );
     } catch (error) {
         return handleError(error);
     }
@@ -60,20 +55,17 @@ export async function POST(request: Request, { params }: Context) {
         const input = await request.json();
 
         const payment = await prisma.$transaction(
-            async (transaction) => recordInvoicePayment(
-                transaction,
-                userId,
-                id,
-                period,
-                input,
-            ),
+            async (transaction) => recordInvoicePayment(transaction, userId, id, period, input),
             { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
         );
 
-        return Response.json({ payment: serializePayment(payment) }, {
-            status: 201,
-            headers: { 'Cache-Control': 'no-store' },
-        });
+        return Response.json(
+            { payment: serializePayment(payment) },
+            {
+                status: 201,
+                headers: { 'Cache-Control': 'no-store' },
+            },
+        );
     } catch (error) {
         return handleError(error);
     }

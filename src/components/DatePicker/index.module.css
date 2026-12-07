@@ -1,13 +1,94 @@
-.root { position:relative; min-width:0; width:100%; color:#3f4147; }
-.root > label { display:block; color:#008b8e; font-size:14px; text-transform:uppercase; }
-.root .trigger { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:40px; padding:8px 12px; border:0; border-bottom:2px solid #58c9d4; border-radius:0; background:transparent; color:inherit; font:inherit; text-align:left; }
-.calendar { position:absolute; top:100%; right:0; z-index:30; width:min(280px, 85vw); padding:12px; background:#fafbfd; border:1px solid #e1e7f0; border-radius:8px; box-shadow:0 4px 16px #0002; }
-.header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; text-align:center; font-size:12px; margin-block:8px; }
-.calendar button { min-width:0; padding:6px; border:0; background:transparent; color:#3f4147; font:inherit; cursor:pointer; }
-.calendar button[aria-pressed="true"] { background:#008b8e; color:white; border-radius:4px; }
-.calendar button:disabled { opacity:.4; cursor:default; }
-.calendar button:focus-visible,.trigger:focus-visible { outline:2px solid #008b8e; }
+.root {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+    color: #3f4147;
+}
+.root > label {
+    display: block;
+    color: #008b8e;
+    font-size: 14px;
+    text-transform: uppercase;
+}
+.root .trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 0;
+    border-bottom: 2px solid #58c9d4;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+}
+.calendar {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 30;
+    width: min(280px, 85vw);
+    padding: 12px;
+    background: #fafbfd;
+    border: 1px solid #e1e7f0;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px #0002;
+}
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    text-align: center;
+    font-size: 12px;
+    margin-block: 8px;
+}
+.calendar button {
+    min-width: 0;
+    padding: 6px;
+    border: 0;
+    background: transparent;
+    color: #3f4147;
+    font: inherit;
+    cursor: pointer;
+}
+.calendar button[aria-pressed='true'] {
+    background: #008b8e;
+    color: white;
+    border-radius: 4px;
+}
+.calendar button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+.calendar button:focus-visible,
+.trigger:focus-visible {
+    outline: 2px solid #008b8e;
+}
 
-.trigger > input { flex:1; min-width:0; width:100%; border:0; background:transparent; color:inherit; font:inherit; padding:0; }
-.trigger > button { flex:none; border:0; background:transparent; color:inherit; padding:0; cursor:pointer; }
+.trigger > input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    padding: 0;
+}
+.trigger > button {
+    flex: none;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    cursor: pointer;
+}

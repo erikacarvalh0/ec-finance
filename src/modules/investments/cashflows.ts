@@ -6,7 +6,10 @@ type Database = Pick<PrismaClient, 'investment' | 'investmentCashflow'>;
 
 const cashflowSchema = z.object({
     type: z.enum(['DEPOSIT', 'WITHDRAWAL']),
-    amountInCents: z.string().regex(/^[1-9][0-9]*$/).max(18),
+    amountInCents: z
+        .string()
+        .regex(/^[1-9][0-9]*$/)
+        .max(18),
     occurredAt: z.iso.date(),
 });
 

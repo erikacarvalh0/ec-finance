@@ -55,7 +55,8 @@ export function ExpenseFilters({
                 defaultValue={paymentMethod ?? ''}
                 options={[{ value: '', label: 'Todas' }, ...PAYMENT_METHOD_OPTIONS]}
             />
-            <label className={styles['expense-filters__search']}>Pesquisar descrição
+            <label className={styles['expense-filters__search']}>
+                Pesquisar descrição
                 <Input name="search" type="search" maxLength={100} defaultValue={search} />
             </label>
             <Button type="submit">Aplicar filtros</Button>

@@ -10,7 +10,10 @@ export type PaymentDatabase = Pick<
 >;
 
 const paymentSchema = z.object({
-    amountInCents: z.string().regex(/^[1-9][0-9]*$/).max(18),
+    amountInCents: z
+        .string()
+        .regex(/^[1-9][0-9]*$/)
+        .max(18),
     paidAt: z.iso.date(),
     idempotencyKey: z.string().trim().min(8).max(128),
 });
@@ -34,17 +37,9 @@ function parsePeriod(period: string): Date {
 
 function invoiceClosingDate(period: string, closingDay: number): Date {
     const start = parsePeriod(period);
-    const last = new Date(Date.UTC(
-        start.getUTCFullYear(),
-        start.getUTCMonth() + 1,
-        0,
-    )).getUTCDate();
+    const last = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).getUTCDate();
 
-    return new Date(Date.UTC(
-        start.getUTCFullYear(),
-        start.getUTCMonth(),
-        Math.min(closingDay, last),
-    ));
+    return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), Math.min(closingDay, last)));
 }
 
 export async function getInvoicePaymentSummary(
@@ -82,12 +77,7 @@ export async function getInvoicePaymentSummary(
     return {
         invoice,
         payments,
-        summary: summarizeInvoicePayments(
-            invoice,
-            payments,
-            now,
-            invoiceClosingDate(period, card.closingDay),
-        ),
+        summary: summarizeInvoicePayments(invoice, payments, now, invoiceClosingDate(period, card.closingDay)),
     };
 }
 
@@ -121,21 +111,18 @@ export async function recordInvoicePayment(
     });
 
     if (existing) {
-        if (existing.period !== period
-            || existing.amountInCents !== amountInCents
-            || existing.paidAt.toISOString().slice(0, 10) !== payload.paidAt) {
+        if (
+            existing.period !== period ||
+            existing.amountInCents !== amountInCents ||
+            existing.paidAt.toISOString().slice(0, 10) !== payload.paidAt
+        ) {
             throw new ConflictError('Payment request key already used');
         }
 
         return existing;
     }
 
-    const { summary } = await getInvoicePaymentSummary(
-        database,
-        userId,
-        cardId,
-        period,
-    );
+    const { summary } = await getInvoicePaymentSummary(database, userId, cardId, period);
 
     if (amountInCents > summary.balanceInCents) {
         throw new ConflictError('Payment exceeds remaining invoice balance');

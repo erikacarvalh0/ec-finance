@@ -41,18 +41,14 @@ export function OccurrenceControl({
 
     function save() {
         return submit.run(async () => {
-            const actualAmountInCents = status === 'SETTLED'
-                ? optionalCents(amount)
-                : undefined;
+            const actualAmountInCents = status === 'SETTLED' ? optionalCents(amount) : undefined;
 
             await sendJson(`/api/forecast/${kind}/${encodeURIComponent(sourceId)}`, {
                 method: 'PATCH',
                 body: {
                     month,
                     status,
-                    ...(actualAmountInCents !== undefined
-                        ? { actualAmountInCents }
-                        : {}),
+                    ...(actualAmountInCents !== undefined ? { actualAmountInCents } : {}),
                 },
                 errorMessage: 'Não foi possível atualizar este lançamento.',
                 preferApiError: false,
@@ -69,7 +65,10 @@ export function OccurrenceControl({
                 aria-label="Status do lançamento"
                 options={OCCURRENCE_STATUSES.map((value) => ({ value, label: occurrenceStatusLabel(kind, value) }))}
                 value={status}
-                onValueChange={(value) => { setStatus(value as Status | ''); onDirty?.(true); }}
+                onValueChange={(value) => {
+                    setStatus(value as Status | '');
+                    onDirty?.(true);
+                }}
                 disabled={submit.pending}
                 required
             />
@@ -80,9 +79,14 @@ export function OccurrenceControl({
                     placeholder="Valor real (opcional)"
                     value={amount}
                     disabled={submit.pending}
-                    onChange={(event) => { setAmount(event.target.value); onDirty?.(true); }}
+                    onChange={(event) => {
+                        setAmount(event.target.value);
+                        onDirty?.(true);
+                    }}
                 />
-            ) : <span>Disponível após a realização</span>}
+            ) : (
+                <span>Disponível após a realização</span>
+            )}
             <Button
                 type="button"
                 size="sm"

@@ -16,7 +16,9 @@ describe('investment cashflow authorization', () => {
 
     it('creates a deposit for the authenticated owner only', async () => {
         await recordInvestmentCashflow(db, 'owner-a', 'investment-a', {
-            type: 'DEPOSIT', amountInCents: '75000', occurredAt: '2026-11-15',
+            type: 'DEPOSIT',
+            amountInCents: '75000',
+            occurredAt: '2026-11-15',
         });
 
         expect(findInvestment).toHaveBeenCalledWith({
@@ -36,22 +38,34 @@ describe('investment cashflow authorization', () => {
 
     it('blocks writes to another user investment', async () => {
         findInvestment.mockResolvedValue(null);
-        await expect(recordInvestmentCashflow(db, 'owner-a', 'private', {
-            type: 'WITHDRAWAL', amountInCents: '100', occurredAt: '2026-11-15',
-        })).rejects.toThrow('Investment not found');
+        await expect(
+            recordInvestmentCashflow(db, 'owner-a', 'private', {
+                type: 'WITHDRAWAL',
+                amountInCents: '100',
+                occurredAt: '2026-11-15',
+            }),
+        ).rejects.toThrow('Investment not found');
         expect(createCashflow).not.toHaveBeenCalled();
     });
 
-    it.each(['0', '-200', '1.5', '9999999999999999999999'])('rejects invalid cents %s', async amountInCents => {
-        await expect(recordInvestmentCashflow(db, 'owner-a', 'investment-a', {
-            type: 'DEPOSIT', amountInCents, occurredAt: '2026-11-15',
-        })).rejects.toThrow();
+    it.each(['0', '-200', '1.5', '9999999999999999999999'])('rejects invalid cents %s', async (amountInCents) => {
+        await expect(
+            recordInvestmentCashflow(db, 'owner-a', 'investment-a', {
+                type: 'DEPOSIT',
+                amountInCents,
+                occurredAt: '2026-11-15',
+            }),
+        ).rejects.toThrow();
         expect(createCashflow).not.toHaveBeenCalled();
     });
 
     it('rejects invalid cashflow dates', async () => {
-        await expect(recordInvestmentCashflow(db, 'owner-a', 'investment-a', {
-            type: 'DEPOSIT', amountInCents: '100', occurredAt: '2026-13-15',
-        })).rejects.toThrow();
+        await expect(
+            recordInvestmentCashflow(db, 'owner-a', 'investment-a', {
+                type: 'DEPOSIT',
+                amountInCents: '100',
+                occurredAt: '2026-13-15',
+            }),
+        ).rejects.toThrow();
     });
 });

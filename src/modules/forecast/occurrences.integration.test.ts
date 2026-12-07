@@ -71,16 +71,13 @@ describe('PostgreSQL forecast reconciliation', () => {
             actualAmountInCents: '2800',
         });
 
-        const months = await getUserCashflowForecast(
-            prisma,
-            ownerId,
-            new Date('2027-01-01T00:00:00.000Z'),
-            3,
-        );
+        const months = await getUserCashflowForecast(prisma, ownerId, new Date('2027-01-01T00:00:00.000Z'), 3);
 
-        expect(months.map((month) => month.expenses.find(
-            (item) => item.sourceId === expenseId,
-        )?.status)).toEqual(['PENDING', 'SETTLED', 'PENDING']);
+        expect(months.map((month) => month.expenses.find((item) => item.sourceId === expenseId)?.status)).toEqual([
+            'PENDING',
+            'SETTLED',
+            'PENDING',
+        ]);
         expect(months[1].settledExpenseInCents).toBe(BigInt(2800));
         expect(months[2].pendingExpenseInCents).toBe(BigInt(3000));
     });
@@ -91,31 +88,29 @@ describe('PostgreSQL forecast reconciliation', () => {
             status: 'CANCELED',
         });
 
-        const months = await getUserCashflowForecast(
-            prisma,
-            ownerId,
-            new Date('2027-01-01T00:00:00.000Z'),
-            3,
-        );
+        const months = await getUserCashflowForecast(prisma, ownerId, new Date('2027-01-01T00:00:00.000Z'), 3);
 
-        expect(months.map((month) => month.incomes.find(
-            (item) => item.sourceId === incomeId,
-        )?.status)).toEqual(['PENDING', 'CANCELED', 'PENDING']);
+        expect(months.map((month) => month.incomes.find((item) => item.sourceId === incomeId)?.status)).toEqual([
+            'PENDING',
+            'CANCELED',
+            'PENDING',
+        ]);
         expect(months[1].incomeTotalInCents).toBe(BigInt(0));
     });
 
     it('blocks writing an adjustment to an expense owned by another user', async () => {
-        await expect(updateForecastOccurrence(
-            prisma,
-            otherOwnerId,
-            'expense',
-            expenseId,
-            { month: '2027-01', status: 'SETTLED' },
-        )).rejects.toThrow('Forecast source not found');
+        await expect(
+            updateForecastOccurrence(prisma, otherOwnerId, 'expense', expenseId, {
+                month: '2027-01',
+                status: 'SETTLED',
+            }),
+        ).rejects.toThrow('Forecast source not found');
 
-        expect(await prisma.expenseOccurrence.count({
-            where: { userId: otherOwnerId },
-        })).toBe(0);
+        expect(
+            await prisma.expenseOccurrence.count({
+                where: { userId: otherOwnerId },
+            }),
+        ).toBe(0);
     });
 
     it('updates an existing occurrence instead of creating duplicates', async () => {
@@ -124,11 +119,13 @@ describe('PostgreSQL forecast reconciliation', () => {
             status: 'PENDING',
         });
 
-        expect(await prisma.expenseOccurrence.count({
-            where: {
-                expenseId,
-                dueMonth: new Date('2027-02-01T00:00:00.000Z'),
-            },
-        })).toBe(1);
+        expect(
+            await prisma.expenseOccurrence.count({
+                where: {
+                    expenseId,
+                    dueMonth: new Date('2027-02-01T00:00:00.000Z'),
+                },
+            }),
+        ).toBe(1);
     });
 });

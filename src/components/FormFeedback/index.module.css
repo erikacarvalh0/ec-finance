@@ -26,7 +26,12 @@
         line-height: 20px;
         font-weight: 600;
 
-        & svg { flex: 0 0 20px; }
-        & span { min-width: 0; overflow-wrap: anywhere; }
+        & svg {
+            flex: 0 0 20px;
+        }
+        & span {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
     }
 }

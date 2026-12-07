@@ -40,40 +40,40 @@ describe('manual transaction creation', () => {
             where: { id: 'category-a', userId: 'owner-a' },
             select: { id: true },
         });
-        expect(create).toHaveBeenCalledWith(expect.objectContaining({
-            data: expect.objectContaining({
-                userId: 'owner-a',
-                cardId: 'card-a',
-                categoryId: 'category-a',
-                amountInCents: BigInt(1250),
-                providerTransactionId: expect.stringMatching(/^manual:/),
+        expect(create).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({
+                    userId: 'owner-a',
+                    cardId: 'card-a',
+                    categoryId: 'category-a',
+                    amountInCents: BigInt(1250),
+                    providerTransactionId: expect.stringMatching(/^manual:/),
+                }),
             }),
-        }));
+        );
     });
 
     it('blocks cards belonging to another user before writing', async () => {
         findCard.mockResolvedValue(null);
 
-        await expect(createManualTransaction(database, 'owner-a', input)).rejects.toThrow(
-            'Credit card not found',
-        );
+        await expect(createManualTransaction(database, 'owner-a', input)).rejects.toThrow('Credit card not found');
         expect(create).not.toHaveBeenCalled();
     });
 
     it('blocks categories belonging to another user before writing', async () => {
         findCategory.mockResolvedValue(null);
 
-        await expect(createManualTransaction(database, 'owner-a', input)).rejects.toThrow(
-            'Category not found',
-        );
+        await expect(createManualTransaction(database, 'owner-a', input)).rejects.toThrow('Category not found');
         expect(create).not.toHaveBeenCalled();
     });
 
     it.each(['0', '-100', '1.25', 'abc'])('rejects invalid amount %s', async (amountInCents) => {
-        await expect(createManualTransaction(database, 'owner-a', {
-            ...input,
-            amountInCents,
-        })).rejects.toThrow();
+        await expect(
+            createManualTransaction(database, 'owner-a', {
+                ...input,
+                amountInCents,
+            }),
+        ).rejects.toThrow();
 
         expect(create).not.toHaveBeenCalled();
     });
@@ -85,9 +85,11 @@ describe('manual transaction creation', () => {
         });
 
         expect(findCategory).not.toHaveBeenCalled();
-        expect(create).toHaveBeenCalledWith(expect.objectContaining({
-            data: expect.objectContaining({ categoryId: null }),
-        }));
+        expect(create).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({ categoryId: null }),
+            }),
+        );
     });
     it('automatically marks a repeated merchant on the same card as fixed', async () => {
         findFixedRule.mockResolvedValue({ id: 'rule-a' });
@@ -107,19 +109,22 @@ describe('manual transaction creation', () => {
             },
             select: { id: true },
         });
-        expect(create).toHaveBeenCalledWith(expect.objectContaining({
-            data: expect.objectContaining({
-                isFixed: true,
+        expect(create).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({
+                    isFixed: true,
+                }),
             }),
-        }));
+        );
     });
 
     it('keeps unrecognized purchases variable', async () => {
         await createManualTransaction(database, 'owner-a', input);
 
-        expect(create).toHaveBeenCalledWith(expect.objectContaining({
-            data: expect.objectContaining({ isFixed: false }),
-        }));
+        expect(create).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({ isFixed: false }),
+            }),
+        );
     });
-
 });

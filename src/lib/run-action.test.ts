@@ -13,15 +13,37 @@ describe('runAction', () => {
     });
 
     it('maps domain errors to the API messages', async () => {
-        await expect(runAction(async () => { throw new UnauthorizedError(); })).resolves.toEqual({ ok: false, error: 'Unauthorized' });
-        await expect(runAction(async () => { throw new NotFoundError('Category not found'); })).resolves.toEqual({ ok: false, error: 'Category not found' });
-        await expect(runAction(async () => { throw new ConflictError('Conflito'); })).resolves.toEqual({ ok: false, error: 'Conflito' });
-        await expect(runAction(async () => { z.string().parse(1); }, { invalidMessage: 'Invalid expense' }))
-            .resolves.toEqual({ ok: false, error: 'Invalid expense' });
+        await expect(
+            runAction(async () => {
+                throw new UnauthorizedError();
+            }),
+        ).resolves.toEqual({ ok: false, error: 'Unauthorized' });
+        await expect(
+            runAction(async () => {
+                throw new NotFoundError('Category not found');
+            }),
+        ).resolves.toEqual({ ok: false, error: 'Category not found' });
+        await expect(
+            runAction(async () => {
+                throw new ConflictError('Conflito');
+            }),
+        ).resolves.toEqual({ ok: false, error: 'Conflito' });
+        await expect(
+            runAction(
+                async () => {
+                    z.string().parse(1);
+                },
+                { invalidMessage: 'Invalid expense' },
+            ),
+        ).resolves.toEqual({ ok: false, error: 'Invalid expense' });
     });
 
     it('rethrows unexpected errors', async () => {
-        await expect(runAction(async () => { throw new Error('db down'); })).rejects.toThrow('db down');
+        await expect(
+            runAction(async () => {
+                throw new Error('db down');
+            }),
+        ).rejects.toThrow('db down');
     });
 });
 

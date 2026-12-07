@@ -56,29 +56,31 @@ describe('PostgreSQL financial goal tenant isolation', () => {
     it('does not reveal another user goals through the service', async () => {
         const goals = await listFinancialGoals(prisma, otherId);
         expect(goals).toEqual([]);
-        expect((await listFinancialGoals(prisma, ownerId)).map((goal) => goal.id))
-            .toContain(goalId);
+        expect((await listFinancialGoals(prisma, ownerId)).map((goal) => goal.id)).toContain(goalId);
     });
 
     it('rejects invalid amounts without inserting a record', async () => {
         const before = await prisma.financialGoal.count({ where: { userId: ownerId } });
-        await expect(createFinancialGoal(prisma, ownerId, {
-            name: 'Invalid',
-            targetInCents: '100',
-            savedInCents: '101',
-        })).rejects.toThrow();
-        expect(await prisma.financialGoal.count({ where: { userId: ownerId } }))
-            .toBe(before);
+        await expect(
+            createFinancialGoal(prisma, ownerId, {
+                name: 'Invalid',
+                targetInCents: '100',
+                savedInCents: '101',
+            }),
+        ).rejects.toThrow();
+        expect(await prisma.financialGoal.count({ where: { userId: ownerId } })).toBe(before);
     });
 
     it('prevents direct records with an unknown owner at the database layer', async () => {
-        await expect(prisma.financialGoal.create({
-            data: {
-                userId: 'nonexistent-owner',
-                name: 'Orphan goal',
-                targetInCents: BigInt(100),
-                savedInCents: BigInt(0),
-            },
-        })).rejects.toThrow();
+        await expect(
+            prisma.financialGoal.create({
+                data: {
+                    userId: 'nonexistent-owner',
+                    name: 'Orphan goal',
+                    targetInCents: BigInt(100),
+                    savedInCents: BigInt(0),
+                },
+            }),
+        ).rejects.toThrow();
     });
 });

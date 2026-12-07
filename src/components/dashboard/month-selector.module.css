@@ -16,7 +16,8 @@
     }
 
     & .month-selector__value {
-        padding: var(--gridSizeDefault, var(--finance-space-8)) var(--gridSize3x, var(--finance-space-24)) var(--gridSizeSmall, var(--finance-space-4)) 0;
+        padding: var(--gridSizeDefault, var(--finance-space-8)) var(--gridSize3x, var(--finance-space-24))
+            var(--gridSizeSmall, var(--finance-space-4)) 0;
         color: var(--finance-ink);
         text-transform: capitalize;
     }

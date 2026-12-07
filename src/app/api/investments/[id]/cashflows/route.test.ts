@@ -55,12 +55,15 @@ describe('investment cashflow API', () => {
             occurredAt: new Date('2026-11-15T00:00:00.000Z'),
         });
 
-        const response = await POST(request({
-            type: 'DEPOSIT',
-            amountInCents: '12005',
-            occurredAt: '2026-11-15',
-            userId: 'malicious-owner',
-        }), context);
+        const response = await POST(
+            request({
+                type: 'DEPOSIT',
+                amountInCents: '12005',
+                occurredAt: '2026-11-15',
+                userId: 'malicious-owner',
+            }),
+            context,
+        );
 
         expect(response.status).toBe(201);
         expect(mocks.recordInvestmentCashflow).toHaveBeenCalledWith(

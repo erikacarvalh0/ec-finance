@@ -61,9 +61,10 @@ function buildUpdate(kind: 'expense' | 'income', type: string, values: FormData)
             installments: Number(values.get('installments')),
             ...(values.get('categoryId') ? { categoryId: String(values.get('categoryId')) } : {}),
             ...(values.get('date') ? { date: String(values.get('date')) } : {}),
-            endsOn: type === 'FIXED' && Number(values.get('installments')) === 1
-                ? String(values.get('endsOn')) || null
-                : null,
+            endsOn:
+                type === 'FIXED' && Number(values.get('installments')) === 1
+                    ? String(values.get('endsOn')) || null
+                    : null,
         };
     }
 
@@ -73,10 +74,12 @@ function buildUpdate(kind: 'expense' | 'income', type: string, values: FormData)
         ...(values.has('categoryId') ? { categoryId: String(values.get('categoryId')) || null } : {}),
         ...(values.get('description') ? { description: String(values.get('description')) } : {}),
         ...(values.get('date') ? { date: String(values.get('date')) } : {}),
-        ...(type === 'RECURRING' ? {
-            ...(values.get('responsible') ? { responsible: String(values.get('responsible')) } : {}),
-            endsOn: String(values.get('endsOn')) || null,
-        } : {}),
+        ...(type === 'RECURRING'
+            ? {
+                  ...(values.get('responsible') ? { responsible: String(values.get('responsible')) } : {}),
+                  endsOn: String(values.get('endsOn')) || null,
+              }
+            : {}),
     };
 }
 
@@ -103,17 +106,25 @@ export function RecordEditForm({
         const route = record.kind === 'expense' ? 'expenses' : 'incomes';
 
         if (record.kind === 'income') {
-            await submit.run(async () => {
-                const rows = unwrapActionResult(
-                    await updateIncomeAction(record.id, buildUpdate(record.kind, type, values), searchParams?.toString() ?? ''),
-                    'Não foi possível atualizar.',
-                );
-                // Replaces the row right away (or drops it if it left the current filters).
-                if (rows) updateIncomes({ remove: [record.id], upsert: withPendingActions<IncomeHistoryRow>(rows) });
-                setExpanded(false);
-                onSuccess?.();
-                return 'Alterações salvas.';
-            }, { refresh: 'action' });
+            await submit.run(
+                async () => {
+                    const rows = unwrapActionResult(
+                        await updateIncomeAction(
+                            record.id,
+                            buildUpdate(record.kind, type, values),
+                            searchParams?.toString() ?? '',
+                        ),
+                        'Não foi possível atualizar.',
+                    );
+                    // Replaces the row right away (or drops it if it left the current filters).
+                    if (rows)
+                        updateIncomes({ remove: [record.id], upsert: withPendingActions<IncomeHistoryRow>(rows) });
+                    setExpanded(false);
+                    onSuccess?.();
+                    return 'Alterações salvas.';
+                },
+                { refresh: 'action' },
+            );
             return;
         }
 
@@ -132,12 +143,24 @@ export function RecordEditForm({
     return (
         <div className={inline ? styles['record-editor'] : 'record-editor'}>
             {!inline && (
-                <Button type="button" variant="secondary" size="sm" onClick={() => { submit.clear(); setExpanded(!expanded); }}>
+                <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                        submit.clear();
+                        setExpanded(!expanded);
+                    }}
+                >
                     {expanded ? 'Fechar' : 'Editar'}
                 </Button>
             )}
             {(inline || expanded) && (
-                <form onChange={submit.clear} className={inline ? styles['record-editor__form'] : 'finance-form'} onSubmit={save}>
+                <form
+                    onChange={submit.clear}
+                    className={inline ? styles['record-editor__form'] : 'finance-form'}
+                    onSubmit={save}
+                >
                     <label className={inline ? styles['record-editor__description'] : undefined}>
                         Descrição
                         <Input
@@ -215,14 +238,20 @@ export function RecordEditForm({
                             <Input name="responsible" defaultValue={record.responsible} />
                         </label>
                     )}
-                    {(record.kind === 'expense' && type === 'FIXED'
-                        || record.kind === 'income' && type === 'RECURRING') && (
+                    {((record.kind === 'expense' && type === 'FIXED') ||
+                        (record.kind === 'income' && type === 'RECURRING')) && (
                         <label>
                             Encerrar recorrência em
                             <Input name="endsOn" type="date" defaultValue={record.endsOn} />
                         </label>
                     )}
-                    <Button className={inline ? styles['record-editor__submit'] : undefined} type="submit" disabled={submit.pending}>Salvar alterações</Button>
+                    <Button
+                        className={inline ? styles['record-editor__submit'] : undefined}
+                        type="submit"
+                        disabled={submit.pending}
+                    >
+                        Salvar alterações
+                    </Button>
                 </form>
             )}
             <span role="status">{submit.error}</span>

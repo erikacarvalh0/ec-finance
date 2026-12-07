@@ -48,8 +48,7 @@ function lastDay(year: number, monthIndex: number): number {
 }
 
 function monthOffset(from: Date, to: Date): number {
-    return (to.getUTCFullYear() - from.getUTCFullYear()) * 12
-        + to.getUTCMonth() - from.getUTCMonth();
+    return (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + to.getUTCMonth() - from.getUTCMonth();
 }
 
 function validDay(day: number | null): day is number {
@@ -77,55 +76,35 @@ export function getInvoicePeriod(date: Date, closingDay: number): string {
     }
 
     const start = monthStart(date);
-    const closingDate = Math.min(
-        closingDay,
-        lastDay(start.getUTCFullYear(), start.getUTCMonth()),
-    );
-    const periodStart = date.getUTCDate() > closingDate
-        ? addMonthsClamped(start, 1)
-        : start;
+    const closingDate = Math.min(closingDay, lastDay(start.getUTCFullYear(), start.getUTCMonth()));
+    const periodStart = date.getUTCDate() > closingDate ? addMonthsClamped(start, 1) : start;
 
     return monthKey(periodStart);
 }
 
-export function getInvoiceDueDate(
-    period: string,
-    closingDay: number,
-    dueDay: number,
-): Date {
+export function getInvoiceDueDate(period: string, closingDay: number, dueDay: number): Date {
     const start = validMonth(period);
 
     if (!validDay(closingDay) || !validDay(dueDay)) {
         throw new Error('Invalid billing cycle');
     }
 
-    const closing = Math.min(
-        closingDay,
-        lastDay(start.getUTCFullYear(), start.getUTCMonth()),
-    );
-    const thisMonthDue = Math.min(
-        dueDay,
-        lastDay(start.getUTCFullYear(), start.getUTCMonth()),
-    );
+    const closing = Math.min(closingDay, lastDay(start.getUTCFullYear(), start.getUTCMonth()));
+    const thisMonthDue = Math.min(dueDay, lastDay(start.getUTCFullYear(), start.getUTCMonth()));
 
     if (thisMonthDue > closing) {
-        return new Date(Date.UTC(
-            start.getUTCFullYear(),
-            start.getUTCMonth(),
-            thisMonthDue,
-        ));
+        return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), thisMonthDue));
     }
 
     const nextMonth = addMonthsClamped(start, 1);
 
-    return new Date(Date.UTC(
-        nextMonth.getUTCFullYear(),
-        nextMonth.getUTCMonth(),
-        Math.min(
-            dueDay,
-            lastDay(nextMonth.getUTCFullYear(), nextMonth.getUTCMonth()),
+    return new Date(
+        Date.UTC(
+            nextMonth.getUTCFullYear(),
+            nextMonth.getUTCMonth(),
+            Math.min(dueDay, lastDay(nextMonth.getUTCFullYear(), nextMonth.getUTCMonth())),
         ),
-    ));
+    );
 }
 
 export function buildCardInvoice(
@@ -141,9 +120,7 @@ export function buildCardInvoice(
     }
 
     const lines: InvoiceLine[] = [];
-    const linkedIds = new Set(
-        expenses.map((expense) => expense.linkedTransactionId).filter(Boolean),
-    );
+    const linkedIds = new Set(expenses.map((expense) => expense.linkedTransactionId).filter(Boolean));
 
     for (const purchase of purchases) {
         if (getInvoicePeriod(purchase.occurredAt, card.closingDay) !== period) {
@@ -166,10 +143,7 @@ export function buildCardInvoice(
             continue;
         }
 
-        const startingPeriod = getInvoicePeriod(
-            expense.date ?? expense.createdAt,
-            card.closingDay,
-        );
+        const startingPeriod = getInvoicePeriod(expense.date ?? expense.createdAt, card.closingDay);
         const installment = monthOffset(validMonth(startingPeriod), target);
 
         if (installment < 0 || installment >= expense.installments) {
@@ -183,12 +157,8 @@ export function buildCardInvoice(
         lines.push({
             id: `${expense.id}:${installment + 1}`,
             description: expense.description,
-            amountInCents: base + (
-                BigInt(installment) < remainder ? BigInt(1) : BigInt(0)
-            ),
-            installmentLabel: expense.installments > 1
-                ? `${installment + 1}/${expense.installments}`
-                : null,
+            amountInCents: base + (BigInt(installment) < remainder ? BigInt(1) : BigInt(0)),
+            installmentLabel: expense.installments > 1 ? `${installment + 1}/${expense.installments}` : null,
             source: 'MANUAL',
             date: expense.date ?? expense.createdAt,
             category: expense.category?.name,
@@ -201,9 +171,6 @@ export function buildCardInvoice(
         closingDay: card.closingDay,
         dueDate: getInvoiceDueDate(period, card.closingDay, card.dueDay),
         lines,
-        totalInCents: lines.reduce(
-            (total, line) => total + line.amountInCents,
-            BigInt(0),
-        ),
+        totalInCents: lines.reduce((total, line) => total + line.amountInCents, BigInt(0)),
     };
 }

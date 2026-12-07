@@ -27,8 +27,20 @@ export function NewCategoryForm() {
                 errorMessage: 'Não foi possível cadastrar a categoria.',
             });
             // Shown in the budget table right away, sorted by name like the page (see live-list).
-            const created = await response.json().catch(() => null) as { category?: { id: string; name: string } } | null;
-            if (created?.category) pushCategories([{ id: created.category.id, order: created.category.name, name: created.category.name, spent: '0', limit: null, simulated: null }]);
+            const created = (await response.json().catch(() => null)) as {
+                category?: { id: string; name: string };
+            } | null;
+            if (created?.category)
+                pushCategories([
+                    {
+                        id: created.category.id,
+                        order: created.category.name,
+                        name: created.category.name,
+                        spent: '0',
+                        limit: null,
+                        simulated: null,
+                    },
+                ]);
             form.reset();
             return 'Categoria criada.';
         });
@@ -40,7 +52,9 @@ export function NewCategoryForm() {
                 Nova categoria
                 <Input name="name" placeholder="Mercado" maxLength={100} required />
             </label>
-            <Button type="submit" disabled={submit.pending}>Adicionar categoria</Button>
+            <Button type="submit" disabled={submit.pending}>
+                Adicionar categoria
+            </Button>
             <span role="status">{submit.error}</span>
             <FormFeedback message={submit.success} />
         </form>
@@ -91,7 +105,9 @@ export function BudgetLimitForm({
                     required
                 />
             </label>
-            <Button size="sm" type="submit" disabled={submit.pending}>Salvar limite</Button>
+            <Button size="sm" type="submit" disabled={submit.pending}>
+                Salvar limite
+            </Button>
             <span role="status">{submit.error}</span>
             <FormFeedback message={submit.success} />
         </form>

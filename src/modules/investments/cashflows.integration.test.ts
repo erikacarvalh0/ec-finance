@@ -83,45 +83,54 @@ describe('PostgreSQL investment cashflows', () => {
 
         expect(cashflows.map((flow) => flow.id)).toEqual([deposit.id, withdrawal.id]);
         expect(valuations).toHaveLength(2);
-        expect(summarizeInvestmentPerformance(valuations, cashflows))
-            .toEqual({
-                currentBalanceInCents: BigInt(125000),
-                depositedInCents: BigInt(20000),
-                withdrawnInCents: BigInt(5000),
-                netCashflowInCents: BigInt(15000),
-                estimatedGainInCents: BigInt(10000),
-            });
+        expect(summarizeInvestmentPerformance(valuations, cashflows)).toEqual({
+            currentBalanceInCents: BigInt(125000),
+            depositedInCents: BigInt(20000),
+            withdrawnInCents: BigInt(5000),
+            netCashflowInCents: BigInt(15000),
+            estimatedGainInCents: BigInt(10000),
+        });
     });
 
     it('prevents cross-user writes in service and composite database constraints', async () => {
-        await expect(recordInvestmentCashflow(prisma, otherId, investmentId, {
-            type: 'DEPOSIT', amountInCents: '100', occurredAt: '2026-11-15',
-        })).rejects.toThrow('Investment not found');
+        await expect(
+            recordInvestmentCashflow(prisma, otherId, investmentId, {
+                type: 'DEPOSIT',
+                amountInCents: '100',
+                occurredAt: '2026-11-15',
+            }),
+        ).rejects.toThrow('Investment not found');
 
-        await expect(prisma.investmentCashflow.create({
-            data: {
-                userId: otherId,
-                investmentId,
-                type: 'WITHDRAWAL',
-                amountInCents: BigInt(100),
-                occurredAt: new Date('2026-11-15T00:00:00.000Z'),
-            },
-        })).rejects.toThrow();
+        await expect(
+            prisma.investmentCashflow.create({
+                data: {
+                    userId: otherId,
+                    investmentId,
+                    type: 'WITHDRAWAL',
+                    amountInCents: BigInt(100),
+                    occurredAt: new Date('2026-11-15T00:00:00.000Z'),
+                },
+            }),
+        ).rejects.toThrow();
 
-        expect(await prisma.investmentCashflow.count({
-            where: { userId: otherId },
-        })).toBe(0);
+        expect(
+            await prisma.investmentCashflow.count({
+                where: { userId: otherId },
+            }),
+        ).toBe(0);
     });
 
     it('rejects zero or negative investment cashflows at the database level', async () => {
-        await expect(prisma.investmentCashflow.create({
-            data: {
-                userId: ownerId,
-                investmentId,
-                type: 'DEPOSIT',
-                amountInCents: BigInt(0),
-                occurredAt: new Date('2026-11-15T00:00:00.000Z'),
-            },
-        })).rejects.toThrow();
+        await expect(
+            prisma.investmentCashflow.create({
+                data: {
+                    userId: ownerId,
+                    investmentId,
+                    type: 'DEPOSIT',
+                    amountInCents: BigInt(0),
+                    occurredAt: new Date('2026-11-15T00:00:00.000Z'),
+                },
+            }),
+        ).rejects.toThrow();
     });
 });

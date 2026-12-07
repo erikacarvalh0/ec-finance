@@ -2,10 +2,15 @@ import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
-const movementSchema = z.object({
-    type: z.enum(['DEPOSIT', 'WITHDRAWAL']),
-    amountInCents: z.string().regex(/^[1-9][0-9]*$/).max(19),
-}).strict();
+const movementSchema = z
+    .object({
+        type: z.enum(['DEPOSIT', 'WITHDRAWAL']),
+        amountInCents: z
+            .string()
+            .regex(/^[1-9][0-9]*$/)
+            .max(19),
+    })
+    .strict();
 
 export function parseGoalMovement(input: unknown) {
     const parsed = movementSchema.parse(input);
@@ -36,9 +41,10 @@ export async function recordGoalMovement(
                     : { savedInCents: { lte: BigInt('9223372036854775807') - parsed.amountInCents } }),
             },
             data: {
-                savedInCents: parsed.type === 'DEPOSIT'
-                    ? { increment: parsed.amountInCents }
-                    : { decrement: parsed.amountInCents },
+                savedInCents:
+                    parsed.type === 'DEPOSIT'
+                        ? { increment: parsed.amountInCents }
+                        : { decrement: parsed.amountInCents },
             },
         });
         if (changed.count !== 1) {
@@ -46,7 +52,10 @@ export async function recordGoalMovement(
         }
         return transaction.financialGoalMovement.create({
             data: {
-                userId, goalId, type: parsed.type, amountInCents: parsed.amountInCents,
+                userId,
+                goalId,
+                type: parsed.type,
+                amountInCents: parsed.amountInCents,
             },
         });
     });
@@ -61,7 +70,8 @@ export async function listGoalMovements(
         throw new Error('Authenticated user and goal are required');
     }
     const goal = await database.financialGoal.findFirst({
-        where: { id: goalId, userId }, select: { id: true },
+        where: { id: goalId, userId },
+        select: { id: true },
     });
     if (!goal) throw new NotFoundError('Goal not found');
     return database.financialGoalMovement.findMany({

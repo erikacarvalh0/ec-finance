@@ -19,10 +19,16 @@ describe('bulk classification transaction', () => {
         const foreign = await prisma.user.create({ data: { email: randomUUID() + '@example.test' } });
         users.push(foreign.id);
         const category = await prisma.category.create({ data: { userId: owner.id, name: 'Food' } });
-        const create = (userId: string) => prisma.expense.create({ data: {
-            userId, description: 'Purchase', amountInCents: BigInt(100),
-            paymentMethod: 'PIX', type: 'VARIABLE',
-        } });
+        const create = (userId: string) =>
+            prisma.expense.create({
+                data: {
+                    userId,
+                    description: 'Purchase',
+                    amountInCents: BigInt(100),
+                    paymentMethod: 'PIX',
+                    type: 'VARIABLE',
+                },
+            });
         const a = await create(owner.id);
         const b = await create(foreign.id);
         await expect(bulkReclassifyExpenses(prisma, owner.id, [a.id, b.id], category.id)).rejects.toThrow();

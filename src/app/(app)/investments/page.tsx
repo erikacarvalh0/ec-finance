@@ -19,75 +19,179 @@ import { investmentRowData, loadPortfolio, matchesInvestmentFilters, type Invest
 import { currentDate, currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 
-
 // Temporarily disabled pending review in issue #250.
 const projectionEnabled = false;
 
 export const dynamic = 'force-dynamic';
 
-export default async function InvestmentsPage({searchParams}: {searchParams: Promise<InvestmentsSearchParams>}) {
+export default async function InvestmentsPage({ searchParams }: { searchParams: Promise<InvestmentsSearchParams> }) {
     const user = await requirePageUser();
 
     const now = new Date();
     const investments = await loadPortfolio(prisma, user.id, now);
-    const assumptions = projectionEnabled ? await prisma.investmentProjectionAssumption.findMany({where:{userId:user.id},select:{investmentId:true,scenario:true,assumptions:true}}) : [];
-    const projectionItems = investments.map(i=>({id:i.id,name:i.name,assumptions:Object.fromEntries(assumptions.filter(a=>a.investmentId===i.id).map(a=>[a.scenario,parseProjectionAssumptions(a.assumptions)]))}));
+    const assumptions = projectionEnabled
+        ? await prisma.investmentProjectionAssumption.findMany({
+              where: { userId: user.id },
+              select: { investmentId: true, scenario: true, assumptions: true },
+          })
+        : [];
+    const projectionItems = investments.map((i) => ({
+        id: i.id,
+        name: i.name,
+        assumptions: Object.fromEntries(
+            assumptions
+                .filter((a) => a.investmentId === i.id)
+                .map((a) => [a.scenario, parseProjectionAssumptions(a.assumptions)]),
+        ),
+    }));
     const portfolio = summarizeInvestmentPortfolio(investments);
     const charts = portfolioCharts(investments, now);
     const filters = await searchParams;
-    const institutions = [...new Set(investments.flatMap(i=>i.institution ? [i.institution] : []))].sort();
+    const institutions = [...new Set(investments.flatMap((i) => (i.institution ? [i.institution] : [])))].sort();
     const thisMonth = currentMonthStart(now);
     const start = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() - 11, 1));
-    const visible = investments.filter(i=>matchesInvestmentFilters(i, filters, now));
-    const latest = (i: typeof investments[number]) => i.snapshots.reduce<typeof i.snapshots[number] | null>((a,v)=>!a||v.recordedAt>a.recordedAt?v:a,null);
-    visible.sort((a,b)=>{const av=latest(a),bv=latest(b); if(filters.sort==='balance') return av&&bv?(av.amountInCents===bv.amountInCents?0:av.amountInCents>bv.amountInCents?-1:1):av?-1:bv?1:0; if(filters.sort==='valuation') return (bv?.recordedAt.getTime()??0)-(av?.recordedAt.getTime()??0); return a.name.localeCompare(b.name,'pt-BR');});
-    const flows = investments.flatMap(i=>i.cashflows).filter(c=>c.occurredAt>=start);
-    const sum = (type:string) => flows.filter(c=>c.type===type).reduce((total,c)=>total+c.amountInCents,BigInt(0));
-    const size = [10,25,50].includes(Number(filters.size)) ? Number(filters.size) : 10;
-    const pages = Math.max(1,Math.ceil(visible.length/size));
-    const page = Math.min(pages,Math.max(1,Math.floor(Number(filters.page)||1)));
-    const href = (p:number) => '/investments?'+new URLSearchParams({...Object.fromEntries(Object.entries(filters).filter(([,v])=>typeof v==='string')) as Record<string,string>,page:String(p),size:String(size)}).toString();
+    const visible = investments.filter((i) => matchesInvestmentFilters(i, filters, now));
+    const latest = (i: (typeof investments)[number]) =>
+        i.snapshots.reduce<(typeof i.snapshots)[number] | null>(
+            (a, v) => (!a || v.recordedAt > a.recordedAt ? v : a),
+            null,
+        );
+    visible.sort((a, b) => {
+        const av = latest(a),
+            bv = latest(b);
+        if (filters.sort === 'balance')
+            return av && bv
+                ? av.amountInCents === bv.amountInCents
+                    ? 0
+                    : av.amountInCents > bv.amountInCents
+                      ? -1
+                      : 1
+                : av
+                  ? -1
+                  : bv
+                    ? 1
+                    : 0;
+        if (filters.sort === 'valuation') return (bv?.recordedAt.getTime() ?? 0) - (av?.recordedAt.getTime() ?? 0);
+        return a.name.localeCompare(b.name, 'pt-BR');
+    });
+    const flows = investments.flatMap((i) => i.cashflows).filter((c) => c.occurredAt >= start);
+    const sum = (type: string) =>
+        flows.filter((c) => c.type === type).reduce((total, c) => total + c.amountInCents, BigInt(0));
+    const size = [10, 25, 50].includes(Number(filters.size)) ? Number(filters.size) : 10;
+    const pages = Math.max(1, Math.ceil(visible.length / size));
+    const page = Math.min(pages, Math.max(1, Math.floor(Number(filters.page) || 1)));
+    const href = (p: number) =>
+        '/investments?' +
+        new URLSearchParams({
+            ...(Object.fromEntries(Object.entries(filters).filter(([, v]) => typeof v === 'string')) as Record<
+                string,
+                string
+            >),
+            page: String(p),
+            size: String(size),
+        }).toString();
     return (
         <>
             <div className={`finance-page ${styles.investments}`}>
-            <header className={styles.header}><div><h1>Investimentos</h1><p>Acompanhe sua carteira de investimentos.</p></div><InvestmentRegistrationDialog institutions={institutions}/></header>
-            <IndicatorGrid label="Indicadores de investimentos">
-                <IndicatorCard
-                    title={portfolio.unvaluedCount ? 'Patrimônio parcial' : 'Patrimônio informado'}
-                    value={portfolio.valuedCount ? formatCurrency(portfolio.totalInCents) : '—'}
-                    icon="investment"
-                    highlighted
-                />
-                <IndicatorCard
-                    title="Aportes no período"
-                    value={formatCurrency(sum('DEPOSIT'))}
-                    icon="deposit"
-                    detail="Últimos 12 meses"
-                />
-                <IndicatorCard
-                    title="Resgates no período"
-                    value={formatCurrency(sum('WITHDRAWAL'))}
-                    icon="withdrawal"
-                    detail="Últimos 12 meses"
-                />
-            </IndicatorGrid>
-            <PortfolioCharts data={charts}/>
-            {projectionEnabled && <PortfolioProjection items={projectionItems} today={currentDate(now)}/> }
-            <section className={styles.panel}>
-                <h2>Carteira de investimentos</h2>
-                <p>{visible.length} {visible.length === 1 ? 'investimento' : 'investimentos'}</p>
-                <InvestmentFilters key={JSON.stringify(filters)} filters={filters} institutions={institutions} size={size}/>
-                <div className={styles.scroll} role="region" aria-label="Carteira de investimentos" tabIndex={0}><table><thead><tr>{['Nome / produto','Tipo','Instituição','Último saldo','Avaliado em','Participação','Status','Ações'].map(t=><th key={t} scope="col">{t}</th>)}</tr></thead><tbody><LiveRows liveKey={LIVE_LISTS.investments} rows={visible.slice((page-1)*size,page*size).map(i=>investmentRow(investmentRowData(i,{totalInCents:portfolio.totalInCents,now})))} /></tbody></table></div>
-                <footer className={styles['investments__footer']}>
-                <InvestmentPageSize size={size} query={href(page).split('?')[1] ?? ''} />
-                <span>Exibindo {visible.length ? (page - 1) * size + 1 : 0}–{Math.min(page * size, visible.length)} de {visible.length} investimentos</span>
-                {pages>1&&<nav aria-label="Paginação">{page>1&&<Link href={href(page-1)}>Anterior</Link>} <span>Página {page} de {pages}</span> {page<pages&&<Link href={href(page+1)}>Próxima</Link>}</nav>}
-                </footer>
-                {!visible.length&&<p>{investments.length ? 'Nenhum investimento corresponde aos filtros.' : 'Nenhum investimento cadastrado.'}</p>}
-            </section>
-            {investments.length === 0 && (
-                <p>Cadastre sua primeira caixinha ou outro investimento.</p>
-            )}
+                <header className={styles.header}>
+                    <div>
+                        <h1>Investimentos</h1>
+                        <p>Acompanhe sua carteira de investimentos.</p>
+                    </div>
+                    <InvestmentRegistrationDialog institutions={institutions} />
+                </header>
+                <IndicatorGrid label="Indicadores de investimentos">
+                    <IndicatorCard
+                        title={portfolio.unvaluedCount ? 'Patrimônio parcial' : 'Patrimônio informado'}
+                        value={portfolio.valuedCount ? formatCurrency(portfolio.totalInCents) : '—'}
+                        icon="investment"
+                        highlighted
+                    />
+                    <IndicatorCard
+                        title="Aportes no período"
+                        value={formatCurrency(sum('DEPOSIT'))}
+                        icon="deposit"
+                        detail="Últimos 12 meses"
+                    />
+                    <IndicatorCard
+                        title="Resgates no período"
+                        value={formatCurrency(sum('WITHDRAWAL'))}
+                        icon="withdrawal"
+                        detail="Últimos 12 meses"
+                    />
+                </IndicatorGrid>
+                <PortfolioCharts data={charts} />
+                {projectionEnabled && <PortfolioProjection items={projectionItems} today={currentDate(now)} />}
+                <section className={styles.panel}>
+                    <h2>Carteira de investimentos</h2>
+                    <p>
+                        {visible.length} {visible.length === 1 ? 'investimento' : 'investimentos'}
+                    </p>
+                    <InvestmentFilters
+                        key={JSON.stringify(filters)}
+                        filters={filters}
+                        institutions={institutions}
+                        size={size}
+                    />
+                    <div className={styles.scroll} role="region" aria-label="Carteira de investimentos" tabIndex={0}>
+                        <table>
+                            <thead>
+                                <tr>
+                                    {[
+                                        'Nome / produto',
+                                        'Tipo',
+                                        'Instituição',
+                                        'Último saldo',
+                                        'Avaliado em',
+                                        'Participação',
+                                        'Status',
+                                        'Ações',
+                                    ].map((t) => (
+                                        <th key={t} scope="col">
+                                            {t}
+                                        </th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <LiveRows
+                                    liveKey={LIVE_LISTS.investments}
+                                    rows={visible
+                                        .slice((page - 1) * size, page * size)
+                                        .map((i) =>
+                                            investmentRow(
+                                                investmentRowData(i, { totalInCents: portfolio.totalInCents, now }),
+                                            ),
+                                        )}
+                                />
+                            </tbody>
+                        </table>
+                    </div>
+                    <footer className={styles['investments__footer']}>
+                        <InvestmentPageSize size={size} query={href(page).split('?')[1] ?? ''} />
+                        <span>
+                            Exibindo {visible.length ? (page - 1) * size + 1 : 0}–
+                            {Math.min(page * size, visible.length)} de {visible.length} investimentos
+                        </span>
+                        {pages > 1 && (
+                            <nav aria-label="Paginação">
+                                {page > 1 && <Link href={href(page - 1)}>Anterior</Link>}{' '}
+                                <span>
+                                    Página {page} de {pages}
+                                </span>{' '}
+                                {page < pages && <Link href={href(page + 1)}>Próxima</Link>}
+                            </nav>
+                        )}
+                    </footer>
+                    {!visible.length && (
+                        <p>
+                            {investments.length
+                                ? 'Nenhum investimento corresponde aos filtros.'
+                                : 'Nenhum investimento cadastrado.'}
+                        </p>
+                    )}
+                </section>
+                {investments.length === 0 && <p>Cadastre sua primeira caixinha ou outro investimento.</p>}
             </div>
         </>
     );

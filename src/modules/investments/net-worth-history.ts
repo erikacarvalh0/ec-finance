@@ -14,7 +14,8 @@ export function summarizeNetWorthHistory(snapshots: Snapshot[]) {
             latest.set(period, snapshot);
         }
     }
-    return Array.from(latest.entries()).sort(([a], [b]) => a.localeCompare(b))
+    return Array.from(latest.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
         .map(([period, snapshot]) => ({
             period,
             recordedAt: snapshot.recordedAt,

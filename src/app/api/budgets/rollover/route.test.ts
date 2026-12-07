@@ -12,9 +12,11 @@ import { NotFoundError } from '@/lib/errors';
 import { POST } from './route';
 
 const input = { categoryId: 'food', period: '2027-01', capInCents: '3000' };
-const request = () => new Request('http://localhost/api/budgets/rollover', {
-    method: 'POST', body: JSON.stringify(input),
-});
+const request = () =>
+    new Request('http://localhost/api/budgets/rollover', {
+        method: 'POST',
+        body: JSON.stringify(input),
+    });
 
 describe('budget rollover API', () => {
     beforeEach(() => {
@@ -40,8 +42,15 @@ describe('budget rollover API', () => {
     it('returns 404 for missing or foreign targets and 400 for malformed JSON', async () => {
         mocks.apply.mockRejectedValue(new NotFoundError('Budget not found'));
         expect((await POST(request())).status).toBe(404);
-        expect((await POST(new Request('http://localhost/api/budgets/rollover', {
-            method: 'POST', body: '{',
-        }))).status).toBe(400);
+        expect(
+            (
+                await POST(
+                    new Request('http://localhost/api/budgets/rollover', {
+                        method: 'POST',
+                        body: '{',
+                    }),
+                )
+            ).status,
+        ).toBe(400);
     });
 });

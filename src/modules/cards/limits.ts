@@ -5,7 +5,10 @@ import { NotFoundError, ValidationError } from '@/lib/errors';
 type Database = Pick<PrismaClient, 'creditCard' | 'transaction' | 'expense' | 'invoicePayment'>;
 
 const limitSchema = z.object({
-    creditLimitInCents: z.string().regex(/^[1-9][0-9]*$/).max(18),
+    creditLimitInCents: z
+        .string()
+        .regex(/^[1-9][0-9]*$/)
+        .max(18),
 });
 
 export function calculateCardLimit(
@@ -16,14 +19,12 @@ export function calculateCardLimit(
 ) {
     if (creditLimitInCents <= BigInt(0)) throw new Error('Invalid card limit');
     const manual = expenses
-        .filter(expense => expense.linkedTransactionId === null)
+        .filter((expense) => expense.linkedTransactionId === null)
         .reduce((sum, expense) => sum + expense.amountInCents, BigInt(0));
     const imported = transactions.reduce((sum, transaction) => sum + transaction.amountInCents, BigInt(0));
     const estimatedUsedInCents = alreadyUsedInCents + manual + imported;
     const estimatedAvailableInCents = creditLimitInCents - estimatedUsedInCents;
-    const utilizationPercentage = Number(
-        estimatedUsedInCents * BigInt(100) / creditLimitInCents,
-    );
+    const utilizationPercentage = Number((estimatedUsedInCents * BigInt(100)) / creditLimitInCents);
     return {
         creditLimitInCents,
         estimatedUsedInCents,
@@ -55,11 +56,7 @@ export async function configureCardLimit(
     });
 }
 
-export async function getCardLimitOverview(
-    database: Database,
-    userId: string,
-    cardId: string,
-) {
+export async function getCardLimitOverview(database: Database, userId: string, cardId: string) {
     if (!userId.trim() || !cardId.trim()) throw new Error('Authenticated owner and card ID required');
     const card = await database.creditCard.findFirst({
         where: { id: cardId, userId },

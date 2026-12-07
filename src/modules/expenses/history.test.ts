@@ -11,20 +11,24 @@ describe('expense history filters', () => {
     });
 
     it('validates payment methods and expense types', () => {
-        expect(parseExpenseHistoryFilters({
-            type: 'FIXED',
-            paymentMethod: 'PIX',
-            search: '  groceries ',
-        })).toEqual({
+        expect(
+            parseExpenseHistoryFilters({
+                type: 'FIXED',
+                paymentMethod: 'PIX',
+                search: '  groceries ',
+            }),
+        ).toEqual({
             type: 'FIXED',
             paymentMethod: 'PIX',
             search: 'groceries',
             cursor: undefined,
             archived: undefined,
         });
-        expect(() => parseExpenseHistoryFilters({
-            paymentMethod: 'UNKNOWN',
-        } as unknown as Parameters<typeof parseExpenseHistoryFilters>[0])).toThrow();
+        expect(() =>
+            parseExpenseHistoryFilters({
+                paymentMethod: 'UNKNOWN',
+            } as unknown as Parameters<typeof parseExpenseHistoryFilters>[0]),
+        ).toThrow();
     });
 
     it('limits the query to the owner and matches descriptions case-insensitively', async () => {
@@ -34,17 +38,19 @@ describe('expense history filters', () => {
             search: 'market',
         });
 
-        expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: {
-                userId: 'owner-a',
-                archivedAt: null,
-                type: 'VARIABLE',
-                paymentMethod: 'CREDIT',
-                description: { contains: 'market', mode: 'insensitive' },
-            },
-            orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-            take: 21,
-        }));
+        expect(findMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: {
+                    userId: 'owner-a',
+                    archivedAt: null,
+                    type: 'VARIABLE',
+                    paymentMethod: 'CREDIT',
+                    description: { contains: 'market', mode: 'insensitive' },
+                },
+                orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+                take: 21,
+            }),
+        );
     });
 
     it.each(['', '   '])('starts at the first page for a blank cursor %j', async (cursor) => {
@@ -58,9 +64,7 @@ describe('expense history filters', () => {
     });
 
     it('returns twenty records and preserves the last displayed ID as cursor', async () => {
-        findMany.mockResolvedValue(
-            Array.from({ length: 21 }, (_, index) => ({ id: `expense-${index}` })),
-        );
+        findMany.mockResolvedValue(Array.from({ length: 21 }, (_, index) => ({ id: `expense-${index}` })));
 
         const result = await listFilteredExpenses(database, 'owner-a', {});
 
@@ -68,10 +72,12 @@ describe('expense history filters', () => {
         expect(result.nextCursor).toBe('expense-19');
 
         await listFilteredExpenses(database, 'owner-a', { cursor: result.nextCursor! });
-        expect(findMany).toHaveBeenLastCalledWith(expect.objectContaining({
-            cursor: { id: 'expense-19' },
-            skip: 1,
-        }));
+        expect(findMany).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                cursor: { id: 'expense-19' },
+                skip: 1,
+            }),
+        );
     });
 
     it('blocks anonymous reads', async () => {
@@ -82,9 +88,14 @@ describe('expense history filters', () => {
 
 const month = new Date('2026-11-01T00:00:00Z');
 const expense = {
-    id: 'expense-a', description: 'Compra', amountInCents: BigInt(3000),
-    date: new Date('2026-09-30T00:00:00Z'), createdAt: month,
-    installments: 3, type: 'VARIABLE' as const, paymentMethod: 'CREDIT',
+    id: 'expense-a',
+    description: 'Compra',
+    amountInCents: BigInt(3000),
+    date: new Date('2026-09-30T00:00:00Z'),
+    createdAt: month,
+    installments: 3,
+    type: 'VARIABLE' as const,
+    paymentMethod: 'CREDIT',
     occurrences: [],
 };
 
@@ -101,15 +112,26 @@ it('matches status only for the selected due month', () => {
 });
 
 it('honors recurrence end dates', () => {
-    expect(matchesDueMonth({ ...expense, installments: 1, type: 'FIXED', endsOn: new Date('2026-10-01T00:00:00Z') }, month)).toBe(false);
+    expect(
+        matchesDueMonth(
+            { ...expense, installments: 1, type: 'FIXED', endsOn: new Date('2026-10-01T00:00:00Z') },
+            month,
+        ),
+    ).toBe(false);
 });
 
 it('filters scheduled occurrences before pagination', async () => {
     findMany.mockResolvedValueOnce([expense, { ...expense, id: 'outside', installments: 1 }]);
-    const result = await listFilteredExpenses(database, 'owner-a', { month: '2026-11', status: 'PENDING', categoryId: 'category-a' });
-    expect(result.expenses.map(row => row.id)).toEqual(['expense-a']);
-    expect(findMany).toHaveBeenLastCalledWith(expect.objectContaining({
-        where: expect.objectContaining({ userId: 'owner-a', categoryId: 'category-a' }),
-        include: { occurrences: { where: { userId: 'owner-a', dueMonth: month } } },
-    }));
+    const result = await listFilteredExpenses(database, 'owner-a', {
+        month: '2026-11',
+        status: 'PENDING',
+        categoryId: 'category-a',
+    });
+    expect(result.expenses.map((row) => row.id)).toEqual(['expense-a']);
+    expect(findMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+            where: expect.objectContaining({ userId: 'owner-a', categoryId: 'category-a' }),
+            include: { occurrences: { where: { userId: 'owner-a', dueMonth: month } } },
+        }),
+    );
 });

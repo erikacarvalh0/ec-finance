@@ -43,34 +43,30 @@ describe('forecast occurrence mutations', () => {
     });
 
     it('marks a single installment settled with a corrected amount', async () => {
-        await updateForecastOccurrence(
-            database,
-            'owner-a',
-            'expense',
-            'expense-a',
-            {
-                month: '2027-02',
-                status: 'SETTLED',
-                actualAmountInCents: '2900',
-            },
-        );
+        await updateForecastOccurrence(database, 'owner-a', 'expense', 'expense-a', {
+            month: '2027-02',
+            status: 'SETTLED',
+            actualAmountInCents: '2900',
+        });
 
         expect(findExpense).toHaveBeenCalledWith({
             where: { id: 'expense-a', userId: 'owner-a' },
         });
-        expect(upsertExpense).toHaveBeenCalledWith(expect.objectContaining({
-            where: {
-                expenseId_dueMonth: {
-                    expenseId: 'expense-a',
-                    dueMonth: new Date('2027-02-01T00:00:00.000Z'),
+        expect(upsertExpense).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: {
+                    expenseId_dueMonth: {
+                        expenseId: 'expense-a',
+                        dueMonth: new Date('2027-02-01T00:00:00.000Z'),
+                    },
                 },
-            },
-            create: expect.objectContaining({
-                userId: 'owner-a',
-                status: 'SETTLED',
-                actualAmountInCents: BigInt(2900),
+                create: expect.objectContaining({
+                    userId: 'owner-a',
+                    status: 'SETTLED',
+                    actualAmountInCents: BigInt(2900),
+                }),
             }),
-        }));
+        );
     });
 
     it('reads the source and writes the occurrence in one serializable transaction', async () => {
@@ -87,38 +83,46 @@ describe('forecast occurrence mutations', () => {
     it('propagates a failed occurrence write', async () => {
         upsertExpense.mockRejectedValue(new Error('write failed'));
 
-        await expect(updateForecastOccurrence(database, 'owner-a', 'expense', 'expense-a', {
-            month: '2027-02',
-            status: 'SETTLED',
-        })).rejects.toThrow('write failed');
+        await expect(
+            updateForecastOccurrence(database, 'owner-a', 'expense', 'expense-a', {
+                month: '2027-02',
+                status: 'SETTLED',
+            }),
+        ).rejects.toThrow('write failed');
     });
 
     it('rejects an unrelated tenant source without writing', async () => {
         findExpense.mockResolvedValue(null);
 
-        await expect(updateForecastOccurrence(database, 'owner-a', 'expense', 'private', {
-            month: '2027-02',
-            status: 'CANCELED',
-        })).rejects.toThrow('Forecast source not found');
+        await expect(
+            updateForecastOccurrence(database, 'owner-a', 'expense', 'private', {
+                month: '2027-02',
+                status: 'CANCELED',
+            }),
+        ).rejects.toThrow('Forecast source not found');
 
         expect(upsertExpense).not.toHaveBeenCalled();
     });
 
     it('rejects months outside the installment schedule', async () => {
-        await expect(updateForecastOccurrence(database, 'owner-a', 'expense', 'expense-a', {
-            month: '2027-05',
-            status: 'SETTLED',
-        })).rejects.toThrow('Forecast occurrence not found');
+        await expect(
+            updateForecastOccurrence(database, 'owner-a', 'expense', 'expense-a', {
+                month: '2027-05',
+                status: 'SETTLED',
+            }),
+        ).rejects.toThrow('Forecast occurrence not found');
 
         expect(upsertExpense).not.toHaveBeenCalled();
     });
 
     it('does not allow canceled occurrences to carry a paid amount', async () => {
-        await expect(updateForecastOccurrence(database, 'owner-a', 'expense', 'expense-a', {
-            month: '2027-02',
-            status: 'CANCELED',
-            actualAmountInCents: '9000',
-        })).rejects.toThrow();
+        await expect(
+            updateForecastOccurrence(database, 'owner-a', 'expense', 'expense-a', {
+                month: '2027-02',
+                status: 'CANCELED',
+                actualAmountInCents: '9000',
+            }),
+        ).rejects.toThrow();
 
         expect(upsertExpense).not.toHaveBeenCalled();
     });
@@ -129,26 +133,32 @@ describe('forecast occurrence mutations', () => {
             status: 'PENDING',
         });
 
-        expect(upsertIncome).toHaveBeenCalledWith(expect.objectContaining({
-            create: expect.objectContaining({
-                status: 'PENDING',
-                actualAmountInCents: null,
-                settledAt: null,
+        expect(upsertIncome).toHaveBeenCalledWith(
+            expect.objectContaining({
+                create: expect.objectContaining({
+                    status: 'PENDING',
+                    actualAmountInCents: null,
+                    settledAt: null,
+                }),
             }),
-        }));
+        );
     });
 
     it('rejects invalid dates and negative actual amounts', async () => {
-        await expect(updateForecastOccurrence(database, 'owner-a', 'income', 'income-a', {
-            month: '2027-13',
-            status: 'SETTLED',
-        })).rejects.toThrow();
+        await expect(
+            updateForecastOccurrence(database, 'owner-a', 'income', 'income-a', {
+                month: '2027-13',
+                status: 'SETTLED',
+            }),
+        ).rejects.toThrow();
 
-        await expect(updateForecastOccurrence(database, 'owner-a', 'income', 'income-a', {
-            month: '2027-02',
-            status: 'SETTLED',
-            actualAmountInCents: '-10',
-        })).rejects.toThrow();
+        await expect(
+            updateForecastOccurrence(database, 'owner-a', 'income', 'income-a', {
+                month: '2027-02',
+                status: 'SETTLED',
+                actualAmountInCents: '-10',
+            }),
+        ).rejects.toThrow();
 
         expect(upsertIncome).not.toHaveBeenCalled();
     });

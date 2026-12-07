@@ -11,12 +11,14 @@ export type Movement = Pick<FinancialGoalMovement, 'id' | 'type' | 'amountInCent
 export function goalMovementItem(movement: Movement): LiveRow {
     return {
         id: movement.id,
-        node: <>
-            {formatDate(movement.createdAt)}
-            {' — '}
-            {movement.type === 'DEPOSIT' ? 'Aporte' : 'Retirada'}
-            {': '}{formatCurrency(movement.amountInCents)}
-        </>,
+        node: (
+            <>
+                {formatDate(movement.createdAt)}
+                {' — '}
+                {movement.type === 'DEPOSIT' ? 'Aporte' : 'Retirada'}
+                {': '}
+                {formatCurrency(movement.amountInCents)}
+            </>
+        ),
     };
 }
-

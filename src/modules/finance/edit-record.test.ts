@@ -45,43 +45,56 @@ describe('editing owned finance records', () => {
             where: { id: 'expense-a', userId: 'owner-a' },
             select: { id: true, type: true, installments: true },
         });
-        expect(expenseUpdate).toHaveBeenCalledWith(expect.objectContaining({
-            where: { id: 'expense-a', userId: 'owner-a' },
-            data: expect.objectContaining({
-                description: 'New internet bill',
-                amountInCents: BigInt(15500),
-                endsOn: new Date('2027-02-15T00:00:00.000Z'),
+        expect(expenseUpdate).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: { id: 'expense-a', userId: 'owner-a' },
+                data: expect.objectContaining({
+                    description: 'New internet bill',
+                    amountInCents: BigInt(15500),
+                    endsOn: new Date('2027-02-15T00:00:00.000Z'),
+                }),
             }),
-        }));
+        );
     });
 
     it.each([true, false])('validates card ownership before editing (%s)', async (owned) => {
         cardFind.mockResolvedValue(owned ? { id: 'card-a' } : null);
         const result = updateOwnedExpense(database, 'owner-a', 'expense-a', {
-            description: 'Purchase', amountInCents: '100', type: 'VARIABLE',
-            paymentMethod: 'CREDIT', installments: 1, cardId: 'card-a',
+            description: 'Purchase',
+            amountInCents: '100',
+            type: 'VARIABLE',
+            paymentMethod: 'CREDIT',
+            installments: 1,
+            cardId: 'card-a',
         });
         if (owned) {
             await result;
-            expect(expenseUpdate).toHaveBeenCalledWith(expect.objectContaining({
-                data: expect.objectContaining({ cardId: 'card-a' }),
-            }));
+            expect(expenseUpdate).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    data: expect.objectContaining({ cardId: 'card-a' }),
+                }),
+            );
         } else {
             await expect(result).rejects.toThrow('Card not found');
             expect(expenseUpdate).not.toHaveBeenCalled();
         }
         expect(cardFind).toHaveBeenCalledWith({
-            where: { id: 'card-a', userId: 'owner-a' }, select: { id: true },
+            where: { id: 'card-a', userId: 'owner-a' },
+            select: { id: true },
         });
     });
 
     it('checks settled occurrences and updates in one serializable transaction', async () => {
         await updateOwnedExpense(database, 'owner-a', 'expense-a', {
-            description: 'Internet', amountInCents: '100', type: 'VARIABLE',
-            paymentMethod: 'PIX', installments: 1,
+            description: 'Internet',
+            amountInCents: '100',
+            type: 'VARIABLE',
+            paymentMethod: 'PIX',
+            installments: 1,
         });
         await updateOwnedIncome(database, 'owner-a', 'income-a', {
-            type: 'SALARY', amountInCents: '25000',
+            type: 'SALARY',
+            amountInCents: '25000',
         });
 
         expect(runTransaction).toHaveBeenCalledTimes(2);
@@ -94,29 +107,44 @@ describe('editing owned finance records', () => {
     it('propagates a failed update', async () => {
         expenseUpdate.mockRejectedValue(new Error('write failed'));
 
-        await expect(updateOwnedExpense(database, 'owner-a', 'expense-a', {
-            description: 'Internet', amountInCents: '100', type: 'VARIABLE',
-            paymentMethod: 'PIX', installments: 1,
-        })).rejects.toThrow('write failed');
+        await expect(
+            updateOwnedExpense(database, 'owner-a', 'expense-a', {
+                description: 'Internet',
+                amountInCents: '100',
+                type: 'VARIABLE',
+                paymentMethod: 'PIX',
+                installments: 1,
+            }),
+        ).rejects.toThrow('write failed');
     });
 
     it('prevents cross-tenant edits', async () => {
         expenseFind.mockResolvedValue(null);
 
-        await expect(updateOwnedExpense(database, 'owner-a', 'private', {
-            description: 'Hidden', amountInCents: '100', type: 'VARIABLE',
-            paymentMethod: 'PIX', installments: 1,
-        })).rejects.toThrow('Record not found');
+        await expect(
+            updateOwnedExpense(database, 'owner-a', 'private', {
+                description: 'Hidden',
+                amountInCents: '100',
+                type: 'VARIABLE',
+                paymentMethod: 'PIX',
+                installments: 1,
+            }),
+        ).rejects.toThrow('Record not found');
 
         expect(expenseUpdate).not.toHaveBeenCalled();
     });
 
     it('prevents changing a source with already settled occurrences', async () => {
         expenseSettled.mockResolvedValue(1);
-        await expect(updateOwnedExpense(database, 'owner-a', 'expense-a', {
-            description: 'Changed', amountInCents: '100', type: 'VARIABLE',
-            paymentMethod: 'PIX', installments: 1,
-        })).rejects.toThrow('Settled occurrences prevent editing');
+        await expect(
+            updateOwnedExpense(database, 'owner-a', 'expense-a', {
+                description: 'Changed',
+                amountInCents: '100',
+                type: 'VARIABLE',
+                paymentMethod: 'PIX',
+                installments: 1,
+            }),
+        ).rejects.toThrow('Settled occurrences prevent editing');
         expect(expenseUpdate).not.toHaveBeenCalled();
     });
 
@@ -129,20 +157,27 @@ describe('editing owned finance records', () => {
             date: '2026-11-10',
             endsOn: '2027-01-10',
         });
-        expect(incomeUpdate).toHaveBeenCalledWith(expect.objectContaining({
-            where: { id: 'income-a', userId: 'owner-a' },
-            data: expect.objectContaining({
-                endsOn: new Date('2027-01-10T00:00:00.000Z'),
+        expect(incomeUpdate).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: { id: 'income-a', userId: 'owner-a' },
+                data: expect.objectContaining({
+                    endsOn: new Date('2027-01-10T00:00:00.000Z'),
+                }),
             }),
-        }));
+        );
     });
 
     it('rejects recurrence end dates before the first date', async () => {
-        await expect(updateOwnedIncome(database, 'owner-a', 'income-a', {
-            type: 'RECURRING', amountInCents: '25000',
-            responsible: 'Tenant', description: 'Rent',
-            date: '2026-11-10', endsOn: '2026-10-10',
-        })).rejects.toThrow();
+        await expect(
+            updateOwnedIncome(database, 'owner-a', 'income-a', {
+                type: 'RECURRING',
+                amountInCents: '25000',
+                responsible: 'Tenant',
+                description: 'Rent',
+                date: '2026-11-10',
+                endsOn: '2026-10-10',
+            }),
+        ).rejects.toThrow();
         expect(incomeUpdate).not.toHaveBeenCalled();
     });
 });

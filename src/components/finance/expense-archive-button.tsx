@@ -8,7 +8,17 @@ import styles from './expense-archive-button.module.css';
 import { useUpdateLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 
-export function ExpenseArchiveButton({ id, archived, direct = false, onSuccess }: { id: string; archived: boolean; direct?: boolean; onSuccess?: () => void }) {
+export function ExpenseArchiveButton({
+    id,
+    archived,
+    direct = false,
+    onSuccess,
+}: {
+    id: string;
+    archived: boolean;
+    direct?: boolean;
+    onSuccess?: () => void;
+}) {
     const [confirming, setConfirming] = useState(direct);
     const submit = useSubmitAction();
     const updateExpenses = useUpdateLiveItems(LIVE_LISTS.expenses);
@@ -41,16 +51,43 @@ export function ExpenseArchiveButton({ id, archived, direct = false, onSuccess }
             {!direct && <hr className={styles['expense-archive__divider']} />}
             {!confirming ? (
                 <div className={styles['expense-archive__actions']}>
-                    <Button type="button" variant="secondary" className={styles['expense-archive__trigger']} disabled={saving} onClick={requestConfirmation}>
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        className={styles['expense-archive__trigger']}
+                        disabled={saving}
+                        onClick={requestConfirmation}
+                    >
                         {archived ? 'Restaurar' : 'Arquivar'}
                     </Button>
                 </div>
             ) : (
                 <div role="group" aria-label="Confirmar alteração de arquivamento">
-                    {direct ? <p>Você poderá consultar essa despesa na seção “Despesas Arquivadas” e poderá alterar posteriormente.</p> : <h3 className={styles['expense-archive__title']}>{archived ? 'Restaurar esta despesa?' : 'Arquivar esta despesa?'}</h3>}
+                    {direct ? (
+                        <p>
+                            Você poderá consultar essa despesa na seção “Despesas Arquivadas” e poderá alterar
+                            posteriormente.
+                        </p>
+                    ) : (
+                        <h3 className={styles['expense-archive__title']}>
+                            {archived ? 'Restaurar esta despesa?' : 'Arquivar esta despesa?'}
+                        </h3>
+                    )}
                     <div className={styles['expense-archive__actions']}>
-                        {!direct && <Button type="button" variant="secondary" className={styles['expense-archive__cancel']} disabled={saving} onClick={cancelConfirmation}>Cancelar</Button>}
-                        <Button type="button" disabled={saving} onClick={updateArchive}>Confirmar</Button>
+                        {!direct && (
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                className={styles['expense-archive__cancel']}
+                                disabled={saving}
+                                onClick={cancelConfirmation}
+                            >
+                                Cancelar
+                            </Button>
+                        )}
+                        <Button type="button" disabled={saving} onClick={updateArchive}>
+                            Confirmar
+                        </Button>
                     </div>
                 </div>
             )}

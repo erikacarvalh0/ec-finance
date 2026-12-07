@@ -6,26 +6,21 @@ import { addInvestmentSnapshot } from '@/modules/finance/service';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function POST(
-    request: Request,
-    { params }: { params: Promise<{ id: string }> },
-) {
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
     try {
         const userId = await requireCurrentUserId();
         const { id } = await params;
-        const snapshot = await addInvestmentSnapshot(
-            prisma,
-            userId,
-            id,
-            await request.json(),
-        );
+        const snapshot = await addInvestmentSnapshot(prisma, userId, id, await request.json());
 
-        return Response.json({
-            snapshot: {
-                ...snapshot,
-                amountInCents: snapshot.amountInCents.toString(),
+        return Response.json(
+            {
+                snapshot: {
+                    ...snapshot,
+                    amountInCents: snapshot.amountInCents.toString(),
+                },
             },
-        }, { status: 201 });
+            { status: 201 },
+        );
     } catch (error) {
         return toErrorResponse(error, { invalidMessage: 'Invalid valuation' });
     }

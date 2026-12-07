@@ -69,9 +69,12 @@ describe('investment performance with external cash flows', () => {
     });
 
     it('avoids pretending to know returns without any valuation', () => {
-        expect(summarizeInvestmentPerformance([], [
-            { type: 'DEPOSIT', amountInCents: BigInt(10000), occurredAt: new Date('2026-11-01T00:00:00.000Z') },
-        ])).toEqual({
+        expect(
+            summarizeInvestmentPerformance(
+                [],
+                [{ type: 'DEPOSIT', amountInCents: BigInt(10000), occurredAt: new Date('2026-11-01T00:00:00.000Z') }],
+            ),
+        ).toEqual({
             currentBalanceInCents: null,
             depositedInCents: BigInt(10000),
             withdrawnInCents: BigInt(0),

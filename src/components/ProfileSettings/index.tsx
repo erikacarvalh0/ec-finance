@@ -25,16 +25,18 @@ export function ProfileSettings({ name, email }: { name: string | null; email: s
     function cancel() {
         if (pending.current) return;
         setDraft(savedName);
-        setRevision(value => value + 1);
-        setMessage(''); confirmation.clear();
+        setRevision((value) => value + 1);
+        setMessage('');
+        confirmation.clear();
     }
 
-    const save: NonNullable<ComponentProps<typeof Form>['handleSubmit']> = async values => {
+    const save: NonNullable<ComponentProps<typeof Form>['handleSubmit']> = async (values) => {
         const nextName = String(values.name ?? '').trim();
         if (pending.current || nextName === savedName || validateProfileName(nextName)) return;
         pending.current = true;
         setSaving(true);
-        setMessage(''); confirmation.clear();
+        setMessage('');
+        confirmation.clear();
         try {
             const response = await fetch('/api/settings/profile', {
                 method: 'PATCH',
@@ -46,7 +48,7 @@ export function ProfileSettings({ name, email }: { name: string | null; email: s
             const { profile } = await response.json();
             setSavedName(profile.name);
             setDraft(profile.name);
-            setRevision(value => value + 1);
+            setRevision((value) => value + 1);
             confirmation.confirm('Perfil atualizado.');
             refreshServerData(router);
         } catch {
@@ -60,19 +62,47 @@ export function ProfileSettings({ name, email }: { name: string | null; email: s
     return (
         <div className={styles['profile-settings']} aria-busy={saving}>
             <fieldset disabled={saving} className={styles['profile-settings__fields']}>
-                <Form key={revision} customClass={styles['profile-settings__form']} handleSubmit={save} buttonText="Salvar alterações">
-                    <Input name="name" label="Nome" defaultValue={savedName} isRequired validate={validateProfileName} onValueChange={value => { if (value !== draft) confirmation.clear(); setDraft(value); }} />
+                <Form
+                    key={revision}
+                    customClass={styles['profile-settings__form']}
+                    handleSubmit={save}
+                    buttonText="Salvar alterações"
+                >
+                    <Input
+                        name="name"
+                        label="Nome"
+                        defaultValue={savedName}
+                        isRequired
+                        validate={validateProfileName}
+                        onValueChange={(value) => {
+                            if (value !== draft) confirmation.clear();
+                            setDraft(value);
+                        }}
+                    />
                     <div className={`input-container ${styles['profile-settings__email']}`}>
-                        <input id={emailId} className="input text filled" type="text" value={email ?? 'Não informado'} readOnly aria-describedby={`${emailId}-hint`} />
-                        <label className="label" htmlFor={emailId}>E-mail</label>
+                        <input
+                            id={emailId}
+                            className="input text filled"
+                            type="text"
+                            value={email ?? 'Não informado'}
+                            readOnly
+                            aria-describedby={`${emailId}-hint`}
+                        />
+                        <label className="label" htmlFor={emailId}>
+                            E-mail
+                        </label>
                         <small id={`${emailId}-hint`}>Gerenciado pela sua conta Google.</small>
                     </div>
                     <div className={styles['profile-settings__cancel']}>
-                        <Button rounded type="button" theme="neutral" action={cancel} isDisabled={!changed || saving}>Cancelar</Button>
+                        <Button rounded type="button" theme="neutral" action={cancel} isDisabled={!changed || saving}>
+                            Cancelar
+                        </Button>
                     </div>
                 </Form>
             </fieldset>
-            <p className={styles['profile-settings__status']} role="status">{message}</p>
+            <p className={styles['profile-settings__status']} role="status">
+                {message}
+            </p>
             <FormFeedback message={confirmation.message} />
         </div>
     );

@@ -10,30 +10,38 @@ export async function POST(request: Request) {
     try {
         const userId = await requireCurrentUserId();
         const body: unknown = await request.json();
-        if (!body || typeof body !== 'object' || Array.isArray(body)
-            || !('cardId' in body) || !('transactions' in body)
-            || typeof body.cardId !== 'string') {
+        if (
+            !body ||
+            typeof body !== 'object' ||
+            Array.isArray(body) ||
+            !('cardId' in body) ||
+            !('transactions' in body) ||
+            typeof body.cardId !== 'string'
+        ) {
             return Response.json({ error: 'Invalid import preview' }, { status: 400 });
         }
 
-        const preview = await previewCardTransactionImport(
-            prisma, userId, body.cardId, body.transactions,
-        );
+        const preview = await previewCardTransactionImport(prisma, userId, body.cardId, body.transactions);
         const serialize = (item: { amountInCents: bigint }) => ({
-            ...item, amountInCents: item.amountInCents.toString(),
+            ...item,
+            amountInCents: item.amountInCents.toString(),
         });
-        return Response.json({
-            toImport: preview.toImport.map(serialize),
-            duplicates: preview.duplicates.map(serialize),
-            conflicts: preview.conflicts.map((conflict) => ({
-                candidate: serialize(conflict.candidate),
-                existing: {
-                    ...conflict.existing,
-                    ...(conflict.existing.amountInCents === undefined ? {}
-                        : { amountInCents: conflict.existing.amountInCents.toString() }),
-                },
-            })),
-        }, { headers: { 'Cache-Control': 'no-store' } });
+        return Response.json(
+            {
+                toImport: preview.toImport.map(serialize),
+                duplicates: preview.duplicates.map(serialize),
+                conflicts: preview.conflicts.map((conflict) => ({
+                    candidate: serialize(conflict.candidate),
+                    existing: {
+                        ...conflict.existing,
+                        ...(conflict.existing.amountInCents === undefined
+                            ? {}
+                            : { amountInCents: conflict.existing.amountInCents.toString() }),
+                    },
+                })),
+            },
+            { headers: { 'Cache-Control': 'no-store' } },
+        );
     } catch (error) {
         return toErrorResponse(error, { invalidMessage: 'Invalid import preview' });
     }

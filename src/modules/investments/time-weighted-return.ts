@@ -7,8 +7,7 @@ type Cashflow = {
 
 export type TimeWeightedReturn = {
     percentage: number | null;
-    method: 'TWR' | 'UNAVAILABLE_VALUATIONS'
-        | 'MISSING_CASHFLOW_BOUNDARY_VALUATION' | 'INVALID_VALUATION';
+    method: 'TWR' | 'UNAVAILABLE_VALUATIONS' | 'MISSING_CASHFLOW_BOUNDARY_VALUATION' | 'INVALID_VALUATION';
 };
 
 /**
@@ -16,23 +15,21 @@ export type TimeWeightedReturn = {
  * timestamp as a flow is interpreted as the value immediately BEFORE the flow.
  * No interpolation is performed when a flow boundary valuation is missing.
  */
-export function calculateTimeWeightedReturn(
-    valuations: Valuation[],
-    cashflows: Cashflow[],
-): TimeWeightedReturn {
+export function calculateTimeWeightedReturn(valuations: Valuation[], cashflows: Cashflow[]): TimeWeightedReturn {
     const sorted = [...valuations].sort((a, b) => a.recordedAt.getTime() - b.recordedAt.getTime());
     const first = sorted[0];
     const last = sorted.at(-1);
     if (!first || !last || first.recordedAt.getTime() >= last.recordedAt.getTime()) {
         return { percentage: null, method: 'UNAVAILABLE_VALUATIONS' };
     }
-    if (sorted.some((item) => item.amountInCents < BigInt(0)
-        || !Number.isFinite(item.recordedAt.getTime()))
-        || first.amountInCents <= BigInt(0)) {
+    if (
+        sorted.some((item) => item.amountInCents < BigInt(0) || !Number.isFinite(item.recordedAt.getTime())) ||
+        first.amountInCents <= BigInt(0)
+    ) {
         return { percentage: null, method: 'INVALID_VALUATION' };
     }
-    const flows = cashflows.filter((item) => item.occurredAt > first.recordedAt
-        && item.occurredAt < last.recordedAt)
+    const flows = cashflows
+        .filter((item) => item.occurredAt > first.recordedAt && item.occurredAt < last.recordedAt)
         .sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime());
     let segmentStart = first.amountInCents;
     let growthFactor = 1;

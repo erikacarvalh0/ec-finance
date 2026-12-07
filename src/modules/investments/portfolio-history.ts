@@ -7,9 +7,17 @@ export function summarizePortfolioMonthlyHistory(
     startMonth: number,
     count: number,
 ) {
-    if (!Number.isInteger(startYear) || startYear < 1000 || startYear > 9999
-        || !Number.isInteger(startMonth) || startMonth < 1 || startMonth > 12
-        || !Number.isInteger(count) || count < 1 || count > 120) {
+    if (
+        !Number.isInteger(startYear) ||
+        startYear < 1000 ||
+        startYear > 9999 ||
+        !Number.isInteger(startMonth) ||
+        startMonth < 1 ||
+        startMonth > 12 ||
+        !Number.isInteger(count) ||
+        count < 1 ||
+        count > 120
+    ) {
         throw new Error('Invalid portfolio history window');
     }
 
@@ -20,11 +28,13 @@ export function summarizePortfolioMonthlyHistory(
         let valuedCount = 0;
 
         for (const investment of investments) {
-            const latest = investment.snapshots.reduce<Valuation | null>((current, snapshot) =>
-                snapshot.recordedAt < nextMonth
-                    && (!current || snapshot.recordedAt > current.recordedAt)
-                    ? snapshot : current,
-            null);
+            const latest = investment.snapshots.reduce<Valuation | null>(
+                (current, snapshot) =>
+                    snapshot.recordedAt < nextMonth && (!current || snapshot.recordedAt > current.recordedAt)
+                        ? snapshot
+                        : current,
+                null,
+            );
             if (latest) {
                 totalInCents += latest.amountInCents;
                 valuedCount += 1;

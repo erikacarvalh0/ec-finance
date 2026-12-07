@@ -10,15 +10,18 @@ export async function POST(request: Request) {
     try {
         const userId = await requireCurrentUserId();
         const body: unknown = await request.json();
-        if (!body || typeof body !== 'object' || Array.isArray(body)
-            || !('cardId' in body) || typeof body.cardId !== 'string'
-            || !('transactions' in body)) {
+        if (
+            !body ||
+            typeof body !== 'object' ||
+            Array.isArray(body) ||
+            !('cardId' in body) ||
+            typeof body.cardId !== 'string' ||
+            !('transactions' in body)
+        ) {
             return Response.json({ error: 'Invalid transaction import' }, { status: 400 });
         }
 
-        const result = await importCardTransactions(
-            prisma, userId, body.cardId, body.transactions,
-        );
+        const result = await importCardTransactions(prisma, userId, body.cardId, body.transactions);
         return Response.json(result, {
             status: 200,
             headers: { 'Cache-Control': 'no-store' },

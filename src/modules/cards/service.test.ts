@@ -39,17 +39,21 @@ describe('card ownership and invoice data', () => {
     });
 
     it('rejects invalid calendar days and foreign cards', async () => {
-        await expect(configureCardCycle(database, 'owner-a', 'card-a', {
-            closingDay: 0,
-            dueDay: 20,
-        })).rejects.toThrow();
+        await expect(
+            configureCardCycle(database, 'owner-a', 'card-a', {
+                closingDay: 0,
+                dueDay: 20,
+            }),
+        ).rejects.toThrow();
 
         cardFind.mockResolvedValue(null);
 
-        await expect(configureCardCycle(database, 'owner-a', 'card-b', {
-            closingDay: 10,
-            dueDay: 20,
-        })).rejects.toThrow('Card not found');
+        await expect(
+            configureCardCycle(database, 'owner-a', 'card-b', {
+                closingDay: 10,
+                dueDay: 20,
+            }),
+        ).rejects.toThrow('Card not found');
 
         expect(cardUpdate).not.toHaveBeenCalled();
     });
@@ -57,16 +61,20 @@ describe('card ownership and invoice data', () => {
     it('reads only transactions and expenses owned by the session user and card', async () => {
         await getUserCardInvoice(database, 'owner-a', 'card-a', '2026-11');
 
-        expect(transactionList).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({ userId: 'owner-a', cardId: 'card-a' }),
-        }));
-        expect(expenseList).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({
-                userId: 'owner-a',
-                cardId: 'card-a',
-                paymentMethod: 'CREDIT',
+        expect(transactionList).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({ userId: 'owner-a', cardId: 'card-a' }),
             }),
-        }));
+        );
+        expect(expenseList).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({
+                    userId: 'owner-a',
+                    cardId: 'card-a',
+                    paymentMethod: 'CREDIT',
+                }),
+            }),
+        );
     });
 
     it('allows an explicit link only for an expense and transaction on the same owned card', async () => {
@@ -96,8 +104,9 @@ describe('card ownership and invoice data', () => {
         });
         transactionFind.mockResolvedValue({ id: 'import-b', cardId: 'card-b' });
 
-        await expect(linkManualCardExpense(database, 'owner-a', 'expense-a', 'import-b'))
-            .rejects.toThrow('Card mismatch');
+        await expect(linkManualCardExpense(database, 'owner-a', 'expense-a', 'import-b')).rejects.toThrow(
+            'Card mismatch',
+        );
         expect(expenseUpdate).not.toHaveBeenCalled();
     });
     it('creates a manually configured card without requiring bank access', async () => {
@@ -109,15 +118,17 @@ describe('card ownership and invoice data', () => {
             dueDay: 20,
         });
 
-        expect(connectionUpsert).toHaveBeenCalledWith(expect.objectContaining({
-            where: {
-                userId_provider_externalItemId: {
-                    userId: 'owner-a',
-                    provider: 'MANUAL',
-                    externalItemId: 'manual:owner-a',
+        expect(connectionUpsert).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: {
+                    userId_provider_externalItemId: {
+                        userId: 'owner-a',
+                        provider: 'MANUAL',
+                        externalItemId: 'manual:owner-a',
+                    },
                 },
-            },
-        }));
+            }),
+        );
         expect(cardCreate).toHaveBeenCalledWith({
             data: expect.objectContaining({
                 userId: 'owner-a',
@@ -139,10 +150,10 @@ describe('card ownership and invoice data', () => {
         });
         transactionFind.mockResolvedValue({ id: 'import-a', cardId: 'card-a' });
 
-        await expect(linkManualCardExpense(database, 'owner-a', 'expense-a', 'import-a'))
-            .rejects.toThrow('Card mismatch');
+        await expect(linkManualCardExpense(database, 'owner-a', 'expense-a', 'import-a')).rejects.toThrow(
+            'Card mismatch',
+        );
 
         expect(expenseUpdate).not.toHaveBeenCalled();
     });
-
 });

@@ -28,8 +28,13 @@ it('preserves active filters and archive view', () => {
 it('renders filters in the requested visual and keyboard order', () => {
     render(<ExpenseFilters archived={false} search="" />);
     const form = screen.getByRole('button', { name: 'Aplicar filtros' }).closest('form')!;
-    expect(Array.from(form.querySelectorAll('label')).map(label => label.firstChild?.textContent?.trim())).toEqual([
-        'Status', 'Mês', 'Tipo', 'Categoria', 'Forma de pagamento', 'Pesquisar descrição',
+    expect(Array.from(form.querySelectorAll('label')).map((label) => label.firstChild?.textContent?.trim())).toEqual([
+        'Status',
+        'Mês',
+        'Tipo',
+        'Categoria',
+        'Forma de pagamento',
+        'Pesquisar descrição',
     ]);
 });
 

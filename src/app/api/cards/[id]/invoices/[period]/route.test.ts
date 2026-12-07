@@ -50,13 +50,15 @@ describe('GET /api/cards/[id]/invoices/[period]', () => {
             closingDay: 10,
             dueDate: new Date('2026-11-20T00:00:00.000Z'),
             totalInCents: BigInt(1234),
-            lines: [{
-                id: 'charge-a',
-                description: 'Spotify',
-                amountInCents: BigInt(1234),
-                installmentLabel: null,
-                source: 'IMPORTED',
-            }],
+            lines: [
+                {
+                    id: 'charge-a',
+                    description: 'Spotify',
+                    amountInCents: BigInt(1234),
+                    installmentLabel: null,
+                    source: 'IMPORTED',
+                },
+            ],
         });
 
         const response = await GET(new Request('http://localhost'), context);
@@ -64,12 +66,7 @@ describe('GET /api/cards/[id]/invoices/[period]', () => {
 
         expect(response.status).toBe(200);
         expect(response.headers.get('Cache-Control')).toBe('no-store');
-        expect(mocks.getUserCardInvoice).toHaveBeenCalledWith(
-            expect.anything(),
-            'owner-a',
-            'card-a',
-            '2026-11',
-        );
+        expect(mocks.getUserCardInvoice).toHaveBeenCalledWith(expect.anything(), 'owner-a', 'card-a', '2026-11');
         expect(payload.totalInCents).toBe('1234');
         expect(payload.lines[0].amountInCents).toBe('1234');
     });

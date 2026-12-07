@@ -11,8 +11,18 @@
     min-width: 0;
 
     & .expenses-page__header {
-        & h1 { margin: 0; font-size: var(--finance-page-title-size); line-height: 1.15em; font-weight: 700; }
-        & p { margin: var(--finance-space-8) 0 0; font-size: var(--finance-font-16); line-height: 26px; color: var(--grey3); }
+        & h1 {
+            margin: 0;
+            font-size: var(--finance-page-title-size);
+            line-height: 1.15em;
+            font-weight: 700;
+        }
+        & p {
+            margin: var(--finance-space-8) 0 0;
+            font-size: var(--finance-font-16);
+            line-height: 26px;
+            color: var(--grey3);
+        }
     }
 
     & > :global(.finance-ds-card) {
@@ -23,11 +33,17 @@
         padding: var(--finance-space-24);
         box-shadow: none;
 
-        & h2 { font-size: var(--finance-font-20); line-height: 28px; font-weight: 700; }
+        & h2 {
+            font-size: var(--finance-font-20);
+            line-height: 28px;
+            font-weight: 700;
+        }
     }
 
     @media (max-width: 720px) {
         padding: var(--finance-space-16);
-        & > :global(.finance-ds-card) { padding: var(--finance-space-16); }
+        & > :global(.finance-ds-card) {
+            padding: var(--finance-space-16);
+        }
     }
 }

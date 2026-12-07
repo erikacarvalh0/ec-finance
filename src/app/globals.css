@@ -16,9 +16,9 @@
     --finance-color-surface: #fafbfd;
     --finance-color-danger: #ff4141;
 
-    --finance-feedback-success-border: #B2DFD0;
-    --finance-feedback-success-surface: #EAF8F5;
-    --finance-feedback-success-content: #16624E;
+    --finance-feedback-success-border: #b2dfd0;
+    --finance-feedback-success-surface: #eaf8f5;
+    --finance-feedback-success-content: #16624e;
 
     /* Remaining palette (one-off colors, named by value). */
     --finance-color-19b8aa: #19b8aa;
@@ -122,7 +122,7 @@
 
     --finance-page-background: var(--finance-color-page);
     --finance-card-background: var(--finance-color-surface);
-    --finance-ink: #3F4147;
+    --finance-ink: #3f4147;
     --finance-card-border: var(--finance-color-border);
     --finance-card-radius: 18px;
     --finance-page-padding: var(--finance-space-40);
@@ -186,7 +186,6 @@ a {
     grid-template-columns: 16rem minmax(0, 1fr);
     min-height: 100vh;
 }
-
 
 .table-scroll {
     overflow-x: auto;
@@ -312,7 +311,6 @@ th {
     flex-basis: 100%;
 }
 
-
 .category-spending-row {
     display: flex;
     flex-direction: column;
@@ -324,26 +322,83 @@ th {
 }
 
 /* Local compatibility surfaces retain native form semantics. */
-.finance-ds-card { background:white; border:1px solid var(--finance-color-eae7f2); border-radius:12px; min-width:0; }
-.finance-ds-card-lg { padding:var(--finance-space-24); }
-.finance-ds-card-md { padding:var(--finance-space-16); }
-.finance-ds-card-sm { padding:var(--finance-space-8); }
-.finance-form input,.finance-form select,.occurrence-control input,.occurrence-control select { font:inherit; padding:var(--finance-space-10); border:1px solid var(--finance-color-aaa5ba); border-radius:6px; min-width:0; }
-.finance-ds-button { cursor:pointer; }
-.finance-ds-button:disabled { cursor:not-allowed; opacity:.6; }
-.finance-ds-button-sm { font-size:.875rem; }
-.finance-ds-button-ghost { background:transparent; }
+.finance-ds-card {
+    background: white;
+    border: 1px solid var(--finance-color-eae7f2);
+    border-radius: 12px;
+    min-width: 0;
+}
+.finance-ds-card-lg {
+    padding: var(--finance-space-24);
+}
+.finance-ds-card-md {
+    padding: var(--finance-space-16);
+}
+.finance-ds-card-sm {
+    padding: var(--finance-space-8);
+}
+.finance-form input,
+.finance-form select,
+.occurrence-control input,
+.occurrence-control select {
+    font: inherit;
+    padding: var(--finance-space-10);
+    border: 1px solid var(--finance-color-aaa5ba);
+    border-radius: 6px;
+    min-width: 0;
+}
+.finance-ds-button {
+    cursor: pointer;
+}
+.finance-ds-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+.finance-ds-button-sm {
+    font-size: 0.875rem;
+}
+.finance-ds-button-ghost {
+    background: transparent;
+}
 
 /* Shared application typography, including locally composed ECDS controls. */
-body { color: var(--finance-ink); font-family: var(--fontPrimary); font-size: var(--finance-font-14); }
-:where(input, select, textarea, button) { font-family: var(--fontPrimary); }
-:where(h1, h2, h3, h4, h5, h6) { font-family: var(--fontSecondary); }
-body h1 { font-family: var(--fontSecondary) !important; font-size: var(--finance-page-title-size) !important; font-style: normal; font-weight: 700; line-height: 1.15em !important; text-transform: uppercase; color: var(--finance-ink); }
-body button, body [role="button"], body .button, body .finance-ds-button { border-radius: var(--finance-button-radius) !important; font-family: var(--fontPrimary); }
-header p, h1 + p { color: var(--grey3); }
+body {
+    color: var(--finance-ink);
+    font-family: var(--fontPrimary);
+    font-size: var(--finance-font-14);
+}
+:where(input, select, textarea, button) {
+    font-family: var(--fontPrimary);
+}
+:where(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--fontSecondary);
+}
+body h1 {
+    font-family: var(--fontSecondary) !important;
+    font-size: var(--finance-page-title-size) !important;
+    font-style: normal;
+    font-weight: 700;
+    line-height: 1.15em !important;
+    text-transform: uppercase;
+    color: var(--finance-ink);
+}
+body button,
+body [role='button'],
+body .button,
+body .finance-ds-button {
+    border-radius: var(--finance-button-radius) !important;
+    font-family: var(--fontPrimary);
+}
+header p,
+h1 + p {
+    color: var(--grey3);
+}
 
 /* Preserve the ECDS ghost action appearance from staging. */
-body .button.finance-ds-button-ghost { background: transparent; color: inherit; }
+body .button.finance-ds-button-ghost {
+    background: transparent;
+    color: inherit;
+}
 
 /* Native controls and ECDS neutral text share the application ink token. */
 body :where(input, select, textarea, button, dialog) {
@@ -365,7 +420,7 @@ body .dialog__text {
 }
 /* Local field background shorthands must not reset the shared indicator. */
 body select:not([multiple]):not([size]),
-body select[size="1"] {
+body select[size='1'] {
     appearance: none;
     background-image: var(--finance-select-chevron) !important;
     background-repeat: no-repeat !important;

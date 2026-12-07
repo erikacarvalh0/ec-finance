@@ -1,6 +1,16 @@
 'use client';
 
-import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+    createContext,
+    Fragment,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react';
 
 /*
  * Shows records created, edited or removed on this page right away, without
@@ -39,29 +49,37 @@ export function LiveListProvider({ children }: { children: ReactNode }) {
     const [changes, setChanges] = useState<Store['changes']>({});
     const push = useCallback((key: string, items: readonly LiveItem[]) => {
         if (!items.length) return;
-        setChanges(current => {
+        setChanges((current) => {
             const list = current[key] ?? NO_CHANGES;
-            const ids = new Set(items.map(item => item.id));
-            return { ...current, [key]: { ...list, added: [...items, ...list.added.filter(item => !ids.has(item.id))] } };
+            const ids = new Set(items.map((item) => item.id));
+            return {
+                ...current,
+                [key]: { ...list, added: [...items, ...list.added.filter((item) => !ids.has(item.id))] },
+            };
         });
     }, []);
     const update = useCallback((key: string, { remove = [], upsert = [] }: LiveChanges<LiveItem>) => {
         if (!remove.length && !upsert.length) return;
-        setChanges(current => {
+        setChanges((current) => {
             const list = current[key] ?? NO_CHANGES;
-            const upserted = new Set(upsert.map(item => item.id));
-            const gone = (id: string) => remove.some(removed => id === removed || id.startsWith(removed + ':'));
-            const replaced = Object.fromEntries(Object.entries(list.replaced).filter(([id]) => !gone(id) && !upserted.has(id)));
+            const upserted = new Set(upsert.map((item) => item.id));
+            const gone = (id: string) => remove.some((removed) => id === removed || id.startsWith(removed + ':'));
+            const replaced = Object.fromEntries(
+                Object.entries(list.replaced).filter(([id]) => !gone(id) && !upserted.has(id)),
+            );
             for (const item of upsert) replaced[item.id] = item;
-            return { ...current, [key]: {
-                added: list.added.filter(item => !gone(item.id) && !upserted.has(item.id)),
-                replaced,
-                removed: [...list.removed, ...remove],
-            } };
+            return {
+                ...current,
+                [key]: {
+                    added: list.added.filter((item) => !gone(item.id) && !upserted.has(item.id)),
+                    replaced,
+                    removed: [...list.removed, ...remove],
+                },
+            };
         });
     }, []);
     const clear = useCallback((key: string) => {
-        setChanges(current => {
+        setChanges((current) => {
             if (!current[key]) return current;
             const next = { ...current };
             delete next[key];
@@ -109,16 +127,18 @@ export function useLiveItems<T extends LiveItem>(key: string, serverItems: reado
     return useMemo(() => {
         if (!list) return serverItems;
         const replaced = list.replaced as Readonly<Record<string, T>>;
-        const gone = (id: string) => list.removed.some(removed => id === removed || id.startsWith(removed + ':'));
-        const current = serverItems.flatMap(item => replaced[item.id] ? [replaced[item.id]] : gone(item.id) ? [] : [item]);
-        const ids = new Set(current.map(item => item.id));
-        const added = [...(list.added as readonly T[]), ...Object.values(replaced)].filter(item => !ids.has(item.id));
+        const gone = (id: string) => list.removed.some((removed) => id === removed || id.startsWith(removed + ':'));
+        const current = serverItems.flatMap((item) =>
+            replaced[item.id] ? [replaced[item.id]] : gone(item.id) ? [] : [item],
+        );
+        const ids = new Set(current.map((item) => item.id));
+        const added = [...(list.added as readonly T[]), ...Object.values(replaced)].filter((item) => !ids.has(item.id));
         if (!added.length) return current;
-        if (!added.every(item => item.order !== undefined)) return [...added, ...current];
+        if (!added.every((item) => item.order !== undefined)) return [...added, ...current];
         // Stable merge: an added item goes after server items with the same key.
         const merged = [...current];
         for (const item of added) {
-            const at = merged.findIndex(other => other.order !== undefined && other.order > item.order!);
+            const at = merged.findIndex((other) => other.order !== undefined && other.order > item.order!);
             merged.splice(at === -1 ? merged.length : at, 0, item);
         }
         return merged;
@@ -127,11 +147,25 @@ export function useLiveItems<T extends LiveItem>(key: string, serverItems: reado
 
 /** Renders server-built rows (e.g. `<tr>`s) plus the ones added on this page. */
 export function LiveRows({ liveKey, rows }: { liveKey: string; rows: readonly LiveRow[] }) {
-    return <>{useLiveItems(liveKey, rows).map(row => <Fragment key={row.id}>{row.node}</Fragment>)}</>;
+    return (
+        <>
+            {useLiveItems(liveKey, rows).map((row) => (
+                <Fragment key={row.id}>{row.node}</Fragment>
+            ))}
+        </>
+    );
 }
 
 /** Renders `children` when the server says so or once something was added (e.g. a list that is hidden while empty). */
-export function LiveListGate({ liveKey, visible, children }: { liveKey: string; visible: boolean; children: ReactNode }) {
+export function LiveListGate({
+    liveKey,
+    visible,
+    children,
+}: {
+    liveKey: string;
+    visible: boolean;
+    children: ReactNode;
+}) {
     const added = useHasLiveItems(liveKey);
     return visible || added ? <>{children}</> : null;
 }
@@ -143,7 +177,11 @@ export function LiveListGate({ liveKey, visible, children }: { liveKey: string; 
  * the same way a refresh does (see components/server-render/watchdog.ts).
  */
 export function PendingRowActions() {
-    return <span title="As ações ficam disponíveis em instantes." aria-label="Ações disponíveis em instantes">⋯</span>;
+    return (
+        <span title="As ações ficam disponíveis em instantes." aria-label="Ações disponíveis em instantes">
+            ⋯
+        </span>
+    );
 }
 
 /** A table row as a create or update action returns it: plain data, without the actions cell. */
@@ -151,5 +189,5 @@ export type RowData<T extends { actions: unknown }> = Omit<T, 'actions'>;
 
 /** Gives rows returned by an action the pending actions cell. */
 export function withPendingActions<T extends { actions: ReactNode }>(rows: readonly RowData<T>[]): T[] {
-    return rows.map(row => ({ ...row, actions: <PendingRowActions /> }) as T);
+    return rows.map((row) => ({ ...row, actions: <PendingRowActions /> }) as T);
 }

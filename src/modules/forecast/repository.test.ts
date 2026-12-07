@@ -5,16 +5,18 @@ describe('forecast repository', () => {
     const start = new Date('2026-11-15T00:00:00.000Z');
 
     it('queries only the authenticated owner and projects their data', async () => {
-        const expenseFindMany = vi.fn().mockResolvedValue([{
-            id: 'expense-a',
-            description: 'Phone',
-            amountInCents: BigInt(10000),
-            date: start,
-            createdAt: start,
-            installments: 2,
-            type: 'VARIABLE',
-            paymentMethod: 'CREDIT',
-        }]);
+        const expenseFindMany = vi.fn().mockResolvedValue([
+            {
+                id: 'expense-a',
+                description: 'Phone',
+                amountInCents: BigInt(10000),
+                date: start,
+                createdAt: start,
+                installments: 2,
+                type: 'VARIABLE',
+                paymentMethod: 'CREDIT',
+            },
+        ]);
         const incomeFindMany = vi.fn().mockResolvedValue([]);
         const database = {
             expense: { findMany: expenseFindMany },
@@ -25,14 +27,17 @@ describe('forecast repository', () => {
 
         const result = await getUserCashflowForecast(database, 'owner-a', start, 2);
 
-        expect(expenseFindMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({ userId: 'owner-a' }),
-        }));
-        expect(incomeFindMany).toHaveBeenCalledWith(expect.objectContaining({
-            where: expect.objectContaining({ userId: 'owner-a' }),
-        }));
-        expect(result.map((month) => month.expenseTotalInCents))
-            .toEqual([BigInt(5000), BigInt(5000)]);
+        expect(expenseFindMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({ userId: 'owner-a' }),
+            }),
+        );
+        expect(incomeFindMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({ userId: 'owner-a' }),
+            }),
+        );
+        expect(result.map((month) => month.expenseTotalInCents)).toEqual([BigInt(5000), BigInt(5000)]);
     });
 
     it('rejects unauthenticated requests before database queries', async () => {
@@ -45,8 +50,9 @@ describe('forecast repository', () => {
             incomeOccurrence: { findMany: vi.fn().mockResolvedValue([]) },
         } as unknown as Parameters<typeof getUserCashflowForecast>[0];
 
-        await expect(getUserCashflowForecast(database, ' ', start, 6))
-            .rejects.toThrow('Authenticated user ID is required');
+        await expect(getUserCashflowForecast(database, ' ', start, 6)).rejects.toThrow(
+            'Authenticated user ID is required',
+        );
 
         expect(expenseFindMany).not.toHaveBeenCalled();
         expect(incomeFindMany).not.toHaveBeenCalled();
@@ -61,8 +67,9 @@ describe('forecast repository', () => {
             incomeOccurrence: { findMany: vi.fn().mockResolvedValue([]) },
         } as unknown as Parameters<typeof getUserCashflowForecast>[0];
 
-        await expect(getUserCashflowForecast(database, 'owner-a', start, 25))
-            .rejects.toThrow('Invalid forecast window');
+        await expect(getUserCashflowForecast(database, 'owner-a', start, 25)).rejects.toThrow(
+            'Invalid forecast window',
+        );
 
         expect(expenseFindMany).not.toHaveBeenCalled();
     });

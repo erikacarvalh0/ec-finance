@@ -3,7 +3,11 @@
 // calendar dates, so they are always formatted in UTC.
 
 const percentFormat = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
-const signedPercentFormat = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' });
+const signedPercentFormat = new Intl.NumberFormat('pt-BR', {
+    style: 'percent',
+    maximumFractionDigits: 1,
+    signDisplay: 'exceptZero',
+});
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' });
 const monthFormats = {
     long: new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }),

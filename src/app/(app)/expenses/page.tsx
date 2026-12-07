@@ -21,12 +21,7 @@ import { formatPercent } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
 
-
-export default async function ExpensesPage({
-    searchParams,
-}: {
-    searchParams: Promise<ExpensesSearchParams>;
-}) {
+export default async function ExpensesPage({ searchParams }: { searchParams: Promise<ExpensesSearchParams> }) {
     const user = await requirePageUser();
 
     const { filters, selectedMonth, archiveRequested } = parseExpensesView(await searchParams);
@@ -38,11 +33,7 @@ export default async function ExpensesPage({
         prisma.expense.count({ where: { userId: user.id, archivedAt: null } }),
         prisma.expense.count({ where: { userId: user.id, archivedAt: { not: null } } }),
     ]);
-    const { visible, archived } = resolveExpenseHistoryView(
-        activeCount,
-        archivedCount,
-        archiveRequested,
-    );
+    const { visible, archived } = resolveExpenseHistoryView(activeCount, archivedCount, archiveRequested);
     const [history, { cards, transactions, categories }, monthlyReport] = await Promise.all([
         listExpenseTableRecords(prisma, user.id, { ...filters, month: selectedMonth, archived }),
         loadExpenseRowContext(prisma, user.id),
@@ -59,38 +50,45 @@ export default async function ExpensesPage({
     return (
         <>
             <div className={`finance-page ${styles['expenses-page']}`}>
-            <ExpenseHeader cards={cards} categories={categories} />
-            <IndicatorGrid label="Indicadores de despesas">
-                <IndicatorCard
-                    title="Total do mês"
-                    value={formatCurrency(total)}
-                    icon="expense"
-                />
-                <IndicatorCard
-                    title="Média mensal"
-                    value={formatCurrency(average)}
-                    icon="average"
-                    detail="Últimos 6 meses"
-                />
-                <IndicatorCard
-                    title="Variação"
-                    value={variation === null ? '—' : formatPercent(variation, { signed: true })}
-                    icon="variation"
-                    tone={variation === null || variation === 0 ? undefined : variation > 0 ? 'negative' : 'positive'}
-                    detail={variation === null ? 'Sem base de comparação' : 'Versus mês anterior'}
-                />
-            </IndicatorGrid>
-            <LiveListGate liveKey={LIVE_LISTS.expenses} visible={visible}>
-                <Card padding="lg">
-                    <ExpenseHistoryHeader
-                        archived={archived}
-                        hasArchived={archivedCount > 0}
-                        hasActive={activeCount > 0}
+                <ExpenseHeader cards={cards} categories={categories} />
+                <IndicatorGrid label="Indicadores de despesas">
+                    <IndicatorCard title="Total do mês" value={formatCurrency(total)} icon="expense" />
+                    <IndicatorCard
+                        title="Média mensal"
+                        value={formatCurrency(average)}
+                        icon="average"
+                        detail="Últimos 6 meses"
                     />
-                    <ExpenseFilters archived={archived} search={search} type={type} paymentMethod={paymentMethod} month={selectedMonth} categoryId={categoryId} categories={categories} status={status} />
-                    <ExpenseTable rows={rows} />
-                </Card>
-            </LiveListGate>
+                    <IndicatorCard
+                        title="Variação"
+                        value={variation === null ? '—' : formatPercent(variation, { signed: true })}
+                        icon="variation"
+                        tone={
+                            variation === null || variation === 0 ? undefined : variation > 0 ? 'negative' : 'positive'
+                        }
+                        detail={variation === null ? 'Sem base de comparação' : 'Versus mês anterior'}
+                    />
+                </IndicatorGrid>
+                <LiveListGate liveKey={LIVE_LISTS.expenses} visible={visible}>
+                    <Card padding="lg">
+                        <ExpenseHistoryHeader
+                            archived={archived}
+                            hasArchived={archivedCount > 0}
+                            hasActive={activeCount > 0}
+                        />
+                        <ExpenseFilters
+                            archived={archived}
+                            search={search}
+                            type={type}
+                            paymentMethod={paymentMethod}
+                            month={selectedMonth}
+                            categoryId={categoryId}
+                            categories={categories}
+                            status={status}
+                        />
+                        <ExpenseTable rows={rows} />
+                    </Card>
+                </LiveListGate>
             </div>
         </>
     );

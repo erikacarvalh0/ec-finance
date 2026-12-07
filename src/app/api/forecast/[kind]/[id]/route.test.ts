@@ -44,10 +44,13 @@ describe('PATCH /api/forecast/[kind]/[id]', () => {
     it('rejects unauthenticated calls before changing records', async () => {
         mocks.requireCurrentUserId.mockRejectedValue(new UnauthorizedError());
 
-        const response = await PATCH(request({
-            month: '2027-01',
-            status: 'SETTLED',
-        }), context);
+        const response = await PATCH(
+            request({
+                month: '2027-01',
+                status: 'SETTLED',
+            }),
+            context,
+        );
 
         expect(response.status).toBe(401);
         expect(mocks.updateForecastOccurrence).not.toHaveBeenCalled();
@@ -61,12 +64,15 @@ describe('PATCH /api/forecast/[kind]/[id]', () => {
             actualAmountInCents: BigInt(1000),
         });
 
-        const response = await PATCH(request({
-            month: '2027-01',
-            status: 'SETTLED',
-            actualAmountInCents: '1000',
-            userId: 'attacker-controlled',
-        }), context);
+        const response = await PATCH(
+            request({
+                month: '2027-01',
+                status: 'SETTLED',
+                actualAmountInCents: '1000',
+                userId: 'attacker-controlled',
+            }),
+            context,
+        );
 
         expect(response.status).toBe(200);
         expect(mocks.updateForecastOccurrence).toHaveBeenCalledWith(
@@ -76,42 +82,45 @@ describe('PATCH /api/forecast/[kind]/[id]', () => {
             'expense-a',
             expect.objectContaining({ userId: 'attacker-controlled' }),
         );
-        expect((await response.json()).occurrence.actualAmountInCents)
-            .toBe('1000');
+        expect((await response.json()).occurrence.actualAmountInCents).toBe('1000');
     });
 
     it('rejects malformed payloads', async () => {
         mocks.requireCurrentUserId.mockResolvedValue('owner-a');
-        const response = await PATCH(new Request(
-            'http://localhost/api/forecast/expense/expense-a',
-            { method: 'PATCH', body: '{invalid' },
-        ), context);
+        const response = await PATCH(
+            new Request('http://localhost/api/forecast/expense/expense-a', { method: 'PATCH', body: '{invalid' }),
+            context,
+        );
 
         expect(response.status).toBe(400);
     });
 
     it('responds with 404 for a foreign user occurrence', async () => {
         mocks.requireCurrentUserId.mockResolvedValue('owner-a');
-        mocks.updateForecastOccurrence.mockRejectedValue(
-            new NotFoundError('Forecast source not found'),
-        );
+        mocks.updateForecastOccurrence.mockRejectedValue(new NotFoundError('Forecast source not found'));
 
-        const response = await PATCH(request({
-            month: '2027-01',
-            status: 'SETTLED',
-        }), context);
+        const response = await PATCH(
+            request({
+                month: '2027-01',
+                status: 'SETTLED',
+            }),
+            context,
+        );
 
         expect(response.status).toBe(404);
     });
 
     it('returns 400 for an invalid occurrence kind', async () => {
         mocks.requireCurrentUserId.mockResolvedValue('owner-a');
-        const response = await PATCH(request({
-            month: '2027-01',
-            status: 'SETTLED',
-        }), {
-            params: Promise.resolve({ kind: 'unknown', id: 'expense-a' }),
-        });
+        const response = await PATCH(
+            request({
+                month: '2027-01',
+                status: 'SETTLED',
+            }),
+            {
+                params: Promise.resolve({ kind: 'unknown', id: 'expense-a' }),
+            },
+        );
 
         expect(response.status).toBe(400);
         expect(mocks.updateForecastOccurrence).not.toHaveBeenCalled();

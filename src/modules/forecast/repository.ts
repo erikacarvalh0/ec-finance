@@ -2,40 +2,24 @@ import type { PrismaClient } from '@prisma/client';
 import { buildMonthlyForecast } from './schedule';
 import { reconcileForecast } from './reconcile';
 
-type ForecastDatabase = Pick<
-    PrismaClient,
-    'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence'
->;
+type ForecastDatabase = Pick<PrismaClient, 'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence'>;
 
-export async function getUserCashflowForecast(
-    database: ForecastDatabase,
-    userId: string,
-    start: Date,
-    months = 6,
-) {
+export async function getUserCashflowForecast(database: ForecastDatabase, userId: string, start: Date, months = 6) {
     if (!userId.trim()) {
         throw new Error('Authenticated user ID is required');
     }
 
-    if (!Number.isInteger(months) || months < 1 || months > 24
-        || Number.isNaN(start.getTime())) {
+    if (!Number.isInteger(months) || months < 1 || months > 24 || Number.isNaN(start.getTime())) {
         throw new Error('Invalid forecast window');
     }
 
-    const end = new Date(Date.UTC(
-        start.getUTCFullYear(),
-        start.getUTCMonth() + months,
-        1,
-    ));
+    const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + months, 1));
 
     const [expenses, incomes, expenseAdjustments, incomeAdjustments] = await Promise.all([
         database.expense.findMany({
             where: {
                 userId,
-                OR: [
-                    { date: { lt: end } },
-                    { date: null },
-                ],
+                OR: [{ date: { lt: end } }, { date: null }],
             },
             select: {
                 id: true,
@@ -52,10 +36,7 @@ export async function getUserCashflowForecast(
         database.income.findMany({
             where: {
                 userId,
-                OR: [
-                    { date: { lt: end } },
-                    { date: null },
-                ],
+                OR: [{ date: { lt: end } }, { date: null }],
             },
             select: {
                 id: true,
@@ -99,10 +80,14 @@ export async function getUserCashflowForecast(
         }),
     ]);
 
-    return reconcileForecast(buildMonthlyForecast({
-        start,
-        monthCount: months,
-        expenses,
-        incomes,
-    }), expenseAdjustments, incomeAdjustments);
+    return reconcileForecast(
+        buildMonthlyForecast({
+            start,
+            monthCount: months,
+            expenses,
+            incomes,
+        }),
+        expenseAdjustments,
+        incomeAdjustments,
+    );
 }

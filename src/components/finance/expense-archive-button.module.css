@@ -9,7 +9,7 @@
     }
 
     & .expense-archive__title {
-        font-family: "Josefin Sans", sans-serif;
+        font-family: 'Josefin Sans', sans-serif;
         color: var(--finance-ink);
         font-size: var(--finance-font-16);
         font-weight: 700;

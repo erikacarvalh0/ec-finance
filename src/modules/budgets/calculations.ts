@@ -38,13 +38,15 @@ export function calculateBudgetProgress(spentInCents: bigint, limitInCents: bigi
         throw new Error('Budget limit must be greater than zero');
     }
 
-    const percentage = Number(spentInCents * BigInt(100) / limitInCents);
+    const percentage = Number((spentInCents * BigInt(100)) / limitInCents);
     const status: Exclude<BudgetStatus, 'NO_BUDGET'> =
-        spentInCents > limitInCents ? 'OVER_LIMIT'
-            : spentInCents === limitInCents ? 'AT_LIMIT'
-                : spentInCents * BigInt(100) >= limitInCents * BigInt(80)
-                    ? 'NEAR_LIMIT'
-                    : 'ON_TRACK';
+        spentInCents > limitInCents
+            ? 'OVER_LIMIT'
+            : spentInCents === limitInCents
+              ? 'AT_LIMIT'
+              : spentInCents * BigInt(100) >= limitInCents * BigInt(80)
+                ? 'NEAR_LIMIT'
+                : 'ON_TRACK';
 
     return {
         percentage,
@@ -82,9 +84,7 @@ export function summarizeCategoryBudgets({
         add(transaction.categoryId, transaction.amountInCents);
     }
 
-    const limits = new Map(budgets.map((budget) => [
-        budget.categoryId, budget.limitInCents,
-    ]));
+    const limits = new Map(budgets.map((budget) => [budget.categoryId, budget.limitInCents]));
 
     return categories.map((category) => {
         const spentInCents = totals.get(category.id) ?? BigInt(0);
@@ -95,11 +95,13 @@ export function summarizeCategoryBudgets({
             name: category.name,
             spentInCents,
             limitInCents,
-            ...(limitInCents === null ? {
-                percentage: null,
-                remainingInCents: null,
-                status: 'NO_BUDGET' as const,
-            } : calculateBudgetProgress(spentInCents, limitInCents)),
+            ...(limitInCents === null
+                ? {
+                      percentage: null,
+                      remainingInCents: null,
+                      status: 'NO_BUDGET' as const,
+                  }
+                : calculateBudgetProgress(spentInCents, limitInCents)),
         };
     });
 }

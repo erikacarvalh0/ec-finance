@@ -33,7 +33,9 @@ describe('investment snapshot corrections', () => {
         });
         expect(findSnapshot).toHaveBeenCalledWith({
             where: {
-                id: 'snapshot-a', investmentId: 'investment-a', userId: 'owner-a',
+                id: 'snapshot-a',
+                investmentId: 'investment-a',
+                userId: 'owner-a',
             },
             select: { id: true },
         });
@@ -49,9 +51,12 @@ describe('investment snapshot corrections', () => {
     it('rejects foreign investments and never writes', async () => {
         findInvestment.mockResolvedValue(null);
 
-        await expect(correctInvestmentSnapshot(db, 'owner-a', 'foreign', 'snapshot-a', {
-            amountInCents: '1', recordedAt: '2026-11-15',
-        })).rejects.toThrow('Investment not found');
+        await expect(
+            correctInvestmentSnapshot(db, 'owner-a', 'foreign', 'snapshot-a', {
+                amountInCents: '1',
+                recordedAt: '2026-11-15',
+            }),
+        ).rejects.toThrow('Investment not found');
 
         expect(updateSnapshot).not.toHaveBeenCalled();
     });
@@ -59,8 +64,9 @@ describe('investment snapshot corrections', () => {
     it('rejects snapshots belonging to another investment', async () => {
         findSnapshot.mockResolvedValue(null);
 
-        await expect(deleteInvestmentSnapshot(db, 'owner-a', 'investment-a', 'foreign-snapshot'))
-            .rejects.toThrow('Snapshot not found');
+        await expect(deleteInvestmentSnapshot(db, 'owner-a', 'investment-a', 'foreign-snapshot')).rejects.toThrow(
+            'Snapshot not found',
+        );
 
         expect(removeSnapshot).not.toHaveBeenCalled();
     });
@@ -73,9 +79,12 @@ describe('investment snapshot corrections', () => {
 
     it('rejects invalid cents and malformed dates before any database changes', async () => {
         for (const amountInCents of ['-100', '1.5', '999999999999999999999']) {
-            await expect(correctInvestmentSnapshot(db, 'owner-a', 'investment-a', 'snapshot-a', {
-                amountInCents, recordedAt: '2026-11-15',
-            })).rejects.toThrow();
+            await expect(
+                correctInvestmentSnapshot(db, 'owner-a', 'investment-a', 'snapshot-a', {
+                    amountInCents,
+                    recordedAt: '2026-11-15',
+                }),
+            ).rejects.toThrow();
         }
         expect(updateSnapshot).not.toHaveBeenCalled();
     });

@@ -87,19 +87,36 @@ export async function createIncome(
     requireOwner(userId);
     const data = incomeInputSchema.parse(input);
 
-    if (data.type !== 'SALARY' && data.categoryId && !await database.category.findFirst({
-        where: { id: data.categoryId, userId, type: 'INCOME' },
-        select: { id: true },
-    })) throw new NotFoundError('Category not found');
+    if (
+        data.type !== 'SALARY' &&
+        data.categoryId &&
+        !(await database.category.findFirst({
+            where: { id: data.categoryId, userId, type: 'INCOME' },
+            select: { id: true },
+        }))
+    )
+        throw new NotFoundError('Category not found');
 
-    const salaryCategory = data.type === 'SALARY' ? await database.category.upsert({ where: { userId_type_name: { userId, type: 'INCOME', name: 'Salário' } }, create: { userId, type: 'INCOME', name: 'Salário' }, update: {}, select: { id: true } }) : null;
+    const salaryCategory =
+        data.type === 'SALARY'
+            ? await database.category.upsert({
+                  where: { userId_type_name: { userId, type: 'INCOME', name: 'Salário' } },
+                  create: { userId, type: 'INCOME', name: 'Salário' },
+                  update: {},
+                  select: { id: true },
+              })
+            : null;
     return database.income.create({
         data: {
             userId,
             type: data.type,
             amountInCents: parseCentsAmount(data.amountInCents),
-            ...(salaryCategory ? { categoryId: salaryCategory.id } : data.categoryId ? { categoryId: data.categoryId } : {}),
-            responsible: data.type === 'RECURRING' ? data.responsible ?? null : null,
+            ...(salaryCategory
+                ? { categoryId: salaryCategory.id }
+                : data.categoryId
+                  ? { categoryId: data.categoryId }
+                  : {}),
+            responsible: data.type === 'RECURRING' ? (data.responsible ?? null) : null,
             description: data.description ?? null,
             date: data.date ? toDate(data.date) : null,
         },
@@ -124,7 +141,16 @@ export async function createInvestment(
             ...(data.appliedAt ? { appliedAt: toDate(data.appliedAt) } : {}),
             ...(data.maturityAt ? { maturityAt: toDate(data.maturityAt) } : {}),
             ...(data.contractedRate ? { contractedRate: data.contractedRate } : {}),
-            ...(data.amountInCents && data.appliedAt ? { snapshots: { create: { amountInCents: parseCentsAmount(data.amountInCents), recordedAt: toDate(data.appliedAt) } } } : {}),
+            ...(data.amountInCents && data.appliedAt
+                ? {
+                      snapshots: {
+                          create: {
+                              amountInCents: parseCentsAmount(data.amountInCents),
+                              recordedAt: toDate(data.appliedAt),
+                          },
+                      },
+                  }
+                : {}),
         },
     });
 }

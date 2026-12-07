@@ -7,8 +7,7 @@ export function projectGoalContributions(
     savedInCents: bigint,
     monthlyContributionInCents: bigint,
 ): { months: number | null; reached: boolean } {
-    if (targetInCents <= BigInt(0) || savedInCents < BigInt(0)
-        || monthlyContributionInCents < BigInt(0)) {
+    if (targetInCents <= BigInt(0) || savedInCents < BigInt(0) || monthlyContributionInCents < BigInt(0)) {
         throw new Error('Invalid goal projection amounts');
     }
     if (savedInCents >= targetInCents) {
@@ -18,8 +17,7 @@ export function projectGoalContributions(
         return { months: null, reached: false };
     }
     const remaining = targetInCents - savedInCents;
-    const months = (remaining + monthlyContributionInCents - BigInt(1))
-        / monthlyContributionInCents;
+    const months = (remaining + monthlyContributionInCents - BigInt(1)) / monthlyContributionInCents;
     if (months > BigInt(Number.MAX_SAFE_INTEGER)) {
         return { months: null, reached: false };
     }

@@ -3,7 +3,10 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, expect, it, vi } from 'vitest';
 import { ExpenseForm } from './index';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }), useSearchParams: () => new URLSearchParams('month=2026-11') }));
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ refresh: vi.fn() }),
+    useSearchParams: () => new URLSearchParams('month=2026-11'),
+}));
 vi.mock('@/app/(app)/expenses/actions', () => ({ createExpenseAction: vi.fn(), updateExpenseAction: vi.fn() }));
 afterEach(cleanup);
 
@@ -51,7 +54,12 @@ it('delegates field validation to ECDS and disables invalid submission', async (
     });
 });
 
-it.each([[0, true], [4, true], [5, false], [6, false]] as const)('sets initial accordion state for %s expenses', (count, open) => {
+it.each([
+    [0, true],
+    [4, true],
+    [5, false],
+    [6, false],
+] as const)('sets initial accordion state for %s expenses', (count, open) => {
     const { container } = render(<ExpenseForm monthlyExpenseCount={count} />);
     expect(container.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(open);
 });
@@ -60,12 +68,28 @@ it('adds the new expense to the history table from the action result, with no pa
     const { createExpenseAction } = await import('@/app/(app)/expenses/actions');
     const { ExpenseTable } = await import('@/components/ExpenseTable');
     const { LiveListProvider } = await import('@/components/live-list');
-    vi.mocked(createExpenseAction).mockResolvedValue({ ok: true, data: [{
-        id: 'expense-new:2026-11', date: '30/11/2026', description: 'Mercado ao vivo', category: 'Sem categoria',
-        paymentMethod: 'Pix', installments: '1/1', amount: 'R$ 12,50', status: 'Pendente',
-    }] });
+    vi.mocked(createExpenseAction).mockResolvedValue({
+        ok: true,
+        data: [
+            {
+                id: 'expense-new:2026-11',
+                date: '30/11/2026',
+                description: 'Mercado ao vivo',
+                category: 'Sem categoria',
+                paymentMethod: 'Pix',
+                installments: '1/1',
+                amount: 'R$ 12,50',
+                status: 'Pendente',
+            },
+        ],
+    });
     // Server rows never change here: only the action result can make the row appear.
-    render(<LiveListProvider><ExpenseForm /><ExpenseTable rows={[]} /></LiveListProvider>);
+    render(
+        <LiveListProvider>
+            <ExpenseForm />
+            <ExpenseTable rows={[]} />
+        </LiveListProvider>,
+    );
     expect(screen.getByText('Nenhuma despesa registrada.')).toBeTruthy();
 
     const description = screen.getByLabelText('Descrição');
@@ -81,5 +105,8 @@ it('adds the new expense to the history table from the action result, with no pa
     await waitFor(() => expect(screen.getByRole('row', { name: /Mercado ao vivo/ })).toBeTruthy());
     // The action returns plain data: the actions cell waits for the server render.
     expect(screen.getByLabelText('Ações disponíveis em instantes')).toBeTruthy();
-    expect(createExpenseAction).toHaveBeenCalledWith(expect.objectContaining({ description: 'Mercado ao vivo', amountInCents: '1250' }), 'month=2026-11');
+    expect(createExpenseAction).toHaveBeenCalledWith(
+        expect.objectContaining({ description: 'Mercado ao vivo', amountInCents: '1250' }),
+        'month=2026-11',
+    );
 });

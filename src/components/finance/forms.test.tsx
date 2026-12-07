@@ -6,7 +6,11 @@ import userEvent from '@testing-library/user-event';
 import { ExpenseForm, IncomeForm, InvestmentForm, MarkFixedButton } from './forms';
 import { currentDate } from '@/lib/local-date';
 
-const { createIncomeAction, addInvestmentSnapshotAction, refresh } = vi.hoisted(() => ({ createIncomeAction: vi.fn(), addInvestmentSnapshotAction: vi.fn(), refresh: vi.fn() }));
+const { createIncomeAction, addInvestmentSnapshotAction, refresh } = vi.hoisted(() => ({
+    createIncomeAction: vi.fn(),
+    addInvestmentSnapshotAction: vi.fn(),
+    refresh: vi.fn(),
+}));
 vi.mock('@/app/(app)/incomes/actions', () => ({ createIncomeAction }));
 vi.mock('@/app/(app)/expenses/actions', () => ({ createExpenseAction: vi.fn(), updateExpenseAction: vi.fn() }));
 vi.mock('@/app/(app)/investments/[id]/actions', () => ({ addInvestmentSnapshotAction }));
@@ -31,7 +35,9 @@ describe('finance forms', () => {
         expect(screen.getByLabelText('Valor (R$)')).toBeTruthy();
         expect(screen.getByLabelText('Forma de pagamento')).toBeTruthy();
         expect(screen.getByLabelText('Tipo')).toBeTruthy();
-        expect((screen.getByLabelText('Data') as HTMLInputElement).value).toBe(currentDate().split('-').reverse().join('/'));
+        expect((screen.getByLabelText('Data') as HTMLInputElement).value).toBe(
+            currentDate().split('-').reverse().join('/'),
+        );
         expect((screen.getByLabelText('Parcelas') as HTMLInputElement).value).toBe('1');
     });
 
@@ -73,7 +79,10 @@ describe('finance forms', () => {
         await user.type(screen.getByLabelText('Valor atualizado (R$)'), '1500');
         await user.type(screen.getByLabelText('Data da atualização'), '2026-11-30');
         await user.click(screen.getByRole('button', { name: 'Registrar saldo atualizado' }));
-        expect(addInvestmentSnapshotAction).toHaveBeenCalledWith('investment-a', { amountInCents: '150000', recordedAt: '2026-11-30' });
+        expect(addInvestmentSnapshotAction).toHaveBeenCalledWith('investment-a', {
+            amountInCents: '150000',
+            recordedAt: '2026-11-30',
+        });
         expect(refresh).not.toHaveBeenCalled();
     });
 
@@ -94,9 +103,16 @@ describe('finance forms', () => {
         await fillIncome(user);
         await user.click(screen.getByRole('button', { name: 'Salvar entrada' }));
 
-        expect(createIncomeAction).toHaveBeenCalledWith({
-            type: 'OTHER', categoryId: 'category-a', amountInCents: '50000', description: 'Projeto', date: '2026-11-15',
-        }, '');
+        expect(createIncomeAction).toHaveBeenCalledWith(
+            {
+                type: 'OTHER',
+                categoryId: 'category-a',
+                amountInCents: '50000',
+                description: 'Projeto',
+                date: '2026-11-15',
+            },
+            '',
+        );
         expect(onSuccess).toHaveBeenCalledTimes(1);
         expect(refresh).not.toHaveBeenCalled();
     });

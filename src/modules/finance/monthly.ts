@@ -2,14 +2,8 @@ import type { PrismaClient } from '@prisma/client';
 
 type MonthlyDatabase = Pick<PrismaClient, 'expense' | 'transaction'>;
 
-export async function getMonthlyFixedExpenses(
-    database: MonthlyDatabase,
-    userId: string,
-    year: number,
-    month: number,
-) {
-    if (!userId.trim() || !Number.isInteger(year)
-        || !Number.isInteger(month) || month < 1 || month > 12) {
+export async function getMonthlyFixedExpenses(database: MonthlyDatabase, userId: string, year: number, month: number) {
+    if (!userId.trim() || !Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
         throw new Error('Invalid monthly summary criteria');
     }
 
@@ -21,10 +15,7 @@ export async function getMonthlyFixedExpenses(
             where: {
                 userId,
                 type: 'FIXED',
-                OR: [
-                    { date: { gte: start, lt: end } },
-                    { date: null, createdAt: { gte: start, lt: end } },
-                ],
+                OR: [{ date: { gte: start, lt: end } }, { date: null, createdAt: { gte: start, lt: end } }],
             },
             select: {
                 id: true,

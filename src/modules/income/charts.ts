@@ -16,11 +16,15 @@ export function summarizeIncomeCharts(entries: Entry[], now: Date) {
     ];
     for (const entry of entries) {
         const date = entry.date ?? entry.createdAt;
-        const index = months.findIndex(month => month.date.getUTCFullYear() === date.getUTCFullYear() && month.date.getUTCMonth() === date.getUTCMonth());
+        const index = months.findIndex(
+            (month) =>
+                month.date.getUTCFullYear() === date.getUTCFullYear() &&
+                month.date.getUTCMonth() === date.getUTCMonth(),
+        );
         if (index < 0) continue;
         months[index].cents += entry.amountInCents;
         if (index === 5) {
-            const type = types.find(item => item.type === entry.type);
+            const type = types.find((item) => item.type === entry.type);
             if (type) type.cents += entry.amountInCents;
         }
     }

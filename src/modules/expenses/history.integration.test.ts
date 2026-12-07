@@ -71,10 +71,8 @@ describe('PostgreSQL expense history', () => {
         expect(first.expenses).toHaveLength(20);
         expect(second.expenses).toHaveLength(3);
         expect(second.nextCursor).toBeNull();
-        expect(new Set([...first.expenses, ...second.expenses].map((item) => item.id)).size)
-            .toBe(23);
-        expect([...first.expenses, ...second.expenses].every((item) => item.userId === ownerId))
-            .toBe(true);
+        expect(new Set([...first.expenses, ...second.expenses].map((item) => item.id)).size).toBe(23);
+        expect([...first.expenses, ...second.expenses].every((item) => item.userId === ownerId)).toBe(true);
     });
 
     it('filters fixed expenses without leaking other users purchases', async () => {

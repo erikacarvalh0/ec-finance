@@ -4,13 +4,21 @@ import { ValidationError } from '@/lib/errors';
 
 type Database = Pick<PrismaClient, 'financialGoal'>;
 
-const amount = z.string().regex(/^(0|[1-9][0-9]*)$/).max(18);
-const inputSchema = z.object({
-    name: z.string().trim().min(1).max(100),
-    targetInCents: amount,
-    savedInCents: amount,
-    deadline: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/).optional(),
-}).strict();
+const amount = z
+    .string()
+    .regex(/^(0|[1-9][0-9]*)$/)
+    .max(18);
+const inputSchema = z
+    .object({
+        name: z.string().trim().min(1).max(100),
+        targetInCents: amount,
+        savedInCents: amount,
+        deadline: z
+            .string()
+            .regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/)
+            .optional(),
+    })
+    .strict();
 
 const maxAmount = BigInt('9223372036854775807');
 
@@ -30,18 +38,18 @@ function requireOwner(userId: string) {
 // Kept in its own module so client components can use it without zod.
 export { calculateGoalProgress } from './progress';
 
-export async function createFinancialGoal(
-    database: Database,
-    userId: string,
-    input: z.input<typeof inputSchema>,
-) {
+export async function createFinancialGoal(database: Database, userId: string, input: z.input<typeof inputSchema>) {
     requireOwner(userId);
     const parsed = inputSchema.parse(input);
     const targetInCents = BigInt(parsed.targetInCents);
     const savedInCents = BigInt(parsed.savedInCents);
 
-    if (targetInCents <= BigInt(0) || targetInCents > maxAmount
-        || savedInCents > targetInCents || savedInCents > maxAmount) {
+    if (
+        targetInCents <= BigInt(0) ||
+        targetInCents > maxAmount ||
+        savedInCents > targetInCents ||
+        savedInCents > maxAmount
+    ) {
         throw new ValidationError('Invalid goal amounts');
     }
 

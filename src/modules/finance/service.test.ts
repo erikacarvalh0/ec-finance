@@ -45,17 +45,40 @@ describe('finance records ownership', () => {
     it('validates category owner and income type before saving', async () => {
         categoryFind.mockResolvedValue({ id: 'income-cat' });
         await createIncome(database, 'owner-a', { type: 'OTHER', amountInCents: '100', categoryId: 'income-cat' });
-        expect(categoryFind).toHaveBeenCalledWith({ where: { id: 'income-cat', userId: 'owner-a', type: 'INCOME' }, select: { id: true } });
+        expect(categoryFind).toHaveBeenCalledWith({
+            where: { id: 'income-cat', userId: 'owner-a', type: 'INCOME' },
+            select: { id: true },
+        });
         expect(incomeCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ categoryId: 'income-cat' }) });
         categoryFind.mockResolvedValue(null);
-        await expect(createIncome(database, 'owner-a', { type: 'OTHER', amountInCents: '100', categoryId: 'foreign' })).rejects.toThrow('Category not found');
+        await expect(
+            createIncome(database, 'owner-a', { type: 'OTHER', amountInCents: '100', categoryId: 'foreign' }),
+        ).rejects.toThrow('Category not found');
     });
 
     it('assigns the owned salary category regardless of supplied category', async () => {
         categoryUpsert.mockResolvedValue({ id: 'salary-cat' });
-        await createIncome(database, 'owner-a', { type: 'SALARY', amountInCents: '100', categoryId: 'foreign', description: 'Salary', date: '2026-11-01' });
-        expect(categoryUpsert).toHaveBeenCalledWith({ where: { userId_type_name: { userId: 'owner-a', type: 'INCOME', name: 'Salário' } }, create: { userId: 'owner-a', type: 'INCOME', name: 'Salário' }, update: {}, select: { id: true } });
-        expect(incomeCreate).toHaveBeenCalledWith({ data: expect.objectContaining({ userId: 'owner-a', categoryId: 'salary-cat', description: 'Salary', date: new Date('2026-11-01T00:00:00Z') }) });
+        await createIncome(database, 'owner-a', {
+            type: 'SALARY',
+            amountInCents: '100',
+            categoryId: 'foreign',
+            description: 'Salary',
+            date: '2026-11-01',
+        });
+        expect(categoryUpsert).toHaveBeenCalledWith({
+            where: { userId_type_name: { userId: 'owner-a', type: 'INCOME', name: 'Salário' } },
+            create: { userId: 'owner-a', type: 'INCOME', name: 'Salário' },
+            update: {},
+            select: { id: true },
+        });
+        expect(incomeCreate).toHaveBeenCalledWith({
+            data: expect.objectContaining({
+                userId: 'owner-a',
+                categoryId: 'salary-cat',
+                description: 'Salary',
+                date: new Date('2026-11-01T00:00:00Z'),
+            }),
+        });
     });
 
     it('persists recurring income fields', async () => {
@@ -80,10 +103,12 @@ describe('finance records ownership', () => {
     it('rejects snapshots for investments belonging to another user', async () => {
         investmentFind.mockResolvedValue(null);
 
-        await expect(addInvestmentSnapshot(database, 'owner-a', 'investment-b', {
-            amountInCents: '15000',
-            recordedAt: '2026-11-15',
-        })).rejects.toThrow('Investment not found');
+        await expect(
+            addInvestmentSnapshot(database, 'owner-a', 'investment-b', {
+                amountInCents: '15000',
+                recordedAt: '2026-11-15',
+            }),
+        ).rejects.toThrow('Investment not found');
 
         expect(snapshotCreate).not.toHaveBeenCalled();
         expect(investmentFind).toHaveBeenCalledWith({
@@ -129,27 +154,30 @@ describe('finance records ownership', () => {
     it('rejects associating an expense with another user card', async () => {
         cardFind.mockResolvedValue(null);
 
-        await expect(createExpense(database, 'owner-a', {
-            description: 'Laptop',
-            amountInCents: '120000',
-            paymentMethod: 'CREDIT',
-            type: 'VARIABLE',
-            cardId: 'card-b',
-        })).rejects.toThrow('Card not found');
+        await expect(
+            createExpense(database, 'owner-a', {
+                description: 'Laptop',
+                amountInCents: '120000',
+                paymentMethod: 'CREDIT',
+                type: 'VARIABLE',
+                cardId: 'card-b',
+            }),
+        ).rejects.toThrow('Card not found');
 
         expect(expenseCreate).not.toHaveBeenCalled();
     });
 
     it('rejects assigning a card to non-credit purchases', async () => {
-        await expect(createExpense(database, 'owner-a', {
-            description: 'Taxi',
-            amountInCents: '2000',
-            paymentMethod: 'PIX',
-            type: 'VARIABLE',
-            cardId: 'card-a',
-        })).rejects.toThrow();
+        await expect(
+            createExpense(database, 'owner-a', {
+                description: 'Taxi',
+                amountInCents: '2000',
+                paymentMethod: 'PIX',
+                type: 'VARIABLE',
+                cardId: 'card-a',
+            }),
+        ).rejects.toThrow();
 
         expect(expenseCreate).not.toHaveBeenCalled();
     });
-
 });

@@ -12,9 +12,10 @@ export function summarizeInvestmentPortfolio(investments: PortfolioInvestment[])
     let latestValuationAt: Date | null = null;
 
     for (const investment of investments) {
-        const latest = investment.snapshots.reduce<Valuation | null>((current, snapshot) =>
-            !current || snapshot.recordedAt > current.recordedAt ? snapshot : current,
-        null);
+        const latest = investment.snapshots.reduce<Valuation | null>(
+            (current, snapshot) => (!current || snapshot.recordedAt > current.recordedAt ? snapshot : current),
+            null,
+        );
 
         if (!latest) {
             unvaluedCount += 1;

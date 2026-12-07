@@ -23,7 +23,7 @@
             width: 100%;
         }
 
-        & > button[type="submit"] {
+        & > button[type='submit'] {
             grid-column: 3;
             grid-row: 3;
             justify-self: end;
@@ -88,7 +88,7 @@
                 grid-row: 3;
             }
 
-            & > button[type="submit"] {
+            & > button[type='submit'] {
                 grid-row: 4;
             }
         }

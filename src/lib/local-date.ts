@@ -10,7 +10,12 @@ export function currentMonth(now: Date = new Date()): string {
 
 /** Today as YYYY-MM-DD in the app's time zone (default dates in forms). */
 export function currentDate(now: Date = new Date()): string {
-    return new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: APP_TIME_ZONE,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).format(now);
 }
 
 /**

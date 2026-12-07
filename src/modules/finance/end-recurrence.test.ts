@@ -53,9 +53,9 @@ describe('ending existing recurring sources', () => {
     it('propagates a failed end date write', async () => {
         expenseUpdate.mockRejectedValue(new Error('write failed'));
 
-        await expect(endOwnedRecurrence(
-            database, 'owner-a', 'expense', 'expense-a', '2026-11-30',
-        )).rejects.toThrow('write failed');
+        await expect(endOwnedRecurrence(database, 'owner-a', 'expense', 'expense-a', '2026-11-30')).rejects.toThrow(
+            'write failed',
+        );
     });
 
     it('ends recurring income for its original owner', async () => {
@@ -70,23 +70,26 @@ describe('ending existing recurring sources', () => {
     it('rejects cross-user and non-recurring updates', async () => {
         incomeFind.mockResolvedValue(null);
 
-        await expect(endOwnedRecurrence(
-            database, 'owner-a', 'income', 'private', '2026-12-01',
-        )).rejects.toThrow('Record not found');
+        await expect(endOwnedRecurrence(database, 'owner-a', 'income', 'private', '2026-12-01')).rejects.toThrow(
+            'Record not found',
+        );
 
         expenseFind.mockResolvedValue({
-            type: 'VARIABLE', installments: 1, date: null, createdAt: new Date(),
+            type: 'VARIABLE',
+            installments: 1,
+            date: null,
+            createdAt: new Date(),
         });
-        await expect(endOwnedRecurrence(
-            database, 'owner-a', 'expense', 'expense-a', '2026-12-01',
-        )).rejects.toThrow('Not a recurring record');
+        await expect(endOwnedRecurrence(database, 'owner-a', 'expense', 'expense-a', '2026-12-01')).rejects.toThrow(
+            'Not a recurring record',
+        );
         expect(expenseUpdate).not.toHaveBeenCalled();
     });
 
     it('rejects end dates earlier than recurrence start', async () => {
-        await expect(endOwnedRecurrence(
-            database, 'owner-a', 'income', 'income-a', '2026-09-01',
-        )).rejects.toThrow('End date precedes start date');
+        await expect(endOwnedRecurrence(database, 'owner-a', 'income', 'income-a', '2026-09-01')).rejects.toThrow(
+            'End date precedes start date',
+        );
 
         expect(incomeUpdate).not.toHaveBeenCalled();
     });

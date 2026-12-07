@@ -4,20 +4,20 @@ import { reconcileImportedTransactions } from './reconciliation';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 
 type Database = Pick<PrismaClient, 'creditCard' | 'transaction'>;
-const transactionSchema = z.object({
-    providerTransactionId: z.string().trim().min(1).max(255),
-    description: z.string().trim().min(1).max(255),
-    amountInCents: z.string().regex(/^[1-9][0-9]*$/).max(19),
-    occurredAt: z.iso.datetime({ offset: true }),
-}).strict();
+const transactionSchema = z
+    .object({
+        providerTransactionId: z.string().trim().min(1).max(255),
+        description: z.string().trim().min(1).max(255),
+        amountInCents: z
+            .string()
+            .regex(/^[1-9][0-9]*$/)
+            .max(19),
+        occurredAt: z.iso.datetime({ offset: true }),
+    })
+    .strict();
 const batchSchema = z.array(transactionSchema).max(500);
 
-export async function previewCardTransactionImport(
-    database: Database,
-    userId: string,
-    cardId: string,
-    input: unknown,
-) {
+export async function previewCardTransactionImport(database: Database, userId: string, cardId: string, input: unknown) {
     if (!userId.trim() || !cardId.trim()) {
         throw new Error('Authenticated user and card are required');
     }
@@ -37,7 +37,8 @@ export async function previewCardTransactionImport(
     });
 
     const card = await database.creditCard.findFirst({
-        where: { id: cardId, userId }, select: { id: true },
+        where: { id: cardId, userId },
+        select: { id: true },
     });
     if (!card) throw new NotFoundError('Credit card not found');
 

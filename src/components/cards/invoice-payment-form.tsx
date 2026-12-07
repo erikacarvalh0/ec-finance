@@ -52,17 +52,14 @@ export function InvoicePaymentForm({
                 requestKey.current = crypto.randomUUID();
             }
 
-            const response = await sendJson(
-                `/api/cards/${encodeURIComponent(cardId)}/invoices/${period}/payments`,
-                {
-                    body: { amountInCents, paidAt, idempotencyKey: requestKey.current },
-                    errorMessage: 'Não foi possível registrar o pagamento.',
-                },
-            );
+            const response = await sendJson(`/api/cards/${encodeURIComponent(cardId)}/invoices/${period}/payments`, {
+                body: { amountInCents, paidAt, idempotencyKey: requestKey.current },
+                errorMessage: 'Não foi possível registrar o pagamento.',
+            });
 
             requestKey.current = null;
             // Shown in the list right away; the refresh still updates the totals (see live-list).
-            const created = await response.json().catch(() => null) as { payment?: InvoicePaymentItem } | null;
+            const created = (await response.json().catch(() => null)) as { payment?: InvoicePaymentItem } | null;
             if (created?.payment) pushPayments([invoicePaymentItem(created.payment)]);
             form.reset();
             return 'Pagamento registrado.';
@@ -73,21 +70,11 @@ export function InvoicePaymentForm({
         <form onChange={submit.clear} onSubmit={onSubmit} className="finance-form">
             <label>
                 Valor pago (R$)
-                <Input
-                    name="amount"
-                    inputMode="decimal"
-                    placeholder="150,00"
-                    required
-                />
+                <Input name="amount" inputMode="decimal" placeholder="150,00" required />
             </label>
             <label>
                 Data do pagamento
-                <Input
-                    name="paidAt"
-                    type="date"
-                    defaultValue={currentDate()}
-                    required
-                />
+                <Input name="paidAt" type="date" defaultValue={currentDate()} required />
             </label>
             <Button type="submit" disabled={submit.pending}>
                 Registrar pagamento

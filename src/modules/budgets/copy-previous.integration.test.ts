@@ -57,8 +57,8 @@ describe('PostgreSQL previous-month budget copying', () => {
             where: { userId: ownerId, period: '2027-01' },
         });
         expect(rows).toHaveLength(2);
-        expect(rows.find(row => row.categoryId === categoryA)?.limitInCents).toBe(BigInt(40000));
-        expect(rows.find(row => row.categoryId === categoryB)?.limitInCents).toBe(BigInt(80000));
+        expect(rows.find((row) => row.categoryId === categoryA)?.limitInCents).toBe(BigInt(40000));
+        expect(rows.find((row) => row.categoryId === categoryB)?.limitInCents).toBe(BigInt(80000));
     });
 
     it('does not read or create any budgets from another user', async () => {

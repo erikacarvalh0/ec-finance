@@ -11,10 +11,7 @@ const inputSchema = z.object({
     transactionId: z.string().trim().min(1),
 });
 
-export async function PATCH(
-    request: Request,
-    { params }: { params: Promise<{ id: string }> },
-) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
     try {
         const userId = await requireCurrentUserId();
         const { id } = await params;

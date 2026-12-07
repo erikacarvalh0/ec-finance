@@ -22,13 +22,15 @@ const test = base.extend<{
                     expires: new Date(Date.now() + 3600000),
                 },
             });
-            await context.addCookies([{
-                name: 'authjs.session-token',
-                value: sessionToken,
-                url: 'http://127.0.0.1:3100',
-                httpOnly: true,
-                sameSite: 'Lax',
-            }]);
+            await context.addCookies([
+                {
+                    name: 'authjs.session-token',
+                    value: sessionToken,
+                    url: 'http://127.0.0.1:3100',
+                    httpOnly: true,
+                    sameSite: 'Lax',
+                },
+            ]);
             const connection = await prisma.bankConnection.create({
                 data: { userId, provider: 'MANUAL', externalItemId: userId },
             });
@@ -45,7 +47,8 @@ const test = base.extend<{
             });
             const transaction = await prisma.transaction.create({
                 data: {
-                    userId, cardId: card.id,
+                    userId,
+                    cardId: card.id,
                     providerTransactionId: 'purchase',
                     description: 'Imported purchase on closing day',
                     amountInCents: BigInt(10000),
@@ -55,14 +58,16 @@ const test = base.extend<{
             await prisma.transaction.createMany({
                 data: [
                     {
-                        userId, cardId: card.id,
+                        userId,
+                        cardId: card.id,
                         providerTransactionId: 'refund',
                         description: 'Imported refund',
                         amountInCents: BigInt(-2000),
                         occurredAt: new Date('2020-01-10T13:00:00Z'),
                     },
                     {
-                        userId, cardId: card.id,
+                        userId,
+                        cardId: card.id,
                         providerTransactionId: 'next-cycle',
                         description: 'Purchase after closing day',
                         amountInCents: BigInt(3000),
@@ -72,7 +77,8 @@ const test = base.extend<{
             });
             const expense = await prisma.expense.create({
                 data: {
-                    userId, cardId: card.id,
+                    userId,
+                    cardId: card.id,
                     description: 'Manual copy of imported purchase',
                     amountInCents: BigInt(10000),
                     paymentMethod: 'CREDIT',
@@ -91,7 +97,10 @@ const test = base.extend<{
     },
 });
 
-test('reconciles an imported invoice and restores the limit after partial and full payments', async ({ page, invoice }) => {
+test('reconciles an imported invoice and restores the limit after partial and full payments', async ({
+    page,
+    invoice,
+}) => {
     test.setTimeout(60000);
     const invoiceUrl = `/cards/${invoice.cardId}/invoices/2020-01`;
     const balance = (amount: string) => page.getByText(`Saldo devedor: R$ ${amount}`, { exact: true });
@@ -131,8 +140,8 @@ test('reconciles an imported invoice and restores the limit after partial and fu
     ]) {
         await page.getByLabel('Valor pago (R$)').fill(amount);
         await page.getByLabel('Data do pagamento').fill('2020-01-20');
-        const response = page.waitForResponse(response =>
-            response.url().endsWith('/2020-01/payments') && response.request().method() === 'POST',
+        const response = page.waitForResponse(
+            (response) => response.url().endsWith('/2020-01/payments') && response.request().method() === 'POST',
         );
         await page.getByRole('button', { name: 'Registrar pagamento' }).click();
         expect((await response).status()).toBe(201);

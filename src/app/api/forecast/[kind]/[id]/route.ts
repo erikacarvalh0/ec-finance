@@ -14,7 +14,9 @@ const pathSchema = z.object({
 
 export async function PATCH(
     request: Request,
-    { params }: {
+    {
+        params,
+    }: {
         params: Promise<{ kind: string; id: string }>;
     },
 ) {
@@ -34,18 +36,24 @@ export async function PATCH(
             await request.json(),
         );
 
-        return Response.json({
-            occurrence: {
-                id: updated.id,
-                status: updated.status,
-                actualAmountInCents: updated.actualAmountInCents?.toString() ?? null,
+        return Response.json(
+            {
+                occurrence: {
+                    id: updated.id,
+                    status: updated.status,
+                    actualAmountInCents: updated.actualAmountInCents?.toString() ?? null,
+                },
             },
-        }, {
-            headers: {
-                'Cache-Control': 'no-store',
+            {
+                headers: {
+                    'Cache-Control': 'no-store',
+                },
             },
-        });
+        );
     } catch (error) {
-        return toErrorResponse(error, { invalidMessage: 'Invalid occurrence update', notFoundMessage: 'Occurrence not found' });
+        return toErrorResponse(error, {
+            invalidMessage: 'Invalid occurrence update',
+            notFoundMessage: 'Occurrence not found',
+        });
     }
 }

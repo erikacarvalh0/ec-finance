@@ -14,10 +14,15 @@ describe('authentication failure monitoring', () => {
             headers.append('Set-Cookie', 'state=secret-state; HttpOnly; Secure');
             return new Response(null, { status: 302, headers });
         });
-        const responses = await Promise.all([1, 2].map(() => handler(new Request(
-            'https://example.com/api/auth/callback/google?code=secret-token',
-            { headers: { authorization: 'Bearer secret-token', 'x-correlation-id': 'bank-account' } },
-        ))));
+        const responses = await Promise.all(
+            [1, 2].map(() =>
+                handler(
+                    new Request('https://example.com/api/auth/callback/google?code=secret-token', {
+                        headers: { authorization: 'Bearer secret-token', 'x-correlation-id': 'bank-account' },
+                    }),
+                ),
+            ),
+        );
         const ids = responses.map((response) => response.headers.get('x-correlation-id'));
 
         expect(new Set(ids).size).toBe(2);
@@ -47,10 +52,13 @@ describe('authentication failure monitoring', () => {
         expect(response.status).toBe(500);
         expect(response.headers.get('Cache-Control')).toBe('no-store');
         expect(await response.json()).toEqual({ error: 'Authentication unavailable' });
-        expect(errorLog).toHaveBeenCalledExactlyOnceWith(JSON.stringify({
-            level: 'error', event: 'auth.failure',
-            correlationId: response.headers.get('x-correlation-id'),
-        }));
+        expect(errorLog).toHaveBeenCalledExactlyOnceWith(
+            JSON.stringify({
+                level: 'error',
+                event: 'auth.failure',
+                correlationId: response.headers.get('x-correlation-id'),
+            }),
+        );
     });
 
     it('does not log successful requests and supports failures outside an HTTP request', async () => {
@@ -61,7 +69,9 @@ describe('authentication failure monitoring', () => {
         logAuthFailure();
 
         expect(JSON.parse(errorLog.mock.calls[0][0])).toEqual({
-            level: 'error', event: 'auth.failure', correlationId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+            level: 'error',
+            event: 'auth.failure',
+            correlationId: expect.stringMatching(/^[0-9a-f-]{36}$/),
         });
     });
 });

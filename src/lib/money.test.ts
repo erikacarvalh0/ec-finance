@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    centsToReaisInput,
-    formatCurrency,
-    parseReaisToCents,
-    reaisInputToCents,
-} from './money';
+import { centsToReaisInput, formatCurrency, parseReaisToCents, reaisInputToCents } from './money';
 
 describe('parseReaisToCents', () => {
     it.each([
@@ -18,12 +13,9 @@ describe('parseReaisToCents', () => {
         expect(parseReaisToCents(input)).toBe(expected);
     });
 
-    it.each(['', '  ', 'abc', '1,234', '1.000,00', '-5', '10,', ',50', '1e3'])(
-        'rejects %j',
-        (input) => {
-            expect(parseReaisToCents(input)).toBeNull();
-        },
-    );
+    it.each(['', '  ', 'abc', '1,234', '1.000,00', '-5', '10,', ',50', '1e3'])('rejects %j', (input) => {
+        expect(parseReaisToCents(input)).toBeNull();
+    });
 });
 
 describe('reaisInputToCents', () => {

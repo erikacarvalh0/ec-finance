@@ -11,9 +11,7 @@ import { cashflowItem } from '@/app/(app)/investments/[id]/rows';
 import { usePushLiveItems, type LiveRow } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 
-export function InvestmentCashflowForm({
-    investmentId,
-}: { investmentId: string }) {
+export function InvestmentCashflowForm({ investmentId }: { investmentId: string }) {
     const submit = useSubmitAction();
     const pushCashflows = usePushLiveItems<LiveRow>(LIVE_LISTS.investmentCashflows(investmentId));
 
@@ -22,21 +20,24 @@ export function InvestmentCashflowForm({
         const form = event.currentTarget;
         const values = new FormData(form);
 
-        await submit.run(async () => {
-            const result = await addInvestmentCashflowAction(investmentId, {
-                type: String(values.get('type')),
-                amountInCents: reaisInputToCents(String(values.get('amount')), {
-                    invalid: 'Informe um valor válido.',
-                    notPositive: 'Informe um valor maior que zero.',
-                }),
-                occurredAt: String(values.get('occurredAt')),
-            });
-            if (!result.ok) throw new Error('Não foi possível registrar o movimento.');
-            // The action revalidates the page and returns the new movement, shown right away.
-            pushCashflows(result.data.map(cashflowItem));
-            form.reset();
-            return 'Movimento registrado.';
-        }, { refresh: 'action' });
+        await submit.run(
+            async () => {
+                const result = await addInvestmentCashflowAction(investmentId, {
+                    type: String(values.get('type')),
+                    amountInCents: reaisInputToCents(String(values.get('amount')), {
+                        invalid: 'Informe um valor válido.',
+                        notPositive: 'Informe um valor maior que zero.',
+                    }),
+                    occurredAt: String(values.get('occurredAt')),
+                });
+                if (!result.ok) throw new Error('Não foi possível registrar o movimento.');
+                // The action revalidates the page and returns the new movement, shown right away.
+                pushCashflows(result.data.map(cashflowItem));
+                form.reset();
+                return 'Movimento registrado.';
+            },
+            { refresh: 'action' },
+        );
     }
 
     return (
@@ -57,14 +58,11 @@ export function InvestmentCashflowForm({
             </label>
             <label>
                 Data do movimento
-                <Input
-                    name="occurredAt"
-                    type="date"
-                    defaultValue={currentDate()}
-                    required
-                />
+                <Input name="occurredAt" type="date" defaultValue={currentDate()} required />
             </label>
-            <Button type="submit" disabled={submit.pending}>Registrar movimento</Button>
+            <Button type="submit" disabled={submit.pending}>
+                Registrar movimento
+            </Button>
             <span role="status">{submit.error}</span>
             <FormFeedback message={submit.success} />
         </form>

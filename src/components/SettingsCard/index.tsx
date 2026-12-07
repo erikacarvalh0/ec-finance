@@ -3,7 +3,13 @@ import { Card } from '@erikacarvalho/react/Card';
 import { SettingsCardHeader } from '../SettingsCardHeader';
 import styles from './index.module.css';
 
-export function SettingsCard({ id, title, description, icon, children }: {
+export function SettingsCard({
+    id,
+    title,
+    description,
+    icon,
+    children,
+}: {
     id: string;
     title: string;
     description: string;
