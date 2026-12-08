@@ -66,13 +66,23 @@
     color: var(--finance-color-danger-strong);
 }
 
-/* MonthField: the native month input is invisible on top of a formatted value. */
+/* MonthField: a button with the formatted month that opens a Portuguese month grid. */
 .month {
     cursor: pointer;
 }
 
 .monthControl {
     position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--finance-ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
     display: flex;
     align-items: center;
     height: var(--field-height);
@@ -100,28 +110,74 @@
     }
 }
 
-.field.field > .monthInput {
-    position: absolute;
-    min-height: 0;
-    inset: 0;
-    height: 100%;
-    padding: 0;
-    border: 0;
-    opacity: 0;
-    cursor: pointer;
+.monthControl:focus-visible,
+.monthControl[aria-expanded='true'] {
+    outline: none;
+    border-bottom-color: var(--field-focus);
+    box-shadow: 0 1px 0 var(--field-focus);
+}
 
-    &::-webkit-calendar-picker-indicator {
-        position: absolute;
-        inset: 0;
-        width: auto;
-        height: auto;
+.monthControl[data-invalid] {
+    border-bottom-color: var(--finance-color-danger);
+}
+
+.monthPanel {
+    position: fixed;
+    z-index: 1000;
+    box-sizing: border-box;
+    padding: var(--finance-space-12);
+    background: var(--finance-color-surface, #fafbfd);
+    border: 1px solid var(--finance-color-border);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px #0002;
+    color: var(--finance-ink);
+    font-size: var(--finance-font-14);
+    cursor: default;
+
+    & button {
+        min-width: 0;
+        padding: var(--finance-space-6) var(--finance-space-4);
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        color: inherit;
+        font: inherit;
         cursor: pointer;
+
+        &:hover:not(:disabled) {
+            background: var(--finance-color-surface-highlight);
+        }
+        &:focus-visible {
+            outline: 2px solid var(--finance-color-primary);
+        }
+        &:disabled {
+            opacity: 0.4;
+            cursor: default;
+        }
     }
 }
 
-.month:focus-within .monthControl {
-    border-bottom-color: var(--field-focus);
-    box-shadow: 0 1px 0 var(--field-focus);
+.monthYear {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--finance-space-8);
+}
+
+.monthGrid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--finance-space-4);
+    margin-block: var(--finance-space-8);
+    text-align: center;
+
+    & button[data-today] {
+        font-weight: 700;
+    }
+    & button[aria-pressed='true'] {
+        background: var(--finance-color-primary);
+        color: white;
+    }
 }
 
 /* FilterBar: fields side by side, wrapping; actions at the end of the row. */

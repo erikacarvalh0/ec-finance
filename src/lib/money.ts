@@ -6,6 +6,8 @@
  */
 
 const REAIS_INPUT = /^(\d+)(?:[.,](\d{1,2}))?$/;
+/** The masked form the money fields show, e.g. "1.234,56". */
+const GROUPED_REAIS_INPUT = /^\d{1,3}(?:\.\d{3})+,\d{1,2}$/;
 const HUNDRED = BigInt(100);
 const ZERO = BigInt(0);
 
@@ -13,11 +15,13 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
 
 /**
  * Parses a reais amount typed by the user into integer cents.
- * Accepts up to two decimal places with either "," or "." as separator.
+ * Accepts up to two decimal places with either "," or "." as separator, and
+ * the masked form with thousands dots ("1.234,56").
  * Returns null when the text is not a valid non-negative amount.
  */
 export function parseReaisToCents(value: string): bigint | null {
-    const match = REAIS_INPUT.exec(value.trim());
+    const trimmed = value.trim();
+    const match = REAIS_INPUT.exec(GROUPED_REAIS_INPUT.test(trimmed) ? trimmed.replaceAll('.', '') : trimmed);
 
     if (!match) {
         return null;
@@ -43,6 +47,29 @@ export function reaisInputToCents(value: string, messages: { invalid: string; no
     }
 
     return cents.toString();
+}
+
+/** Formats cents the way the money fields show them while typing, e.g. 123456 → "1.234,56". */
+export function formatReaisInput(cents: bigint | string): string {
+    const value = BigInt(cents);
+    const sign = value < ZERO ? '-' : '';
+    const absolute = value < ZERO ? -value : value;
+    const reais = (absolute / HUNDRED).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+    return `${sign}${reais},${(absolute % HUNDRED).toString().padStart(2, '0')}`;
+}
+
+/**
+ * Masks what the user typed in a money field: the digits are read as cents,
+ * so typing "1", "12", "1234" shows "0,01", "0,12", "12,34". Empty stays empty.
+ */
+export function maskReaisInput(typed: string): string {
+    const digits = typed
+        .replace(/\D/g, '')
+        .replace(/^0+(?=\d)/, '')
+        .slice(0, 15);
+
+    return digits ? formatReaisInput(digits) : '';
 }
 
 /** Formats cents as the default value of a reais input, e.g. 9900 → "99.00". */
