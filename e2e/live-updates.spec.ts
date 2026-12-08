@@ -94,8 +94,10 @@ test('a new income shows up in the list without reloading the page', async ({ pa
         await dialog.getByLabel('Descrição').fill('Freela ao vivo');
         await dialog.getByLabel(/Valor/).fill('50000');
         await dialog.getByLabel('Data da entrada').fill('15/11/2026');
-        await dialog.getByLabel('Tipo').selectOption('OTHER');
-        await dialog.getByLabel('Categoria').selectOption({ label: 'Freelance' });
+        await dialog.getByRole('combobox', { name: 'Tipo' }).click();
+        await page.getByRole('option', { name: 'Eventual' }).click();
+        await dialog.getByRole('combobox', { name: 'Categoria' }).click();
+        await page.getByRole('option', { name: 'Freelance' }).click();
         await dialog.getByRole('button', { name: 'Salvar entrada' }).click();
 
         await expect(dialog).toHaveCount(0);

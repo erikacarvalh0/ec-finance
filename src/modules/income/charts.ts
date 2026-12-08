@@ -37,7 +37,11 @@ export async function getIncomeCharts(database: Pick<PrismaClient, 'income'>, us
     const from = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() - 5, 1));
     const to = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() + 1, 1));
     const entries = await database.income.findMany({
-        where: { userId, OR: [{ date: { gte: from, lt: to } }, { date: null, createdAt: { gte: from, lt: to } }] },
+        where: {
+            userId,
+            archivedAt: null,
+            OR: [{ date: { gte: from, lt: to } }, { date: null, createdAt: { gte: from, lt: to } }],
+        },
         select: { amountInCents: true, date: true, createdAt: true, type: true },
     });
     return summarizeIncomeCharts(entries, now);

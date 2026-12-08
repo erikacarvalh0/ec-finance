@@ -5,7 +5,7 @@ import { AppDialog } from '@/components/app-dialog';
 import { DataTable } from '@/components/data-table';
 import { Button } from '@/components/ecds-v1/compat';
 import { FormFeedback } from '@/components/FormFeedback';
-import { FormField } from '@/components/form-field';
+import { FileInput } from '@/components/form-kit/file-input';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { formatDate, formatMonth } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
@@ -149,14 +149,12 @@ export function InvoiceImport({ cardId, period, closingDay }: { cardId: string; 
                             exportado. O arquivo só é lido para montar a prévia e não fica guardado; nada é salvo antes
                             de você confirmar.
                         </p>
-                        <FormField label="Arquivo da fatura (PDF ou CSV)">
-                            <input
-                                type="file"
-                                accept=".pdf,application/pdf,.csv,text/csv"
-                                disabled={busy}
-                                onChange={(e) => void readFile(e.target.files?.[0])}
-                            />
-                        </FormField>
+                        <FileInput
+                            label="Arquivo da fatura (PDF ou CSV)"
+                            accept=".pdf,application/pdf,.csv,text/csv"
+                            disabled={busy}
+                            onFile={(file) => void readFile(file)}
+                        />
                         {reading.pending && <p role="status">Lendo o arquivo…</p>}
                         <p role="alert">{reading.error || saving.error}</p>
                         <FormFeedback message={saving.success} />
