@@ -19,6 +19,12 @@ describe('withSerializableRetry', () => {
         expect(run).toHaveBeenCalledTimes(3);
     });
 
+    it('tries five times by default', async () => {
+        const run = vi.fn().mockRejectedValue(conflict());
+        await expect(withSerializableRetry(run, { baseDelayMs: 0 })).rejects.toMatchObject({ code: 'P2034' });
+        expect(run).toHaveBeenCalledTimes(5);
+    });
+
     it('does not retry other errors', async () => {
         const duplicate = new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' });
         const run = vi.fn().mockRejectedValue(duplicate);

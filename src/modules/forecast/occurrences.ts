@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { buildMonthlyForecast } from './schedule';
 import { NotFoundError, ValidationError } from '@/lib/errors';
+import { withSerializableRetry } from '@/lib/serializable';
 
 type Database = Pick<PrismaClient, 'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence'>;
 
@@ -37,9 +38,11 @@ export async function updateForecastOccurrence(
     sourceId: string,
     input: OccurrenceUpdate,
 ) {
-    return database.$transaction((tx) => applyOccurrenceUpdate(tx, userId, kind, sourceId, input), {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-    });
+    return withSerializableRetry(() =>
+        database.$transaction((tx) => applyOccurrenceUpdate(tx, userId, kind, sourceId, input), {
+            isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        }),
+    );
 }
 
 async function applyOccurrenceUpdate(
