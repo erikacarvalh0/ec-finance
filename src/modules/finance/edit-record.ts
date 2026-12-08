@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { expenseInputSchema } from './validation';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
+import { withSerializableRetry } from '@/lib/serializable';
 
 type Database = Pick<
     PrismaClient,
@@ -96,9 +97,11 @@ export async function updateOwnedExpense(
     expenseId: string,
     input: z.input<typeof expenseEditSchema>,
 ) {
-    return database.$transaction((tx) => applyExpenseUpdate(tx, userId, expenseId, input), {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-    });
+    return withSerializableRetry(() =>
+        database.$transaction((tx) => applyExpenseUpdate(tx, userId, expenseId, input), {
+            isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        }),
+    );
 }
 
 async function applyExpenseUpdate(
@@ -173,9 +176,11 @@ export async function updateOwnedIncome(
     incomeId: string,
     input: z.input<typeof incomeEditSchema>,
 ) {
-    return database.$transaction((tx) => applyIncomeUpdate(tx, userId, incomeId, input), {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-    });
+    return withSerializableRetry(() =>
+        database.$transaction((tx) => applyIncomeUpdate(tx, userId, incomeId, input), {
+            isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        }),
+    );
 }
 
 async function applyIncomeUpdate(

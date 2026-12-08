@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { NotFoundError, ValidationError } from '@/lib/errors';
+import { withSerializableRetry } from '@/lib/serializable';
 
 type Database = Pick<PrismaClient, 'expense' | 'income'>;
 type RecurrenceKind = 'expense' | 'income';
@@ -16,9 +17,11 @@ export async function endOwnedRecurrence(
     sourceId: string,
     endDate: string,
 ) {
-    return database.$transaction((tx) => applyRecurrenceEnd(tx, userId, kind, sourceId, endDate), {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-    });
+    return withSerializableRetry(() =>
+        database.$transaction((tx) => applyRecurrenceEnd(tx, userId, kind, sourceId, endDate), {
+            isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        }),
+    );
 }
 
 async function applyRecurrenceEnd(
