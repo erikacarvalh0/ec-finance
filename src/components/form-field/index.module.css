@@ -117,7 +117,7 @@
     box-shadow: 0 1px 0 var(--field-focus);
 }
 
-.monthControl[aria-invalid='true'] {
+.monthControl[data-invalid] {
     border-bottom-color: var(--finance-color-danger);
 }
 

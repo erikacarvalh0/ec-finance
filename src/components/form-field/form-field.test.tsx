@@ -74,7 +74,7 @@ describe('MonthField', () => {
     it('marks the field invalid', () => {
         render(<MonthField value="" invalid describedBy="err" />);
         const field = screen.getByRole('button', { name: 'Mês' });
-        expect(field.getAttribute('aria-invalid')).toBe('true');
+        expect(field.hasAttribute('data-invalid')).toBe(true);
         expect(field.getAttribute('aria-describedby')).toBe('err');
     });
 });

@@ -134,7 +134,8 @@ export function MonthField({
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 aria-controls={open ? panelId : undefined}
-                aria-invalid={invalid || undefined}
+                // aria-invalid is not allowed on a button; the error is announced through aria-describedby.
+                data-invalid={invalid || undefined}
                 aria-describedby={describedBy}
                 onClick={() => {
                     if (!open) setYear(Number((isMonth(current) ? current : today).slice(0, 4)));
