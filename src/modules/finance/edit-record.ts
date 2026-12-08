@@ -1,6 +1,6 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
-import { expenseInputSchema } from './validation';
+import { expenseWithEndSchema } from './validation';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { withSerializableRetry } from '@/lib/serializable';
 
@@ -11,27 +11,7 @@ type Database = Pick<
 
 const optionalEndDate = z.iso.date().nullable().optional();
 
-const expenseEditSchema = expenseInputSchema
-    .safeExtend({
-        endsOn: optionalEndDate,
-    })
-    .superRefine((value, ctx) => {
-        if (value.endsOn && (value.type !== 'FIXED' || value.installments > 1)) {
-            ctx.addIssue({
-                code: 'custom',
-                path: ['endsOn'],
-                message: 'Only monthly fixed expenses can have an end date',
-            });
-        }
-
-        if (value.endsOn && value.date && value.endsOn < value.date) {
-            ctx.addIssue({
-                code: 'custom',
-                path: ['endsOn'],
-                message: 'End date must not precede the start date',
-            });
-        }
-    });
+const expenseEditSchema = expenseWithEndSchema;
 
 const incomeEditSchema = z.discriminatedUnion('type', [
     z.object({

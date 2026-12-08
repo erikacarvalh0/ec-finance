@@ -5,6 +5,29 @@ import { Dialog } from '@erikacarvalho/react/Dialog';
 import styles from './index.module.css';
 
 const DISCARD_MESSAGE = 'Descartar alterações não salvas?';
+const OPTIONS_MAX_HEIGHT = 300;
+
+/**
+ * Puts an open ECDS Select list right under its field (or above it when there
+ * is more room there), fixed to the viewport. Absolutely positioned, the list
+ * made the dialog grow a scrollbar and could end up hidden below the fold.
+ */
+function placeOptions(list: HTMLElement) {
+    const anchor = list.parentElement?.querySelector('.input')?.getBoundingClientRect();
+    if (!anchor) return;
+    const below = window.innerHeight - anchor.bottom - 8;
+    const above = anchor.top - 8;
+    const upward = below < Math.min(OPTIONS_MAX_HEIGHT, list.scrollHeight) && above > below;
+    Object.assign(list.style, {
+        position: 'fixed',
+        zIndex: '1000',
+        left: `${anchor.left}px`,
+        width: `${anchor.width}px`,
+        top: upward ? '' : `${anchor.bottom}px`,
+        bottom: upward ? `${window.innerHeight - anchor.top}px` : '',
+        maxHeight: `${Math.min(OPTIONS_MAX_HEIGHT, upward ? above : below)}px`,
+    });
+}
 
 /**
  * The ECDS Dialog with the behavior every app dialog needs. Render it only
@@ -87,6 +110,12 @@ export function AppDialog({
 
         function handleCancel(event: Event) {
             event.preventDefault();
+            // Escape with a Select list open closes only the list (the ECDS Select has no key handling).
+            const openList = container.current?.querySelector<HTMLElement>('.option__bg');
+            if (openList) {
+                openList.click();
+                return;
+            }
             requestClose();
         }
 
@@ -105,11 +134,20 @@ export function AppDialog({
             }
         }
 
+        const placeAllOptions = () => dialog.querySelectorAll<HTMLElement>('.option__container').forEach(placeOptions);
+        const observer = new MutationObserver(placeAllOptions);
+        observer.observe(dialog, { childList: true, subtree: true });
+
         dialog.addEventListener('cancel', handleCancel);
         dialog.addEventListener('keydown', handleTab);
+        dialog.addEventListener('scroll', placeAllOptions, true);
+        window.addEventListener('resize', placeAllOptions);
         return () => {
+            observer.disconnect();
             dialog.removeEventListener('cancel', handleCancel);
             dialog.removeEventListener('keydown', handleTab);
+            dialog.removeEventListener('scroll', placeAllOptions, true);
+            window.removeEventListener('resize', placeAllOptions);
             const target = latest.current.returnFocusTo?.current ?? (opener?.isConnected ? opener : null);
             if (target) requestAnimationFrame(() => target.focus());
         };

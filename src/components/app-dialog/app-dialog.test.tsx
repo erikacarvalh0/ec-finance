@@ -74,6 +74,24 @@ describe('AppDialog', () => {
         expect(onClose).toHaveBeenCalledTimes(2);
     });
 
+    it('Escape with a Select list open closes only the list', () => {
+        const onClose = vi.fn();
+        function WithList() {
+            const [open, setOpen] = useState(true);
+            return open ? <div className="option__bg" onClick={() => setOpen(false)} /> : null;
+        }
+        render(
+            <AppDialog title="T" onClose={onClose}>
+                <WithList />
+            </AppDialog>,
+        );
+        pressEscape();
+        expect(onClose).not.toHaveBeenCalled();
+        expect(document.querySelector('.option__bg')).toBeNull();
+        pressEscape();
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
     it('asks before discarding unsaved changes', () => {
         const onClose = vi.fn();
         const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);

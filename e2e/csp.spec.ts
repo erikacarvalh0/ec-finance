@@ -98,6 +98,6 @@ test('Google sign-in can leave for accounts.google.com under the CSP', async ({ 
         google = route.request().url();
         return route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Google</p>' });
     });
-    await page.getByRole('button', { name: 'Continue with Google' }).click();
+    await page.getByRole('button', { name: 'Continuar com Google' }).click();
     await expect.poll(() => google).toContain('https://accounts.google.com/');
 });

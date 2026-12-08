@@ -8,7 +8,7 @@ import { IncomeActions } from '.';
 
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
-vi.mock('@/components/finance/record-edit-form', () => ({ RecordEditForm: () => <p>record-edit-form</p> }));
+vi.mock('@/components/finance/income-form', () => ({ IncomeForm: () => <p>record-edit-form</p> }));
 vi.mock('@/components/finance/end-recurrence-form', () => ({
     EndRecurrenceForm: ({ currentDate }: { currentDate: string }) => <p>end-recurrence {currentDate}</p>,
 }));
