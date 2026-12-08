@@ -1,20 +1,28 @@
 'use client';
-import { useState, useRef, useEffect, type ReactNode } from 'react';
+import { useState, useRef, type ComponentProps, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { Form } from '@erikacarvalho/react/Form';
+import { Input } from '@erikacarvalho/react/Input';
+import { Select as DsSelect } from '@erikacarvalho/react/Select';
 import { refreshServerData } from '@/components/server-render/watchdog';
-import { Button, Input, Select } from '@/components/ecds-v1/compat';
+import { Button, Card as Panel, Input as CompatInput, Select } from '@/components/ecds-v1/compat';
 import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 import styles from '@/app/(app)/cards/page.module.css';
 import { PAGE_SIZE_OPTIONS } from '@/components/finance/select-options';
 import { useLiveItems, usePushLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
-import { formatCurrency } from '@/lib/money';
+import { formatCurrency, parseReaisToCents } from '@/lib/money';
 import { FilterBar, FormField } from '@/components/form-field';
 import { MonthField } from '@/components/form-field/month-field';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
+import { AppDialog } from '@/components/app-dialog';
+import { RowActions } from '@/components/row-actions';
+import { MoneyInput } from '@/components/form-kit/money-input';
+import kit from '@/components/form-kit/fields.module.css';
+
 type Card = {
     id: string;
     name: string;
@@ -24,6 +32,12 @@ type Card = {
     archivedAt: string | null;
     estimate?: { used: string; available: string } | null;
 };
+
+const DAY_OPTIONS = Array.from({ length: 31 }, (_, index) => ({
+    value: String(index + 1),
+    label: String(index + 1),
+}));
+
 export function CardsManager({
     cards: serverCards,
     month,
@@ -39,8 +53,7 @@ export function CardsManager({
     const cards = useLiveItems(LIVE_LISTS.cards, serverCards);
     const router = useRouter(),
         [search, setSearch] = useState(''),
-        [filterSearch, setFilterSearch] = useState(''),
-        [ids, setIds] = useState(selected),
+        [cardId, setCardId] = useState(selected.length === 1 ? selected[0] : ''),
         [period, setPeriod] = useState(month),
         [size, setSize] = useState(10),
         [page, setPage] = useState(1),
@@ -70,14 +83,15 @@ export function CardsManager({
             setArchiveBusy(false);
         }
     }
-    const filtered = cards
+    const hasArchived = cards.some((c) => c.archivedAt),
+        filtered = cards
             .filter((c) => Boolean(c.archivedAt) === archived)
             .filter((c) => c.name.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR'))),
         pages = Math.max(1, Math.ceil(filtered.length / size)),
         current = Math.min(page, pages);
-    function apply(values: string[]) {
-        const q = new URLSearchParams({ month: period });
-        values.forEach((id) => q.append('cardId', id));
+    function apply(id: string, value = period) {
+        const q = new URLSearchParams({ month: value });
+        if (id) q.append('cardId', id);
         router.push('/cards?' + q);
     }
     return (
@@ -85,59 +99,50 @@ export function CardsManager({
             <PageHeader
                 title="Cartões e faturas"
                 description="Organize seus cartões, acompanhe as faturas e consulte as compras vinculadas."
-                actions={<Button onClick={() => setEditing('new')}>+ Novo cartão</Button>}
+                actions={<Button onClick={() => setEditing('new')}>Novo cartão</Button>}
             />
             <FilterBar
-                className={styles.periodFilters}
                 onSubmit={(event) => {
                     event.preventDefault();
-                    apply(ids);
+                    apply(cardId);
                 }}
                 actions={<Button type="submit">Aplicar filtros</Button>}
             >
-                <MonthField label="Competência" value={period} onChange={setPeriod} />
-                <details>
-                    <summary>Cartões: {ids.length ? ids.length + ' selecionado(s)' : 'Todos'}</summary>
-                    <FormField label="Buscar cartão">
-                        <Input value={filterSearch} onChange={(e) => setFilterSearch(e.target.value)} />
-                    </FormField>
-                    <Button variant="secondary" onClick={() => setIds([])}>
-                        Todos os cartões
-                    </Button>
-                    {cards
-                        .filter((c) => c.name.toLowerCase().includes(filterSearch.toLowerCase()))
-                        .map((c) => (
-                            <label key={c.id} className={styles.check}>
-                                <Input
-                                    type="checkbox"
-                                    checked={ids.includes(c.id)}
-                                    onChange={(e) =>
-                                        setIds((old) =>
-                                            e.target.checked ? [...old, c.id] : old.filter((id) => id !== c.id),
-                                        )
-                                    }
-                                />
-                                {c.name} · {c.id.slice(-6)}
-                            </label>
-                        ))}
-                </details>
+                <MonthField label="Competência" value={period} onChange={setPeriod} required />
+                <Select
+                    name="cardId"
+                    label="Cartão"
+                    value={cardId}
+                    onValueChange={setCardId}
+                    options={[
+                        { value: '', label: 'Todos os cartões' },
+                        ...cards.filter((c) => !c.archivedAt).map((c) => ({ value: c.id, label: c.name })),
+                    ]}
+                />
             </FilterBar>
             {children}
-            <section className={styles.card}>
-                <h2>{archived ? 'Cartões arquivados' : 'Meus cartões'}</h2>
-                <Button
-                    variant="secondary"
-                    onClick={() => {
-                        setArchived(!archived);
-                        setPage(1);
-                    }}
-                >
-                    {archived ? 'Cartões ativos' : 'Cartões arquivados'}
-                </Button>
-                <p role="status">{archiveError}</p>
-                <div className={styles.filters}>
-                    <FormField label="Buscar cartão">
-                        <Input
+            <Panel padding="lg">
+                <header className={styles.sectionHeader}>
+                    <h2>{archived ? 'Cartões arquivados' : 'Meus cartões'}</h2>
+                    {(archived || hasArchived) && (
+                        <Button
+                            variant="secondary"
+                            onClick={() => {
+                                setArchived(!archived);
+                                setPage(1);
+                            }}
+                        >
+                            {archived ? 'Ver cartões ativos' : 'Cartões arquivados'}
+                        </Button>
+                    )}
+                </header>
+                <p role="status" className={kit.feedback}>
+                    {archiveError}
+                </p>
+                <FilterBar onSubmit={(event) => event.preventDefault()}>
+                    <FormField label="Buscar cartão" wide>
+                        <CompatInput
+                            type="search"
                             value={search}
                             onChange={(e) => {
                                 setSearch(e.target.value);
@@ -155,7 +160,7 @@ export function CardsManager({
                         }}
                         options={PAGE_SIZE_OPTIONS}
                     />
-                </div>
+                </FilterBar>
                 {!filtered.length ? (
                     <EmptyState message={cards.length ? 'Nenhum cartão encontrado.' : 'Nenhum cartão cadastrado.'} />
                 ) : (
@@ -172,12 +177,9 @@ export function CardsManager({
                         <tbody>
                             {filtered.slice((current - 1) * size, current * size).map((c) => (
                                 <tr key={c.id}>
-                                    <td>
-                                        {c.name}
-                                        <small className={styles.identifier}>ID {c.id.slice(-6)}</small>
-                                    </td>
-                                    <td>{c.closingDay ?? 'Não informado'}</td>
-                                    <td>{c.dueDay ?? 'Não informado'}</td>
+                                    <td>{c.name}</td>
+                                    <td>{c.closingDay ? `Dia ${c.closingDay}` : 'Não informado'}</td>
+                                    <td>{c.dueDay ? `Dia ${c.dueDay}` : 'Não informado'}</td>
                                     <td data-align="end">
                                         {c.creditLimitInCents === null
                                             ? 'Não informado'
@@ -194,146 +196,172 @@ export function CardsManager({
                                         )}
                                     </td>
                                     <td>
-                                        <details>
-                                            <summary aria-label={'Ações de ' + c.name}>…</summary>
-                                            <Button
-                                                variant="ghost"
-                                                onClick={() => {
-                                                    setIds([c.id]);
-                                                    apply([c.id]);
-                                                }}
-                                            >
-                                                Ver faturas
-                                            </Button>
-                                            <Button variant="ghost" onClick={() => setEditing(c)}>
-                                                Editar
-                                            </Button>
-                                            <Button variant="ghost" disabled={archiveBusy} onClick={() => archive(c)}>
-                                                {c.archivedAt ? 'Restaurar' : 'Arquivar'}
-                                            </Button>
-                                        </details>
+                                        <RowActions
+                                            label={'Ações de ' + c.name}
+                                            items={[
+                                                ...(c.archivedAt
+                                                    ? []
+                                                    : [
+                                                          {
+                                                              label: 'Ver faturas',
+                                                              onSelect: () => {
+                                                                  setCardId(c.id);
+                                                                  apply(c.id);
+                                                              },
+                                                          },
+                                                          { label: 'Editar cartão', onSelect: () => setEditing(c) },
+                                                      ]),
+                                                {
+                                                    label: c.archivedAt ? 'Restaurar cartão' : 'Arquivar cartão',
+                                                    onSelect: () => archive(c),
+                                                    disabled: archiveBusy,
+                                                },
+                                            ]}
+                                        />
                                     </td>
                                 </tr>
                             ))}
                         </tbody>
                     </DataTable>
                 )}
+                {cards.some((c) => c.estimate) && (
+                    <p className={kit.hint}>
+                        O uso estimado soma as compras e parcelas registradas que ainda não foram pagas, inclusive as de
+                        faturas futuras. Por isso ele costuma ser maior que o total de uma fatura.
+                    </p>
+                )}
                 <Pagination label="Paginação dos cartões" page={current} pages={pages} onPageChange={setPage} />
-            </section>
+            </Panel>
             {editing && <CardDialog card={editing === 'new' ? undefined : editing} close={() => setEditing(null)} />}
         </>
     );
 }
+
+function validateName(value: string) {
+    if (value.trim().length > 100) return 'Use até 100 caracteres.';
+}
+
+function validateLimit(value: string) {
+    if (!value.trim()) return;
+    const cents = parseReaisToCents(value);
+    if (cents === null || cents <= BigInt(0)) return 'Informe um limite maior que zero.';
+}
+
 function CardDialog({ card, close }: { card?: Card; close: () => void }) {
-    const ref = useRef<HTMLDialogElement>(null);
-    const [dirty, setDirty] = useState(false),
-        [busy, setBusy] = useState(false),
-        [errors, setErrors] = useState<Record<string, string>>({});
+    const dirty = useRef(false);
+    const saving = useRef(false);
+    const [busy, setBusy] = useState(false),
+        [error, setError] = useState('');
     const router = useRouter(),
         confirmation = useFormConfirmation(),
         pushCards = usePushLiveItems<Card>(LIVE_LISTS.cards);
-    async function save(e: React.FormEvent<HTMLFormElement>) {
-        e.preventDefault();
-        if (busy) return;
-        const f = new FormData(e.currentTarget),
-            name = String(f.get('name') ?? '').trim(),
-            closingDay = Number(f.get('closingDay')),
-            dueDay = Number(f.get('dueDay')),
-            raw = String(f.get('limit') ?? '').trim(),
-            next: Record<string, string> = {};
-        if (!name || name.length > 100) next.name = 'Informe um nome válido.';
-        for (const [key, value] of [
-            ['closingDay', closingDay],
-            ['dueDay', dueDay],
-        ] as const)
-            if (!Number.isInteger(value) || value < 1 || value > 31) next[key] = 'Informe um dia de 1 a 31.';
-        const match = /^(\d{1,16})(?:[.,](\d{1,2}))?$/.exec(raw);
-        const cents = match ? BigInt(match[1]) * BigInt(100) + BigInt((match[2] ?? '').padEnd(2, '0')) : null;
-        if (raw && (!cents || cents <= BigInt(0))) next.limit = 'Informe um limite positivo em reais.';
-        setErrors(next);
-        if (Object.keys(next).length) return;
+
+    const save: NonNullable<ComponentProps<typeof Form>['handleSubmit']> = async (values) => {
+        if (saving.current) return;
+        saving.current = true;
+        const text = (key: string) => String(values[key] ?? '').trim();
+        const limit = text('limit');
         setBusy(true);
+        setError('');
         confirmation.clear();
         try {
             const res = await fetch(card ? '/api/cards/' + encodeURIComponent(card.id) : '/api/cards', {
                 method: card ? 'PATCH' : 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, closingDay, dueDay, creditLimitInCents: cents?.toString() ?? null }),
+                body: JSON.stringify({
+                    name: text('name'),
+                    closingDay: Number(text('closingDay')),
+                    dueDay: Number(text('dueDay')),
+                    creditLimitInCents: limit ? (parseReaisToCents(limit)?.toString() ?? null) : null,
+                }),
             });
             if (!res.ok) throw Error();
             if (!card) {
                 const { card: created } = (await res.json()) as { card: Card };
                 pushCards([{ ...created, estimate: null }]);
             }
-            setDirty(false);
+            dirty.current = false;
             confirmation.confirm('Cartão salvo.');
             refreshServerData(router);
             close();
         } catch {
-            setErrors({ form: 'Não foi possível salvar o cartão.' });
+            setError('Não foi possível salvar o cartão.');
         } finally {
+            saving.current = false;
             setBusy(false);
         }
-    }
-    useEffect(() => {
-        ref.current?.showModal();
-    }, []);
-    const dismiss = () => {
-        if (!busy && (!dirty || window.confirm('Descartar alterações não salvas?'))) close();
     };
+
     return (
-        <dialog
-            ref={ref}
-            className={styles.dialog}
-            aria-labelledby="card-dialog-title"
-            onCancel={(e) => {
-                e.preventDefault();
-                dismiss();
-            }}
+        <AppDialog
+            title={card ? 'Editar cartão' : 'Novo cartão'}
+            onClose={close}
+            busy={busy}
+            isDirty={() => dirty.current}
         >
-            <header className={styles.header}>
-                <h2 id="card-dialog-title">{card ? 'Editar cartão' : 'Novo cartão'}</h2>
-                <Button aria-label="Fechar" variant="ghost" onClick={dismiss}>
-                    ×
-                </Button>
-            </header>
-            <form noValidate onSubmit={save} onChange={() => setDirty(true)} className="finance-form">
-                {[
-                    ['name', 'Nome do cartão*', card?.name ?? ''],
-                    ['closingDay', 'Dia do fechamento*', card?.closingDay ?? ''],
-                    ['dueDay', 'Dia do vencimento*', card?.dueDay ?? ''],
-                    [
-                        'limit',
-                        'Limite informado (R$)',
-                        card?.creditLimitInCents ? (Number(card.creditLimitInCents) / 100).toFixed(2) : '',
-                    ],
-                ].map(([key, label, value]) => (
-                    <label key={key}>
-                        {label}
-                        <Input
-                            name={String(key)}
-                            defaultValue={value}
-                            inputMode={key === 'name' ? 'text' : key === 'limit' ? 'decimal' : 'numeric'}
-                            aria-invalid={Boolean(errors[String(key)])}
-                            aria-describedby={errors[String(key)] ? 'card-error-' + key : undefined}
-                        />
-                        {errors[String(key)] && (
-                            <small id={'card-error-' + key} role="alert">
-                                {errors[String(key)]}
-                            </small>
-                        )}
-                    </label>
-                ))}
-                <p>
-                    Se o dia não existir no mês, será utilizado o último dia válido. O limite vazio significa não
-                    informado.
-                </p>
-                <p role="alert">{errors.form}</p>
-                <FormFeedback message={confirmation.message} />
-                <Button type="submit" disabled={busy}>
-                    {busy ? 'Salvando…' : card ? 'Salvar alterações' : 'Cadastrar cartão'}
-                </Button>
-            </form>
-        </dialog>
+            <p className={kit.intro}>
+                {card ? 'Atualize os dados do cartão.' : 'Cadastre um cartão para acompanhar as faturas.'}
+            </p>
+            <fieldset
+                className={kit.plain}
+                disabled={busy}
+                onChange={() => {
+                    dirty.current = true;
+                }}
+            >
+                <Form
+                    customClass={[kit.fields, kit.two].join(' ')}
+                    handleSubmit={save}
+                    buttonText={busy ? 'Salvando…' : card ? 'Salvar alterações' : 'Cadastrar cartão'}
+                >
+                    <Input
+                        name="name"
+                        label="Nome do cartão"
+                        defaultValue={card?.name ?? ''}
+                        isRequired
+                        validate={validateName}
+                        customClass={kit.wide}
+                    />
+                    <DsSelect
+                        name="closingDay"
+                        label="Dia do fechamento"
+                        options={DAY_OPTIONS}
+                        defaultValue={card?.closingDay ? String(card.closingDay) : undefined}
+                        placeholder="Selecione"
+                        isRequired
+                        onValueChange={() => {
+                            dirty.current = true;
+                        }}
+                    />
+                    <DsSelect
+                        name="dueDay"
+                        label="Dia do vencimento"
+                        options={DAY_OPTIONS}
+                        defaultValue={card?.dueDay ? String(card.dueDay) : undefined}
+                        placeholder="Selecione"
+                        isRequired
+                        onValueChange={() => {
+                            dirty.current = true;
+                        }}
+                    />
+                    <MoneyInput
+                        name="limit"
+                        label="Limite informado (R$)"
+                        defaultValueInCents={card?.creditLimitInCents}
+                        isRequired={false}
+                        validate={validateLimit}
+                        customClass={kit.wide}
+                    />
+                    <p className={[kit.hint, kit.wide].join(' ')}>
+                        Se o dia não existir no mês, vale o último dia do mês. Deixe o limite vazio se não quiser
+                        informá-lo.
+                    </p>
+                </Form>
+            </fieldset>
+            <p className={kit.feedback} role="alert">
+                {error}
+            </p>
+            <FormFeedback message={confirmation.message} />
+        </AppDialog>
     );
 }

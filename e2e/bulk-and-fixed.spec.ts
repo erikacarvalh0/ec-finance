@@ -113,7 +113,8 @@ test('marks an imported card transaction as a fixed expense from the invoice', a
     await page.goto(`/cards/${seed.cardId}/invoices/2020-01`);
 
     const row = page.getByRole('row').filter({ hasText: 'Netflix' });
-    await row.getByRole('button', { name: 'Marcar Netflix como despesa fixa' }).click();
+    await row.getByRole('button', { name: 'Ações de Netflix' }).click();
+    await page.getByRole('button', { name: 'Marcar como despesa fixa' }).click();
 
     await expect(row.getByRole('cell', { name: 'Sim', exact: true })).toBeVisible();
     const transaction = await seed.prisma.transaction.findUniqueOrThrow({ where: { id: seed.transactionId } });

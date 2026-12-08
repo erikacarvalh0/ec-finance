@@ -1,0 +1,60 @@
+.file {
+    display: grid;
+    gap: var(--finance-space-8);
+    min-width: 0;
+    cursor: pointer;
+
+    &[data-disabled] {
+        cursor: default;
+        opacity: 0.6;
+    }
+}
+
+.label {
+    font-size: var(--finance-font-12);
+    line-height: 16px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--finance-color-field-line);
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    gap: var(--finance-space-12);
+    min-width: 0;
+    min-height: 40px;
+    border-bottom: 2px solid var(--finance-color-field-line);
+    padding-bottom: var(--finance-space-8);
+}
+
+.button {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 0 var(--finance-space-16);
+    border: 1px solid var(--finance-color-primary);
+    border-radius: 6px;
+    color: var(--finance-color-primary);
+    font-size: var(--finance-font-14);
+    font-weight: 600;
+}
+
+.name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: var(--finance-font-14);
+    color: var(--finance-ink);
+}
+
+.file:focus-within .row {
+    border-bottom: 3px solid var(--finance-color-primary);
+}
+
+.file:focus-within .button {
+    outline: 2px solid var(--finance-color-primary);
+    outline-offset: 2px;
+}
