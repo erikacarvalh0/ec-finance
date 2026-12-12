@@ -6,7 +6,7 @@ import { runAction } from '@/lib/run-action';
 import { requireCurrentUserId } from '@/lib/auth/require-user';
 import { prisma } from '@/lib/prisma';
 import { createIncome } from '@/modules/finance/service';
-import { updateOwnedIncome } from '@/modules/finance/edit-record';
+import { changeOwnedIncomeFrom, updateOwnedIncome } from '@/modules/finance/edit-record';
 import { ValidationError } from '@/lib/errors';
 import { listCategories } from '@/modules/categories/service';
 import { incomeHistoryWhere } from '@/modules/income/paged-history';
@@ -68,7 +68,8 @@ export async function createIncomeAction(
  * Returns the edited income's row for the view the user is on (none when it no
  * longer matches the filters), or null when it could not be built: the form
  * then leaves the list to the page re-render. Editing keeps it active or
- * archived, so it stays in the list it was in.
+ * archived, so it stays in the list it was in. A change from a date on
+ * (`effectiveFrom`) also returns the row of the income it creates, first.
  */
 export async function updateIncomeAction(
     id: string,
@@ -79,21 +80,23 @@ export async function updateIncomeAction(
         async () => {
             const userId = await requireCurrentUserId();
             if (typeof id !== 'string' || !id.trim()) throw new ValidationError('Invalid income id');
-            const income = await updateOwnedIncome(
-                prisma,
-                userId,
-                id,
-                input as Parameters<typeof updateOwnedIncome>[3],
-            );
+            // `effectiveFrom`: a recurring income changes from that date on (a raise) and keeps its past months.
+            const { effectiveFrom, ...fields } = (input ?? {}) as { effectiveFrom?: unknown } & Record<string, unknown>;
+            const edit = fields as Parameters<typeof updateOwnedIncome>[3];
+            const { income, createdId } =
+                typeof effectiveFrom === 'string' && effectiveFrom
+                    ? await changeOwnedIncomeFrom(prisma, userId, id, edit, effectiveFrom)
+                    : { income: await updateOwnedIncome(prisma, userId, id, edit), createdId: null };
             revalidatePath('/incomes');
             revalidatePath('/');
+            revalidatePath('/forecast');
             try {
-                return await incomeRows(
-                    userId,
-                    id,
-                    typeof search === 'string' ? search : '',
-                    income.archivedAt !== null,
-                );
+                const view = typeof search === 'string' ? search : '';
+                const archived = income.archivedAt !== null;
+                return [
+                    ...(createdId ? await incomeRows(userId, createdId, view, archived) : []),
+                    ...(await incomeRows(userId, id, view, archived)),
+                ];
             } catch {
                 return null;
             }

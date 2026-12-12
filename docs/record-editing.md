@@ -6,6 +6,12 @@ Users can edit expense and income details through the existing expense and incom
 
 If a record has already been reconciled as paid or received, editing its original values or schedule is blocked with HTTP 409, to prevent rewriting financial history. Users can still edit the individual reconciled amount through the forecast page.
 
+## Changing a recurring income from a date (e.g. a raise)
+
+When a recurring income that started before the current month gets a new amount, the edit dialog asks from which date the new amount applies ("Novo valor vale a partir de", today by default). The income is split there: the original keeps its amount and ends on the last day of the previous month, and a new recurring income with the edited fields starts on that date. Received/pending marks from that month on move to the new income, so earlier months, including already received ones, keep their values.
+
+A date in the income's first month edits the whole income, like any other edit. A date after the recurrence's end is rejected.
+
 ## Ending recurring items
 
 Fixed monthly expenses and recurring income support an optional end date. A separate end-recurrence action updates **only the end date**, and remains available even if earlier occurrences have already been reconciled. Historical payments are preserved.
