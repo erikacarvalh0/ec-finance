@@ -1,8 +1,12 @@
 'use client';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { DatePicker } from '@/components/DatePicker';
+import { EmptyState } from '@/components/empty-state';
 import { Select, Button } from '@/components/ecds-v1/compat';
 import { Accordion } from '@erikacarvalho/react/Accordion';
+import { DataTable } from '@/components/data-table';
+import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
+import kit from '@/components/form-kit/fields.module.css';
 import { useState } from 'react';
 import { projectPortfolio } from '@/modules/investments/projection-engine';
 import { ProjectionEditor, type ProjectionItem } from './Editor';
@@ -21,6 +25,7 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
         [horizon, setHorizon] = useState('12'),
         [custom, setCustom] = useState(''),
         [editor, setEditor] = useState(false);
+    const confirmation = useFormConfirmation();
     const start = new Date(today + 'T00:00:00Z');
     const month = (n: number) => {
         const d = new Date(start);
@@ -84,12 +89,30 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
                         { value: 'OPTIMISTIC', label: 'Otimista' },
                     ]}
                 />
-                <Button type="button" onClick={() => setEditor(true)} disabled={!data.length}>
+                {horizon === 'custom' && (
+                    <DatePicker
+                        name="projection-end"
+                        label="Data final"
+                        type="date"
+                        min={month(0)}
+                        max={month(120)}
+                        value={custom}
+                        onChange={(e) => setCustom(e.target.value)}
+                    />
+                )}
+                <Button
+                    type="button"
+                    onClick={() => {
+                        confirmation.clear();
+                        setEditor(true);
+                    }}
+                    disabled={!data.length}
+                >
                     Editar premissas
                 </Button>
             </div>
             {scope === 'selection' && (
-                <fieldset>
+                <fieldset className={styles.selection}>
                     <legend>Investimentos incluídos</legend>
                     {data.map((i) => (
                         <label key={i.id}>
@@ -107,19 +130,12 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
                     ))}
                 </fieldset>
             )}
-            {horizon === 'custom' && (
-                <label>
-                    Data final
-                    <DatePicker
-                        type="date"
-                        min={month(0)}
-                        max={month(120)}
-                        value={custom}
-                        onChange={(e) => setCustom(e.target.value)}
-                    />
-                </label>
+            {!valid && (
+                <p className={kit.feedback} role="alert">
+                    Informe uma data futura em até dez anos.
+                </p>
             )}
-            {!valid && <p>Informe uma data futura em até dez anos.</p>}
+            <FormFeedback message={confirmation.message} />
             {result && (
                 <p className={styles.summary}>
                     Projeção de {result.included.length} de {result.total} investimentos. {result.excluded.length}{' '}
@@ -141,7 +157,7 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
             )}
             {last ? (
                 <>
-                    <p>
+                    <p className={kit.hint}>
                         {result?.gross
                             ? 'Projeção bruta ou mista (inclui valores brutos)'
                             : 'Projeção com custos e tributos estimados'}
@@ -197,17 +213,18 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
                             </g>
                         ))}
                     </svg>
-                    <p> Linha sólida: patrimônio projetado. Linha tracejada: base sem rendimento.</p>
-                    <details>
-                        <summary>Consultar valores por data</summary>
-                        <div className={styles.scroll}>
-                            <table>
+                    <p className={kit.hint}>
+                        Linha sólida: patrimônio projetado. Linha tracejada: base sem rendimento.
+                    </p>
+                    <div className={styles.values}>
+                        <Accordion title="Consultar valores por data" hasArrow>
+                            <DataTable label="Valores projetados por data" numbers="after-first">
                                 <thead>
                                     <tr>
-                                        <th>Data</th>
-                                        <th>Patrimônio</th>
-                                        <th>Base sem rendimento</th>
-                                        <th>Ganho/perda</th>
+                                        <th scope="col">Data</th>
+                                        <th scope="col">Patrimônio</th>
+                                        <th scope="col">Base sem rendimento</th>
+                                        <th scope="col">Ganho/perda</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -220,14 +237,18 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
                                         </tr>
                                     ))}
                                 </tbody>
-                            </table>
-                        </div>
-                    </details>
+                            </DataTable>
+                        </Accordion>
+                    </div>
                 </>
             ) : (
-                <p>Configure premissas válidas para visualizar a projeção.</p>
+                <EmptyState
+                    compact
+                    message="Configure premissas válidas para visualizar a projeção."
+                    hint="Use “Editar premissas”."
+                />
             )}
-            <p>
+            <p className={kit.hint}>
                 Simulação baseada nas premissas informadas. Os valores podem variar e não representam garantia de
                 rentabilidade.
             </p>
@@ -237,13 +258,15 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
                     scenario={scenario}
                     today={today}
                     onClose={() => setEditor(false)}
-                    onSaved={(id, value) =>
+                    onSaved={(id, value) => {
                         setData((old) =>
                             old.map((i) =>
                                 i.id === id ? { ...i, assumptions: { ...i.assumptions, [scenario]: value } } : i,
                             ),
-                        )
-                    }
+                        );
+                        setEditor(false);
+                        confirmation.confirm('Premissas salvas. A projeção foi atualizada.');
+                    }}
                 />
             )}
         </section>

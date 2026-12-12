@@ -80,17 +80,15 @@ test('investment: new investment, valuation and movement show up', async ({ page
     const userId = await signIn(context);
     await page.goto('/investments');
     await blockRefreshes(page);
-    await page
-        .getByRole('button', { name: /novo investimento/i })
-        .first()
-        .click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Valor').fill('100000');
-    await dialog.getByLabel('Tipo').selectOption('Renda Fixa');
+    await page.getByRole('button', { name: 'Novo investimento' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Novo investimento' });
     await dialog.getByLabel('Descrição').fill('CDB ao vivo');
-    await dialog.getByLabel('Data de aplicação').fill(new Date().toISOString().slice(0, 10));
-    await dialog.getByRole('button', { name: 'Salvar' }).click();
+    await dialog.getByLabel('Valor aplicado (R$)').fill('100000');
+    await dialog.getByRole('combobox', { name: 'Tipo' }).click();
+    await page.getByRole('option', { name: 'Renda Fixa' }).click();
+    await dialog.getByRole('button', { name: 'Cadastrar investimento' }).click();
     await expect(page.getByRole('row').filter({ hasText: 'CDB ao vivo' })).toHaveCount(1);
+    await expect(page.getByRole('row').filter({ hasText: 'CDB ao vivo' })).toContainText(/R\$\s1\.000,00/);
 
     const investment = await db.investment.create({
         data: {
@@ -99,17 +97,24 @@ test('investment: new investment, valuation and movement show up', async ({ page
             snapshots: { create: { amountInCents: BigInt(50000), recordedAt: new Date('2026-01-10T00:00:00Z') } },
         },
     });
-    await page.goto(`/investments/${investment.id}?tab=valuations`);
-    await page.getByLabel('Valor atualizado (R$)').fill('612,34');
-    await page.getByLabel('Data da atualização').fill('15/02/2026');
-    await page.getByRole('button', { name: 'Registrar saldo atualizado' }).click();
-    await expect(page.locator('.valuation-history li')).toHaveCount(2);
-    await expect(page.locator('.valuation-history li').last()).toContainText(/R\$\s612,34/);
+    await page.goto(`/investments/${investment.id}`);
+    await blockRefreshes(page);
+    const balances = page.getByRole('region', { name: 'Saldos registrados' });
+    await page.getByRole('button', { name: 'Atualizar saldo' }).click();
+    const snapshotDialog = page.getByRole('dialog', { name: 'Atualizar saldo' });
+    await snapshotDialog.getByLabel('Saldo (R$)').fill('61234');
+    await snapshotDialog.getByLabel('Data do saldo').fill('15/02/2026');
+    await snapshotDialog.getByRole('button', { name: 'Registrar saldo' }).click();
+    await expect(balances.locator('tbody tr')).toHaveCount(2);
+    await expect(balances.locator('tbody tr').first()).toContainText(/R\$\s612,34/);
 
-    await page.goto(`/investments/${investment.id}?tab=movements`);
-    await page.getByLabel('Valor (R$)').fill('75,00');
-    await page.getByRole('button', { name: 'Registrar movimento' }).click();
-    await expect(page.locator('.valuation-history li')).toHaveText([/Aporte: R\$\s75,00/]);
+    await page.getByRole('button', { name: 'Registrar movimentação' }).click();
+    const cashflowDialog = page.getByRole('dialog', { name: 'Registrar movimentação' });
+    await cashflowDialog.getByLabel('Valor (R$)').fill('7500');
+    await cashflowDialog.getByRole('button', { name: 'Registrar movimentação' }).click();
+    await expect(page.getByRole('region', { name: 'Aportes e resgates' }).locator('tbody tr')).toHaveText([
+        /Aporte\s*R\$\s75,00/,
+    ]);
 });
 
 test('card: the new card shows up in the list', async ({ page, context }) => {

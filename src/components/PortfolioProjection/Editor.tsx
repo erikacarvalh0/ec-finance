@@ -173,8 +173,8 @@ function Fields({
                         return;
                     }
                     if (!res.ok || !payload?.assumptions) throw new Error();
+                    // The parent redraws the projection and closes this dialog.
                     onSaved(item.id, payload.assumptions);
-                    setMessage('Premissas salvas.');
                 } catch {
                     setMessage('Não foi possível salvar as premissas.');
                 } finally {

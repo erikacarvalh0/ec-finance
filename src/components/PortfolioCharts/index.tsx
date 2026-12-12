@@ -2,6 +2,7 @@
 import { DonutChart } from '@/components/DonutChart';
 import { Select } from '@/components/ecds-v1/compat';
 import { Accordion } from '@erikacarvalho/react/Accordion';
+import { DataTable } from '@/components/data-table';
 import { useState } from 'react';
 import type { portfolioCharts } from '@/modules/investments/portfolio-charts';
 import fields from '@/components/InvestmentFilterFields/index.module.css';
@@ -134,36 +135,34 @@ export function PortfolioCharts({ data }: { data: ReturnType<typeof portfolioCha
                         </p>
                     </div>
                 )}
-                <p>
+                <p className={styles.note}>
                     Valores informados, não cotações em tempo real. Linha tracejada: saldos reaproveitados. Aportes e
                     resgates também alteram o patrimônio.
                 </p>
                 <div className={styles.coverage}>
-                    <Accordion title="Consultar cobertura mensal" hasArrow defaultOpen>
-                        <div className={styles.scroll}>
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>Mês</th>
-                                        <th>Patrimônio estimado</th>
-                                        <th>Cobertura</th>
-                                        <th>Reaproveitados</th>
+                    <Accordion title="Consultar cobertura mensal" hasArrow>
+                        <DataTable label="Cobertura mensal" numbers="after-first">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Mês</th>
+                                    <th scope="col">Patrimônio estimado</th>
+                                    <th scope="col">Investimentos com saldo</th>
+                                    <th scope="col">Saldos reaproveitados</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {[...rows].reverse().map((r) => (
+                                    <tr key={r.period}>
+                                        <td>{label(r.period)}</td>
+                                        <td>{r.known ? money(r.total) : 'Sem dados'}</td>
+                                        <td>
+                                            {r.known} de {r.eligible}
+                                        </td>
+                                        <td>{r.carried}</td>
                                     </tr>
-                                </thead>
-                                <tbody>
-                                    {rows.map((r) => (
-                                        <tr key={r.period}>
-                                            <td>{label(r.period)}</td>
-                                            <td>{r.known ? money(r.total) : 'Sem dados'}</td>
-                                            <td>
-                                                {r.known}/{r.eligible}
-                                            </td>
-                                            <td>{r.carried}</td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+                                ))}
+                            </tbody>
+                        </DataTable>
                     </Accordion>
                 </div>
             </article>
