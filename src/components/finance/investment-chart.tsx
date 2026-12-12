@@ -1,6 +1,7 @@
-import { calculateValuationChange } from '@/modules/finance/valuation';
 import { formatCurrency } from '@/lib/money';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatMonth } from '@/lib/format';
+import { EmptyState } from '@/components/empty-state';
+import styles from './investment-chart.module.css';
 
 type Valuation = {
     amountInCents: bigint;
@@ -8,75 +9,55 @@ type Valuation = {
     id: string;
 };
 
+/** Line chart of an investment's recorded balances, drawn like the portfolio projection. */
 export function InvestmentChart({ name, snapshots }: { name: string; snapshots: Valuation[] }) {
     const ordered = [...snapshots].sort((left, right) => left.recordedAt.getTime() - right.recordedAt.getTime());
 
     if (ordered.length === 0) {
-        return <p>Registre o primeiro saldo para visualizar a evolução.</p>;
+        return <EmptyState compact message="Registre o primeiro saldo para ver a evolução." />;
     }
 
     const values = ordered.map((item) => Number(item.amountInCents));
-    const min = Math.min(...values);
-    const max = Math.max(...values);
-    const spread = Math.max(max - min, 1);
-    const points = ordered.map((item, index) => ({
-        x: ordered.length === 1 ? 150 : 16 + (index * 268) / (ordered.length - 1),
-        y: 105 - ((values[index] - min) / spread) * 85,
-        amount: item.amountInCents,
-        id: item.id,
-    }));
-    const line = points.map((point) => `${point.x},${point.y}`).join(' ');
+    const top = Math.max(...values);
+    const floor = Math.min(0, ...values);
+    const max = top === floor ? floor + 1 : top;
+    const x = (index: number) => (ordered.length === 1 ? 400 : 90 + (index * 620) / (ordered.length - 1));
+    const y = (value: number) => 220 - ((value - floor) * 190) / (max - floor);
+    const every = Math.ceil(ordered.length / 6);
 
     return (
-        <div>
-            <svg
-                viewBox="0 0 300 125"
-                role="img"
-                aria-label={`Evolução do investimento ${name}`}
-                className="investment-chart"
-            >
-                <line x1="16" x2="284" y1="105" y2="105" stroke="currentColor" opacity="0.2" />
-                {points.length > 1 && (
-                    <polyline
-                        points={line}
-                        fill="none"
-                        stroke="var(--finance-color-primary)"
-                        strokeWidth="3"
-                        strokeLinejoin="round"
-                    />
-                )}
-                {points.map((point) => (
-                    <circle key={point.id} cx={point.x} cy={point.y} r="4" fill="var(--finance-color-primary)" />
-                ))}
-            </svg>
-            <p>Último saldo: {formatCurrency(ordered[ordered.length - 1].amountInCents)}</p>
-            <ul className="valuation-history">
-                {ordered.map((snapshot, index) => {
-                    const change =
-                        index > 0
-                            ? calculateValuationChange(
-                                  snapshot.amountInCents.toString(),
-                                  ordered[index - 1].amountInCents.toString(),
-                              )
-                            : null;
-
+        <figure className={styles.chart}>
+            <svg viewBox="0 0 740 260" role="img" aria-label={`Evolução do saldo de ${name}`}>
+                {[0, 1, 2, 3, 4].map((step) => {
+                    const value = floor + ((max - floor) * step) / 4;
                     return (
-                        <li key={snapshot.id}>
-                            {formatDate(snapshot.recordedAt)}
-                            {' — '}
-                            {formatCurrency(snapshot.amountInCents)}
-                            {change !== null && (
-                                <span>
-                                    {' ('}
-                                    {change > 0 ? '+' : ''}
-                                    {formatCurrency(change)}
-                                    {')'}
-                                </span>
-                            )}
-                        </li>
+                        <g key={step}>
+                            <line x1="90" x2="710" y1={y(value)} y2={y(value)} className={styles.gridline} />
+                            <text x="84" y={y(value) + 4} textAnchor="end">
+                                {formatCurrency(Math.round(value))}
+                            </text>
+                        </g>
                     );
                 })}
-            </ul>
-        </div>
+                {ordered.length > 1 && (
+                    <polyline
+                        points={ordered.map((_, index) => `${x(index)},${y(values[index])}`).join(' ')}
+                        className={styles.line}
+                    />
+                )}
+                {ordered.map((snapshot, index) => (
+                    <g key={snapshot.id}>
+                        {(index === 0 || index === ordered.length - 1 || index % every === 0) && (
+                            <text x={x(index)} y="245" textAnchor="middle">
+                                {formatMonth(snapshot.recordedAt.toISOString().slice(0, 7), 'short')}
+                            </text>
+                        )}
+                        <circle cx={x(index)} cy={y(values[index])} r="4" className={styles.point}>
+                            <title>{`${formatDate(snapshot.recordedAt)}: ${formatCurrency(snapshot.amountInCents)}`}</title>
+                        </circle>
+                    </g>
+                ))}
+            </svg>
+        </figure>
     );
 }

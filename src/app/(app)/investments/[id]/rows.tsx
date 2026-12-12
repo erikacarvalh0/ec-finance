@@ -1,49 +1,46 @@
-import type { InvestmentCashflow, InvestmentSnapshot } from '@prisma/client';
 import type { LiveRow } from '@/components/live-list';
-import { InvestmentSnapshotEditor } from '@/components/finance/investment-snapshot-editor';
+import { SnapshotRowActions } from '@/components/investments/investment-actions';
 import { formatDate } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
 
-// List items of the investment detail tabs, shared by the page and the actions
-// that add to them. `order` matches the page's ascending sort by date.
+// Table rows of the investment detail page, shared by the page and the dialogs
+// that add to them. Both tables list the newest first, so added rows go on top.
 
-export function snapshotItem(
-    investmentId: string,
-    snapshot: Pick<InvestmentSnapshot, 'id' | 'amountInCents' | 'recordedAt'>,
-): LiveRow {
+type Snapshot = { id: string; amountInCents: bigint | string; recordedAt: Date | string };
+type Cashflow = { id: string; type: string; amountInCents: bigint | string; occurredAt: Date | string };
+
+const isoDate = (value: Date | string) => (typeof value === 'string' ? value : value.toISOString()).slice(0, 10);
+const shownDate = (value: Date | string) => formatDate(new Date(isoDate(value) + 'T00:00:00Z'));
+
+export function snapshotItem(investmentId: string, investmentName: string, snapshot: Snapshot): LiveRow {
+    const plain = {
+        id: snapshot.id,
+        amountInCents: snapshot.amountInCents.toString(),
+        recordedAt: isoDate(snapshot.recordedAt),
+    };
     return {
         id: snapshot.id,
-        order: snapshot.recordedAt.toISOString(),
-        // The editor also renders the date and amount, so a correction shows right away.
         node: (
-            <li>
-                <InvestmentSnapshotEditor
-                    investmentId={investmentId}
-                    snapshot={{
-                        id: snapshot.id,
-                        amountInCents: snapshot.amountInCents.toString(),
-                        recordedAt: snapshot.recordedAt.toISOString().slice(0, 10),
-                    }}
-                />
-            </li>
+            <tr key={snapshot.id}>
+                <td>{shownDate(snapshot.recordedAt)}</td>
+                <td data-align="end">{formatCurrency(BigInt(plain.amountInCents))}</td>
+                <td data-align="end">
+                    <SnapshotRowActions investment={{ id: investmentId, name: investmentName }} snapshot={plain} />
+                </td>
+            </tr>
         ),
     };
 }
 
-export function cashflowItem(
-    cashflow: Pick<InvestmentCashflow, 'id' | 'type' | 'amountInCents' | 'occurredAt'>,
-): LiveRow {
+export function cashflowItem(cashflow: Cashflow): LiveRow {
     return {
         id: cashflow.id,
-        order: cashflow.occurredAt.toISOString(),
         node: (
-            <li>
-                {formatDate(cashflow.occurredAt)}
-                {' — '}
-                {cashflow.type === 'DEPOSIT' ? 'Aporte' : 'Resgate'}
-                {': '}
-                {formatCurrency(cashflow.amountInCents)}
-            </li>
+            <tr key={cashflow.id}>
+                <td>{shownDate(cashflow.occurredAt)}</td>
+                <td>{cashflow.type === 'DEPOSIT' ? 'Aporte' : 'Resgate'}</td>
+                <td data-align="end">{formatCurrency(BigInt(cashflow.amountInCents.toString()))}</td>
+            </tr>
         ),
     };
 }

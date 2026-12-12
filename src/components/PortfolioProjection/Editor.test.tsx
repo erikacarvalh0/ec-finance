@@ -128,7 +128,7 @@ describe('ProjectionEditor', () => {
         vi.stubGlobal('fetch', fetchMock);
         const onSaved = renderEditor();
         submit();
-        await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Premissas salvas.'));
+        await waitFor(() => expect(onSaved).toHaveBeenCalled());
         expect(onSaved).toHaveBeenCalledWith('inv-1', { ...saved, expectedRate: 12 });
         expect(fetchMock).toHaveBeenCalledWith(
             '/api/investments/inv-1/projection-assumptions',

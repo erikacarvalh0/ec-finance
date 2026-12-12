@@ -1,0 +1,12 @@
+.row {
+    display: inline-flex;
+    justify-content: flex-end;
+}
+
+.header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--finance-space-12);
+}

@@ -68,6 +68,9 @@
 .coverage :global(.accordion__item) {
     overflow: auto;
 }
+.note {
+    margin: var(--finance-space-16) 0 0;
+}
 
 .panel header > label {
     width: min(100%, 160px);

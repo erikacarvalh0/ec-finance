@@ -5,6 +5,26 @@
     background: var(--finance-color-page);
     color: var(--finance-ink);
     min-width: 0;
+    & .sectionHeader {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: var(--finance-space-16);
+        margin-bottom: var(--finance-space-16);
+
+        & h2 {
+            margin: 0;
+            font-size: var(--finance-font-20);
+            line-height: 28px;
+            font-weight: 700;
+            color: var(--finance-ink);
+        }
+        & span {
+            color: var(--grey3);
+            font-size: var(--finance-font-14);
+        }
+    }
     & .panel {
         background: var(--finance-color-surface);
         border: 1px solid var(--finance-color-border);
@@ -52,37 +72,9 @@
     background: var(--finance-color-fff2cd);
     color: var(--finance-color-856000);
 }
-.action {
-    display: inline-grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    color: var(--finance-color-primary);
-    font-size: var(--finance-font-22);
-}
-
 .product {
     display: block;
     color: var(--grey3);
-}
-
-.menu {
-    & summary {
-        cursor: pointer;
-        list-style: none;
-        min-height: 40px;
-        display: grid;
-        place-items: center;
-    }
-    & div {
-        display: grid;
-        gap: var(--finance-space-8);
-        padding: var(--finance-space-8);
-    }
-    & a {
-        white-space: nowrap;
-        color: var(--finance-color-primary-strong);
-    }
 }
 
 .investmentLink {
