@@ -144,7 +144,10 @@ test('imports a Nubank PDF invoice with its refund, checked against the total', 
         await expect(dialog.getByText('3 lançamentos importados.')).toBeVisible();
         await dialog.getByRole('button', { name: 'Fechar' }).click();
 
-        await expect(page.getByText('Créditos e estornos importados: R$ 35,50')).toBeVisible();
+        const credits = page
+            .locator('dl > div')
+            .filter({ has: page.getByText('Créditos e estornos importados', { exact: true }) });
+        await expect(credits.locator('dd')).toHaveText(/^R\$\s35,50$/);
         const lines = page.getByRole('region', { name: 'Compras e parcelas da fatura' });
         await expect(lines.getByRole('row', { name: /Sofá E2E - Parcela 3\/10/ })).toContainText('27/10/2026');
         expect(await count()).toBe(3);

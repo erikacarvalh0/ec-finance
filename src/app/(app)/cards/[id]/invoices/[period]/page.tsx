@@ -3,8 +3,8 @@ import { Card } from '@/components/ecds-v1/compat';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { prisma } from '@/lib/prisma';
 import { getInvoicePaymentSummary } from '@/modules/cards/payment-service';
-import { InvoicePaymentForm } from '@/components/cards/invoice-payment-form';
-import { InvoicePaymentList } from '@/components/cards/invoice-payment-list';
+import { InvoicePayments } from '@/components/cards/invoice-payments';
+import { InvoiceLineActions } from '@/components/cards/invoice-line-actions';
 import { invoicePaymentItem } from '@/components/cards/invoice-payment-item';
 import { summarizeInvoiceAdjustments } from '@/modules/cards/adjustments';
 import { formatCurrency } from '@/lib/money';
@@ -12,10 +12,10 @@ import { requirePageUser } from '@/lib/auth/require-user';
 import { formatDate, formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
 import { DataTable } from '@/components/data-table';
-import { MarkFixedButton } from '@/components/finance/forms';
 import { InvoiceImport } from '@/components/cards/invoice-import';
 import { EmptyState } from '@/components/empty-state';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
+import styles from './page.module.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -93,31 +93,40 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                 />
             </IndicatorGrid>
             <Card padding="lg">
-                <h2>Composição da fatura</h2>
-                <p>Compras e parcelas: {formatCurrency(adjustments.chargesInCents)}</p>
-                <p>Créditos e estornos importados: {formatCurrency(adjustments.creditsInCents)}</p>
+                <h2 className={styles.title}>Composição da fatura</h2>
+                <dl className={styles.facts}>
+                    <div>
+                        <dt>Compras e parcelas</dt>
+                        <dd>{formatCurrency(adjustments.chargesInCents)}</dd>
+                    </div>
+                    <div>
+                        <dt>Créditos e estornos importados</dt>
+                        <dd>{formatCurrency(adjustments.creditsInCents)}</dd>
+                    </div>
+                    <div>
+                        <dt>Fechamento</dt>
+                        <dd>{formatDate(closing)}</dd>
+                    </div>
+                    <div>
+                        <dt>Vencimento</dt>
+                        <dd>{formatDate(invoice.dueDate)}</dd>
+                    </div>
+                </dl>
                 {adjustments.creditCount > 0 && (
-                    <p>{adjustments.creditCount} lançamento(s) de crédito identificado(s) pelo valor negativo.</p>
+                    <p className={styles.note}>
+                        {adjustments.creditCount} lançamento(s) de crédito identificado(s) pelo valor negativo.
+                    </p>
                 )}
-                <p>Fechamento: {formatDate(closing)}</p>
-                <p>Vencimento: {formatDate(invoice.dueDate)}</p>
-                <p>
+                <p className={styles.note}>
                     Essa é uma visão calculada. Não significa que o banco confirmou o fechamento ou o pagamento da
                     fatura.
                 </p>
             </Card>
             <Card padding="lg">
-                <h2>Pagamentos registrados manualmente</h2>
-                {summary.balanceInCents > BigInt(0) && (
-                    <InvoicePaymentForm
-                        cardId={id}
-                        period={period}
-                        remainingInCents={summary.balanceInCents.toString()}
-                    />
-                )}
-                <InvoicePaymentList
+                <InvoicePayments
                     cardId={id}
                     period={period}
+                    balanceInCents={summary.balanceInCents.toString()}
                     payments={payments.map((payment) =>
                         invoicePaymentItem({
                             id: payment.id,
@@ -126,10 +135,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                         }),
                     )}
                 />
-                <p>Esses pagamentos são declarações manuais, não confirmações bancárias.</p>
             </Card>
             <Card padding="lg">
-                <h2>Compras e parcelas</h2>
+                <h2 className={styles.title}>Compras e parcelas</h2>
                 {invoice.lines.length === 0 && <EmptyState message="Nenhum lançamento neste ciclo." />}
                 <DataTable label="Compras e parcelas da fatura">
                     <thead>
@@ -140,7 +148,8 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                             <th>Parcela</th>
                             <th data-align="end">Valor</th>
                             <th>Origem</th>
-                            <th>Despesa fixa</th>
+                            <th>Fixa</th>
+                            <th>Ações</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -152,13 +161,12 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                                 <td>{line.installmentLabel ?? '—'}</td>
                                 <td data-align="end">{formatCurrency(line.amountInCents)}</td>
                                 <td>{line.source === 'MANUAL' ? 'Manual' : 'Transação do cartão'}</td>
+                                <td>{line.source === 'MANUAL' ? '—' : line.isFixed ? 'Sim' : 'Não'}</td>
                                 <td>
-                                    {line.source === 'MANUAL' ? (
-                                        '—'
-                                    ) : line.isFixed ? (
-                                        'Sim'
+                                    {line.source === 'IMPORTED' && !line.isFixed ? (
+                                        <InvoiceLineActions transactionId={line.id} description={line.description} />
                                     ) : (
-                                        <MarkFixedButton transactionId={line.id} description={line.description} />
+                                        '—'
                                     )}
                                 </td>
                             </tr>

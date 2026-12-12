@@ -44,11 +44,11 @@ export function FilterBar({
     className,
     children,
     ...props
-}: ComponentPropsWithoutRef<'form'> & { actions: ReactNode }) {
+}: ComponentPropsWithoutRef<'form'> & { actions?: ReactNode }) {
     return (
         <form className={cx(styles.filterBar, className)} {...props}>
             {children}
-            <div className={styles.actions}>{actions}</div>
+            {actions && <div className={styles.actions}>{actions}</div>}
         </form>
     );
 }

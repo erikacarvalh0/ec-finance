@@ -1,4 +1,5 @@
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
+import { Card } from '@/components/ecds-v1/compat';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getInvoicePaymentSummary } from '@/modules/cards/payment-service';
@@ -57,22 +58,20 @@ export default async function CardsPage({
                     id: c.id,
                     name: c.name,
                     total: invoice.totalInCents,
-                    balance: payments.length ? summary.balanceInCents : null,
+                    balance: summary.balanceInCents,
                     due: formatDate(invoice.dueDate),
-                    status: payments.length
-                        ? { OPEN: 'Aberta', CLOSED: 'Fechada', PARTIALLY_PAID: 'Parcialmente paga', PAID: 'Quitada' }[
-                              summary.status
-                          ]
-                        : 'Não disponível',
+                    status: { OPEN: 'Aberta', CLOSED: 'Fechada', PARTIALLY_PAID: 'Parcialmente paga', PAID: 'Quitada' }[
+                        summary.status
+                    ],
                 };
             }),
         );
         for (const row of batch) if (row) rows.push(row);
     }
-    const known = rows.filter((r) => r.total !== null),
-        paid = rows.filter((r) => r.balance !== null);
+    // A card without closing/due days has no computed invoice; the totals cover the others.
+    const known = rows.filter((r) => r.total !== null);
     const total = known.reduce((n, r) => n + (r.total ?? BigInt(0)), BigInt(0)),
-        open = paid.reduce((n, r) => n + (r.balance ?? BigInt(0)), BigInt(0));
+        open = known.reduce((n, r) => n + (r.balance ?? BigInt(0)), BigInt(0));
     const pages = Math.max(1, Math.ceil(rows.length / 10)),
         page = Math.min(pages, Math.max(1, Math.trunc(Number(query.invoicePage) || 1)));
     const href = (p: number) => {
@@ -107,9 +106,9 @@ export default async function CardsPage({
                         />
                         <IndicatorCard
                             title="Valor em aberto"
-                            value={paid.length ? formatCurrency(open) : 'Não disponível'}
+                            value={known.length ? formatCurrency(open) : 'Não disponível'}
                             icon="expense"
-                            detail={paid.length + ' de ' + rows.length + ' faturas com pagamentos registrados'}
+                            detail="Total das faturas menos os pagamentos registrados"
                         />
                         <IndicatorCard
                             title="Cartões no período"
@@ -119,8 +118,8 @@ export default async function CardsPage({
                         />
                     </IndicatorGrid>
                 </CardsManager>
-                <section className={styles.card}>
-                    <h2>Faturas · {label(month)}</h2>
+                <Card padding="lg">
+                    <h2 className={styles.title}>Faturas · {label(month)}</h2>
                     {!rows.length ? (
                         <EmptyState message="Nenhuma fatura com lançamentos neste recorte." />
                     ) : (
@@ -131,6 +130,7 @@ export default async function CardsPage({
                                     <th>Competência</th>
                                     <th>Vencimento</th>
                                     <th data-align="end">Total</th>
+                                    <th data-align="end">Em aberto</th>
                                     <th>Status</th>
                                     <th>Ações</th>
                                 </tr>
@@ -144,9 +144,18 @@ export default async function CardsPage({
                                         <td data-align="end">
                                             {row.total === null ? 'A consultar' : formatCurrency(row.total)}
                                         </td>
+                                        <td data-align="end">
+                                            {row.balance === null ? '—' : formatCurrency(row.balance)}
+                                        </td>
                                         <td>{row.status}</td>
                                         <td>
-                                            <Link href={`/cards/${row.id}/invoices/${month}`}>Ver fatura</Link>
+                                            <Link
+                                                className={styles.rowLink}
+                                                href={`/cards/${row.id}/invoices/${month}`}
+                                                aria-label={`Ver fatura de ${row.name}`}
+                                            >
+                                                Ver fatura
+                                            </Link>
                                         </td>
                                     </tr>
                                 ))}
@@ -154,11 +163,7 @@ export default async function CardsPage({
                         </DataTable>
                     )}
                     <Pagination label="Paginação das faturas" page={page} pages={pages} href={href} />
-                </section>
-                <section className={styles.card}>
-                    <h2>Compras e parcelas</h2>
-                    <p>Selecione uma fatura para consultar os lançamentos.</p>
-                </section>
+                </Card>
             </div>
         </>
     );

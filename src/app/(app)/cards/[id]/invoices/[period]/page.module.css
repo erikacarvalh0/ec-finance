@@ -1,0 +1,33 @@
+.title {
+    margin: 0 0 var(--finance-space-16);
+}
+
+/* Label above value, in a row of columns that wraps on small screens. */
+.facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: var(--finance-space-16) var(--finance-space-24);
+    margin: 0;
+
+    & dt {
+        font-size: var(--finance-font-12);
+        line-height: 16px;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: var(--finance-color-field-line);
+    }
+
+    & dd {
+        margin: var(--finance-space-4) 0 0;
+        font-size: var(--finance-font-16);
+        font-weight: 600;
+        color: var(--finance-ink);
+    }
+}
+
+.note {
+    margin: var(--finance-space-16) 0 0;
+    font-size: var(--finance-font-12);
+    line-height: 18px;
+    color: var(--finance-color-text-muted);
+}

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { recordInvoicePayment } from './payment-service';
+import { deleteInvoicePayment, recordInvoicePayment } from './payment-service';
 
 const findCard = vi.fn();
 const findPurchases = vi.fn();
@@ -7,11 +7,17 @@ const findExpenses = vi.fn();
 const listPayments = vi.fn();
 const insertPayment = vi.fn();
 const findExisting = vi.fn();
+const removePayments = vi.fn();
 const db = {
     creditCard: { findFirst: findCard },
     transaction: { findMany: findPurchases },
     expense: { findMany: findExpenses },
-    invoicePayment: { findMany: listPayments, findUnique: findExisting, create: insertPayment },
+    invoicePayment: {
+        findMany: listPayments,
+        findUnique: findExisting,
+        create: insertPayment,
+        deleteMany: removePayments,
+    },
 } as unknown as Parameters<typeof recordInvoicePayment>[0];
 
 describe('recording manual invoice payments', () => {
@@ -123,5 +129,31 @@ describe('recording manual invoice payments', () => {
         ).rejects.toThrow();
 
         expect(insertPayment).not.toHaveBeenCalled();
+    });
+});
+
+describe('deleting a manual invoice payment', () => {
+    beforeEach(() => vi.clearAllMocks());
+
+    it('deletes only a payment of the owner, card and invoice', async () => {
+        removePayments.mockResolvedValue({ count: 1 });
+        await deleteInvoicePayment(db, 'owner-a', 'card-a', '2026-11', 'payment-a');
+        expect(removePayments).toHaveBeenCalledWith({
+            where: { id: 'payment-a', userId: 'owner-a', cardId: 'card-a', period: '2026-11' },
+        });
+    });
+
+    it('reports a payment of someone else (or of another invoice) as not found', async () => {
+        removePayments.mockResolvedValue({ count: 0 });
+        await expect(deleteInvoicePayment(db, 'owner-b', 'card-a', '2026-11', 'payment-a')).rejects.toThrow(
+            'Payment not found',
+        );
+    });
+
+    it('rejects an invalid period before touching the database', async () => {
+        await expect(deleteInvoicePayment(db, 'owner-a', 'card-a', '2026-13', 'payment-a')).rejects.toThrow(
+            'Invalid invoice period',
+        );
+        expect(removePayments).not.toHaveBeenCalled();
     });
 });

@@ -125,8 +125,10 @@ test('reconciles an imported invoice and restores the limit after partial and fu
     expect(link.status()).toBe(200);
     await page.reload();
     await expect(balance('80,00')).toBeVisible();
-    await expect(page.getByText('Compras e parcelas: R$ 100,00', { exact: true })).toBeVisible();
-    await expect(page.getByText('Créditos e estornos importados: R$ 20,00', { exact: true })).toBeVisible();
+    // Invoice composition: each figure is a term/value pair.
+    const fact = (term: string) => page.locator('dl > div').filter({ has: page.getByText(term, { exact: true }) });
+    await expect(fact('Compras e parcelas').locator('dd')).toHaveText(/^R\$\s100,00$/);
+    await expect(fact('Créditos e estornos importados').locator('dd')).toHaveText(/^R\$\s20,00$/);
     await expect(page.getByText('Imported purchase on closing day', { exact: true })).toBeVisible();
     await expect(page.getByText('Manual copy of imported purchase', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Purchase after closing day', { exact: true })).toHaveCount(0);
@@ -144,12 +146,17 @@ test('reconciles an imported invoice and restores the limit after partial and fu
         ['30,00', 'Parcialmente paga', '50,00', '30,00'],
         ['50,00', 'Quitada', '0,00', '80,00'],
     ]) {
-        await page.getByLabel('Valor pago (R$)').fill(amount);
-        await page.getByLabel('Data do pagamento').fill('2020-01-20');
+        await page.getByRole('button', { name: 'Registrar pagamento' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Registrar pagamento' });
+        // Prefilled with the open balance.
+        await expect(dialog.getByLabel('Valor pago (R$)')).toHaveValue(remaining === '0,00' ? '50,00' : '80,00');
+        await dialog.getByLabel('Valor pago (R$)').fill('');
+        await dialog.getByLabel('Valor pago (R$)').pressSequentially(amount.replace(',', ''));
+        await dialog.getByLabel('Data do pagamento').fill('20/01/2020');
         const response = page.waitForResponse(
             (response) => response.url().endsWith('/2020-01/payments') && response.request().method() === 'POST',
         );
-        await page.getByRole('button', { name: 'Registrar pagamento' }).click();
+        await dialog.getByRole('button', { name: 'Registrar pagamento' }).click();
         expect((await response).status()).toBe(201);
         await expect(page.getByText(`Status: ${status}`, { exact: true })).toBeVisible();
         await expect(balance(remaining)).toBeVisible();
@@ -172,9 +179,21 @@ test('reconciles an imported invoice and restores the limit after partial and fu
     await expect(page.getByRole('button', { name: 'Registrar pagamento' })).toHaveCount(0);
     await page.reload();
     await expect(page.getByText('Status: Quitada', { exact: true })).toBeVisible();
-    await expect(page.locator('.valuation-history li')).toHaveCount(2);
+    const payments = page.getByRole('region', { name: 'Pagamentos da fatura' }).getByRole('row');
+    await expect(payments).toHaveCount(3);
+
+    // Deleting a payment reopens the balance.
+    page.once('dialog', (confirmation) => confirmation.accept());
+    await payments
+        .filter({ hasText: /R\$\s50,00/ })
+        .getByRole('button', { name: /^Ações do pagamento/ })
+        .click();
+    await page.getByRole('button', { name: 'Excluir pagamento' }).click();
+    await expect(payments).toHaveCount(2);
+    await expect(page.getByText('Status: Parcialmente paga', { exact: true })).toBeVisible();
+    await expect(balance('50,00')).toBeVisible();
 
     await page.goto('/cards');
-    await expect(page.getByText('Uso estimado: R$ 30,00', { exact: true })).toBeVisible();
-    await expect(page.getByText('Disponível estimado: R$ 170,00', { exact: true })).toBeVisible();
+    await expect(page.getByText('Uso estimado: R$ 80,00', { exact: true })).toBeVisible();
+    await expect(page.getByText('Disponível estimado: R$ 120,00', { exact: true })).toBeVisible();
 });

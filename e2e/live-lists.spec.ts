@@ -116,11 +116,13 @@ test('card: the new card shows up in the list', async ({ page, context }) => {
     await signIn(context);
     await page.goto('/cards');
     const blocked = await blockRefreshes(page);
-    await page.getByRole('button', { name: '+ Novo cartão' }).click();
+    await page.getByRole('button', { name: 'Novo cartão' }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Nome do cartão*').fill('Cartão ao vivo');
-    await dialog.getByLabel('Dia do fechamento*').fill('5');
-    await dialog.getByLabel('Dia do vencimento*').fill('12');
+    await dialog.getByLabel('Nome do cartão').fill('Cartão ao vivo');
+    await dialog.getByRole('combobox', { name: 'Dia do fechamento' }).click();
+    await page.getByRole('option', { name: '5', exact: true }).click();
+    await dialog.getByRole('combobox', { name: 'Dia do vencimento' }).click();
+    await page.getByRole('option', { name: '12', exact: true }).click();
     await dialog.getByRole('button', { name: 'Cadastrar cartão' }).click();
     await expect(page.getByRole('row').filter({ hasText: 'Cartão ao vivo' })).toHaveCount(1);
     expect(blocked()).toBeGreaterThan(0);

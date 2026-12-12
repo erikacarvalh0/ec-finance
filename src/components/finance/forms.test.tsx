@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ExpenseForm, InvestmentForm, MarkFixedButton } from './forms';
+import { ExpenseForm, InvestmentForm } from './forms';
 import { currentDate } from '@/lib/local-date';
 
 const { addInvestmentSnapshotAction, refresh } = vi.hoisted(() => ({
@@ -63,26 +63,5 @@ describe('finance forms', () => {
             recordedAt: '2026-11-30',
         });
         expect(refresh).not.toHaveBeenCalled();
-    });
-
-    it('marks a credit-card transaction as fixed through the API', async () => {
-        const user = userEvent.setup();
-        const fetchMock = vi.fn().mockResolvedValue({
-            ok: true,
-        } as Response);
-        vi.stubGlobal('fetch', fetchMock);
-
-        render(<MarkFixedButton transactionId="transaction-a" description="Netflix" />);
-
-        await user.click(screen.getByRole('button', { name: 'Marcar Netflix como despesa fixa' }));
-
-        expect(fetchMock).toHaveBeenCalledWith(
-            '/api/transactions/transaction-a/fixed',
-            expect.objectContaining({
-                method: 'POST',
-                credentials: 'same-origin',
-            }),
-        );
-        expect(await screen.findByText('Marcada como fixa.')).toBeTruthy();
     });
 });
