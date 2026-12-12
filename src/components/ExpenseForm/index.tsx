@@ -16,8 +16,9 @@ import { unwrapActionResult } from '@/lib/action-result';
 import { usePushLiveItems, useUpdateLiveItems, withPendingActions } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import type { ExpenseTableRow } from '@/components/ExpenseTable';
-import { validateAmount, validateDescription, validateInstallments } from './validation';
-import styles from './index.module.css';
+import { MoneyInput } from '@/components/form-kit/money-input';
+import kit from '@/components/form-kit/fields.module.css';
+import { validateDescription, validateInstallments } from './validation';
 
 const paymentOptions = [
     { value: 'PIX', label: 'Pix' },
@@ -109,7 +110,9 @@ export function ExpenseForm({
                                           ? String(values.endsOn || '') || null
                                           : null,
                               }
-                            : {}),
+                            : type === 'FIXED' && installments === 1 && values.endsOn
+                              ? { endsOn: String(values.endsOn) }
+                              : {}),
                     };
                     // Server Actions return the revalidated page with the response,
                     // so no separate router.refresh() is needed. The history also
@@ -154,11 +157,11 @@ export function ExpenseForm({
                         setInstallments(Number(event.target.value));
                 }}
                 disabled={feedback.saving}
-                className={styles['expense-form__fields']}
+                className={kit.plain}
             >
                 <Form
                     key={revision}
-                    customClass={styles['expense-form']}
+                    customClass={kit.fields}
                     handleSubmit={handleSubmit}
                     buttonText={record ? 'Salvar alterações' : 'Salvar'}
                 >
@@ -168,15 +171,9 @@ export function ExpenseForm({
                         defaultValue={record?.description ?? ''}
                         isRequired
                         validate={validateDescription}
-                        customClass={styles['expense-form__description']}
+                        customClass={kit.wide}
                     />
-                    <Input
-                        name="amount"
-                        label="Valor (R$)"
-                        defaultValue={record ? (Number(record.amountInCents) / 100).toFixed(2) : ''}
-                        isRequired
-                        validate={validateAmount}
-                    />
+                    <MoneyInput name="amount" defaultValueInCents={record?.amountInCents} />
                     <Select
                         name="type"
                         label="Tipo"
@@ -214,13 +211,7 @@ export function ExpenseForm({
                     ) : (
                         <></>
                     )}
-                    <DatePicker
-                        name="date"
-                        label="Data"
-                        type="date"
-                        defaultValue={record?.date || today}
-                        customClass={styles['expense-form__date']}
-                    />
+                    <DatePicker name="date" label="Data" type="date" defaultValue={record?.date || today} />
                     {paymentMethod === 'CREDIT' ? (
                         <Select
                             name="cardId"
@@ -234,19 +225,19 @@ export function ExpenseForm({
                     ) : (
                         <></>
                     )}
-                    {record && type === 'FIXED' && installments === 1 ? (
+                    {type === 'FIXED' && installments === 1 ? (
                         <DatePicker
                             name="endsOn"
                             label="Encerrar recorrência em"
                             type="date"
-                            defaultValue={record.endsOn || end.toISOString().slice(0, 10)}
+                            defaultValue={record ? record.endsOn || end.toISOString().slice(0, 10) : ''}
                         />
                     ) : (
                         <></>
                     )}
                 </Form>
             </fieldset>
-            <p className={styles['expense-form__feedback']} role="status">
+            <p className={kit.feedback} role="status">
                 {feedback.error}
             </p>
             <FormFeedback message={feedback.success} />

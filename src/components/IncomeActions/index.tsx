@@ -4,14 +4,14 @@ import { AppDialog } from '@/components/app-dialog';
 import { ExpenseActions } from '@/components/ExpenseActions';
 import { useRouter } from 'next/navigation';
 import { refreshServerData } from '@/components/server-render/watchdog';
-import { RecordEditForm } from '@/components/finance/record-edit-form';
+import { IncomeForm, type IncomeRecord } from '@/components/finance/income-form';
 import { EndRecurrenceForm } from '@/components/finance/end-recurrence-form';
 import { Button } from '@/components/ecds-v1/compat';
 import styles from './index.module.css';
 import { useUpdateLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 
-type Record = Extract<Parameters<typeof RecordEditForm>[0]['record'], { kind: 'income' }>;
+type Record = IncomeRecord;
 type Action = 'edit' | 'archive' | 'end';
 export function IncomeActions({
     record,
@@ -82,6 +82,7 @@ export function IncomeActions({
                 <AppDialog
                     onClose={close}
                     busy={saving}
+                    size={action === 'edit' ? 'lg' : 'md'}
                     returnFocusTo={trigger}
                     title={
                         action === 'edit'
@@ -99,9 +100,7 @@ export function IncomeActions({
                         </svg>
                     }
                 >
-                    {action === 'edit' && (
-                        <RecordEditForm inline record={record} categories={categories} onSuccess={close} />
-                    )}
+                    {action === 'edit' && <IncomeForm record={record} categories={categories} onSuccess={close} />}
                     {action === 'end' && <EndRecurrenceForm kind="income" id={record.id} currentDate={record.endsOn} />}
                     {action === 'archive' && (
                         <>

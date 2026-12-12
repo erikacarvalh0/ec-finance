@@ -1,5 +1,14 @@
 'use client';
-import { useEffect, useId, useRef, useState, type ComponentPropsWithoutRef, type ChangeEvent } from 'react';
+import {
+    useEffect,
+    useId,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type CSSProperties,
+    type ComponentPropsWithoutRef,
+    type ChangeEvent,
+} from 'react';
 import { createPortal } from 'react-dom';
 import styles from './index.module.css';
 
@@ -10,6 +19,21 @@ const iso = (date: Date) =>
     );
 const display = (value: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? value.split('-').reverse().join('/') : '');
 const monthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
+const CALENDAR_WIDTH = 280;
+const CALENDAR_HEIGHT = 330;
+
+/**
+ * Where the calendar goes: fixed to the viewport, under the field (or above it
+ * when there is no room below), so a dialog or card never clips it or scrolls.
+ */
+function placeCalendar(anchor: DOMRect): CSSProperties {
+    const width = Math.min(CALENDAR_WIDTH, window.innerWidth * 0.85);
+    const left = Math.max(8, Math.min(anchor.left, window.innerWidth - width - 8));
+    const below = window.innerHeight - anchor.bottom;
+    return below < CALENDAR_HEIGHT && anchor.top > below
+        ? { position: 'fixed', left, width, bottom: window.innerHeight - anchor.top + 4 }
+        : { position: 'fixed', left, width, top: anchor.bottom + 4 };
+}
 export function DatePicker({
     label,
     customClass,
@@ -38,6 +62,7 @@ export function DatePicker({
     const selected = value === undefined ? internal : String(value);
     const [draft, setDraft] = useState<string | null>(null);
     const [open, setOpen] = useState(false);
+    const [placement, setPlacement] = useState<CSSProperties>({});
     const [month, setMonth] = useState(() => new Date((initial || iso(new Date())) + 'T12:00:00'));
     const root = useRef<HTMLDivElement>(null);
     const field = useRef<HTMLInputElement>(null);
@@ -60,6 +85,20 @@ export function DatePicker({
         };
         document.addEventListener('pointerdown', outside);
         return () => document.removeEventListener('pointerdown', outside);
+    }, [open]);
+    useLayoutEffect(() => {
+        if (!open) return;
+        const place = () => {
+            const anchor = trigger.current?.parentElement?.getBoundingClientRect();
+            if (anchor) setPlacement(placeCalendar(anchor));
+        };
+        place();
+        window.addEventListener('resize', place);
+        window.addEventListener('scroll', place, true);
+        return () => {
+            window.removeEventListener('resize', place);
+            window.removeEventListener('scroll', place, true);
+        };
     }, [open]);
     function choose(next: string, close = true) {
         if (value === undefined) setInternal(next);
@@ -84,7 +123,9 @@ export function DatePicker({
     return (
         <div
             ref={root}
-            className={[styles.root, customClass, className].filter(Boolean).join(' ')}
+            className={[styles.root, label && styles.labelled, required && styles.required, customClass, className]
+                .filter(Boolean)
+                .join(' ')}
             lang="pt-BR"
             onKeyDown={(event) => {
                 if (event.key === 'Escape' && open) {
@@ -166,7 +207,7 @@ export function DatePicker({
                 </button>
             </div>
             {open && (
-                <div className={styles.calendar} role="group" aria-label="Calendário">
+                <div className={styles.calendar} style={placement} role="group" aria-label="Calendário">
                     <div className={styles.header}>
                         <button
                             type="button"

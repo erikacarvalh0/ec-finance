@@ -46,28 +46,35 @@ describe('MonthField', () => {
         expect(new FormData(form).get('period')).toBe('2026-12');
     });
 
-    it('updates its text when uncontrolled and shows the empty label when cleared', () => {
+    it('picks a month in Portuguese, changes year and clears', () => {
         render(<MonthField defaultValue="2026-12" emptyLabel="Todos" />);
-        fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '2027-01' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Mês' }));
+        expect(screen.getByRole('dialog', { name: 'Escolher mês' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'dezembro de 2026' }).getAttribute('aria-pressed')).toBe('true');
+        fireEvent.click(screen.getByRole('button', { name: 'Próximo ano' }));
+        fireEvent.click(screen.getByRole('button', { name: 'janeiro de 2027' }));
         expect(screen.getByText('janeiro de 2027')).toBeTruthy();
-        fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '' } });
+        expect(screen.queryByRole('dialog')).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'Mês' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
         expect(screen.getByText('Todos')).toBeTruthy();
     });
 
     it('reports changes and follows the value when controlled', () => {
         const onChange = vi.fn();
         const { rerender } = render(<MonthField value="2026-12" onChange={onChange} />);
-        fireEvent.change(screen.getByLabelText('Mês'), { target: { value: '2027-02' } });
-        expect(onChange).toHaveBeenCalledWith('2027-02');
+        fireEvent.click(screen.getByRole('button', { name: 'Mês' }));
+        fireEvent.click(screen.getByRole('button', { name: 'fevereiro de 2026' }));
+        expect(onChange).toHaveBeenCalledWith('2026-02');
         expect(screen.getByText('dezembro de 2026')).toBeTruthy();
         rerender(<MonthField value="2027-02" onChange={onChange} />);
         expect(screen.getByText('fevereiro de 2027')).toBeTruthy();
     });
 
-    it('marks the input invalid', () => {
+    it('marks the field invalid', () => {
         render(<MonthField value="" invalid describedBy="err" />);
-        const input = screen.getByLabelText('Mês');
-        expect(input.getAttribute('aria-invalid')).toBe('true');
-        expect(input.getAttribute('aria-describedby')).toBe('err');
+        const field = screen.getByRole('button', { name: 'Mês' });
+        expect(field.hasAttribute('data-invalid')).toBe(true);
+        expect(field.getAttribute('aria-describedby')).toBe('err');
     });
 });

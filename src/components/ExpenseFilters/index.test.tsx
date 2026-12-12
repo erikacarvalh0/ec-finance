@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
+import { pickMonth } from '@/test/month';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ExpenseFilters } from './index';
 
@@ -28,7 +29,9 @@ it('preserves active filters and archive view', () => {
 it('renders filters in the requested visual and keyboard order', () => {
     render(<ExpenseFilters archived={false} search="" />);
     const form = screen.getByRole('button', { name: 'Aplicar filtros' }).closest('form')!;
-    expect(Array.from(form.querySelectorAll('label')).map((label) => label.firstChild?.textContent?.trim())).toEqual([
+    // A field is a <label> wrapper, or a MonthField (a group whose first child is its label).
+    const fields = form.querySelectorAll(':scope label, :scope [data-month-field]');
+    expect(Array.from(fields).map((field) => field.firstChild?.textContent?.trim())).toEqual([
         'Status',
         'Mês',
         'Tipo',
@@ -41,9 +44,7 @@ it('renders filters in the requested visual and keyboard order', () => {
 it('updates the month filter without navigating before submission', () => {
     render(<ExpenseFilters archived={false} search="" month="2026-11" />);
 
-    fireEvent.change(screen.getByLabelText('Mês'), {
-        target: { value: '2026-10' },
-    });
+    pickMonth('Mês', '2026-10');
 
     const form = screen.getByRole('button', { name: 'Aplicar filtros' }).closest('form')!;
     expect(new FormData(form).get('month')).toBe('2026-10');

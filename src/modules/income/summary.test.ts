@@ -37,6 +37,7 @@ describe('income summary', () => {
         expect(findMany).toHaveBeenCalledWith({
             where: {
                 userId: 'owner',
+                archivedAt: null,
                 OR: [
                     { date: { gte: new Date('2025-08-01'), lt: new Date('2026-02-01') } },
                     { date: null, createdAt: { gte: new Date('2025-08-01'), lt: new Date('2026-02-01') } },

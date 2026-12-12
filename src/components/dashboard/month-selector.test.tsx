@@ -11,19 +11,17 @@ vi.mock('next/navigation', () => ({
 
 afterEach(cleanup);
 
-it('navigates to selected month', () => {
+it('navigates to the month picked in the Portuguese month grid', () => {
     render(<MonthSelector month="2026-11" />);
-    fireEvent.change(screen.getByLabelText('Mês'), {
-        target: { value: '2026-10' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Mês' }));
+    fireEvent.click(screen.getByRole('button', { name: 'outubro de 2026' }));
     expect(push).toHaveBeenCalledWith('/?month=2026-10');
 });
 
-it('does not navigate when the month is cleared', () => {
+it('always has a month: it cannot be cleared', () => {
     push.mockClear();
     render(<MonthSelector month="2026-11" />);
-    fireEvent.change(screen.getByLabelText('Mês'), {
-        target: { value: '' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Mês' }));
+    expect(screen.queryByRole('button', { name: 'Limpar' })).toBeNull();
     expect(push).not.toHaveBeenCalled();
 });

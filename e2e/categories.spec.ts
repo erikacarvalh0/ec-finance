@@ -39,10 +39,10 @@ test('category changes reach financial forms and dashboard', async ({ page, cont
         const dialog = page.getByRole('dialog', { name: 'Nova entrada' });
         await expect(dialog).toBeVisible();
         await expect(dialog.getByRole('textbox', { name: 'Descrição' })).toBeFocused();
-        await dialog.getByRole('button', { name: 'Salvar entrada' }).click();
-        await expect(dialog.getByText('Informe uma descrição.')).toBeVisible();
-        await expect(dialog.getByRole('textbox', { name: 'Descrição' })).toBeFocused();
-        await dialog.getByRole('button', { name: 'Salvar entrada' }).focus();
+        // Same pattern as the expense form: saving stays disabled until the required fields are valid.
+        await expect(dialog.getByRole('button', { name: 'Salvar entrada' })).toBeDisabled();
+        // Tab from the last enabled control wraps to the close button.
+        await dialog.getByRole('button', { name: 'Abrir calendário' }).focus();
         await page.keyboard.press('Tab');
         await expect(dialog.getByRole('button', { name: 'Fechar' })).toBeFocused();
         await page.keyboard.press('Escape');
@@ -58,7 +58,9 @@ test('category changes reach financial forms and dashboard', async ({ page, cont
         await expect(dialog).not.toBeVisible();
         await expect(trigger).toBeFocused();
         await trigger.click();
-        await expect(dialog.locator('select[name="categoryId"] option', { hasText: 'E2E Income' })).toHaveCount(1);
+        await dialog.getByRole('combobox', { name: 'Categoria' }).click();
+        await expect(page.getByRole('option', { name: 'E2E Income' })).toHaveCount(1);
+        await page.keyboard.press('Escape');
         await dialog.getByRole('button', { name: 'Fechar' }).click();
         await expect(dialog).not.toBeVisible();
         // The history filter is an ECDS Select: options render once the combobox opens.

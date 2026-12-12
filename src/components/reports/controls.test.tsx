@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { chooseOption } from '@/test/select';
+import { pickMonth } from '@/test/month';
 import { ExportControls, ReportControls } from './controls';
 
 const push = vi.fn();
@@ -14,8 +15,7 @@ afterEach(() => {
 });
 
 const categories = [{ id: 'mercado', name: 'Mercado' }];
-const setMonth = (label: string, value: string) =>
-    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const setMonth = pickMonth;
 
 describe('ReportControls', () => {
     function setup(props: Partial<Parameters<typeof ReportControls>[0]> = {}) {
@@ -45,7 +45,6 @@ describe('ReportControls', () => {
     it.each([
         ['an inverted range', '2026-12', '2026-01'],
         ['more than 12 months', '2025-01', '2026-12'],
-        ['a missing month', '', '2026-12'],
     ])('rejects %s without navigating', async (_label, from, to) => {
         const user = setup();
         setMonth('Mês inicial', from);
@@ -55,7 +54,18 @@ describe('ReportControls', () => {
         expect(screen.getByRole('alert').textContent).toBe(
             'Informe os dois meses em ordem cronológica, com intervalo máximo de 12 meses.',
         );
-        expect(screen.getByLabelText('Mês inicial').getAttribute('aria-describedby')).toBe('report-range-error');
+        expect(screen.getByRole('button', { name: 'Mês inicial' }).getAttribute('aria-describedby')).toBe(
+            'report-range-error',
+        );
+        expect(push).not.toHaveBeenCalled();
+    });
+
+    it('rejects a missing month without navigating', async () => {
+        const user = setup({ from: '' });
+        await user.click(screen.getByRole('button', { name: 'Aplicar filtros' }));
+        expect(screen.getByRole('alert').textContent).toBe(
+            'Informe os dois meses em ordem cronológica, com intervalo máximo de 12 meses.',
+        );
         expect(push).not.toHaveBeenCalled();
     });
 

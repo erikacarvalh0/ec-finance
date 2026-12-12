@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { centsToReaisInput, formatCurrency, parseReaisToCents, reaisInputToCents } from './money';
+import {
+    centsToReaisInput,
+    formatCurrency,
+    formatReaisInput,
+    maskReaisInput,
+    parseReaisToCents,
+    reaisInputToCents,
+} from './money';
 
 describe('parseReaisToCents', () => {
     it.each([
@@ -9,13 +16,18 @@ describe('parseReaisToCents', () => {
         [' 0,01 ', BigInt(1)],
         ['0', BigInt(0)],
         ['90071992547409931', BigInt('9007199254740993100')],
+        ['1.000,00', BigInt(100000)],
+        ['12.345.678,9', BigInt(1234567890)],
     ])('parses %j', (input, expected) => {
         expect(parseReaisToCents(input)).toBe(expected);
     });
 
-    it.each(['', '  ', 'abc', '1,234', '1.000,00', '-5', '10,', ',50', '1e3'])('rejects %j', (input) => {
-        expect(parseReaisToCents(input)).toBeNull();
-    });
+    it.each(['', '  ', 'abc', '1,234', '1.000', '1.00,00', '10.000.0,00', '-5', '10,', ',50', '1e3'])(
+        'rejects %j',
+        (input) => {
+            expect(parseReaisToCents(input)).toBeNull();
+        },
+    );
 });
 
 describe('reaisInputToCents', () => {
@@ -44,6 +56,36 @@ describe('centsToReaisInput', () => {
         ['9007199254740993100', '90071992547409931.00'],
     ])('formats %s as %s', (cents, expected) => {
         expect(centsToReaisInput(cents)).toBe(expected);
+    });
+});
+
+describe('formatReaisInput', () => {
+    it.each([
+        ['0', '0,00'],
+        ['7', '0,07'],
+        ['123456', '1.234,56'],
+        ['-150', '-1,50'],
+        ['100000000', '1.000.000,00'],
+    ])('formats %s as %s', (cents, expected) => {
+        expect(formatReaisInput(cents)).toBe(expected);
+    });
+});
+
+describe('maskReaisInput', () => {
+    it.each([
+        ['', ''],
+        ['1', '0,01'],
+        ['12', '0,12'],
+        ['1234', '12,34'],
+        ['15.000,005', '150.000,05'],
+        ['R$ 1.500,00', '1.500,00'],
+        ['abc', ''],
+    ])('masks %j as %j', (typed, expected) => {
+        expect(maskReaisInput(typed)).toBe(expected);
+    });
+
+    it('produces text the parser reads back', () => {
+        expect(parseReaisToCents(maskReaisInput('123456'))).toBe(BigInt(123456));
     });
 });
 

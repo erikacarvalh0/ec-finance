@@ -488,3 +488,10 @@ body dialog .dialog__title {
 .header__menu-link:has(.header__item-icon)::after {
     left: calc(1.25em + var(--gridSize2x, 16px));
 }
+
+/* ECDS Select list: scroll only when it has to, never sideways. */
+body .option__container {
+    overflow-x: hidden;
+    overflow-y: auto;
+    box-shadow: 0 4px 16px #0002;
+}

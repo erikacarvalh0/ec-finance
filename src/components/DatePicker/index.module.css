@@ -2,34 +2,63 @@
     position: relative;
     min-width: 0;
     width: 100%;
-    color: #3f4147;
+    color: var(--finance-ink);
+}
+/* Same label, height and line as the ECDS Input in a form (see form-kit/fields). */
+.labelled {
+    padding-top: var(--finance-space-16);
 }
 .root > label {
-    display: block;
-    color: #008b8e;
-    font-size: 14px;
+    position: absolute;
+    top: 0;
+    left: 12px;
+    right: 12px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--field-accent, var(--finance-color-field-line));
+    font-size: var(--finance-font-12);
+    font-weight: 600;
+    line-height: 16px;
     text-transform: uppercase;
 }
+.required > label::after {
+    content: ' *';
+    color: var(--field-error, var(--finance-color-danger));
+}
+.root:focus-within > label {
+    color: var(--field-focus, var(--finance-color-primary));
+}
 .root .trigger {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: var(--finance-space-8);
     width: 100%;
-    min-height: 40px;
-    padding: 8px 12px;
+    height: 40px;
+    padding: var(--finance-space-8) var(--finance-space-12);
     border: 0;
-    border-bottom: 2px solid #58c9d4;
+    border-bottom: 2px solid var(--field-accent, var(--finance-color-field-line));
     border-radius: 0;
     background: transparent;
     color: inherit;
     font: inherit;
+    font-size: var(--finance-font-14);
+    line-height: 24px;
     text-align: left;
 }
+.root:focus-within .trigger {
+    border-bottom: 3px solid var(--field-focus, var(--finance-color-primary));
+}
+.root:has(input[aria-invalid='true']) .trigger {
+    border-bottom-color: var(--field-error, var(--finance-color-danger));
+}
 .calendar {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    z-index: 30;
+    /* Positioned fixed by the component (placeCalendar). */
+    position: fixed;
+    z-index: 1000;
+    box-sizing: border-box;
     width: min(280px, 85vw);
     padding: 12px;
     background: #fafbfd;
@@ -76,6 +105,8 @@
 
 .trigger > input {
     flex: 1;
+    height: 100%;
+    outline: none;
     min-width: 0;
     width: 100%;
     border: 0;
@@ -85,10 +116,12 @@
     padding: 0;
 }
 .trigger > button {
+    display: grid;
+    place-items: center;
     flex: none;
     border: 0;
     background: transparent;
-    color: inherit;
+    color: var(--finance-color-primary);
     padding: 0;
     cursor: pointer;
 }

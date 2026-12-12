@@ -33,6 +33,8 @@ export async function getIncomeSummary(database: Pick<PrismaClient, 'income'>, u
     const entries = await database.income.findMany({
         where: {
             userId,
+            // Archived entries left the history, so they leave the totals too.
+            archivedAt: null,
             OR: [{ date: { gte: from, lt: to } }, { date: null, createdAt: { gte: from, lt: to } }],
         },
         select: { amountInCents: true, date: true, createdAt: true },

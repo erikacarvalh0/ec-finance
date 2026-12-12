@@ -1,0 +1,56 @@
+/* "Reclassificar várias despesas", inside the expense history card. */
+.bulk {
+    display: grid;
+    gap: var(--finance-space-16);
+    margin-top: var(--finance-space-16);
+}
+
+.body {
+    display: grid;
+    gap: var(--finance-space-16);
+}
+
+.intro {
+    margin: 0;
+    color: var(--finance-color-text-muted);
+    font-size: var(--finance-font-14);
+}
+
+.check {
+    width: 40px;
+
+    & input {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--finance-color-primary);
+        cursor: pointer;
+    }
+}
+
+.controls.controls {
+    align-items: end;
+
+    & > :last-child {
+        grid-column: auto;
+        justify-self: end;
+    }
+}
+
+.preview {
+    display: grid;
+    gap: var(--finance-space-8);
+    padding: var(--finance-space-16);
+    border: 1px solid var(--finance-color-border);
+    border-radius: 12px;
+    background: var(--finance-color-surface-highlight);
+    font-size: var(--finance-font-14);
+
+    & p,
+    & ul {
+        margin: 0;
+    }
+
+    & ul {
+        padding-left: var(--finance-space-20);
+    }
+}

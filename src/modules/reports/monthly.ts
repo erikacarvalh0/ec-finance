@@ -87,6 +87,7 @@ export async function getUserMonthlyCashflowReport(
             : database.income.findMany({
                   where: {
                       userId,
+                      archivedAt: null,
                       OR: [{ date: { gte: from, lt: to } }, { date: null, createdAt: { gte: from, lt: to } }],
                   },
                   select: { amountInCents: true, date: true, createdAt: true },
@@ -94,6 +95,8 @@ export async function getUserMonthlyCashflowReport(
         database.expense.findMany({
             where: {
                 ...categoryWhere,
+                // Archived records are out of the history and of every total.
+                archivedAt: null,
                 OR: [{ date: { gte: from, lt: to } }, { date: null, createdAt: { gte: from, lt: to } }],
             },
             select: {

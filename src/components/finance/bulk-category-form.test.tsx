@@ -68,7 +68,7 @@ describe('BulkCategoryForm', () => {
 
         await user.click(screen.getByLabelText('Cinema'));
         await user.click(screen.getByRole('button', { name: 'Visualizar alterações' }));
-        expect(await screen.findByText('Alterar 1 despesas para Sem categoria?')).toBeTruthy();
+        expect(await screen.findByText('Alterar 1 despesa para Sem categoria?')).toBeTruthy();
         expect(sentBodies(fetch)[0]).toEqual({ ids: ['e3'], categoryId: null, preview: true });
 
         await user.click(screen.getByLabelText('Feira'));

@@ -35,19 +35,22 @@ it('delegates field validation to ECDS and disables invalid submission', async (
     const description = screen.getByLabelText('Descrição');
     fireEvent.change(description, { target: { value: 'Mercado' } });
     fireEvent.blur(description);
+    // The money mask drops what is not a digit, so letters leave the field empty.
     fireEvent.change(amount, { target: { value: 'abc' } });
     fireEvent.blur(amount);
     await waitFor(() => {
+        expect(amount.value).toBe('');
         expect(amount.getAttribute('aria-invalid')).toBe('true');
         const errorId = amount.getAttribute('aria-describedby');
         expect(errorId).toBeTruthy();
-        expect(document.getElementById(errorId!)?.textContent).toContain('duas casas');
+        expect(document.getElementById(errorId!)?.textContent).toMatch(/Campo obrigat/);
         expect(submit.disabled).toBe(true);
     });
 
-    fireEvent.change(amount, { target: { value: '12,50' } });
+    fireEvent.change(amount, { target: { value: '1250' } });
     fireEvent.blur(amount);
     await waitFor(() => {
+        expect(amount.value).toBe('12,50');
         expect(amount.getAttribute('aria-invalid')).toBe('false');
         expect(amount.hasAttribute('aria-describedby')).toBe(false);
         expect(submit.disabled).toBe(false);

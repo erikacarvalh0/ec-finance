@@ -42,10 +42,18 @@
             min-width: 0;
         }
         & th:nth-child(1) {
-            width: 9%;
+            width: 11%;
         }
         & th:nth-child(2) {
-            width: 19%;
+            width: 17%;
+        }
+        /* Dates and column names never break mid-word. */
+        & th,
+        & td:nth-child(1) {
+            overflow-wrap: normal;
+        }
+        & td:nth-child(1) {
+            white-space: nowrap;
         }
         & th:nth-child(3) {
             width: 15%;

@@ -4,7 +4,17 @@
         box-sizing: border-box;
         max-width: calc(100vw - 32px);
         max-height: calc(100dvh - 32px);
-        overflow: auto;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    /*
+     * The ECDS open animation ends on transform: scale(1) and keeps it ("both").
+     * A transformed dialog becomes the containing block of fixed elements, so
+     * the floating calendar and select lists were clipped by its scroll box.
+     */
+    & :global(.dialog[open]) {
+        animation-fill-mode: backwards;
     }
 
     & :global(.dialog__close) {
