@@ -62,6 +62,13 @@ export function IncomeForm({
     const [type, setType] = useState<string>(record?.type ?? '');
     const saving = useRef(false);
     const search = searchParams?.toString() ?? '';
+    // A recurring income that started before this month: a new amount applies from a date on (e.g. a raise).
+    const today = currentDate();
+    const canChangeFrom =
+        record?.type === 'RECURRING' &&
+        type === 'RECURRING' &&
+        !!record.date &&
+        record.date.slice(0, 7) < today.slice(0, 7);
 
     const handleSubmit: NonNullable<ComponentProps<typeof Form>['handleSubmit']> = async (values) => {
         if (saving.current) return;
@@ -71,6 +78,8 @@ export function IncomeForm({
             await feedback.save(
                 async () => {
                     const amountInCents = toCents(text('amount'));
+                    const effectiveFrom =
+                        canChangeFrom && amountInCents !== record?.amountInCents ? text('effectiveFrom') : '';
                     if (record) {
                         const rows = unwrapActionResult(
                             await updateIncomeAction(
@@ -87,6 +96,7 @@ export function IncomeForm({
                                               endsOn: text('endsOn') || null,
                                           }
                                         : {}),
+                                    ...(effectiveFrom ? { effectiveFrom } : {}),
                                 },
                                 search,
                             ),
@@ -203,6 +213,25 @@ export function IncomeForm({
                             type="date"
                             defaultValue={record.endsOn}
                         />
+                    ) : (
+                        <></>
+                    )}
+                    {canChangeFrom ? (
+                        <DatePicker
+                            name="effectiveFrom"
+                            label="Novo valor vale a partir de"
+                            type="date"
+                            min={record?.date}
+                            defaultValue={today}
+                        />
+                    ) : (
+                        <></>
+                    )}
+                    {canChangeFrom ? (
+                        <p className={[kit.hint, kit.wide].join(' ')}>
+                            Ao mudar o valor, os meses antes dessa data continuam com o valor antigo. Para corrigir
+                            todos os meses, use a data de início da entrada.
+                        </p>
                     ) : (
                         <></>
                     )}

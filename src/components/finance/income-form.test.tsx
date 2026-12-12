@@ -7,6 +7,7 @@ import { chooseOption } from '@/test/select';
 import { LiveListProvider } from '@/components/live-list';
 import { IncomeHistoryTable } from '@/components/IncomeHistory/table';
 import { IncomeForm, type IncomeRecord } from './income-form';
+import { currentDate } from '@/lib/local-date';
 
 const { createIncomeAction, updateIncomeAction, refresh } = vi.hoisted(() => ({
     createIncomeAction: vi.fn(),
@@ -179,5 +180,43 @@ describe('IncomeForm', () => {
         expect(onSuccess).toHaveBeenCalledTimes(1);
         expect(screen.getByRole('row', { name: /Projeto revisado/ })).toBeTruthy();
         expect(screen.getAllByRole('row')).toHaveLength(2);
+    });
+
+    it('applies a new amount of a recurring income from a date on, and the rest to every month', async () => {
+        const user = userEvent.setup();
+        updateIncomeAction.mockResolvedValue({ ok: true, data: null });
+        const salary: IncomeRecord = {
+            ...record,
+            type: 'RECURRING',
+            description: 'Salário CLT',
+            responsible: 'Empresa',
+            date: '2020-01-05',
+        };
+        render(<IncomeForm record={salary} categories={categories} />);
+
+        expect((screen.getByLabelText('Novo valor vale a partir de') as HTMLInputElement).value).toBe(
+            currentDate().split('-').reverse().join('/'),
+        );
+        // Same amount: the edit applies to every month.
+        await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+        await waitFor(() => expect(updateIncomeAction).toHaveBeenCalledTimes(1));
+        expect(updateIncomeAction.mock.calls[0][1]).not.toHaveProperty('effectiveFrom');
+
+        const amount = screen.getByLabelText('Valor (R$)');
+        await user.clear(amount);
+        await user.type(amount, '50000');
+        await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+        await waitFor(() => expect(updateIncomeAction).toHaveBeenCalledTimes(2));
+        expect(updateIncomeAction.mock.calls[1][1]).toMatchObject({
+            type: 'RECURRING',
+            amountInCents: '50000',
+            date: '2020-01-05',
+            effectiveFrom: currentDate(),
+        });
+    });
+
+    it('has no change date for a recurring income that starts this month', () => {
+        render(<IncomeForm record={{ ...record, type: 'RECURRING', date: currentDate() }} categories={categories} />);
+        expect(screen.queryByLabelText('Novo valor vale a partir de')).toBeNull();
     });
 });

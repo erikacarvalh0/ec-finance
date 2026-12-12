@@ -232,3 +232,98 @@ async function applyIncomeUpdate(
         },
     });
 }
+
+const monthIndex = (date: Date) => date.getUTCFullYear() * 12 + date.getUTCMonth();
+const monthStart = (date: Date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
+
+/**
+ * Changes a recurring income from `effectiveFrom` on (e.g. a raise), keeping
+ * the months before it as they were: the income ends in the month before, and
+ * a new recurring income with the edited fields starts on `effectiveFrom`.
+ * Occurrences (paid/pending marks) from that month on move to the new income.
+ *
+ * When `effectiveFrom` is in the income's first month (or earlier) there is
+ * nothing to keep, and the whole income is edited (updateOwnedIncome).
+ */
+export async function changeOwnedIncomeFrom(
+    database: Pick<PrismaClient, '$transaction'>,
+    userId: string,
+    incomeId: string,
+    input: z.input<typeof incomeEditSchema>,
+    effectiveFrom: string,
+): Promise<{ income: { id: string; archivedAt: Date | null }; createdId: string | null }> {
+    return withSerializableRetry(() =>
+        database.$transaction(
+            async (tx) => {
+                if (!userId.trim() || !incomeId.trim()) {
+                    throw new Error('Authenticated owner and record ID are required');
+                }
+                const from = toDate(z.iso.date().parse(effectiveFrom))!;
+                const data = incomeEditSchema.parse(input);
+                const existing = await tx.income.findFirst({
+                    where: { id: incomeId, userId },
+                    select: {
+                        id: true,
+                        type: true,
+                        date: true,
+                        createdAt: true,
+                        endsOn: true,
+                        archivedAt: true,
+                    },
+                });
+                if (!existing) throw new NotFoundError('Record not found');
+
+                const start = existing.date ?? existing.createdAt;
+                if (
+                    existing.type !== 'RECURRING' ||
+                    data.type !== 'RECURRING' ||
+                    monthIndex(from) <= monthIndex(start)
+                ) {
+                    return { income: await applyIncomeUpdate(tx, userId, incomeId, input), createdId: null };
+                }
+                if (existing.endsOn && monthIndex(existing.endsOn) < monthIndex(from)) {
+                    throw new ValidationError('The recurrence ends before the change date');
+                }
+                if (data.endsOn && data.endsOn < effectiveFrom) {
+                    throw new ValidationError('End date must not precede the change date');
+                }
+                if (
+                    data.categoryId &&
+                    !(await tx.category.findFirst({
+                        where: { id: data.categoryId, userId, type: 'INCOME' },
+                        select: { id: true },
+                    }))
+                ) {
+                    throw new NotFoundError('Category not found');
+                }
+
+                const previous = await tx.income.findFirstOrThrow({ where: { id: incomeId, userId } });
+                await tx.income.update({
+                    where: { id: incomeId, userId },
+                    // The last day of the month before the change: that month still has the old amount.
+                    data: { endsOn: new Date(monthStart(from).getTime() - 86400000) },
+                });
+                const created = await tx.income.create({
+                    data: {
+                        userId,
+                        type: 'RECURRING',
+                        amountInCents: requireValidAmount(data.amountInCents),
+                        categoryId: data.categoryId !== undefined ? data.categoryId : previous.categoryId,
+                        responsible: data.responsible ?? previous.responsible,
+                        description: data.description,
+                        date: from,
+                        endsOn: data.endsOn !== undefined ? toDate(data.endsOn) : previous.endsOn,
+                        archivedAt: previous.archivedAt,
+                    },
+                    select: { id: true },
+                });
+                await tx.incomeOccurrence.updateMany({
+                    where: { incomeId, userId, dueMonth: { gte: monthStart(from) } },
+                    data: { incomeId: created.id },
+                });
+                return { income: { id: incomeId, archivedAt: existing.archivedAt }, createdId: created.id };
+            },
+            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        ),
+    );
+}

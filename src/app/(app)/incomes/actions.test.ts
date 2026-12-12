@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { findMany, createIncome, listCategories, updateOwnedIncome } = vi.hoisted(() => ({
+const { findMany, createIncome, listCategories, updateOwnedIncome, changeOwnedIncomeFrom } = vi.hoisted(() => ({
     findMany: vi.fn(),
     createIncome: vi.fn(),
     listCategories: vi.fn(),
     updateOwnedIncome: vi.fn(),
+    changeOwnedIncomeFrom: vi.fn(),
 }));
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
@@ -16,7 +17,7 @@ vi.mock('@/lib/auth/require-user', async (original) => ({
 }));
 vi.mock('@/modules/finance/service', () => ({ createIncome }));
 vi.mock('@/modules/categories/service', () => ({ listCategories }));
-vi.mock('@/modules/finance/edit-record', () => ({ updateOwnedIncome }));
+vi.mock('@/modules/finance/edit-record', () => ({ updateOwnedIncome, changeOwnedIncomeFrom }));
 vi.mock('@/components/IncomeActions', () => ({ IncomeActions: () => null }));
 
 const { createIncomeAction, updateIncomeAction } = await import('./actions');
@@ -80,5 +81,41 @@ describe('createIncomeAction', () => {
         findMany.mockRejectedValue(new Error('db down'));
         await expect(updateIncomeAction('income-new', {})).resolves.toEqual({ ok: true, data: null });
         await expect(updateIncomeAction(' ', {})).resolves.toEqual({ ok: false, error: 'Invalid income update' });
+    });
+});
+
+describe('updateIncomeAction with a change date', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        listCategories.mockResolvedValue([]);
+    });
+
+    it('splits the income and returns the new row first, then the original', async () => {
+        changeOwnedIncomeFrom.mockResolvedValue({ income: { id: 'income-new', archivedAt: null }, createdId: 'raise' });
+        findMany.mockImplementation(async ({ where }) => [{ ...income, id: where.AND[1].id }]);
+        const edit = { type: 'RECURRING', amountInCents: '60000', description: 'Salário', date: '2026-01-05' };
+
+        const result = await updateIncomeAction('income-new', { ...edit, effectiveFrom: '2026-12-01' });
+
+        expect(changeOwnedIncomeFrom).toHaveBeenCalledWith(
+            expect.anything(),
+            'user-a',
+            'income-new',
+            edit,
+            '2026-12-01',
+        );
+        expect(updateOwnedIncome).not.toHaveBeenCalled();
+        expect(result).toMatchObject({ ok: true, data: [{ id: 'raise' }, { id: 'income-new' }] });
+    });
+
+    it('edits the whole income without a change date', async () => {
+        updateOwnedIncome.mockResolvedValue(income);
+        findMany.mockResolvedValue([income]);
+        await updateIncomeAction('income-new', { type: 'OTHER', amountInCents: '100', effectiveFrom: '' });
+        expect(updateOwnedIncome).toHaveBeenCalledWith(expect.anything(), 'user-a', 'income-new', {
+            type: 'OTHER',
+            amountInCents: '100',
+        });
+        expect(changeOwnedIncomeFrom).not.toHaveBeenCalled();
     });
 });
