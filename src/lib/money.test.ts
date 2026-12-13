@@ -105,3 +105,11 @@ describe('formatCurrency', () => {
         expect(formatCurrency(-50)).toBe('-R$\u00a00,50');
     });
 });
+
+describe('money fields with the currency', () => {
+    it('reads back the "R$ " the money fields show', () => {
+        expect(parseReaisToCents('R$ 1.234,56')).toBe(BigInt(123456));
+        expect(parseReaisToCents('R$ 12,50')).toBe(BigInt(1250));
+        expect(parseReaisToCents('R$ ')).toBeNull();
+    });
+});

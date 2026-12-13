@@ -47,7 +47,7 @@ test('a new expense shows up in the list without reloading the page', async ({ p
         const requests = trackRequests(page);
         const dialog = page.getByRole('dialog');
         await dialog.getByLabel('Descrição').fill('Mercado ao vivo');
-        await dialog.getByLabel('Valor (R$)').fill('123,45');
+        await dialog.getByLabel('Valor', { exact: true }).fill('123,45');
         await dialog.getByRole('button', { name: 'Salvar' }).click();
 
         await expect(dialog).toHaveCount(0);

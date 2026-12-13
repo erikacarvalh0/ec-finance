@@ -71,8 +71,8 @@ describe('investment actions', () => {
         await user.click(screen.getByRole('button', { name: 'Novo investimento' }));
         const dialog = screen.getByRole('dialog', { name: 'Novo investimento' });
         await user.type(within(dialog).getByLabelText('Descrição'), 'Tesouro IPCA');
-        await user.type(within(dialog).getByLabelText('Valor aplicado (R$)'), '150000');
-        expect((within(dialog).getByLabelText('Valor aplicado (R$)') as HTMLInputElement).value).toBe('1.500,00');
+        await user.type(within(dialog).getByLabelText('Valor aplicado'), '150000');
+        expect((within(dialog).getByLabelText('Valor aplicado') as HTMLInputElement).value).toBe('R$ 1.500,00');
         await chooseOption(user, within(dialog).getByRole('combobox', { name: 'Tipo' }), 'Tesouro Direto');
         await user.click(within(dialog).getByRole('button', { name: 'Cadastrar investimento' }));
 
@@ -99,7 +99,7 @@ describe('investment actions', () => {
 
         await user.click(screen.getByRole('button', { name: 'Atualizar saldo' }));
         let dialog = screen.getByRole('dialog', { name: 'Atualizar saldo' });
-        await user.type(within(dialog).getByLabelText('Saldo (R$)'), '112000');
+        await user.type(within(dialog).getByLabelText('Saldo'), '112000');
         await user.click(within(dialog).getByRole('button', { name: 'Registrar saldo' }));
         await waitFor(() => expect(actions.addInvestmentSnapshotAction).toHaveBeenCalled());
         expect(actions.addInvestmentSnapshotAction.mock.calls[0][0]).toBe('inv-1');
@@ -110,7 +110,7 @@ describe('investment actions', () => {
         await user.click(screen.getByRole('button', { name: 'Registrar movimentação' }));
         dialog = screen.getByRole('dialog', { name: 'Registrar movimentação' });
         await chooseOption(user, within(dialog).getByRole('combobox', { name: 'Movimentação' }), 'Resgate');
-        await user.type(within(dialog).getByLabelText('Valor (R$)'), '5000');
+        await user.type(within(dialog).getByLabelText('Valor'), '5000');
         await user.click(within(dialog).getByRole('button', { name: 'Registrar movimentação' }));
         await waitFor(() => expect(actions.addInvestmentCashflowAction).toHaveBeenCalled());
         expect(actions.addInvestmentCashflowAction.mock.calls[0][1]).toMatchObject({
@@ -129,7 +129,7 @@ describe('investment actions', () => {
 
         await user.click(screen.getByRole('button', { name: 'Registrar movimentação' }));
         const dialog = screen.getByRole('dialog', { name: 'Registrar movimentação' });
-        await user.type(within(dialog).getByLabelText('Valor (R$)'), '5000');
+        await user.type(within(dialog).getByLabelText('Valor'), '5000');
         await user.click(within(dialog).getByRole('button', { name: 'Registrar movimentação' }));
 
         expect(await within(dialog).findByText('Movimentações devem ser posteriores à referência.')).toBeTruthy();
@@ -195,8 +195,8 @@ describe('investment actions', () => {
         await user.click(screen.getByRole('button', { name: 'Ações do saldo de 30/11/2026' }));
         await user.click(screen.getByRole('button', { name: 'Corrigir' }));
         const dialog = screen.getByRole('dialog', { name: 'Corrigir saldo' });
-        const amount = within(dialog).getByLabelText('Saldo (R$)') as HTMLInputElement;
-        expect(amount.value).toBe('1.000,00');
+        const amount = within(dialog).getByLabelText('Saldo') as HTMLInputElement;
+        expect(amount.value).toBe('R$ 1.000,00');
         await user.clear(amount);
         await user.type(amount, '120000');
         await user.click(within(dialog).getByRole('button', { name: 'Salvar correção' }));

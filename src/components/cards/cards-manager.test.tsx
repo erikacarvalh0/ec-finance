@@ -60,8 +60,8 @@ describe('cards manager', () => {
         await user.type(within(dialog).getByLabelText('Nome do cartão'), 'Inter');
         await chooseOption(user, within(dialog).getByRole('combobox', { name: 'Dia do fechamento' }), '5');
         await chooseOption(user, within(dialog).getByRole('combobox', { name: 'Dia do vencimento' }), '12');
-        await user.type(within(dialog).getByLabelText('Limite informado (R$)'), '500000');
-        expect((within(dialog).getByLabelText('Limite informado (R$)') as HTMLInputElement).value).toBe('5.000,00');
+        await user.type(within(dialog).getByLabelText('Limite informado'), '500000');
+        expect((within(dialog).getByLabelText('Limite informado') as HTMLInputElement).value).toBe('R$ 5.000,00');
         await user.click(within(dialog).getByRole('button', { name: 'Cadastrar cartão' }));
 
         await waitFor(() => expect(fetchMock).toHaveBeenCalled());

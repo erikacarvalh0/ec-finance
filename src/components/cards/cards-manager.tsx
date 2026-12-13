@@ -346,7 +346,7 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
                     />
                     <MoneyInput
                         name="limit"
-                        label="Limite informado (R$)"
+                        label="Limite informado"
                         defaultValueInCents={card?.creditLimitInCents}
                         isRequired={false}
                         validate={validateLimit}
