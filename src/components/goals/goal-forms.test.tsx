@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { FinancialGoalForm } from './financial-goal-form';
-import { GoalMovementForm } from './goal-movement-form';
+import { GoalDialogButton } from './goal-dialogs';
 import { GoalContributionProjection } from './goal-contribution-projection';
 import { LiveListProvider, LiveRows } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
@@ -16,113 +15,94 @@ const { createGoalAction, addGoalMovementAction } = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({
-    useRouter: () => ({ refresh: vi.fn() }),
+    useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
 vi.mock('@/app/(app)/goals/actions', () => ({ createGoalAction, addGoalMovementAction }));
+
+beforeAll(() => {
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+        this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+        this.removeAttribute('open');
+    };
+});
 
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    createGoalAction.mockReset();
+    addGoalMovementAction.mockReset();
 });
 
-describe('goal forms in reais', () => {
-    it('sends goal amounts typed in reais as cents', async () => {
-        createGoalAction.mockResolvedValue({ ok: true, data: [] });
-        const user = userEvent.setup();
+async function openGoalDialog(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: 'Nova meta' }));
+    return screen.getByRole('dialog', { name: 'Nova meta' });
+}
 
-        render(<FinancialGoalForm />);
-        await user.type(screen.getByLabelText('Nome da meta'), 'Viagem');
-        await user.type(screen.getByLabelText('Valor-alvo (R$)'), '1500,50');
-        await user.clear(screen.getByLabelText('Valor já reservado (R$)'));
-        await user.type(screen.getByLabelText('Valor já reservado (R$)'), '200');
-        await user.click(screen.getByRole('button', { name: 'Criar meta' }));
-
-        await waitFor(() => expect(createGoalAction).toHaveBeenCalledTimes(1));
-        expect(createGoalAction).toHaveBeenCalledWith({
-            name: 'Viagem',
-            targetInCents: '150050',
-            savedInCents: '20000',
-        });
-        expect(await screen.findByText('Meta cadastrada.')).toBeTruthy();
-    });
-
-    it('rejects a zero target without calling the API', async () => {
-        createGoalAction.mockClear();
-        const user = userEvent.setup();
-
-        render(<FinancialGoalForm />);
-        await user.type(screen.getByLabelText('Nome da meta'), 'Viagem');
-        await user.type(screen.getByLabelText('Valor-alvo (R$)'), '0');
-        await user.click(screen.getByRole('button', { name: 'Criar meta' }));
-
-        expect(await screen.findByText('Informe um valor-alvo maior que zero.')).toBeTruthy();
-        expect(createGoalAction).not.toHaveBeenCalled();
-    });
-
-    it('sends a movement typed in reais as cents', async () => {
-        addGoalMovementAction.mockResolvedValue({ ok: true, data: [] });
-        const user = userEvent.setup();
-
-        render(<GoalMovementForm goalId="goal-a" />);
-        await user.type(screen.getByLabelText('Valor (R$)'), '99.9');
-        await user.click(screen.getByRole('button', { name: 'Registrar' }));
-
-        await waitFor(() => expect(addGoalMovementAction).toHaveBeenCalledTimes(1));
-        expect(addGoalMovementAction).toHaveBeenCalledWith('goal-a', { type: 'DEPOSIT', amountInCents: '9990' });
-    });
-
-    it('projects monthly contributions typed in reais', async () => {
-        const user = userEvent.setup();
-
-        render(<GoalContributionProjection targetInCents="100000" savedInCents="0" />);
-        const input = screen.getByLabelText('Aporte mensal (R$)');
-        await user.clear(input);
-        await user.type(input, '250,00');
-        expect(screen.getByText('Prazo estimado: 4 mês(es).')).toBeTruthy();
-
-        await user.clear(input);
-        await user.type(input, '12,345');
-        expect(screen.getByRole('alert').textContent).toBe(
-            'Informe um valor não negativo em reais, com até duas casas decimais.',
-        );
-    });
-});
-
-describe('goal forms after saving', () => {
-    it('shows a new goal right away and resets the form', async () => {
+describe('goal dialogs', () => {
+    it('creates a goal with masked amounts and shows it right away', async () => {
         createGoalAction.mockResolvedValue({
             ok: true,
             data: [
-                { id: 'g1', name: 'Viagem', targetInCents: BigInt(500000), savedInCents: BigInt(0), deadline: null },
+                {
+                    id: 'g1',
+                    name: 'Viagem',
+                    targetInCents: BigInt(150050),
+                    savedInCents: BigInt(20000),
+                    deadline: null,
+                },
             ],
         });
         const user = userEvent.setup();
         render(
             <LiveListProvider>
-                <FinancialGoalForm />
+                <GoalDialogButton dialog="goal">Nova meta</GoalDialogButton>
                 <LiveRows liveKey={LIVE_LISTS.goals} rows={[]} />
             </LiveListProvider>,
         );
 
-        await user.type(screen.getByLabelText('Nome da meta'), 'Viagem');
-        await user.type(screen.getByLabelText('Valor-alvo (R$)'), '5000');
-        await user.click(screen.getByRole('button', { name: 'Criar meta' }));
+        const dialog = await openGoalDialog(user);
+        await user.type(within(dialog).getByLabelText('Nome da meta'), 'Viagem');
+        await user.type(within(dialog).getByLabelText('Valor-alvo'), '150050');
+        expect((within(dialog).getByLabelText('Valor-alvo') as HTMLInputElement).value).toBe('R$ 1.500,50');
+        await user.type(within(dialog).getByLabelText('Valor já reservado'), '20000');
+        await user.click(within(dialog).getByRole('button', { name: 'Criar meta' }));
 
+        await waitFor(() => expect(createGoalAction).toHaveBeenCalled());
+        expect(createGoalAction.mock.calls[0][0]).toEqual({
+            name: 'Viagem',
+            targetInCents: '150050',
+            savedInCents: '20000',
+        });
         expect(await screen.findByRole('heading', { name: 'Viagem' })).toBeTruthy();
-        expect((screen.getByLabelText('Nome da meta') as HTMLInputElement).value).toBe('');
+        expect(screen.queryByRole('dialog', { name: 'Nova meta' })).toBeNull();
+        expect(screen.getByText('Meta cadastrada.')).toBeTruthy();
     });
 
-    it('reports a failed goal action', async () => {
+    it('keeps the dialog open when the target is zero', async () => {
+        const user = userEvent.setup();
+        render(<GoalDialogButton dialog="goal">Nova meta</GoalDialogButton>);
+        const dialog = await openGoalDialog(user);
+        await user.type(within(dialog).getByLabelText('Nome da meta'), 'Viagem');
+        await user.type(within(dialog).getByLabelText('Valor-alvo'), '0');
+        await user.click(within(dialog).getByRole('button', { name: 'Criar meta' }));
+        expect(createGoalAction).not.toHaveBeenCalled();
+        expect(screen.getByRole('dialog', { name: 'Nova meta' })).toBeTruthy();
+    });
+
+    it('reports a failed goal action and stays open', async () => {
         createGoalAction.mockResolvedValue({ ok: false });
         const user = userEvent.setup();
-        render(<FinancialGoalForm />);
-        await user.type(screen.getByLabelText('Nome da meta'), 'Reserva');
-        await user.type(screen.getByLabelText('Valor-alvo (R$)'), '10');
-        await user.click(screen.getByRole('button', { name: 'Criar meta' }));
-        expect(await screen.findByText('Não foi possível cadastrar a meta.')).toBeTruthy();
+        render(<GoalDialogButton dialog="goal">Nova meta</GoalDialogButton>);
+        const dialog = await openGoalDialog(user);
+        await user.type(within(dialog).getByLabelText('Nome da meta'), 'Reserva');
+        await user.type(within(dialog).getByLabelText('Valor-alvo'), '1000');
+        await user.click(within(dialog).getByRole('button', { name: 'Criar meta' }));
+        expect(await within(dialog).findByText('Não foi possível cadastrar a meta.')).toBeTruthy();
     });
 
-    it('records a withdrawal and shows it in the history', async () => {
+    it('records a withdrawal and shows it in the history table', async () => {
         addGoalMovementAction.mockResolvedValue({
             ok: true,
             data: [
@@ -137,29 +117,42 @@ describe('goal forms after saving', () => {
         const user = userEvent.setup();
         render(
             <LiveListProvider>
-                <GoalMovementForm goalId="goal-a" />
-                <ul>
-                    <LiveRows liveKey={LIVE_LISTS.goalMovements('goal-a')} rows={[]} />
-                </ul>
+                <GoalDialogButton dialog="movement" goal={{ id: 'goal-a', name: 'Viagem' }}>
+                    Registrar movimentação
+                </GoalDialogButton>
+                <table>
+                    <tbody>
+                        <LiveRows liveKey={LIVE_LISTS.goalMovements('goal-a')} rows={[]} />
+                    </tbody>
+                </table>
             </LiveListProvider>,
         );
 
-        await chooseOption(user, screen.getByRole('combobox', { name: 'Movimentação' }), 'Retirada');
-        await user.type(screen.getByLabelText('Valor (R$)'), '75,00');
-        await user.click(screen.getByRole('button', { name: 'Registrar' }));
+        await user.click(screen.getByRole('button', { name: 'Registrar movimentação' }));
+        const dialog = screen.getByRole('dialog', { name: 'Registrar movimentação' });
+        await chooseOption(user, within(dialog).getByRole('combobox', { name: 'Movimentação' }), 'Retirada');
+        await user.type(within(dialog).getByLabelText('Valor'), '7500');
+        await user.click(within(dialog).getByRole('button', { name: 'Registrar' }));
 
         expect(await screen.findByText('Movimentação registrada.')).toBeTruthy();
         expect(addGoalMovementAction).toHaveBeenLastCalledWith('goal-a', { type: 'WITHDRAWAL', amountInCents: '7500' });
-        expect(document.body.textContent).toMatch(/Retirada: R\$\s75,00/);
+        const row = screen.getByRole('row');
+        expect(row.textContent).toMatch(/Retirada/);
+        expect(row.textContent).toMatch(/R\$\s75,00/);
+    });
+});
+
+describe('goal contribution projection', () => {
+    it('estimates the months from a masked monthly amount', async () => {
+        const user = userEvent.setup();
+        render(<GoalContributionProjection targetInCents="100000" savedInCents="20000" />);
+        expect(screen.getByText('Informe um aporte mensal para estimar o prazo.')).toBeTruthy();
+        await user.type(screen.getByLabelText('Aporte mensal'), '20000');
+        expect(screen.getByText('Prazo estimado: 4 mês(es).')).toBeTruthy();
     });
 
-    it('rejects a movement with more than two decimals without calling the server', async () => {
-        addGoalMovementAction.mockClear();
-        const user = userEvent.setup();
-        render(<GoalMovementForm goalId="goal-a" />);
-        await user.type(screen.getByLabelText('Valor (R$)'), '1,234');
-        await user.click(screen.getByRole('button', { name: 'Registrar' }));
-        expect(await screen.findByText('Informe um valor válido, com até duas casas decimais.')).toBeTruthy();
-        expect(addGoalMovementAction).not.toHaveBeenCalled();
+    it('says when the goal is already reached', () => {
+        render(<GoalContributionProjection targetInCents="100000" savedInCents="100000" />);
+        expect(screen.getByText('Meta já atingida.')).toBeTruthy();
     });
 });

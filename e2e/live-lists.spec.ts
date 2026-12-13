@@ -138,27 +138,33 @@ test('goals: the new goal and its movement show up', async ({ page, context }) =
     await page.goto('/goals');
     await blockRefreshes(page);
     await expect(page.getByText('Nenhuma meta cadastrada.')).toBeVisible();
-    await page.getByLabel('Nome da meta').fill('Viagem ao vivo');
-    await page.getByLabel('Valor-alvo (R$)').fill('1500,00');
-    await page.getByRole('button', { name: 'Criar meta' }).click();
+    await page.getByRole('button', { name: 'Nova meta' }).first().click();
+    const goalDialog = page.getByRole('dialog', { name: 'Nova meta' });
+    await goalDialog.getByLabel('Nome da meta').fill('Viagem ao vivo');
+    await goalDialog.getByLabel('Valor-alvo').pressSequentially('150000');
+    await goalDialog.getByRole('button', { name: 'Criar meta' }).click();
     await expect(page.getByRole('heading', { name: 'Viagem ao vivo' })).toBeVisible();
     await expect(page.getByText('Nenhuma meta cadastrada.')).toHaveCount(0);
 
-    await page.getByLabel('Valor (R$)').fill('99,90');
-    await page.getByRole('button', { name: 'Registrar' }).click();
-    await expect(page.locator('.valuation-history li')).toHaveText([/Aporte: R\$\s99,90/]);
+    await page.getByRole('button', { name: 'Registrar movimentação' }).click();
+    const movementDialog = page.getByRole('dialog', { name: 'Registrar movimentação' });
+    await movementDialog.getByLabel('Valor', { exact: true }).pressSequentially('9990');
+    await movementDialog.getByRole('button', { name: 'Registrar' }).click();
+    await expect(
+        page.getByRole('region', { name: 'Movimentações da meta' }).getByRole('row').filter({ hasText: 'Aporte' }),
+    ).toContainText(/R\$\s99,90/);
 });
 
 test('budgets: the new category shows up in the table', async ({ page, context }) => {
     await signIn(context);
     await page.goto('/budgets');
     const blocked = await blockRefreshes(page);
-    await page.getByRole('button', { name: '+ Nova categoria' }).click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByRole('textbox', { name: 'Nova categoria' }).fill('Pets ao vivo');
-    await dialog.getByRole('button', { name: 'Adicionar categoria' }).click();
+    await page.getByRole('button', { name: 'Nova categoria' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'Nova categoria' });
+    await dialog.getByLabel('Nome da categoria').fill('Pets ao vivo');
+    await dialog.getByRole('button', { name: 'Criar categoria' }).click();
     await expect(page.getByText('Categoria criada.')).toBeVisible();
-    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('row').filter({ hasText: 'Pets ao vivo' })).toHaveCount(1);
     expect(blocked()).toBeGreaterThan(0);
 });

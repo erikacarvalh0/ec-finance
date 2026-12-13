@@ -1,7 +1,11 @@
 'use client';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { useState } from 'react';
-import { Input, Select, Button } from '@/components/ecds-v1/compat';
+import { Button, Card, Select } from '@/components/ecds-v1/compat';
+import { FilterBar } from '@/components/form-field';
+import { PercentInput } from '@/components/form-kit/percent-input';
+import { ClientOnly } from '@/components/shared/client-only';
+import kit from '@/components/form-kit/fields.module.css';
 import { compareCashflowScenarios } from '@/modules/forecast/comparison';
 import { formatCurrency } from '@/lib/money';
 import styles from './forecast-scenario.module.css';
@@ -18,15 +22,20 @@ const monthLabel = (period: string) => {
     );
 };
 const zero = ['0', '0', '0', '0'];
-const valid = (v: string) => v.trim() !== '' && Number.isInteger(Number(v)) && Number(v) >= -100 && Number(v) <= 1000;
+const LABELS = ['Entradas (%)', 'Despesas (%)'];
+const toNumber = (v: string) => Number(v.trim().replace(',', '.'));
+const valid = (v: string) =>
+    v.trim() !== '' && Number.isFinite(toNumber(v)) && toNumber(v) >= -100 && toNumber(v) <= 1000;
 export function ForecastScenario({ months, history = [] }: { months: Month[]; history?: Month[] }) {
-    const [draft, setDraft] = useState(zero),
-        [applied, setApplied] = useState(zero),
+    const [applied, setApplied] = useState(zero),
         [compare, setCompare] = useState(true),
         [appliedCompare, setAppliedCompare] = useState(true),
         [horizon, setHorizon] = useState('6'),
         [accumulated, setAccumulated] = useState(false),
-        [submitted, setSubmitted] = useState(false);
+        [dirty, setDirty] = useState(false),
+        [error, setError] = useState(''),
+        // Remounts the fields to clear them.
+        [revision, setRevision] = useState(0);
     const source = months.slice(0, Number(horizon)).map((m) => ({
         period: m.period,
         incomeInCents: BigInt(m.incomeInCents),
@@ -34,8 +43,8 @@ export function ForecastScenario({ months, history = [] }: { months: Month[]; hi
     }));
     const rows = compareCashflowScenarios(
         source,
-        { incomeChangePercent: Number(applied[0]), expenseChangePercent: Number(applied[1]) },
-        { incomeChangePercent: Number(applied[2]), expenseChangePercent: Number(applied[3]) },
+        { incomeChangePercent: toNumber(applied[0]), expenseChangePercent: toNumber(applied[1]) },
+        { incomeChangePercent: toNumber(applied[2]), expenseChangePercent: toNumber(applied[3]) },
     );
     const totals = [BigInt(0), BigInt(0), BigInt(0), BigInt(0)];
     const negatives = rows.filter((m) => m.firstBalanceInCents < BigInt(0));
@@ -46,68 +55,48 @@ export function ForecastScenario({ months, history = [] }: { months: Month[]; hi
         });
         return { period: m.period, values: accumulated ? [...totals] : values };
     });
-    const dirty = compare !== appliedCompare || draft.some((v, i) => (i < 2 || compare) && v !== applied[i]);
     const equal = rows.every((m) => m.differenceInCents === BigInt(0));
-    const fields = (offset: number) => (
-        <div className={styles.fields}>
-            {['Mudança nas entradas', 'Mudança nas despesas'].map((label, i) => {
-                const index = offset + i;
-                const error = submitted && !valid(draft[index]);
-                return (
-                    <label key={index} className={styles.field}>
-                        {label}
-                        <span className={styles.percent}>
-                            <Input
-                                type="number"
-                                step={1}
-                                min={-100}
-                                max={1000}
-                                value={draft[index]}
-                                aria-invalid={error}
-                                aria-describedby={error ? 'scenario-error-' + index : undefined}
-                                onChange={(e) =>
-                                    setDraft((old) => old.map((v, j) => (j === index ? e.target.value : v)))
-                                }
-                            />
-                            <span>%</span>
-                        </span>
-                        {error && (
-                            <small id={'scenario-error-' + index} className={styles.negative}>
-                                Informe um inteiro entre −100 e 1000.
-                            </small>
-                        )}
-                    </label>
-                );
-            })}
-        </div>
+    const fields = (scenario: 'A' | 'B', offset: number) => (
+        <fieldset className={styles.scenario}>
+            <legend>Cenário {scenario}</legend>
+            <div className={[kit.fields, kit.two, styles.fields].join(' ')}>
+                <ClientOnly>
+                    {LABELS.map((label, i) => (
+                        <PercentInput
+                            key={offset + i}
+                            name={'scenario-' + (offset + i)}
+                            label={label}
+                            defaultValue={applied[offset + i] === '0' ? '' : applied[offset + i]}
+                            allowNegative
+                        />
+                    ))}
+                </ClientOnly>
+            </div>
+        </fieldset>
     );
     const cell = (v: bigint) => (
         <span className={v < BigInt(0) ? styles.negative : undefined}>{formatCurrency(v)}</span>
     );
+    const range = source.length
+        ? monthLabel(source[0].period) + ' a ' + monthLabel(source[source.length - 1].period)
+        : 'Sem previsão';
     return (
         <div className={styles.planning}>
             <PageHeader
                 title="Planejamento financeiro"
-                actions={
-                    <label className={styles.field}>
-                        Horizonte da previsão
-                        <Select
-                            name="horizon"
-                            aria-label="Horizonte"
-                            value={horizon}
-                            onValueChange={setHorizon}
-                            options={[3, 6, 12, 18]
-                                .filter((n) => n <= months.length)
-                                .map((n) => ({ value: String(n), label: `${n} meses` }))}
-                        />
-                        <small>
-                            {source.length
-                                ? monthLabel(source[0].period) + ' a ' + monthLabel(source[source.length - 1].period)
-                                : 'Sem previsão'}
-                        </small>
-                    </label>
-                }
+                description="Projete os próximos meses a partir dos seus registros e simule cenários. Simular não altera seus lançamentos."
             />
+            <FilterBar onSubmit={(event) => event.preventDefault()}>
+                <Select
+                    name="horizon"
+                    label="Horizonte da previsão"
+                    value={horizon}
+                    onValueChange={setHorizon}
+                    options={[3, 6, 12, 18]
+                        .filter((n) => n <= months.length)
+                        .map((n) => ({ value: String(n), label: `${n} meses` }))}
+                />
+            </FilterBar>
             <IndicatorGrid label="Resumo do horizonte">
                 <IndicatorCard
                     title="Saldo projetado"
@@ -131,68 +120,99 @@ export function ForecastScenario({ months, history = [] }: { months: Month[]; hi
                 />
             </IndicatorGrid>
             <div className={styles.layout}>
-                <section className={styles.card}>
-                    <h2>Simulação de cenários</h2>
+                <Card padding="lg">
+                    <header className={styles.sectionHeader}>
+                        <h2>Simulação de cenários</h2>
+                    </header>
+                    <p className={kit.intro}>
+                        Aumente ou reduza as entradas e as despesas previstas, em %, e compare dois cenários.
+                    </p>
                     <form
+                        key={revision}
                         noValidate
+                        onChange={() => {
+                            setDirty(true);
+                            setError('');
+                        }}
                         onSubmit={(e) => {
                             e.preventDefault();
-                            setSubmitted(true);
-                            if (draft.slice(0, compare ? 4 : 2).every(valid)) {
-                                setApplied(compare ? [...draft] : [...draft.slice(0, 2), '0', '0']);
-                                setAppliedCompare(compare);
-                                setSubmitted(false);
+                            const data = new FormData(e.currentTarget);
+                            const draft = [0, 1, 2, 3].map(
+                                (i) => String(data.get('scenario-' + i) ?? '').trim() || '0',
+                            );
+                            if (!draft.slice(0, compare ? 4 : 2).every(valid)) {
+                                setError('Informe percentuais entre −100 e 1000.');
+                                return;
                             }
+                            setApplied(compare ? draft : [...draft.slice(0, 2), '0', '0']);
+                            setAppliedCompare(compare);
+                            setDirty(false);
                         }}
                     >
-                        <h3>Cenário A</h3>
-                        {fields(0)}
+                        {fields('A', 0)}
                         <label className={styles.toggle}>
-                            <Input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} />{' '}
-                            Comparar cenário B
+                            <input
+                                type="checkbox"
+                                checked={compare}
+                                onChange={(e) => {
+                                    setCompare(e.target.checked);
+                                    setDirty(true);
+                                }}
+                            />
+                            Comparar com um cenário B
                         </label>
-                        {compare && (
-                            <>
-                                <h3>Cenário B</h3>
-                                {fields(2)}
-                            </>
+                        {compare && fields('B', 2)}
+                        <p className={kit.feedback} role="alert">
+                            {error}
+                        </p>
+                        {dirty && !error && (
+                            <p className={kit.hint} role="status">
+                                Alterações ainda não simuladas.
+                            </p>
                         )}
-                        <p role="status">{dirty ? 'Alterações não aplicadas' : 'Premissas aplicadas'}</p>
-                        <div className={styles.actions}>
-                            <Button type="submit">Simular</Button>
+                        <div className={kit.actions}>
                             <Button
                                 type="button"
                                 variant="secondary"
                                 onClick={() => {
-                                    setDraft(zero);
                                     setApplied(zero);
                                     setAppliedCompare(compare);
-                                    setSubmitted(false);
+                                    setDirty(false);
+                                    setError('');
+                                    setRevision((n) => n + 1);
                                 }}
                             >
                                 Limpar
                             </Button>
+                            <Button type="submit">Simular</Button>
                         </div>
                     </form>
-                </section>
-                <section className={styles.card}>
-                    <h2>Resultados da simulação</h2>
-                    <div className={styles.tabs}>
-                        <Button
-                            variant={accumulated ? 'secondary' : 'primary'}
-                            aria-pressed={!accumulated}
-                            onClick={() => setAccumulated(false)}
-                        >
-                            Saldo mensal
-                        </Button>
-                        <Button
-                            variant={accumulated ? 'primary' : 'secondary'}
-                            aria-pressed={accumulated}
-                            onClick={() => setAccumulated(true)}
-                        >
-                            Acumulado no horizonte
-                        </Button>
-                    </div>
+                </Card>
+                <Card padding="lg">
+                    <header className={styles.sectionHeader}>
+                        <div>
+                            <h2>Resultados da simulação</h2>
+                            <p className={kit.hint}>{range}</p>
+                        </div>
+                        <div className={styles.tabs} role="group" aria-label="Exibição dos resultados">
+                            <Button
+                                size="sm"
+                                variant={accumulated ? 'secondary' : 'primary'}
+                                aria-pressed={!accumulated}
+                                onClick={() => setAccumulated(false)}
+                            >
+                                Saldo mensal
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant={accumulated ? 'primary' : 'secondary'}
+                                aria-pressed={accumulated}
+                                onClick={() => setAccumulated(true)}
+                            >
+                                Acumulado no horizonte
+                            </Button>
+                        </div>
+                    </header>
                     <DataTable label="Resultados da simulação" numbers="after-first">
                         <thead>
                             <tr>
@@ -227,13 +247,13 @@ export function ForecastScenario({ months, history = [] }: { months: Month[]; hi
                         </tfoot>
                     </DataTable>
                     {appliedCompare && (
-                        <p>
+                        <p className={kit.hint}>
                             {equal
                                 ? 'Os cenários A e B apresentam resultados iguais.'
                                 : totals[3] > BigInt(0)
-                                  ? 'O cenário B melhora o resultado em ' + formatCurrency(totals[3])
+                                  ? 'O cenário B melhora o resultado em ' + formatCurrency(totals[3]) + '.'
                                   : totals[3] < BigInt(0)
-                                    ? 'O cenário B piora o resultado em ' + formatCurrency(-totals[3])
+                                    ? 'O cenário B piora o resultado em ' + formatCurrency(-totals[3]) + '.'
                                     : 'Os totais são iguais, mas os resultados mensais diferem.'}
                         </p>
                     )}
@@ -252,24 +272,36 @@ export function ForecastScenario({ months, history = [] }: { months: Month[]; hi
                             <p>Nenhum mês com saldo negativo no cenário A.</p>
                         )}
                     </div>
-                </section>
+                </Card>
             </div>
-            <section>
-                <h2>Histórico de referência</h2>
-                <div className={styles.history}>
-                    {history.map((m) => (
-                        <article className={styles['history-card']} key={m.period}>
-                            <h3>{monthLabel(m.period)}</h3>
-                            <p>Entradas: {formatCurrency(BigInt(m.incomeInCents))}</p>
-                            <p>Despesas: {formatCurrency(BigInt(m.expenseInCents))}</p>
-                            <strong>Saldo: {cell(BigInt(m.incomeInCents) - BigInt(m.expenseInCents))}</strong>
-                        </article>
-                    ))}
-                </div>
-            </section>
-            <p>
-                Previsões usam os registros existentes e não representam pagamentos ou recebimentos confirmados. Simular
-                não altera seus lançamentos.
+            <Card padding="lg">
+                <header className={styles.sectionHeader}>
+                    <h2>Histórico de referência</h2>
+                </header>
+                <p className={kit.intro}>Os últimos seis meses registrados, para comparar com a previsão.</p>
+                <DataTable label="Histórico de referência" numbers="after-first">
+                    <thead>
+                        <tr>
+                            <th>Mês</th>
+                            <th>Entradas</th>
+                            <th>Despesas</th>
+                            <th>Resultado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {history.map((m) => (
+                            <tr key={m.period}>
+                                <th scope="row">{monthLabel(m.period)}</th>
+                                <td>{formatCurrency(BigInt(m.incomeInCents))}</td>
+                                <td>{formatCurrency(BigInt(m.expenseInCents))}</td>
+                                <td>{cell(BigInt(m.incomeInCents) - BigInt(m.expenseInCents))}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </DataTable>
+            </Card>
+            <p className={kit.hint}>
+                Previsões usam os registros existentes e não representam pagamentos ou recebimentos confirmados.
             </p>
         </div>
     );
