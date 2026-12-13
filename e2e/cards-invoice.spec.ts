@@ -149,9 +149,11 @@ test('reconciles an imported invoice and restores the limit after partial and fu
         await page.getByRole('button', { name: 'Registrar pagamento' }).click();
         const dialog = page.getByRole('dialog', { name: 'Registrar pagamento' });
         // Prefilled with the open balance.
-        await expect(dialog.getByLabel('Valor pago (R$)')).toHaveValue(remaining === '0,00' ? '50,00' : '80,00');
-        await dialog.getByLabel('Valor pago (R$)').fill('');
-        await dialog.getByLabel('Valor pago (R$)').pressSequentially(amount.replace(',', ''));
+        await expect(dialog.getByLabel('Valor pago', { exact: true })).toHaveValue(
+            remaining === '0,00' ? 'R$ 50,00' : 'R$ 80,00',
+        );
+        await dialog.getByLabel('Valor pago', { exact: true }).fill('');
+        await dialog.getByLabel('Valor pago', { exact: true }).pressSequentially(amount.replace(',', ''));
         await dialog.getByLabel('Data do pagamento').fill('20/01/2020');
         const response = page.waitForResponse(
             (response) => response.url().endsWith('/2020-01/payments') && response.request().method() === 'POST',

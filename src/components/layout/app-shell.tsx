@@ -1,4 +1,6 @@
 'use client';
+
+import { useFloatingSelectOptions } from '@/components/select-placement';
 import { useEffect, type ReactNode } from 'react';
 import { Button } from '@erikacarvalho/react/Button';
 import { signOut } from 'next-auth/react';
@@ -39,6 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     useEffect(() => {
         navigation.forEach(({ href }) => router.prefetch(href));
     }, [router]);
+    useFloatingSelectOptions();
     const items = navigation.map(({ Icon, href, label }) => ({
         href,
         text: label,

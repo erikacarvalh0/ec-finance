@@ -13,33 +13,27 @@ import { categoryOptions, NO_CATEGORY_OPTION } from './select-options';
 type Row = { id: string; description: string; categoryId: string | null };
 type Category = { id: string; name: string };
 
+// The "Nova categoria" field starts empty: "Alterar" stays off until a category (or "Sem categoria") is chosen.
+const NOT_CHOSEN = '';
+const UNCATEGORIZED = 'none';
+
 export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories: Category[] }) {
     const [ids, setIds] = useState<string[]>([]);
-    const [categoryId, setCategoryId] = useState('');
-    const [preview, setPreview] = useState<Row[] | null>(null);
+    const [choice, setChoice] = useState(NOT_CHOSEN);
     const submit = useSubmitAction();
 
-    function reclassify(isPreview: boolean) {
-        return submit.run(
-            async () => {
-                const response = await sendJson('/api/expenses/bulk-category', {
-                    body: { ids, categoryId: categoryId || null, preview: isPreview },
-                    errorMessage: 'Não foi possível reclassificar as despesas.',
-                    preferApiError: false,
-                });
-                const data = await response.json();
-
-                if (isPreview) {
-                    setPreview(data.rows);
-                    return;
-                }
-
-                setIds([]);
-                setPreview(null);
-                return 'Despesas atualizadas.';
-            },
-            { refresh: !isPreview },
-        );
+    function reclassify() {
+        return submit.run(async () => {
+            await sendJson('/api/expenses/bulk-category', {
+                body: { ids, categoryId: choice === UNCATEGORIZED ? null : choice, preview: false },
+                errorMessage: 'Não foi possível reclassificar as despesas.',
+                preferApiError: false,
+            });
+            const count = ids.length;
+            setIds([]);
+            setChoice(NOT_CHOSEN);
+            return count === 1 ? '1 despesa atualizada.' : `${count} despesas atualizadas.`;
+        });
     }
 
     const categoryName = (id: string | null) =>
@@ -59,10 +53,7 @@ export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories
                                     type="checkbox"
                                     aria-label="Selecionar todas"
                                     checked={allSelected}
-                                    onChange={(event) => {
-                                        setIds(event.target.checked ? rows.map((row) => row.id) : []);
-                                        setPreview(null);
-                                    }}
+                                    onChange={(event) => setIds(event.target.checked ? rows.map((row) => row.id) : [])}
                                 />
                             </th>
                             <th scope="col">Descrição</th>
@@ -77,14 +68,13 @@ export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories
                                         type="checkbox"
                                         aria-label={row.description}
                                         checked={ids.includes(row.id)}
-                                        onChange={(event) => {
+                                        onChange={(event) =>
                                             setIds((old) =>
                                                 event.target.checked
                                                     ? [...old, row.id]
                                                     : old.filter((id) => id !== row.id),
-                                            );
-                                            setPreview(null);
-                                        }}
+                                            )
+                                        }
                                     />
                                 </td>
                                 <td>{row.description}</td>
@@ -97,43 +87,25 @@ export function BulkCategoryForm({ rows, categories }: { rows: Row[]; categories
                     <Select
                         name="categoryId"
                         label="Nova categoria"
-                        options={[NO_CATEGORY_OPTION, ...categoryOptions(categories)]}
-                        value={categoryId}
-                        onValueChange={(value) => {
-                            setCategoryId(value);
-                            setPreview(null);
-                        }}
+                        options={[
+                            { value: NOT_CHOSEN, label: 'Escolha a categoria' },
+                            { value: UNCATEGORIZED, label: NO_CATEGORY_OPTION.label },
+                            ...categoryOptions(categories),
+                        ]}
+                        value={choice}
+                        onValueChange={setChoice}
                         disabled={submit.pending}
                     />
                     <div className={kit.actions}>
                         <Button
                             type="button"
-                            variant="secondary"
-                            disabled={!ids.length}
-                            onClick={() => void reclassify(true)}
+                            disabled={!ids.length || choice === NOT_CHOSEN || submit.pending}
+                            onClick={() => void reclassify()}
                         >
-                            Visualizar alterações
+                            {ids.length > 1 ? `Alterar ${ids.length} despesas` : 'Alterar'}
                         </Button>
                     </div>
                 </div>
-                {preview && (
-                    <div className={styles.preview}>
-                        <p>
-                            Alterar {preview.length} {preview.length === 1 ? 'despesa' : 'despesas'} para{' '}
-                            {categoryName(categoryId || null)}?
-                        </p>
-                        <ul>
-                            {preview.map((row) => (
-                                <li key={row.id}>{row.description}</li>
-                            ))}
-                        </ul>
-                        <div className={kit.actions}>
-                            <Button type="button" onClick={() => void reclassify(false)}>
-                                Confirmar reclassificação
-                            </Button>
-                        </div>
-                    </div>
-                )}
             </fieldset>
             <p className={kit.feedback} role="status">
                 {submit.error}

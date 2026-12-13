@@ -26,7 +26,7 @@ it('shows installments only for supported payment methods and places card after 
 
 it('delegates field validation to ECDS and disables invalid submission', async () => {
     render(<ExpenseForm />);
-    const amount = screen.getByLabelText('Valor (R$)') as HTMLInputElement;
+    const amount = screen.getByLabelText('Valor') as HTMLInputElement;
     const form = amount.closest('form')!;
     const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     expect(form.noValidate).toBe(true);
@@ -50,7 +50,7 @@ it('delegates field validation to ECDS and disables invalid submission', async (
     fireEvent.change(amount, { target: { value: '1250' } });
     fireEvent.blur(amount);
     await waitFor(() => {
-        expect(amount.value).toBe('12,50');
+        expect(amount.value).toBe('R$ 12,50');
         expect(amount.getAttribute('aria-invalid')).toBe('false');
         expect(amount.hasAttribute('aria-describedby')).toBe(false);
         expect(submit.disabled).toBe(false);
@@ -96,7 +96,7 @@ it('adds the new expense to the history table from the action result, with no pa
     expect(screen.getByText('Nenhuma despesa registrada.')).toBeTruthy();
 
     const description = screen.getByLabelText('Descrição');
-    const amount = screen.getByLabelText('Valor (R$)');
+    const amount = screen.getByLabelText('Valor');
     fireEvent.change(description, { target: { value: 'Mercado ao vivo' } });
     fireEvent.blur(description);
     fireEvent.change(amount, { target: { value: '12,50' } });

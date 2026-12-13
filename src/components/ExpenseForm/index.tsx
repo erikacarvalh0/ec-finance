@@ -161,7 +161,7 @@ export function ExpenseForm({
             >
                 <Form
                     key={revision}
-                    customClass={kit.fields}
+                    customClass={[kit.fields, kit.two].join(' ')}
                     handleSubmit={handleSubmit}
                     buttonText={record ? 'Salvar alterações' : 'Salvar'}
                 >

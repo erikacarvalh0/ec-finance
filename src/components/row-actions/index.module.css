@@ -41,8 +41,17 @@
         cursor: pointer;
         overflow-wrap: anywhere;
 
-        &:hover {
+        /* The ECDS button hover turns the text white and fixes the height. */
+        &:hover,
+        &:focus-visible {
+            height: auto;
             background: var(--finance-color-edf7f7);
+            color: var(--finance-color-primary-strong);
+        }
+
+        &:disabled {
+            color: var(--grey3);
+            cursor: default;
         }
 
         &:focus-visible {

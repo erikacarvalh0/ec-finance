@@ -219,7 +219,7 @@ function PaymentDialog({
                 >
                     <MoneyInput
                         name="amount"
-                        label="Valor pago (R$)"
+                        label="Valor pago"
                         defaultValueInCents={balanceInCents}
                         validate={validateAmount}
                     />
