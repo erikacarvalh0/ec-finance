@@ -215,6 +215,32 @@ describe('IncomeForm', () => {
         });
     });
 
+    it('lets a salary take a raise from a date and end, since it repeats every month', async () => {
+        const user = userEvent.setup();
+        updateIncomeAction.mockResolvedValue({ ok: true, data: null });
+        render(
+            <IncomeForm
+                record={{ ...record, type: 'SALARY', description: 'Salário', date: '2020-01-05' }}
+                categories={categories}
+            />,
+        );
+        expect(screen.getByLabelText('Novo valor vale a partir de')).toBeTruthy();
+        expect(screen.getByLabelText('Encerrar recorrência em')).toBeTruthy();
+        expect(screen.queryByLabelText('Responsável')).toBeNull();
+
+        const amount = screen.getByLabelText('Valor');
+        await user.clear(amount);
+        await user.type(amount, '50000');
+        await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+        await waitFor(() => expect(updateIncomeAction).toHaveBeenCalledTimes(1));
+        expect(updateIncomeAction.mock.calls[0][1]).toMatchObject({
+            type: 'SALARY',
+            amountInCents: '50000',
+            endsOn: null,
+            effectiveFrom: currentDate(),
+        });
+    });
+
     it('has no change date for a recurring income that starts this month', () => {
         render(<IncomeForm record={{ ...record, type: 'RECURRING', date: currentDate() }} categories={categories} />);
         expect(screen.queryByLabelText('Novo valor vale a partir de')).toBeNull();

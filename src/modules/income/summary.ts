@@ -1,19 +1,19 @@
 import type { PrismaClient } from '@prisma/client';
 import { currentMonthStart } from '@/lib/local-date';
+import { incomesInRangeWhere, spreadIncomes, type IncomeType } from './recurrence';
 
-type Entry = { amountInCents: bigint; date: Date | null; createdAt: Date };
+type Entry = { amountInCents: bigint; date: Date | null; createdAt: Date; type: IncomeType; endsOn?: Date | null };
 
+/** Totals of the last six months: a salary or recurring income counts in every month it repeats. */
 export function summarizeIncomes(entries: Entry[], now: Date) {
     const thisMonth = currentMonthStart(now);
-    const current = thisMonth.getUTCFullYear() * 12 + thisMonth.getUTCMonth();
+    const from = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() - 5, 1));
     const totals = Array.from({ length: 6 }, () => BigInt(0));
     let count = 0;
-    for (const entry of entries) {
-        const date = entry.date ?? entry.createdAt;
-        const offset = current - (date.getUTCFullYear() * 12 + date.getUTCMonth());
-        if (offset < 0 || offset >= 6) continue;
-        totals[5 - offset] += entry.amountInCents;
-        if (offset === 0) count++;
+    for (const { income, month } of spreadIncomes(entries, from, 6)) {
+        const index = (month.getUTCFullYear() - from.getUTCFullYear()) * 12 + month.getUTCMonth() - from.getUTCMonth();
+        totals[index] += income.amountInCents;
+        if (index === 5) count++;
     }
     const total = totals[5];
     const previous = totals[4];
@@ -35,9 +35,9 @@ export async function getIncomeSummary(database: Pick<PrismaClient, 'income'>, u
             userId,
             // Archived entries left the history, so they leave the totals too.
             archivedAt: null,
-            OR: [{ date: { gte: from, lt: to } }, { date: null, createdAt: { gte: from, lt: to } }],
+            ...incomesInRangeWhere(from, to),
         },
-        select: { amountInCents: true, date: true, createdAt: true },
+        select: { amountInCents: true, date: true, createdAt: true, type: true, endsOn: true },
     });
     return summarizeIncomes(entries, now);
 }

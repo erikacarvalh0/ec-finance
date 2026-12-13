@@ -4,6 +4,7 @@ import { PrismaClient } from '@prisma/client';
 import { createIncome } from '@/modules/finance/service';
 import { changeOwnedIncomeFrom } from '@/modules/finance/edit-record';
 import { getUserCashflowForecast } from '@/modules/forecast/repository';
+import { endOwnedRecurrence } from '@/modules/finance/end-recurrence';
 
 if (!(process.env.DATABASE_URL ?? '').includes('ec_finance_test')) {
     throw new Error('Income raise requires ec_finance_test.');
@@ -93,5 +94,41 @@ describe('PostgreSQL recurring income change from a date', () => {
                 '2027-04-01',
             ),
         ).rejects.toThrow('The recurrence ends before the change date');
+    });
+
+    it('raises a salary from a date and keeps it a salary in its category; a salary can end too', async () => {
+        // Its own user: the incomes above repeat into these months.
+        const userId = (await prisma.user.create({ data: { email: `raise-salary-${id}@example.test` } })).id;
+        const salary = await createIncome(prisma, userId, {
+            type: 'SALARY',
+            amountInCents: '400000',
+            description: 'Salário',
+            date: '2028-01-05',
+        });
+        const { createdId } = await changeOwnedIncomeFrom(
+            prisma,
+            userId,
+            salary.id,
+            { type: 'SALARY', amountInCents: '450000', date: '2028-01-05' },
+            '2028-03-01',
+        );
+        const created = await prisma.income.findUniqueOrThrow({ where: { id: createdId! } });
+        expect(created).toMatchObject({
+            type: 'SALARY',
+            amountInCents: BigInt(450000),
+            categoryId: salary.categoryId,
+            description: 'Salário',
+            responsible: null,
+        });
+        await endOwnedRecurrence(prisma, userId, 'income', createdId!, '2028-04-30');
+        const months = await getUserCashflowForecast(prisma, userId, new Date('2028-01-01T00:00:00Z'), 5);
+        expect(months.map((month) => month.incomeTotalInCents)).toEqual([
+            BigInt(400000),
+            BigInt(400000),
+            BigInt(450000),
+            BigInt(450000),
+            BigInt(0),
+        ]);
+        await prisma.user.delete({ where: { id: userId } });
     });
 });

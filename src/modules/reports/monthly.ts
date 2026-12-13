@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { reportCardWhere } from './card-query';
 import { reportCategoryWhere } from './category-query';
+import { incomesInRangeWhere, spreadIncomes } from '@/modules/income/recurrence';
 
 type Database = Pick<PrismaClient, 'income' | 'expense' | 'transaction'>;
 
@@ -88,9 +89,9 @@ export async function getUserMonthlyCashflowReport(
                   where: {
                       userId,
                       archivedAt: null,
-                      OR: [{ date: { gte: from, lt: to } }, { date: null, createdAt: { gte: from, lt: to } }],
+                      ...incomesInRangeWhere(from, to),
                   },
-                  select: { amountInCents: true, date: true, createdAt: true },
+                  select: { amountInCents: true, date: true, createdAt: true, type: true, endsOn: true },
               }),
         database.expense.findMany({
             where: {
@@ -115,9 +116,10 @@ export async function getUserMonthlyCashflowReport(
     return summarizeRecordedCashflow(
         from,
         count,
-        incomes.map((entry) => ({
-            amountInCents: entry.amountInCents,
-            date: entry.date ?? entry.createdAt,
+        // A salary or recurring income counts in every month it repeats.
+        spreadIncomes(incomes, from, count).map(({ income, month }) => ({
+            amountInCents: income.amountInCents,
+            date: month,
         })),
         expenses.map((entry) => ({
             amountInCents: entry.amountInCents,

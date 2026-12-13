@@ -1,7 +1,14 @@
 import type { PrismaClient } from '@prisma/client';
 import { currentMonthStart } from '@/lib/local-date';
+import { incomeOccursIn, incomesInRangeWhere } from './recurrence';
 
-type Entry = { amountInCents: bigint; date: Date | null; createdAt: Date; type: 'SALARY' | 'RECURRING' | 'OTHER' };
+type Entry = {
+    amountInCents: bigint;
+    date: Date | null;
+    createdAt: Date;
+    type: 'SALARY' | 'RECURRING' | 'OTHER';
+    endsOn?: Date | null;
+};
 
 export function summarizeIncomeCharts(entries: Entry[], now: Date) {
     const thisMonth = currentMonthStart(now);
@@ -14,19 +21,16 @@ export function summarizeIncomeCharts(entries: Entry[], now: Date) {
         { type: 'RECURRING', name: 'Recorrente', color: '#7628EA', cents: BigInt(0) },
         { type: 'OTHER', name: 'Eventual', color: '#3448EF', cents: BigInt(0) },
     ];
+    // A salary or recurring income counts in every month it repeats (see recurrence).
     for (const entry of entries) {
-        const date = entry.date ?? entry.createdAt;
-        const index = months.findIndex(
-            (month) =>
-                month.date.getUTCFullYear() === date.getUTCFullYear() &&
-                month.date.getUTCMonth() === date.getUTCMonth(),
-        );
-        if (index < 0) continue;
-        months[index].cents += entry.amountInCents;
-        if (index === 5) {
-            const type = types.find((item) => item.type === entry.type);
-            if (type) type.cents += entry.amountInCents;
-        }
+        months.forEach((month, index) => {
+            if (!incomeOccursIn(entry, month.date)) return;
+            month.cents += entry.amountInCents;
+            if (index === 5) {
+                const type = types.find((item) => item.type === entry.type);
+                if (type) type.cents += entry.amountInCents;
+            }
+        });
     }
     return { months, types, total: months[5].cents };
 }
@@ -40,9 +44,9 @@ export async function getIncomeCharts(database: Pick<PrismaClient, 'income'>, us
         where: {
             userId,
             archivedAt: null,
-            OR: [{ date: { gte: from, lt: to } }, { date: null, createdAt: { gte: from, lt: to } }],
+            ...incomesInRangeWhere(from, to),
         },
-        select: { amountInCents: true, date: true, createdAt: true, type: true },
+        select: { amountInCents: true, date: true, createdAt: true, type: true, endsOn: true },
     });
     return summarizeIncomeCharts(entries, now);
 }

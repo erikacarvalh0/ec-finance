@@ -10,7 +10,7 @@ Amounts are persisted as integer cents. The installment count is currently **met
 
 ## Income
 
-Use `/incomes` to record salary, recurring or other income. Recurring income additionally requires a responsible party, description and date. The income type describes the entry; automatic creation of next month's income is not implemented.
+Use `/incomes` to record salary, recurring or other income. Recurring income additionally requires a responsible party, description and date. Salary and recurring income repeat every month from their date until they end ("Encerrar recorrência"); a new amount can apply from a date on (a raise). No record is created per month: each month's totals count the same entry.
 
 ## Investments
 
