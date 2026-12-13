@@ -100,7 +100,7 @@ test('investment: new investment, valuation and movement show up', async ({ page
     await page.goto(`/investments/${investment.id}`);
     await blockRefreshes(page);
     const balances = page.getByRole('region', { name: 'Saldos registrados' });
-    await page.getByRole('button', { name: 'Atualizar saldo' }).click();
+    await page.getByRole('button', { name: 'Atualizar saldo' }).first().click();
     const snapshotDialog = page.getByRole('dialog', { name: 'Atualizar saldo' });
     await snapshotDialog.getByLabel('Saldo (R$)').fill('61234');
     await snapshotDialog.getByLabel('Data do saldo').fill('15/02/2026');
@@ -108,7 +108,7 @@ test('investment: new investment, valuation and movement show up', async ({ page
     await expect(balances.locator('tbody tr')).toHaveCount(2);
     await expect(balances.locator('tbody tr').first()).toContainText(/R\$\s612,34/);
 
-    await page.getByRole('button', { name: 'Registrar movimentação' }).click();
+    await page.getByRole('button', { name: 'Registrar movimentação' }).first().click();
     const cashflowDialog = page.getByRole('dialog', { name: 'Registrar movimentação' });
     await cashflowDialog.getByLabel('Valor (R$)').fill('7500');
     await cashflowDialog.getByRole('button', { name: 'Registrar movimentação' }).click();

@@ -203,3 +203,24 @@ export function NewInvestmentButton({ institutions }: { institutions: string[] }
         </>
     );
 }
+
+/** A button that opens one investment dialog, e.g. in an empty list ("Registrar movimentação"). */
+export function InvestmentDialogButton({
+    investment,
+    dialog,
+    children,
+}: {
+    investment: InvestmentSummary;
+    dialog: 'snapshot' | 'cashflow';
+    children: string;
+}) {
+    const { dialogs, open } = useInvestmentDialogs(investment);
+    return (
+        <>
+            <Button type="button" variant="secondary" size="sm" onClick={() => open(dialog)}>
+                {children}
+            </Button>
+            {dialogs}
+        </>
+    );
+}

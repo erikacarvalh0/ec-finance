@@ -14,7 +14,7 @@ import { PageHeader } from '@/components/page-header';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
-import { InvestmentHeaderActions } from '@/components/investments/investment-actions';
+import { InvestmentDialogButton, InvestmentHeaderActions } from '@/components/investments/investment-actions';
 import { formatCurrency } from '@/lib/money';
 import { formatNumber } from '@/lib/format';
 import kit from '@/components/form-kit/fields.module.css';
@@ -39,6 +39,15 @@ export default async function InvestmentDetail({ params }: { params: Promise<{ i
     const details = [investment.product, investment.institution, investment.type].filter(Boolean).join(' · ');
     const snapshots = [...investment.snapshots].reverse();
     const cashflows = [...investment.cashflows].reverse();
+    const summary = {
+        id: investment.id,
+        name: investment.name,
+        type: investment.type,
+        institution: investment.institution,
+        product: investment.product,
+        contractedRate: investment.contractedRate,
+        archived: Boolean(investment.archivedAt),
+    };
 
     return (
         <div className={`finance-page ${styles.page}`}>
@@ -50,19 +59,7 @@ export default async function InvestmentDetail({ params }: { params: Promise<{ i
                         ? `${details ? details + ' · ' : ''}Arquivado: o saldo e o histórico continuam na carteira.`
                         : details || undefined
                 }
-                actions={
-                    <InvestmentHeaderActions
-                        investment={{
-                            id: investment.id,
-                            name: investment.name,
-                            type: investment.type,
-                            institution: investment.institution,
-                            product: investment.product,
-                            contractedRate: investment.contractedRate,
-                            archived: Boolean(investment.archivedAt),
-                        }}
-                    />
-                }
+                actions={<InvestmentHeaderActions investment={summary} />}
             />
             <IndicatorGrid label="Resultado do investimento">
                 <IndicatorCard
@@ -162,7 +159,15 @@ export default async function InvestmentDetail({ params }: { params: Promise<{ i
                         </DataTable>
                     </LiveListGate>
                     {!snapshots.length && (
-                        <EmptyState compact message="Nenhum saldo registrado." hint="Use “Atualizar saldo”." />
+                        <EmptyState
+                            compact
+                            message="Nenhum saldo registrado."
+                            action={
+                                <InvestmentDialogButton investment={summary} dialog="snapshot">
+                                    Atualizar saldo
+                                </InvestmentDialogButton>
+                            }
+                        />
                     )}
                 </Card>
                 <Card padding="lg">
@@ -195,7 +200,11 @@ export default async function InvestmentDetail({ params }: { params: Promise<{ i
                         <EmptyState
                             compact
                             message="Nenhuma movimentação registrada."
-                            hint="Use “Registrar movimentação”."
+                            action={
+                                <InvestmentDialogButton investment={summary} dialog="cashflow">
+                                    Registrar movimentação
+                                </InvestmentDialogButton>
+                            }
                         />
                     )}
                 </Card>
