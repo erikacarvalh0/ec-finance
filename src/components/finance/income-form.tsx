@@ -64,11 +64,10 @@ export function IncomeForm({
     const search = searchParams?.toString() ?? '';
     // A recurring income that started before this month: a new amount applies from a date on (e.g. a raise).
     const today = currentDate();
+    // A salary repeats too, so the same applies to it (e.g. a raise from a month on).
+    const repeating = type === 'RECURRING' || type === 'SALARY';
     const canChangeFrom =
-        record?.type === 'RECURRING' &&
-        type === 'RECURRING' &&
-        !!record.date &&
-        record.date.slice(0, 7) < today.slice(0, 7);
+        repeating && record?.type === type && !!record.date && record.date.slice(0, 7) < today.slice(0, 7);
 
     const handleSubmit: NonNullable<ComponentProps<typeof Form>['handleSubmit']> = async (values) => {
         if (saving.current) return;
@@ -90,12 +89,10 @@ export function IncomeForm({
                                     ...(type !== 'SALARY' ? { categoryId: text('categoryId') || null } : {}),
                                     ...(text('description') ? { description: text('description') } : {}),
                                     ...(text('date') ? { date: text('date') } : {}),
-                                    ...(type === 'RECURRING'
-                                        ? {
-                                              ...(text('responsible') ? { responsible: text('responsible') } : {}),
-                                              endsOn: text('endsOn') || null,
-                                          }
+                                    ...(type === 'RECURRING' && text('responsible')
+                                        ? { responsible: text('responsible') }
                                         : {}),
+                                    ...(repeating ? { endsOn: text('endsOn') || null } : {}),
                                     ...(effectiveFrom ? { effectiveFrom } : {}),
                                 },
                                 search,
@@ -206,7 +203,7 @@ export function IncomeForm({
                     ) : (
                         <></>
                     )}
-                    {record && type === 'RECURRING' ? (
+                    {record && repeating ? (
                         <DatePicker
                             name="endsOn"
                             label="Encerrar recorrência em"

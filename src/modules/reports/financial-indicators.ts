@@ -1,4 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
+import { incomeOccursIn, incomesInRangeWhere } from '@/modules/income/recurrence';
 
 type Category = { id: string; name: string; color: string; type: 'EXPENSE' | 'INCOME' };
 type Entry = { amountInCents: bigint; category: Category | null };
@@ -39,14 +40,21 @@ export async function getFinancialIndicators(database: PrismaClient, userId: str
     } as const;
     const [incomes, expenses, transactions] = await database.$transaction(
         [
-            database.income.findMany({ where: { userId, OR: dates }, select }),
+            database.income.findMany({
+                where: { userId, ...incomesInRangeWhere(from, to) },
+                select: { ...select, type: true, date: true, createdAt: true, endsOn: true },
+            }),
             database.expense.findMany({ where: { userId, OR: dates, linkedTransactionId: null }, select }),
             database.transaction.findMany({ where: { userId, occurredAt: { gte: from, lt: to } }, select }),
         ],
         { isolationLevel: 'RepeatableRead' },
     );
     return {
-        income: summarizeIndicators(incomes, 'INCOME'),
+        // A salary or recurring income counts in every month it repeats.
+        income: summarizeIndicators(
+            incomes.filter((income) => incomeOccursIn(income, from)),
+            'INCOME',
+        ),
         expense: summarizeIndicators([...expenses, ...transactions], 'EXPENSE'),
     };
 }

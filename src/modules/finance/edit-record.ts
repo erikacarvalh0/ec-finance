@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { expenseWithEndSchema } from './validation';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { withSerializableRetry } from '@/lib/serializable';
+import { repeatsMonthly } from '@/modules/income/recurrence';
 
 type Database = Pick<
     PrismaClient,
@@ -14,17 +15,23 @@ const optionalEndDate = z.iso.date().nullable().optional();
 const expenseEditSchema = expenseWithEndSchema;
 
 const incomeEditSchema = z.discriminatedUnion('type', [
-    z.object({
-        type: z.literal('SALARY'),
-        amountInCents: z
-            .string()
-            .regex(/^[1-9]\d*$/)
-            .max(18),
-        description: z.string().trim().min(1).max(255).optional(),
-        date: z.iso.date().optional(),
-        categoryId: z.string().trim().min(1).nullable().optional(),
-        endsOn: z.null().optional(),
-    }),
+    // A salary repeats every month like a recurring income (see income/recurrence), so it can end too.
+    z
+        .object({
+            type: z.literal('SALARY'),
+            amountInCents: z
+                .string()
+                .regex(/^[1-9]\d*$/)
+                .max(18),
+            description: z.string().trim().min(1).max(255).optional(),
+            date: z.iso.date().optional(),
+            categoryId: z.string().trim().min(1).nullable().optional(),
+            endsOn: optionalEndDate,
+        })
+        .refine((data) => !data.endsOn || !data.date || data.endsOn >= data.date, {
+            path: ['endsOn'],
+            message: 'End date must not precede the start date',
+        }),
     z.object({
         type: z.literal('OTHER'),
         amountInCents: z
@@ -228,7 +235,7 @@ async function applyIncomeUpdate(
             responsible: data.type === 'RECURRING' ? (data.responsible ?? null) : null,
             ...(data.description !== undefined ? { description: data.description } : {}),
             ...(data.date !== undefined ? { date: toDate(data.date) } : {}),
-            endsOn: data.type === 'RECURRING' ? toDate(data.endsOn) : null,
+            endsOn: repeatsMonthly(data.type) ? toDate(data.endsOn) : null,
         },
     });
 }
@@ -275,8 +282,8 @@ export async function changeOwnedIncomeFrom(
 
                 const start = existing.date ?? existing.createdAt;
                 if (
-                    existing.type !== 'RECURRING' ||
-                    data.type !== 'RECURRING' ||
+                    !repeatsMonthly(existing.type) ||
+                    data.type !== existing.type ||
                     monthIndex(from) <= monthIndex(start)
                 ) {
                     return { income: await applyIncomeUpdate(tx, userId, incomeId, input), createdId: null };
@@ -288,6 +295,7 @@ export async function changeOwnedIncomeFrom(
                     throw new ValidationError('End date must not precede the change date');
                 }
                 if (
+                    data.type === 'RECURRING' &&
                     data.categoryId &&
                     !(await tx.category.findFirst({
                         where: { id: data.categoryId, userId, type: 'INCOME' },
@@ -306,11 +314,15 @@ export async function changeOwnedIncomeFrom(
                 const created = await tx.income.create({
                     data: {
                         userId,
-                        type: 'RECURRING',
+                        type: data.type,
                         amountInCents: requireValidAmount(data.amountInCents),
-                        categoryId: data.categoryId !== undefined ? data.categoryId : previous.categoryId,
-                        responsible: data.responsible ?? previous.responsible,
-                        description: data.description,
+                        // A salary keeps its "Salário" category.
+                        categoryId:
+                            data.type === 'RECURRING' && data.categoryId !== undefined
+                                ? data.categoryId
+                                : previous.categoryId,
+                        responsible: data.type === 'RECURRING' ? (data.responsible ?? previous.responsible) : null,
+                        description: data.description ?? previous.description,
                         date: from,
                         endsOn: data.endsOn !== undefined ? toDate(data.endsOn) : previous.endsOn,
                         archivedAt: previous.archivedAt,

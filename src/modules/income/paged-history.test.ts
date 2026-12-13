@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getPagedIncomeHistory, incomeHistoryWhere } from './paged-history';
+import { incomesInRangeWhere } from './recurrence';
 
 describe('paged income history', () => {
     it('combines month, search, category and owner filters', () => {
@@ -13,14 +14,8 @@ describe('paged income history', () => {
         expect(where).toMatchObject({ userId: 'owner', archivedAt: null, categoryId: 'cat', type: 'OTHER' });
         expect(where.AND).toHaveLength(2);
         expect(where.AND).toEqual(
-            expect.arrayContaining([
-                {
-                    OR: [
-                        { date: { gte: new Date('2026-01-01'), lt: new Date('2026-02-01') } },
-                        { date: null, createdAt: { gte: new Date('2026-01-01'), lt: new Date('2026-02-01') } },
-                    ],
-                },
-            ]),
+            // The month keeps salaries and recurring incomes that repeat in it (EN-03).
+            expect.arrayContaining([incomesInRangeWhere(new Date('2026-01-01'), new Date('2026-02-01'))]),
         );
     });
     it.each([

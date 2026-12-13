@@ -156,7 +156,7 @@ describe('monthly cashflow forecast', () => {
         ]);
     });
 
-    it('does not treat salary or other income as recurring', () => {
+    it('repeats a salary every month, like the form says', () => {
         const months = buildMonthlyForecast({
             start,
             monthCount: 2,
@@ -173,7 +173,27 @@ describe('monthly cashflow forecast', () => {
             ],
         });
 
-        expect(months.map((month) => month.incomeTotalInCents)).toEqual([BigInt(150000), BigInt(0)]);
+        expect(months.map((month) => month.incomeTotalInCents)).toEqual([BigInt(150000), BigInt(150000)]);
+    });
+
+    it('counts an eventual income only in its month', () => {
+        const months = buildMonthlyForecast({
+            start,
+            monthCount: 2,
+            expenses: [],
+            incomes: [
+                {
+                    id: 'bonus',
+                    description: null,
+                    amountInCents: BigInt(50000),
+                    date: null,
+                    createdAt: start,
+                    type: 'OTHER',
+                },
+            ],
+        });
+
+        expect(months.map((month) => month.incomeTotalInCents)).toEqual([BigInt(50000), BigInt(0)]);
     });
 
     it('rejects invalid forecast windows', () => {

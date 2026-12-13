@@ -1,3 +1,5 @@
+import { repeatsMonthly } from '../income/recurrence';
+
 export interface ForecastExpense {
     id: string;
     description: string;
@@ -168,15 +170,16 @@ export function buildMonthlyForecast({
                 continue;
             }
             const monthsSinceStart = monthIndex(current) - monthIndex(firstDueDate);
-            const isDue = income.type === 'RECURRING' ? monthsSinceStart >= 0 : monthsSinceStart === 0;
+            const isDue = repeatsMonthly(income.type) ? monthsSinceStart >= 0 : monthsSinceStart === 0;
 
             if (isDue) {
                 scheduledIncomes.push({
                     sourceId: income.id,
                     description: income.description ?? (income.type === 'SALARY' ? 'Salário' : 'Entrada'),
                     amountInCents: income.amountInCents,
-                    dueDate:
-                        income.type === 'RECURRING' ? addMonthsClamped(firstDueDate, monthsSinceStart) : firstDueDate,
+                    dueDate: repeatsMonthly(income.type)
+                        ? addMonthsClamped(firstDueDate, monthsSinceStart)
+                        : firstDueDate,
                 });
             }
         }

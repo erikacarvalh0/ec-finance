@@ -72,7 +72,7 @@ export function IncomeActions({
                             ? {
                                   edit: () => setAction('edit'),
                                   archive: () => setAction('archive'),
-                                  ...(record.type === 'RECURRING' ? { end: () => setAction('end') } : {}),
+                                  ...(record.type !== 'OTHER' ? { end: () => setAction('end') } : {}),
                               }
                             : { restore: () => setAction('archive') }),
                     }}

@@ -17,7 +17,7 @@ A one-installment expense marked `FIXED` is projected monthly from its starting 
 
 ## Income
 
-Entries explicitly marked `RECURRING` are forecast each month from their starting date. Salary and other income are included only for their original month, until an explicit recurrence is configured. Forecasting creates **no duplicate database records**.
+Salary and `RECURRING` income repeat each month from their starting date until their end date (`endsOn`), as the income form says ("Se repete todos os meses"); other income counts only in its own month. The same rule (`src/modules/income/recurrence.ts`) drives the incomes table's month filter, the income totals and charts, the monthly report and the dashboard, so they all agree. Forecasting creates **no duplicate database records**.
 
 ## Boundaries
 
