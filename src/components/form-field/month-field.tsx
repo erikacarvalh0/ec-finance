@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties
 import { formatMonth } from '@/lib/format';
 import { currentDate } from '@/lib/local-date';
 import styles from './index.module.css';
+import { useFilterChange } from './filter-bar';
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const MONTH_NAMES = [
@@ -67,6 +68,7 @@ export function MonthField({
     const [internal, setInternal] = useState(defaultValue);
     const current = value ?? internal;
     const [open, setOpen] = useState(false);
+    const filterChanged = useFilterChange();
     const [year, setYear] = useState(() => Number((isMonth(current) ? current : currentDate()).slice(0, 4)));
     const [placement, setPlacement] = useState<CSSProperties>({});
     const root = useRef<HTMLDivElement>(null);
@@ -101,6 +103,7 @@ export function MonthField({
     function choose(next: string) {
         if (value === undefined) setInternal(next);
         onChange?.(next);
+        filterChanged?.();
         setOpen(false);
         trigger.current?.focus();
     }

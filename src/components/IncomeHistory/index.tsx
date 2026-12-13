@@ -1,5 +1,5 @@
 import { MonthSelector } from '@/components/dashboard/month-selector';
-import { Button, Input, Select } from '@/components/ecds-v1/compat';
+import { Input, Select } from '@/components/ecds-v1/compat';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { HistoryQuery } from '@/modules/income/paged-history';
@@ -56,7 +56,7 @@ export function IncomeHistory({
                     </Link>
                 )}
             </header>
-            <FilterBar action="/incomes" actions={<Button type="submit">Aplicar filtros</Button>}>
+            <FilterBar action="/incomes">
                 {filters.archived && <input type="hidden" name="view" value="archived" />}
                 <MonthSelector key={filters.month ?? ''} month={filters.month ?? ''} filter />
                 <Select

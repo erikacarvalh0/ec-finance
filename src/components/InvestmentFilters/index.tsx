@@ -1,4 +1,4 @@
-import { Button, Input, Select } from '@/components/ecds-v1/compat';
+import { Input, Select } from '@/components/ecds-v1/compat';
 import { FilterBar, FormField } from '@/components/form-field';
 import { INVESTMENT_TYPE_OPTIONS } from '@/components/investments/investment-options';
 
@@ -15,7 +15,7 @@ export function InvestmentFilters({
     size: number;
 }) {
     return (
-        <FilterBar action="/investments" actions={<Button type="submit">Aplicar filtros</Button>}>
+        <FilterBar action="/investments">
             <Select
                 name="status"
                 label="Status"

@@ -50,11 +50,11 @@ test('category changes reach financial forms and dashboard', async ({ page, cont
         await expect(trigger).toBeFocused();
         await trigger.click();
         await dialog.getByRole('textbox', { name: 'Descrição' }).fill('Teste descarte');
-        page.once('dialog', (confirmation) => confirmation.dismiss());
+        // Unsaved changes close without a confirmation.
+        page.once('dialog', () => {
+            throw new Error('Closing asked to discard');
+        });
         await page.keyboard.press('Escape');
-        await expect(dialog).toBeVisible();
-        page.once('dialog', (confirmation) => confirmation.accept());
-        await dialog.getByRole('button', { name: 'Fechar' }).click();
         await expect(dialog).not.toBeVisible();
         await expect(trigger).toBeFocused();
         await trigger.click();

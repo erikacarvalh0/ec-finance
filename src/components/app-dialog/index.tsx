@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode, ty
 import { Dialog } from '@erikacarvalho/react/Dialog';
 import styles from './index.module.css';
 
-const DISCARD_MESSAGE = 'Descartar alterações não salvas?';
 /**
  * The ECDS Dialog with the behavior every app dialog needs. Render it only
  * while open (`{open && <AppDialog …/>}`); it calls `onClose` for every way
@@ -12,14 +11,13 @@ const DISCARD_MESSAGE = 'Descartar alterações não salvas?';
  * - labels the dialog by its title and the close button as "Fechar";
  * - keeps Tab inside the dialog and focuses `initialFocus` (or the first field);
  * - returns focus to the element that opened it;
- * - asks before discarding when `isDirty()` is true, and stays open while `busy`.
+ * - closes without asking, even with unsaved changes, and stays open while `busy`.
  */
 export function AppDialog({
     title,
     icon,
     headerActions,
     onClose,
-    isDirty,
     busy = false,
     initialFocus,
     returnFocusTo,
@@ -31,6 +29,7 @@ export function AppDialog({
     icon?: ReactNode;
     headerActions?: ReactNode;
     onClose: () => void;
+    /** @deprecated Ignored: closing no longer asks to discard. Kept until the callers drop it. */
     isDirty?: () => boolean;
     busy?: boolean;
     /** CSS selector of the element to focus on open. */
@@ -49,15 +48,14 @@ export function AppDialog({
             ? document.activeElement
             : null,
     );
-    const latest = useRef({ onClose, isDirty, busy, returnFocusTo });
+    const latest = useRef({ onClose, busy, returnFocusTo });
     useEffect(() => {
-        latest.current = { onClose, isDirty, busy, returnFocusTo };
+        latest.current = { onClose, busy, returnFocusTo };
     });
 
     function requestClose() {
-        const { onClose, isDirty, busy } = latest.current;
+        const { onClose, busy } = latest.current;
         if (busy) return;
-        if (isDirty?.() && !window.confirm(DISCARD_MESSAGE)) return;
         onClose();
     }
 

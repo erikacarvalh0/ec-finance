@@ -84,6 +84,8 @@ test('every page loads and hydrates under the enforced CSP', async ({ page, cont
         }
         await page.goto('/pagina-que-nao-existe');
         await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
+        // Signed in, the app's menu stays.
+        await expect(page.locator('.header__menu-link', { hasText: 'Despesas' })).toBeVisible();
     } finally {
         await db.user.deleteMany({ where: { id: userId } });
         await db.$disconnect();

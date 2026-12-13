@@ -106,7 +106,6 @@ export function CardsManager({
                     event.preventDefault();
                     apply(cardId);
                 }}
-                actions={<Button type="submit">Aplicar filtros</Button>}
             >
                 <MonthField label="Mês de referência" value={period} onChange={setPeriod} required />
                 <Select

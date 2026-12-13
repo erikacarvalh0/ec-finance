@@ -110,7 +110,9 @@ export function InvoiceImportPanel({
     const reading = useSubmitAction();
     const saving = useSubmitAction();
     const busy = reading.pending || saving.pending;
-    useEffect(() => onBusy?.(busy), [busy, onBusy]);
+    // The dialog may close once the import is saved, even while the page refreshes behind it.
+    const locked = reading.pending || saving.running;
+    useEffect(() => onBusy?.(locked), [locked, onBusy]);
 
     async function readFile(file: File | undefined) {
         setPreview(null);
