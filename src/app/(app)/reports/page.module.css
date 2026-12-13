@@ -8,42 +8,78 @@
     gap: 24px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.card {
-    background: var(--finance-color-surface);
-    border: 1px solid var(--finance-color-border);
-    border-radius: 18px;
-    padding: 24px;
-    min-width: 0;
-}
-.card h2 {
-    font-size: 22px;
-    margin: 0 0 16px;
-}
-.header,
-.export {
+.sectionHeader {
     display: flex;
     align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
-}
-.header {
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--finance-space-16);
+    margin-bottom: var(--finance-space-16);
+
+    & h2 {
+        margin: 0;
+        font-size: var(--finance-font-20);
+        line-height: 28px;
+        font-weight: 700;
+        color: var(--finance-ink);
+    }
 }
-.export label {
+.legend {
+    display: flex;
+    align-items: center;
+    gap: var(--finance-space-8);
+    margin: 0;
+    font-size: var(--finance-font-14);
+}
+.note {
+    margin: 0 0 var(--finance-space-16);
+    color: var(--grey3);
+    font-size: var(--finance-font-14);
+    line-height: 20px;
+}
+.categories {
     display: grid;
-    gap: 4px;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--finance-color-primary-strong);
+    gap: var(--finance-space-16);
+    margin: 0 0 var(--finance-space-24);
+    padding: 0;
+    list-style: none;
 }
-.export input {
-    background: transparent;
-    border: 0;
-    border-bottom: 2px solid var(--finance-color-field-line);
-    min-height: 48px;
+.category {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--finance-space-4) var(--finance-space-16);
+    font-size: var(--finance-font-14);
+
+    & progress {
+        grid-column: 1 / -1;
+    }
 }
-.export input:focus {
-    border-bottom-width: 3px;
+.categoryName {
+    font-weight: 600;
+}
+.categoryValue {
+    color: var(--grey3);
+}
+.totals {
+    display: grid;
+    gap: var(--finance-space-8);
+    margin: 0 0 var(--finance-space-16);
+    padding-top: var(--finance-space-16);
+    border-top: 1px solid var(--finance-color-border);
+    font-size: var(--finance-font-14);
+
+    & div {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--finance-space-16);
+    }
+    & dt {
+        color: var(--grey3);
+    }
+    & dd {
+        margin: 0;
+        font-weight: 700;
+    }
 }
 .scroll {
     overflow-x: auto;
@@ -115,9 +151,6 @@
     }
 }
 @media (max-width: 600px) {
-    .card {
-        padding: 16px;
-    }
     .page {
         gap: 16px;
     }
