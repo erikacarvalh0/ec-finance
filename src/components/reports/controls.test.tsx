@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { chooseOption } from '@/test/select';
 import { pickMonth } from '@/test/month';
@@ -32,27 +32,27 @@ describe('ReportControls', () => {
         return userEvent.setup();
     }
 
-    it('applies the chosen range and category through the URL', async () => {
+    it('applies the range and the category as soon as they change', async () => {
         const user = setup();
+        expect(screen.queryByRole('button', { name: 'Aplicar filtros' })).toBeNull();
         setMonth('Mês inicial', '2026-06');
-        await chooseOption(user, screen.getByRole('combobox', { name: 'Categoria' }), 'Mercado');
-        expect(screen.getByRole('status').textContent).toContain('Alterações pendentes');
+        await waitFor(() => expect(push).toHaveBeenLastCalledWith('/reports?from=2026-06&to=2026-12&category='));
 
-        await user.click(screen.getByRole('button', { name: 'Aplicar filtros' }));
-        expect(push).toHaveBeenCalledWith('/reports?from=2026-06&to=2026-12&category=mercado');
+        await chooseOption(user, screen.getByRole('combobox', { name: 'Categoria' }), 'Mercado');
+        await waitFor(() => expect(push).toHaveBeenLastCalledWith('/reports?from=2026-06&to=2026-12&category=mercado'));
     });
 
     it.each([
-        ['an inverted range', '2026-12', '2026-01'],
-        ['more than 12 months', '2025-01', '2026-12'],
-    ])('rejects %s without navigating', async (_label, from, to) => {
-        const user = setup();
+        ['an inverted range', '2027-01'],
+        ['more than 12 months', '2025-01'],
+    ])('rejects %s without navigating', async (_label, from) => {
+        setup();
         setMonth('Mês inicial', from);
-        setMonth('Mês final', to);
-        await user.click(screen.getByRole('button', { name: 'Aplicar filtros' }));
 
-        expect(screen.getByRole('alert').textContent).toBe(
-            'Informe os dois meses em ordem cronológica, com intervalo máximo de 12 meses.',
+        await waitFor(() =>
+            expect(screen.getByRole('alert').textContent).toBe(
+                'Informe os dois meses em ordem cronológica, com intervalo máximo de 12 meses.',
+            ),
         );
         expect(screen.getByRole('button', { name: 'Mês inicial' }).getAttribute('aria-describedby')).toBe(
             'report-range-error',
@@ -62,9 +62,11 @@ describe('ReportControls', () => {
 
     it('rejects a missing month without navigating', async () => {
         const user = setup({ from: '' });
-        await user.click(screen.getByRole('button', { name: 'Aplicar filtros' }));
-        expect(screen.getByRole('alert').textContent).toBe(
-            'Informe os dois meses em ordem cronológica, com intervalo máximo de 12 meses.',
+        await chooseOption(user, screen.getByRole('combobox', { name: 'Categoria' }), 'Mercado');
+        await waitFor(() =>
+            expect(screen.getByRole('alert').textContent).toBe(
+                'Informe os dois meses em ordem cronológica, com intervalo máximo de 12 meses.',
+            ),
         );
         expect(push).not.toHaveBeenCalled();
     });

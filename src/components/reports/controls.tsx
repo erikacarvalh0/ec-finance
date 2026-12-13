@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Input, Select } from '@/components/ecds-v1/compat';
+import { Input, Select } from '@/components/ecds-v1/compat';
 import { parseReportMonthRange } from '@/modules/reports/filters';
 import styles from '@/app/(app)/reports/page.module.css';
 import { categoryOptions } from '@/components/finance/select-options';
@@ -25,7 +25,6 @@ export function ReportControls({
         [end, setEnd] = useState(to),
         [selected, setSelected] = useState(category),
         [error, setError] = useState(invalid ? 'Período inválido. Exibindo o período padrão.' : '');
-    const dirty = start !== from || end !== to || selected !== category;
     return (
         <>
             <FilterBar
@@ -41,7 +40,6 @@ export function ReportControls({
                         setError('Informe os dois meses em ordem cronológica, com intervalo máximo de 12 meses.');
                     }
                 }}
-                actions={<Button type="submit">Aplicar filtros</Button>}
             >
                 <MonthField
                     label="Mês inicial"
@@ -73,7 +71,6 @@ export function ReportControls({
                     ]}
                 />
             </FilterBar>
-            {dirty && <p role="status">Alterações pendentes. Aplique os filtros para atualizar o relatório.</p>}
             {error && (
                 <p id="report-range-error" role="alert" className={styles.error}>
                     {error}

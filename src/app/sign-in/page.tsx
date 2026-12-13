@@ -24,9 +24,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
             <Card className="auth-card" padding="lg">
                 <p className="eyebrow">BOAS-VINDAS AO EC FINANCE</p>
                 <h1>Acesse sua conta</h1>
-                <p>
-                    Entre com segurança para acompanhar suas finanças. Suas contas bancárias ainda não estão conectadas.
-                </p>
+                <p>Acompanhe suas finanças mês a mês e alcance os seus objetivos.</p>
 
                 {errorMessage && <p role="alert">{errorMessage}</p>}
 

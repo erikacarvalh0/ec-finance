@@ -1,4 +1,4 @@
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import styles from './index.module.css';
 
 const cx = (...names: Array<string | false | undefined>) => names.filter(Boolean).join(' ');
@@ -38,19 +38,6 @@ export function FormField({
     );
 }
 
-/** A row of filter fields that wraps on small screens, with the submit button(s) last. */
-export function FilterBar({
-    actions,
-    className,
-    children,
-    ...props
-}: ComponentPropsWithoutRef<'form'> & { actions?: ReactNode }) {
-    return (
-        <form className={cx(styles.filterBar, className)} {...props}>
-            {children}
-            {actions && <div className={styles.actions}>{actions}</div>}
-        </form>
-    );
-}
+export { FilterBar, useFilterChange } from './filter-bar';
 
 export { styles as formFieldStyles };

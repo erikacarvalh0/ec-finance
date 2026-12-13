@@ -92,19 +92,16 @@ describe('AppDialog', () => {
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    it('asks before discarding unsaved changes', () => {
+    it('closes without asking, even with unsaved changes', () => {
         const onClose = vi.fn();
-        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        const confirm = vi.spyOn(window, 'confirm');
         render(
             <AppDialog title="T" onClose={onClose} isDirty={() => true}>
                 x
             </AppDialog>,
         );
         fireEvent.click(closeButton());
-        expect(confirm).toHaveBeenCalledWith('Descartar alterações não salvas?');
-        expect(onClose).not.toHaveBeenCalled();
-        confirm.mockReturnValue(true);
-        pressEscape();
+        expect(confirm).not.toHaveBeenCalled();
         expect(onClose).toHaveBeenCalledOnce();
     });
 
