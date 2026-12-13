@@ -126,7 +126,8 @@ export default async function CardsPage({
                 <Card padding="lg">
                     <header className={styles.sectionHeader}>
                         <h2 className={styles.title}>
-                            Faturas{filtered ? ' de ' + selected.map((c) => c.name).join(', ') : ''} · {label(month)}
+                            Faturas · {label(month)}
+                            {filtered ? ' · ' + selected.map((c) => c.name).join(', ') : ''}
                         </h2>
                         {filtered && (
                             <Link className={styles.rowLink} href={'/cards?' + new URLSearchParams({ month })}>

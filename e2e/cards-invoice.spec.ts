@@ -203,8 +203,8 @@ test('a card filtered to a month without invoices names the card and offers "Nov
     invoice,
 }) => {
     await page.goto(`/cards?month=2099-06&cardId=${invoice.cardId}`);
-    const invoices = page.getByRole('heading', { name: /^Faturas de / });
-    await expect(invoices).toHaveText(/^Faturas de E2E reconciliation card · junho de 2099$/);
+    const invoices = page.getByRole('heading', { name: /^Faturas · / });
+    await expect(invoices).toHaveText('Faturas · junho de 2099 · E2E reconciliation card');
     await page.getByRole('button', { name: 'Nova despesa' }).click();
     const dialog = page.getByRole('dialog', { name: 'Nova despesa' });
     await expect(dialog.getByRole('combobox', { name: 'Forma de pagamento' })).toHaveValue('Crédito');
