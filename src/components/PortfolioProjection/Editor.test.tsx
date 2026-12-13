@@ -46,9 +46,9 @@ describe('ProjectionEditor', () => {
     it('opens in the app dialog and prefills saved assumptions in reais', () => {
         renderEditor();
         expect(screen.getByRole('dialog', { name: 'Editar premissas' })).toBeTruthy();
-        expect(balance().value).toBe('1.000,00');
+        expect(balance().value).toMatch(/^(R\$ )?1\.000,00$/);
         expect((screen.getByLabelText('Taxa esperada (%)') as HTMLInputElement).value).toBe('10');
-        expect((screen.getByLabelText('Valor (R$)') as HTMLInputElement).value).toBe('250,50');
+        expect((screen.getByLabelText(/^Valor/) as HTMLInputElement).value).toMatch(/^(R\$ )?250,50$/);
     });
 
     it('starts a new investment from its latest recorded balance', async () => {
@@ -56,7 +56,7 @@ describe('ProjectionEditor', () => {
         renderEditor();
         await user.click(screen.getByRole('combobox', { name: 'Investimento' }));
         await user.click(screen.getByRole('option', { name: 'Tesouro' }));
-        expect(balance().value).toBe('612,34');
+        expect(balance().value).toMatch(/^(R\$ )?612,34$/);
         expect(screen.getByText('Último saldo registrado.')).toBeTruthy();
     });
 

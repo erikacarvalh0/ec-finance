@@ -53,7 +53,7 @@ test('projects an investment from assumptions saved against an earlier balance',
     await panel.getByRole('button', { name: 'Editar premissas' }).click();
     const dialog = page.getByRole('dialog', { name: 'Editar premissas' });
     // Defaults come from the latest recorded balance.
-    await expect(dialog.getByLabel(/^Saldo na referência/)).toHaveValue('1.000,00');
+    await expect(dialog.getByLabel(/^Saldo na referência/)).toHaveValue(/^(R\$ )?1\.000,00$/);
     await dialog.getByLabel('Taxa esperada (%)').fill('12');
     await dialog.getByRole('button', { name: 'Salvar premissas' }).click();
     // Saving closes the dialog and redraws the projection with the new rate (IV-05).

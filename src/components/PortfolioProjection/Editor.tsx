@@ -198,7 +198,7 @@ function Fields({
                 <div>
                     <MoneyInput
                         name="balance"
-                        label="Saldo na referência (R$)"
+                        label="Saldo na referência"
                         defaultValueInCents={startingBalance}
                         isRequired={false}
                         validate={() => undefined}
