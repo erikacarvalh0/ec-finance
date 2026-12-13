@@ -74,6 +74,22 @@ describe('cards manager', () => {
         await waitFor(() => expect(screen.getByRole('row', { name: /Inter/ })).toBeTruthy());
     });
 
+    it('says why a card with purchases keeps its billing cycle', async () => {
+        const user = userEvent.setup();
+        const message = 'O fechamento e o vencimento não podem mudar depois que o cartão tem compras.';
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue({ ok: false, status: 409, json: async () => ({ error: message }) }),
+        );
+        renderManager();
+        await user.click(screen.getByRole('button', { name: 'Ações de Nubank' }));
+        await user.click(screen.getByRole('button', { name: /^Editar/ }));
+        const dialog = screen.getByRole('dialog', { name: 'Editar cartão' });
+        await chooseOption(user, within(dialog).getByRole('combobox', { name: 'Dia do fechamento' }), '26');
+        await user.click(within(dialog).getByRole('button', { name: /salvar/i }));
+        expect(await within(dialog).findByText(message)).toBeTruthy();
+    });
+
     it('filters the invoices by one card from the row menu', async () => {
         const user = userEvent.setup();
         renderManager();

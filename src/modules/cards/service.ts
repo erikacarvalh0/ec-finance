@@ -114,7 +114,7 @@ export async function configureCardCycle(
         ]);
         if (transactions || expenses)
             throw new ConflictError(
-                'Não é possível alterar o ciclo de um cartão com lançamentos sem preservar o histórico.',
+                'O fechamento e o vencimento não podem mudar depois que o cartão tem compras: as faturas já registradas mudariam de mês.',
             );
     }
     return database.creditCard.update({

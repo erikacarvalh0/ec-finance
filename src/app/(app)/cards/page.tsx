@@ -13,6 +13,8 @@ import { formatDate, formatMonth } from '@/lib/format';
 import { Pagination } from '@/components/pagination';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
+import { NewCardExpense } from '@/components/cards/new-card-expense';
+import { listCategories } from '@/modules/categories/service';
 
 export const dynamic = 'force-dynamic';
 const label = (period: string) => formatMonth(period);
@@ -38,6 +40,9 @@ export default async function CardsPage({
     );
     const ids = Array.isArray(query.cardId) ? query.cardId : query.cardId ? [query.cardId] : [];
     const selected = cards.filter((c) => !ids.length || ids.includes(c.id));
+    // Filtered to some cards: the invoices title names them and offers the way back to all.
+    const filtered = ids.length > 0 && selected.length > 0;
+    const categories = await listCategories(prisma, userId);
     const rows: {
         id: string;
         name: string;
@@ -119,15 +124,34 @@ export default async function CardsPage({
                     </IndicatorGrid>
                 </CardsManager>
                 <Card padding="lg">
-                    <h2 className={styles.title}>Faturas · {label(month)}</h2>
+                    <header className={styles.sectionHeader}>
+                        <h2 className={styles.title}>
+                            Faturas{filtered ? ' de ' + selected.map((c) => c.name).join(', ') : ''} · {label(month)}
+                        </h2>
+                        {filtered && (
+                            <Link className={styles.rowLink} href={'/cards?' + new URLSearchParams({ month })}>
+                                Mostrar todos
+                            </Link>
+                        )}
+                    </header>
                     {!rows.length ? (
-                        <EmptyState message="Nenhuma fatura com lançamentos neste recorte." />
+                        <EmptyState
+                            message="Nenhuma fatura com lançamentos neste recorte."
+                            hint="Registre uma despesa no crédito para ela entrar na fatura do cartão."
+                            action={
+                                <NewCardExpense
+                                    cards={cards.filter((c) => !c.archivedAt).map((c) => ({ id: c.id, name: c.name }))}
+                                    categories={categories.map((c) => ({ id: c.id, name: c.name }))}
+                                    cardId={selected.length === 1 ? selected[0].id : undefined}
+                                />
+                            }
+                        />
                     ) : (
                         <DataTable label="Faturas">
                             <thead>
                                 <tr>
                                     <th>Cartão</th>
-                                    <th>Competência</th>
+                                    <th>Mês de referência</th>
                                     <th>Vencimento</th>
                                     <th data-align="end">Total</th>
                                     <th data-align="end">Em aberto</th>
