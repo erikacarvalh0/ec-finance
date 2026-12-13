@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, type ComponentProps, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Form } from '@erikacarvalho/react/Form';
 import { Input } from '@erikacarvalho/react/Input';
 import { Select as DsSelect } from '@erikacarvalho/react/Select';
 import { Button } from '@/components/ecds-v1/compat';
@@ -10,6 +9,7 @@ import { AppDialog } from '@/components/app-dialog';
 import { DatePicker } from '@/components/DatePicker';
 import { MoneyInput } from '@/components/form-kit/money-input';
 import kit from '@/components/form-kit/fields.module.css';
+import { FormDialog, type FormValues as Values } from '@/components/form-kit/form-dialog';
 import { usePushLiveItems, useUpdateLiveItems, type LiveRow } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { refreshServerData } from '@/components/server-render/watchdog';
@@ -38,8 +38,6 @@ export type InvestmentSummary = {
     archived: boolean;
 };
 
-type Submit = NonNullable<ComponentProps<typeof Form>['handleSubmit']>;
-type Values = Parameters<Submit>[0];
 const text = (values: Values, key: string) => String(values[key] ?? '').trim();
 
 function validateName(value: string) {
@@ -56,84 +54,6 @@ function validatePositive(value: string) {
 function validateBalance(value: string) {
     if (!value.trim()) return 'Campo obrigatório';
     if (parseReaisToCents(value) === null) return 'Informe um valor válido.';
-}
-
-/**
- * The shell every investment dialog shares: the ECDS Form with the app's field
- * kit, disabled while saving, a form-wide error line, and the discard guard.
- */
-function InvestmentFormDialog({
-    title,
-    intro,
-    submitLabel,
-    columns = 'two',
-    onClose,
-    onSubmit,
-    returnFocusTo,
-    children,
-}: {
-    title: string;
-    intro?: string;
-    submitLabel: string;
-    columns?: 'one' | 'two';
-    onClose: () => void;
-    /** Resolves when saved; throws an Error whose message is shown under the form. */
-    onSubmit: (values: Values) => Promise<void>;
-    returnFocusTo?: RefObject<HTMLElement | null>;
-    children: ComponentProps<typeof Form>['children'];
-}) {
-    const dirty = useRef(false);
-    const saving = useRef(false);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState('');
-
-    const save: Submit = async (values) => {
-        if (saving.current) return;
-        saving.current = true;
-        setBusy(true);
-        setError('');
-        try {
-            await onSubmit(values);
-            dirty.current = false;
-            onClose();
-        } catch (failure) {
-            setError(failure instanceof Error && failure.message ? failure.message : 'Não foi possível salvar.');
-        } finally {
-            saving.current = false;
-            setBusy(false);
-        }
-    };
-
-    return (
-        <AppDialog
-            title={title}
-            onClose={onClose}
-            busy={busy}
-            isDirty={() => dirty.current}
-            returnFocusTo={returnFocusTo}
-        >
-            {intro && <p className={kit.intro}>{intro}</p>}
-            <fieldset
-                className={kit.plain}
-                disabled={busy}
-                onChange={() => {
-                    dirty.current = true;
-                    setError('');
-                }}
-            >
-                <Form
-                    customClass={[kit.fields, kit[columns]].join(' ')}
-                    handleSubmit={save}
-                    buttonText={busy ? 'Salvando…' : submitLabel}
-                >
-                    {children}
-                </Form>
-            </fieldset>
-            <p className={kit.feedback} role="alert">
-                {error}
-            </p>
-        </AppDialog>
-    );
 }
 
 /** Points the ECDS Input rendered right after it at a <datalist> (the Input has no `list` prop). */
@@ -201,7 +121,7 @@ export function InvestmentDialog({
     }
 
     return (
-        <InvestmentFormDialog
+        <FormDialog
             title={investment ? 'Editar investimento' : 'Novo investimento'}
             intro={
                 investment
@@ -264,7 +184,7 @@ export function InvestmentDialog({
                     <option key={name} value={name} />
                 ))}
             </datalist>
-        </InvestmentFormDialog>
+        </FormDialog>
     );
 }
 
@@ -315,7 +235,7 @@ export function SnapshotDialog({
     }
 
     return (
-        <InvestmentFormDialog
+        <FormDialog
             title={snapshot ? 'Corrigir saldo' : 'Atualizar saldo'}
             intro={
                 snapshot
@@ -341,7 +261,7 @@ export function SnapshotDialog({
                 max={currentDate()}
                 defaultValue={snapshot?.recordedAt ?? currentDate()}
             />
-        </InvestmentFormDialog>
+        </FormDialog>
     );
 }
 
@@ -378,7 +298,7 @@ export function CashflowDialog({
     }
 
     return (
-        <InvestmentFormDialog
+        <FormDialog
             title="Registrar movimentação"
             intro={`Registre um aporte ou um resgate em ${investment.name}.`}
             submitLabel="Registrar movimentação"
@@ -406,7 +326,7 @@ export function CashflowDialog({
                 defaultValue={currentDate()}
                 customClass={kit.wide}
             />
-        </InvestmentFormDialog>
+        </FormDialog>
     );
 }
 
