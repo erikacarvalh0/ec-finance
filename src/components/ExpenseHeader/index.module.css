@@ -2,3 +2,9 @@
     margin-bottom: var(--finance-space-24);
     color: var(--grey3);
 }
+
+.mode {
+    margin-bottom: var(--finance-space-16);
+    padding-bottom: var(--finance-space-8);
+    border-bottom: 1px solid var(--finance-color-border);
+}
