@@ -13,6 +13,8 @@ export default defineConfig({
     test: {
         environment: 'node',
         clearMocks: true,
+        // Clears timers left by components of a finished test file (see the file).
+        setupFiles: ['src/test/pending-timers.ts'],
         include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
         exclude: ['src/**/*.integration.test.ts'],
         coverage: {

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { chooseOption } from '@/test/select';
 import { pickMonth } from '@/test/month';
-import { ExportControls, ReportControls } from './controls';
+import { ExportButton, ReportControls } from './controls';
 
 const push = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
@@ -78,27 +78,13 @@ describe('ReportControls', () => {
     });
 });
 
-describe('ExportControls', () => {
-    it('links the monthly CSV with the category filter', () => {
-        render(<ExportControls kind="monthly" initial="2026-12" category="mercado" />);
-        const link = screen.getByRole('link', { name: 'Exportar CSV mensal — 2026-12' });
-        expect(link.getAttribute('href')).toBe('/api/reports/cashflow?period=2026-12&category=mercado');
-        expect(screen.getByText('Com o filtro de categoria aplicado.')).toBeTruthy();
-    });
-
-    it('links the annual CSV and follows the typed year', () => {
-        render(<ExportControls kind="annual" initial="2026" />);
-        expect(screen.getByText('Todas as categorias.')).toBeTruthy();
-        fireEvent.change(screen.getByLabelText('Ano do CSV'), { target: { value: '2025' } });
-        expect(screen.getByRole('link', { name: 'Exportar CSV anual — 2025' }).getAttribute('href')).toBe(
-            '/api/reports/annual?year=2025',
-        );
-    });
-
-    it('hides the link for an invalid period', () => {
-        render(<ExportControls kind="annual" initial="2026" />);
-        fireEvent.change(screen.getByLabelText('Ano do CSV'), { target: { value: '26' } });
-        expect(screen.queryByRole('link')).toBeNull();
-        expect(screen.getByText('Informe um período válido.')).toBeTruthy();
+describe('ExportButton', () => {
+    it('downloads the CSV from the given address', async () => {
+        const assign = vi.fn();
+        vi.stubGlobal('location', { ...window.location, assign });
+        render(<ExportButton href="/api/reports/cashflow?from=2026-07&to=2026-12" label="Exportar CSV dos dados" />);
+        await userEvent.setup().click(screen.getByRole('button', { name: 'Exportar CSV dos dados' }));
+        expect(assign).toHaveBeenCalledWith('/api/reports/cashflow?from=2026-07&to=2026-12');
+        vi.unstubAllGlobals();
     });
 });
