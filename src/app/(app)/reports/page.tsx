@@ -1,5 +1,6 @@
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
-import { ReportControls, ExportControls } from '@/components/reports/controls';
+import { ReportControls, ExportButton } from '@/components/reports/controls';
+import { Card } from '@/components/ecds-v1/compat';
 import styles from './page.module.css';
 import { prisma } from '@/lib/prisma';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
@@ -72,6 +73,17 @@ export default async function ReportsPage({
             : ((Number(net) / Number(income)) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
     const difference = currentMonth[0].expenseInCents - breakdown.totalInCents;
     const monthLabel = (p: string) => formatMonth(p, 'short');
+    const firstPeriod = range.from.toISOString().slice(0, 7);
+    const categoryLabel = category
+        ? category === 'uncategorized'
+            ? 'sem categoria'
+            : (categories.find((c) => c.id === category)?.name ?? '')
+        : 'todas as categorias';
+    const periodCsv =
+        '/api/reports/cashflow?' +
+        new URLSearchParams({ from: firstPeriod, to: range.lastPeriod, ...(category ? { category } : {}) });
+    const years = [thisMonth.getUTCFullYear() - 1, thisMonth.getUTCFullYear()];
+    const annualCsv = '/api/reports/annual?' + new URLSearchParams({ from: String(years[0]), to: String(years[1]) });
     return (
         <>
             <div className={`finance-page ${styles.page}`}>
@@ -87,17 +99,11 @@ export default async function ReportsPage({
                     categories={categories}
                     invalid={invalid}
                 />
-                <p>
-                    Período aplicado: {monthLabel(range.from.toISOString().slice(0, 7))} a{' '}
-                    {monthLabel(range.lastPeriod)} ·{' '}
-                    {category
-                        ? category === 'uncategorized'
-                            ? 'Sem categoria'
-                            : categories.find((c) => c.id === category)?.name
-                        : 'Todas as categorias'}
+                <p className={styles.note}>
+                    Período aplicado: {monthLabel(firstPeriod)} a {monthLabel(range.lastPeriod)} · {categoryLabel}
                 </p>
                 {category && (
-                    <p>
+                    <p className={styles.note}>
                         Entradas não fazem parte do recorte por categoria de despesa. Resultado e taxa refletem esse
                         recorte; comparativo anual e distribuição mensal permanecem gerais.
                     </p>
@@ -118,11 +124,14 @@ export default async function ReportsPage({
                         detail={income === BigInt(0) ? 'Não calculada sem entradas.' : undefined}
                     />
                 </IndicatorGrid>
-                <section className={styles.card}>
-                    <h2>Evolução mensal — entradas e despesas</h2>
-                    <p>
-                        <span className={styles.incomeKey} /> Entradas · <span className={styles.expenseKey} /> Despesas
-                    </p>
+                <Card padding="lg">
+                    <header className={styles.sectionHeader}>
+                        <h2>Evolução mensal — entradas e despesas</h2>
+                        <p className={styles.legend}>
+                            <span className={styles.incomeKey} /> Entradas <span className={styles.expenseKey} />{' '}
+                            Despesas
+                        </p>
+                    </header>
                     <div className={styles.scroll}>
                         <div
                             className={styles.chart}
@@ -165,11 +174,11 @@ export default async function ReportsPage({
                             </div>
                         </div>
                     </div>
-                </section>
-                <section className={styles.card}>
-                    <header className={styles.header}>
-                        <h2>Dados do período</h2>
-                        <ExportControls kind="monthly" initial={range.lastPeriod} category={category} />
+                </Card>
+                <Card padding="lg">
+                    <header className={styles.sectionHeader}>
+                        <h2>Dados do período — {categoryLabel}</h2>
+                        <ExportButton href={periodCsv} label="Exportar CSV dos dados do período" />
                     </header>
                     <DataTable label="Dados do período" numbers="after-first">
                         <thead>
@@ -199,15 +208,16 @@ export default async function ReportsPage({
                             </tr>
                         </tfoot>
                     </DataTable>
-                </section>
+                </Card>
                 <div className={styles.panels}>
-                    <section className={styles.card}>
-                        <h2>Comparativo anual</h2>
-                        <p>
-                            Escopo: {thisMonth.getUTCFullYear() - 1} e {thisMonth.getUTCFullYear()}, todas as
-                            categorias, independente do filtro principal.
+                    <Card padding="lg">
+                        <header className={styles.sectionHeader}>
+                            <h2>Comparativo anual</h2>
+                            <ExportButton href={annualCsv} label="Exportar CSV do comparativo anual" />
+                        </header>
+                        <p className={styles.note}>
+                            {years[0]} e {years[1]}, todas as categorias, independente do filtro do relatório.
                         </p>
-                        <ExportControls kind="annual" initial={String(thisMonth.getUTCFullYear())} />
                         <DataTable label="Comparativo anual" numbers="after-first">
                             <thead>
                                 <tr>
@@ -228,43 +238,53 @@ export default async function ReportsPage({
                                 ))}
                             </tbody>
                         </DataTable>
-                    </section>
-                    <section className={styles.card}>
-                        <h2>Despesas por categoria</h2>
-                        <p>Competência: {monthLabel(period)} · todas as categorias</p>
-                        <p>
-                            Total categorizado: <strong>{formatCurrency(breakdown.totalInCents)}</strong>
-                        </p>
-                        {breakdown.categories.length === 0 && (
+                    </Card>
+                    <Card padding="lg">
+                        <header className={styles.sectionHeader}>
+                            <h2>Despesas por categoria</h2>
+                        </header>
+                        <p className={styles.note}>Mês de referência: {formatMonth(period)} · todas as categorias</p>
+                        {breakdown.categories.length === 0 ? (
                             <EmptyState compact message="Nenhum gasto categorizado registrado." />
-                        )}
-                        {breakdown.categories.map((c) => {
-                            const share = (Number(c.spentInCents) / Number(breakdown.totalInCents)) * 100;
-                            return (
-                                <div key={c.categoryId} className={styles.category}>
-                                    <p>
-                                        {c.name} · {formatCurrency(c.spentInCents)} ·{' '}
-                                        {share.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%
-                                    </p>
-                                    <progress max={100} value={share} aria-label={'Participação de ' + c.name} />
-                                </div>
-                            );
-                        })}
-                        <p>Despesas totais da competência: {formatCurrency(currentMonth[0].expenseInCents)}.</p>
-                        {difference > BigInt(0) ? (
-                            <p>
-                                {formatCurrency(difference)} fora da distribuição apresentada; a classificação dessa
-                                diferença não foi confirmada.
-                            </p>
-                        ) : difference < BigInt(0) ? (
-                            <p>
-                                A distribuição supera o relatório mensal em {formatCurrency(-difference)}. Os critérios
-                                de apropriação são distintos.
-                            </p>
                         ) : (
-                            <p>Os totais coincidem neste mês.</p>
+                            <ul className={styles.categories}>
+                                {breakdown.categories.map((c) => {
+                                    const share = (Number(c.spentInCents) / Number(breakdown.totalInCents)) * 100;
+                                    return (
+                                        <li key={c.categoryId} className={styles.category}>
+                                            <span className={styles.categoryName}>{c.name}</span>
+                                            <span className={styles.categoryValue}>
+                                                {formatCurrency(c.spentInCents)} ·{' '}
+                                                {share.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%
+                                            </span>
+                                            <progress
+                                                max={100}
+                                                value={share}
+                                                aria-label={'Participação de ' + c.name}
+                                            />
+                                        </li>
+                                    );
+                                })}
+                            </ul>
                         )}
-                    </section>
+                        <dl className={styles.totals}>
+                            <div>
+                                <dt>Total categorizado</dt>
+                                <dd>{formatCurrency(breakdown.totalInCents)}</dd>
+                            </div>
+                            <div>
+                                <dt>Despesas do mês</dt>
+                                <dd>{formatCurrency(currentMonth[0].expenseInCents)}</dd>
+                            </div>
+                        </dl>
+                        <p className={styles.note}>
+                            {difference > BigInt(0)
+                                ? `${formatCurrency(difference)} em despesas do mês não entram na distribuição por categoria.`
+                                : difference < BigInt(0)
+                                  ? `A distribuição supera as despesas do mês em ${formatCurrency(-difference)}: os critérios de apropriação são distintos.`
+                                  : 'Os totais coincidem neste mês.'}
+                        </p>
+                    </Card>
                 </div>
             </div>
         </>
