@@ -37,6 +37,7 @@ export function ExpenseForm({
     categories = [],
     monthlyExpenseCount = 0,
     record,
+    defaults,
     onSuccess,
     onDirty,
 }: {
@@ -54,6 +55,8 @@ export function ExpenseForm({
         cardId?: string;
     };
     monthlyExpenseCount?: number;
+    /** Starting values for a new expense, e.g. paid with the card the page is about. */
+    defaults?: { paymentMethod?: string; cardId?: string };
     onSuccess?: () => void;
     onDirty?: () => void;
     cards?: Array<{ id: string; name: string }>;
@@ -63,7 +66,7 @@ export function ExpenseForm({
     const searchParams = useSearchParams();
     const pushRows = usePushLiveItems<ExpenseTableRow>(LIVE_LISTS.expenses);
     const updateRows = useUpdateLiveItems<ExpenseTableRow>(LIVE_LISTS.expenses);
-    const [paymentMethod, setPaymentMethod] = useState(record?.paymentMethod ?? 'PIX');
+    const [paymentMethod, setPaymentMethod] = useState(record?.paymentMethod ?? defaults?.paymentMethod ?? 'PIX');
     const [type, setType] = useState(record?.type ?? 'VARIABLE');
     const [installments, setInstallments] = useState(record?.installments ?? 1);
     // Same calendar as the list's default month (lib/local-date).
@@ -161,7 +164,7 @@ export function ExpenseForm({
             >
                 <Form
                     key={revision}
-                    customClass={kit.fields}
+                    customClass={[kit.fields, kit.two].join(' ')}
                     handleSubmit={handleSubmit}
                     buttonText={record ? 'Salvar alterações' : 'Salvar'}
                 >
@@ -195,7 +198,7 @@ export function ExpenseForm({
                         name="paymentMethod"
                         label="Forma de pagamento"
                         options={paymentOptions}
-                        defaultValue={record?.paymentMethod ?? 'PIX'}
+                        defaultValue={record?.paymentMethod ?? defaults?.paymentMethod ?? 'PIX'}
                         isRequired
                         onValueChange={handlePaymentChange}
                     />
@@ -220,7 +223,7 @@ export function ExpenseForm({
                                 { value: '', label: 'Sem cartão associado' },
                                 ...cards.map((card) => ({ value: card.id, label: card.name })),
                             ]}
-                            defaultValue={record?.cardId ?? ''}
+                            defaultValue={record?.cardId ?? defaults?.cardId ?? ''}
                         />
                     ) : (
                         <></>

@@ -28,51 +28,40 @@ const sentBodies = (fetch: ReturnType<typeof vi.fn>) =>
     fetch.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string));
 
 describe('BulkCategoryForm', () => {
-    it('previews the selection, then applies it and refreshes', async () => {
+    it('applies the new category to the selection in one step and refreshes', async () => {
         const user = userEvent.setup();
-        const fetch = vi
-            .fn()
-            .mockResolvedValueOnce({ ok: true, json: async () => ({ rows: rows.slice(0, 2), categoryId: 'mercado' }) })
-            .mockResolvedValueOnce({ ok: true, json: async () => ({ count: 2 }) });
+        const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ count: 2 }) });
         vi.stubGlobal('fetch', fetch);
         render(<BulkCategoryForm rows={rows} categories={categories} />);
 
-        const previewButton = screen.getByRole('button', { name: 'Visualizar alterações' }) as HTMLButtonElement;
-        expect(previewButton.disabled).toBe(true);
         await user.click(screen.getByLabelText('Feira'));
         await user.click(screen.getByLabelText('Padaria'));
+        const apply = screen.getByRole('button', { name: 'Alterar 2 despesas' }) as HTMLButtonElement;
+        // Off until a new category is chosen.
+        expect(apply.disabled).toBe(true);
         await chooseOption(user, screen.getByRole('combobox', { name: 'Nova categoria' }), 'Mercado');
-        await user.click(previewButton);
+        expect(apply.disabled).toBe(false);
+        await user.click(apply);
 
-        expect(await screen.findByText('Alterar 2 despesas para Mercado?')).toBeTruthy();
-        expect(refresh).not.toHaveBeenCalled();
-
-        await user.click(screen.getByRole('button', { name: 'Confirmar reclassificação' }));
-        expect(await screen.findByText('Despesas atualizadas.')).toBeTruthy();
-        expect(sentBodies(fetch)).toEqual([
-            { ids: ['e1', 'e2'], categoryId: 'mercado', preview: true },
-            { ids: ['e1', 'e2'], categoryId: 'mercado', preview: false },
-        ]);
+        expect(await screen.findByText('2 despesas atualizadas.')).toBeTruthy();
+        expect(sentBodies(fetch)).toEqual([{ ids: ['e1', 'e2'], categoryId: 'mercado', preview: false }]);
         expect(refresh).toHaveBeenCalled();
         expect((screen.getByLabelText('Feira') as HTMLInputElement).checked).toBe(false);
-        expect(screen.queryByText(/Alterar 2 despesas/)).toBeNull();
+        expect((screen.getByRole('button', { name: 'Alterar' }) as HTMLButtonElement).disabled).toBe(true);
     });
 
-    it('drops a stale preview when the selection changes, and sends null to clear categories', async () => {
+    it('needs a selection, and sends null for "Sem categoria"', async () => {
         const user = userEvent.setup();
-        const fetch = vi
-            .fn()
-            .mockResolvedValue({ ok: true, json: async () => ({ rows: [rows[2]], categoryId: null }) });
+        const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ count: 1 }) });
         vi.stubGlobal('fetch', fetch);
         render(<BulkCategoryForm rows={rows} categories={categories} />);
 
+        await chooseOption(user, screen.getByRole('combobox', { name: 'Nova categoria' }), 'Sem categoria');
+        expect((screen.getByRole('button', { name: 'Alterar' }) as HTMLButtonElement).disabled).toBe(true);
         await user.click(screen.getByLabelText('Cinema'));
-        await user.click(screen.getByRole('button', { name: 'Visualizar alterações' }));
-        expect(await screen.findByText('Alterar 1 despesa para Sem categoria?')).toBeTruthy();
-        expect(sentBodies(fetch)[0]).toEqual({ ids: ['e3'], categoryId: null, preview: true });
-
-        await user.click(screen.getByLabelText('Feira'));
-        expect(screen.queryByRole('button', { name: 'Confirmar reclassificação' })).toBeNull();
+        await user.click(screen.getByRole('button', { name: 'Alterar' }));
+        expect(await screen.findByText('1 despesa atualizada.')).toBeTruthy();
+        expect(sentBodies(fetch)[0]).toEqual({ ids: ['e3'], categoryId: null, preview: false });
     });
 
     it('shows a generic error when the request fails', async () => {
@@ -83,7 +72,8 @@ describe('BulkCategoryForm', () => {
         );
         render(<BulkCategoryForm rows={rows} categories={categories} />);
         await user.click(screen.getByLabelText('Feira'));
-        await user.click(screen.getByRole('button', { name: 'Visualizar alterações' }));
+        await chooseOption(user, screen.getByRole('combobox', { name: 'Nova categoria' }), 'Lazer');
+        await user.click(screen.getByRole('button', { name: 'Alterar' }));
         expect(await screen.findByText('Não foi possível reclassificar as despesas.')).toBeTruthy();
     });
 });

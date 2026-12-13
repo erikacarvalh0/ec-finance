@@ -35,7 +35,12 @@ test('income actions confirm archive and restore without deleting records', asyn
         const row = page.getByRole('row').filter({ hasText: 'Projeto teste' });
         await row.getByRole('button', { name: 'Ações de Projeto teste' }).click();
         await page.getByRole('button', { name: 'Editar entrada', exact: true }).click();
-        await expect(page.getByRole('dialog', { name: 'Editar entrada' })).toBeVisible();
+        const editDialog = page.getByRole('dialog', { name: 'Editar entrada' });
+        await expect(editDialog).toBeVisible();
+        // The save button keeps its background on hover (it used to turn transparent, white on white).
+        const save = editDialog.locator('button[type="submit"]');
+        await save.hover();
+        await expect(save).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog', { name: 'Editar entrada' })).toHaveCount(0);
         await row.getByRole('button', { name: 'Ações de Projeto teste' }).click();

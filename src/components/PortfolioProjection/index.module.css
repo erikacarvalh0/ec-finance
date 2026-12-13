@@ -12,26 +12,34 @@
     align-items: end;
     margin-block: 16px;
 }
-.editor {
+.editorPick {
+    margin-bottom: var(--finance-space-24);
+}
+.editorForm {
+    display: grid;
+    gap: var(--finance-space-24);
+}
+.editorFlows {
     display: grid;
     gap: var(--finance-space-16);
+    padding-top: var(--finance-space-16);
+    border-top: 1px solid var(--finance-color-border);
+
+    & h3 {
+        margin: 0;
+        font-size: var(--finance-font-16);
+    }
 }
-.editor form {
-    display: grid;
-    gap: var(--finance-space-8);
-    justify-items: start;
+.editorFlowsHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--finance-space-16);
 }
-.editor form > .controls {
-    width: 100%;
-}
-.editor fieldset {
-    border: 0;
-    padding: 0;
-    margin: 0;
-}
-.editor h3 {
-    margin: var(--finance-space-8) 0 0;
-    font-size: var(--finance-font-16);
+.editorFlow {
+    --fields-columns: 3;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    align-items: end;
 }
 .panel svg {
     width: 100%;

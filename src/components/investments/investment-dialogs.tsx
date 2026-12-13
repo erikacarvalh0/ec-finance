@@ -221,7 +221,7 @@ export function InvestmentDialog({
                 validate={validateName}
                 customClass={kit.wide}
             />
-            {investment ? <></> : <MoneyInput name="amount" label="Valor aplicado (R$)" validate={validatePositive} />}
+            {investment ? <></> : <MoneyInput name="amount" label="Valor aplicado" validate={validatePositive} />}
             <DsSelect
                 name="type"
                 label="Tipo"
@@ -329,7 +329,7 @@ export function SnapshotDialog({
         >
             <MoneyInput
                 name="amount"
-                label="Saldo (R$)"
+                label="Saldo"
                 defaultValueInCents={snapshot?.amountInCents}
                 validate={validateBalance}
             />
@@ -396,7 +396,7 @@ export function CashflowDialog({
                 ]}
                 isRequired
             />
-            <MoneyInput name="amount" label="Valor (R$)" validate={validatePositive} />
+            <MoneyInput name="amount" label="Valor" validate={validatePositive} />
             <DatePicker
                 name="occurredAt"
                 label="Data da movimentação"

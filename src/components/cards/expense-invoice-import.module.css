@@ -1,0 +1,4 @@
+.import {
+    display: grid;
+    gap: var(--finance-space-24);
+}

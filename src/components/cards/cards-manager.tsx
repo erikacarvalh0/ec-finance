@@ -107,7 +107,7 @@ export function CardsManager({
                     apply(cardId);
                 }}
             >
-                <MonthField label="Competência" value={period} onChange={setPeriod} required />
+                <MonthField label="Mês de referência" value={period} onChange={setPeriod} required />
                 <Select
                     name="cardId"
                     label="Cartão"
@@ -274,7 +274,12 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
                     creditLimitInCents: limit ? (parseReaisToCents(limit)?.toString() ?? null) : null,
                 }),
             });
-            if (!res.ok) throw Error();
+            if (!res.ok) {
+                // A 409 explains itself (e.g. a cycle that can't change once the card has purchases).
+                const body =
+                    res.status === 409 ? ((await res.json().catch(() => null)) as { error?: string } | null) : null;
+                throw Error(body?.error ?? '');
+            }
             if (!card) {
                 const { card: created } = (await res.json()) as { card: Card };
                 pushCards([{ ...created, estimate: null }]);
@@ -283,8 +288,8 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
             confirmation.confirm('Cartão salvo.');
             refreshServerData(router);
             close();
-        } catch {
-            setError('Não foi possível salvar o cartão.');
+        } catch (failure) {
+            setError((failure instanceof Error && failure.message) || 'Não foi possível salvar o cartão.');
         } finally {
             saving.current = false;
             setBusy(false);
@@ -345,7 +350,7 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
                     />
                     <MoneyInput
                         name="limit"
-                        label="Limite informado (R$)"
+                        label="Limite informado"
                         defaultValueInCents={card?.creditLimitInCents}
                         isRequired={false}
                         validate={validateLimit}

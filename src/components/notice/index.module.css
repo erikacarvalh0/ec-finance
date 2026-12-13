@@ -1,0 +1,24 @@
+.notice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--finance-space-12);
+    padding: var(--finance-space-16) var(--finance-space-20);
+    border: 1px solid var(--finance-color-856000);
+    border-radius: var(--finance-space-8);
+    background: var(--finance-color-fff2cd);
+    color: var(--finance-color-856000);
+    font-size: var(--finance-font-14);
+    line-height: 20px;
+
+    & svg {
+        flex: none;
+        margin-top: 0;
+    }
+    & p {
+        margin: 0;
+    }
+    & a {
+        color: inherit;
+        font-weight: 600;
+    }
+}

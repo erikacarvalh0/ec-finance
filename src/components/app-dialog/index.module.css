@@ -1,5 +1,17 @@
 /* Shared look for ECDS dialogs: width, scrolling, close button and icon tile. */
 .root {
+    /*
+     * A dialog opened from a table's "…" menu renders inside the cell and
+     * would inherit its text style (end-aligned, 12px, no wrapping).
+     */
+    text-align: start;
+    white-space: normal;
+    font-size: var(--finance-font-16);
+    font-weight: 400;
+    line-height: normal;
+    letter-spacing: normal;
+    text-transform: none;
+
     & :global(.dialog) {
         box-sizing: border-box;
         max-width: calc(100vw - 32px);

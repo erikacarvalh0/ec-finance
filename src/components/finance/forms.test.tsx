@@ -25,7 +25,7 @@ describe('finance forms', () => {
         render(<ExpenseForm />);
 
         expect(screen.getByLabelText('Descrição')).toBeTruthy();
-        expect(screen.getByLabelText('Valor (R$)')).toBeTruthy();
+        expect(screen.getByLabelText('Valor')).toBeTruthy();
         expect(screen.getByLabelText('Forma de pagamento')).toBeTruthy();
         expect(screen.getByLabelText('Tipo')).toBeTruthy();
         expect((screen.getByLabelText('Data') as HTMLInputElement).value).toBe(

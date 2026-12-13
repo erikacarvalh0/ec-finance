@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AppDialog } from '@/components/app-dialog';
 import { DataTable } from '@/components/data-table';
 import { Button } from '@/components/ecds-v1/compat';
@@ -66,24 +66,51 @@ async function readInvoice(file: File, period: string, closingDay: number): Prom
     }
 }
 
+/** The invoice page's "Importar fatura" button and its dialog. */
+export function InvoiceImport({ cardId, period, closingDay }: { cardId: string; period: string; closingDay: number }) {
+    const [open, setOpen] = useState(false);
+    const [busy, setBusy] = useState(false);
+
+    return (
+        <>
+            <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
+                Importar fatura
+            </Button>
+            {open && (
+                <AppDialog title="Importar fatura do Nubank" size="lg" onClose={() => setOpen(false)} busy={busy}>
+                    <InvoiceImportPanel cardId={cardId} period={period} closingDay={closingDay} onBusy={setBusy} />
+                </AppDialog>
+            )}
+        </>
+    );
+}
+
 /**
  * Imports a Nubank invoice (the PDF or an exported CSV) into one card's invoice.
  * Only the parsed lines are sent, first to the preview (nothing saved), then,
- * after the user confirms, to the import.
+ * after the user confirms, to the import. Used in the invoice page's dialog and
+ * in the "Nova despesa" dialog.
  */
-export function InvoiceImport({ cardId, period, closingDay }: { cardId: string; period: string; closingDay: number }) {
-    const [open, setOpen] = useState(false);
+export function InvoiceImportPanel({
+    cardId,
+    period,
+    closingDay,
+    onBusy,
+    onImported,
+}: {
+    cardId: string;
+    period: string;
+    closingDay: number;
+    /** Reports reading/saving, so the dialog stays open meanwhile. */
+    onBusy?: (busy: boolean) => void;
+    /** Called with the confirmation message after an import. */
+    onImported?: (message: string) => void;
+}) {
     const [preview, setPreview] = useState<Preview | null>(null);
     const reading = useSubmitAction();
     const saving = useSubmitAction();
     const busy = reading.pending || saving.pending;
-
-    function close() {
-        setOpen(false);
-        setPreview(null);
-        reading.clear();
-        saving.clear();
-    }
+    useEffect(() => onBusy?.(busy), [busy, onBusy]);
 
     async function readFile(file: File | undefined) {
         setPreview(null);
@@ -132,132 +159,112 @@ export function InvoiceImport({ cardId, period, closingDay }: { cardId: string; 
             });
             const { importedCount } = (await response.json()) as { importedCount: number };
             setPreview(null);
-            return importedCount === 1 ? '1 lançamento importado.' : `${importedCount} lançamentos importados.`;
+            const message =
+                importedCount === 1 ? '1 lançamento importado.' : `${importedCount} lançamentos importados.`;
+            onImported?.(message);
+            return message;
         });
     }
 
     return (
-        <>
-            <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
-                Importar fatura
-            </Button>
-            {open && (
-                <AppDialog title="Importar fatura do Nubank" size="lg" onClose={close} busy={busy}>
-                    <div className={styles.import}>
-                        <p>
-                            Escolha o PDF da fatura do Nubank (o que chega por e-mail ou é baixado no app) ou o CSV
-                            exportado. O arquivo só é lido para montar a prévia e não fica guardado; nada é salvo antes
-                            de você confirmar.
+        <div className={styles.import}>
+            <p>
+                Escolha o PDF da fatura do Nubank (o que chega por e-mail ou é baixado no app) ou o CSV exportado. O
+                arquivo só é lido para montar a prévia e não fica guardado; nada é salvo antes de você confirmar.
+            </p>
+            <FileInput
+                label="Arquivo da fatura (PDF ou CSV)"
+                accept=".pdf,application/pdf,.csv,text/csv"
+                disabled={busy}
+                onFile={(file) => void readFile(file)}
+            />
+            {reading.pending && <p role="status">Lendo o arquivo…</p>}
+            <p role="alert">{reading.error || saving.error}</p>
+            <FormFeedback message={saving.success} />
+            {preview && (
+                <>
+                    <p className={styles.summary}>
+                        {fresh.length} novo(s) · {count('DUPLICATE')} já importado(s)
+                        {count('CONFLICT') > 0 && ` · ${count('CONFLICT')} em conflito`} · {preview.skipped.length}{' '}
+                        ignorado(s)
+                    </p>
+                    {statement?.totalInCents &&
+                        (statement.totalInCents === statement.readTotalInCents ? (
+                            <p className={styles.check}>
+                                Conferido: os lançamentos somam {formatCurrency(BigInt(statement.totalInCents))}, o
+                                total da fatura.
+                            </p>
+                        ) : (
+                            <p className={styles.warning}>
+                                Os lançamentos lidos somam {formatCurrency(BigInt(statement.readTotalInCents))}, mas a
+                                fatura diz {formatCurrency(BigInt(statement.totalInCents))}. Confira a lista antes de
+                                importar.
+                            </p>
+                        ))}
+                    {pdfClosingDay !== null && pdfClosingDay !== closingDay && (
+                        <p className={styles.warning}>
+                            A fatura do PDF fecha no dia {pdfClosingDay}, mas este cartão está com fechamento no dia{' '}
+                            {closingDay}. Ajuste o cartão para os lançamentos caírem na fatura certa.
                         </p>
-                        <FileInput
-                            label="Arquivo da fatura (PDF ou CSV)"
-                            accept=".pdf,application/pdf,.csv,text/csv"
-                            disabled={busy}
-                            onFile={(file) => void readFile(file)}
-                        />
-                        {reading.pending && <p role="status">Lendo o arquivo…</p>}
-                        <p role="alert">{reading.error || saving.error}</p>
-                        <FormFeedback message={saving.success} />
-                        {preview && (
-                            <>
-                                <p className={styles.summary}>
-                                    {fresh.length} novo(s) · {count('DUPLICATE')} já importado(s)
-                                    {count('CONFLICT') > 0 && ` · ${count('CONFLICT')} em conflito`} ·{' '}
-                                    {preview.skipped.length} ignorado(s)
-                                </p>
-                                {statement?.totalInCents &&
-                                    (statement.totalInCents === statement.readTotalInCents ? (
-                                        <p className={styles.check}>
-                                            Conferido: os lançamentos somam{' '}
-                                            {formatCurrency(BigInt(statement.totalInCents))}, o total da fatura.
-                                        </p>
-                                    ) : (
-                                        <p className={styles.warning}>
-                                            Os lançamentos lidos somam{' '}
-                                            {formatCurrency(BigInt(statement.readTotalInCents))}, mas a fatura diz{' '}
-                                            {formatCurrency(BigInt(statement.totalInCents))}. Confira a lista antes de
-                                            importar.
-                                        </p>
+                    )}
+                    {outside > 0 && (
+                        <p className={styles.warning}>
+                            {outside} lançamento(s) novo(s) não cai(em) na fatura de {formatMonth(period)} e vai(ão)
+                            aparecer em outra fatura deste cartão.
+                        </p>
+                    )}
+                    {preview.rows.length > 0 && (
+                        <div className={styles.table}>
+                            <DataTable label="Lançamentos encontrados no arquivo">
+                                <thead>
+                                    <tr>
+                                        <th>Data</th>
+                                        <th>Descrição</th>
+                                        <th data-align="end">Valor</th>
+                                        <th>Situação</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {preview.rows.map((row) => (
+                                        <tr key={row.providerTransactionId}>
+                                            <td>{day(row.date)}</td>
+                                            <td>{row.description}</td>
+                                            <td data-align="end">{formatCurrency(BigInt(row.amountInCents))}</td>
+                                            <td>
+                                                {STATUS_LABELS[preview.status.get(row.providerTransactionId) ?? 'NEW']}
+                                            </td>
+                                        </tr>
                                     ))}
-                                {pdfClosingDay !== null && pdfClosingDay !== closingDay && (
-                                    <p className={styles.warning}>
-                                        A fatura do PDF fecha no dia {pdfClosingDay}, mas este cartão está com
-                                        fechamento no dia {closingDay}. Ajuste o cartão para os lançamentos caírem na
-                                        fatura certa.
-                                    </p>
-                                )}
-                                {outside > 0 && (
-                                    <p className={styles.warning}>
-                                        {outside} lançamento(s) novo(s) não cai(em) na fatura de {formatMonth(period)} e
-                                        vai(ão) aparecer em outra fatura deste cartão.
-                                    </p>
-                                )}
-                                {preview.rows.length > 0 && (
-                                    <div className={styles.table}>
-                                        <DataTable label="Lançamentos encontrados no arquivo">
-                                            <thead>
-                                                <tr>
-                                                    <th>Data</th>
-                                                    <th>Descrição</th>
-                                                    <th data-align="end">Valor</th>
-                                                    <th>Situação</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                {preview.rows.map((row) => (
-                                                    <tr key={row.providerTransactionId}>
-                                                        <td>{day(row.date)}</td>
-                                                        <td>{row.description}</td>
-                                                        <td data-align="end">
-                                                            {formatCurrency(BigInt(row.amountInCents))}
-                                                        </td>
-                                                        <td>
-                                                            {
-                                                                STATUS_LABELS[
-                                                                    preview.status.get(row.providerTransactionId) ??
-                                                                        'NEW'
-                                                                ]
-                                                            }
-                                                        </td>
-                                                    </tr>
-                                                ))}
-                                            </tbody>
-                                        </DataTable>
-                                    </div>
-                                )}
-                                {preview.skipped.length > 0 && (
-                                    <details>
-                                        <summary>Linhas ignoradas ({preview.skipped.length})</summary>
-                                        <ul>
-                                            {preview.skipped.map((s) => (
-                                                <li key={s.line}>
-                                                    Linha {s.line}: {s.description}. {s.reason}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </details>
-                                )}
-                                {count('CONFLICT') > 0 && (
-                                    <p className={styles.warning}>
-                                        Lançamentos em conflito já foram importados com outros dados e ficam de fora.
-                                    </p>
-                                )}
-                                <Button
-                                    type="button"
-                                    disabled={busy || fresh.length === 0}
-                                    onClick={() => void confirm()}
-                                >
-                                    {fresh.length === 0
-                                        ? 'Nada novo para importar'
-                                        : fresh.length === 1
-                                          ? 'Importar 1 lançamento'
-                                          : `Importar ${fresh.length} lançamentos`}
-                                </Button>
-                            </>
-                        )}
-                    </div>
-                </AppDialog>
+                                </tbody>
+                            </DataTable>
+                        </div>
+                    )}
+                    {preview.skipped.length > 0 && (
+                        <details>
+                            <summary>Linhas ignoradas ({preview.skipped.length})</summary>
+                            <ul>
+                                {preview.skipped.map((s) => (
+                                    <li key={s.line}>
+                                        Linha {s.line}: {s.description}. {s.reason}
+                                    </li>
+                                ))}
+                            </ul>
+                        </details>
+                    )}
+                    {count('CONFLICT') > 0 && (
+                        <p className={styles.warning}>
+                            Lançamentos em conflito já foram importados com outros dados e ficam de fora.
+                        </p>
+                    )}
+                    <Button type="button" disabled={busy || fresh.length === 0} onClick={() => void confirm()}>
+                        {fresh.length === 0
+                            ? 'Nada novo para importar'
+                            : fresh.length === 1
+                              ? 'Importar 1 lançamento'
+                              : `Importar ${fresh.length} lançamentos`}
+                    </Button>
+                </>
             )}
-        </>
+        </div>
     );
 }

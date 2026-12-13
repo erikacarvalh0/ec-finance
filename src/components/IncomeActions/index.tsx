@@ -56,6 +56,7 @@ export function IncomeActions({
     return (
         <div className={styles.actions}>
             <div
+                className={styles.trigger}
                 onClick={(event) => {
                     const button = event.currentTarget.querySelector('button');
                     if (button) trigger.current = button;
