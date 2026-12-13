@@ -89,13 +89,13 @@ test('reclassifies several expenses of the month at once', async ({ page, seed }
     const form = page.getByRole('region', { name: 'Reclassificação em massa' });
     await form.getByLabel('Feira').check();
     await form.getByLabel('Padaria').check();
+    const scrollBefore = await page.evaluate(() => document.documentElement.scrollHeight);
     await form.getByRole('combobox', { name: 'Nova categoria' }).click();
+    // The list floats over the page: opening it does not make the page longer (sidebar stays put).
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(scrollBefore);
     await page.getByRole('option', { name: 'Mercado' }).click();
-    await form.getByRole('button', { name: 'Visualizar alterações' }).click();
-
-    await expect(form.getByText('Alterar 2 despesas para Mercado?')).toBeVisible();
-    await form.getByRole('button', { name: 'Confirmar reclassificação' }).click();
-    await expect(form.getByText('Despesas atualizadas.')).toBeVisible();
+    await form.getByRole('button', { name: 'Alterar 2 despesas' }).click();
+    await expect(page.getByText('2 despesas atualizadas.')).toBeVisible();
 
     const saved = await seed.prisma.expense.findMany({
         where: { userId: seed.userId },

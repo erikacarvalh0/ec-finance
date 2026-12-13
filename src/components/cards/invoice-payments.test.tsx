@@ -62,7 +62,7 @@ describe('invoice payments', () => {
         const user = userEvent.setup();
         renderPayments('77640');
         const dialog = await openDialog(user);
-        expect((within(dialog).getByLabelText('Valor pago (R$)') as HTMLInputElement).value).toBe('776,40');
+        expect((within(dialog).getByLabelText('Valor pago') as HTMLInputElement).value).toBe('R$ 776,40');
     });
 
     it('hides the register button once the invoice is paid', () => {
@@ -77,7 +77,7 @@ describe('invoice payments', () => {
         vi.stubGlobal('crypto', { randomUUID: () => 'unique-payment-key' });
         renderPayments();
         const dialog = await openDialog(user);
-        const amount = within(dialog).getByLabelText('Valor pago (R$)');
+        const amount = within(dialog).getByLabelText('Valor pago');
         await user.clear(amount);
         await user.type(amount, '3550');
         await user.click(within(dialog).getByRole('button', { name: 'Registrar pagamento' }));
@@ -105,7 +105,7 @@ describe('invoice payments', () => {
         vi.stubGlobal('fetch', fetchMock);
         renderPayments();
         const dialog = await openDialog(user);
-        const amount = within(dialog).getByLabelText('Valor pago (R$)');
+        const amount = within(dialog).getByLabelText('Valor pago');
         await user.clear(amount);
         await user.type(amount, '10100');
         await user.tab();

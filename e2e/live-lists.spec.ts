@@ -68,7 +68,7 @@ test('income: the new entry shows up in the history', async ({ page, context }) 
         .click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Descrição').fill('Salário ao vivo');
-    await dialog.getByLabel('Valor (R$)').fill('3500,00');
+    await dialog.getByLabel('Valor', { exact: true }).fill('3500,00');
     await dialog.getByLabel('Data da entrada').fill(today());
     await dialog.getByRole('combobox', { name: 'Tipo' }).click();
     await page.getByRole('option', { name: 'Salário' }).click();
@@ -83,7 +83,7 @@ test('investment: new investment, valuation and movement show up', async ({ page
     await page.getByRole('button', { name: 'Novo investimento' }).click();
     const dialog = page.getByRole('dialog', { name: 'Novo investimento' });
     await dialog.getByLabel('Descrição').fill('CDB ao vivo');
-    await dialog.getByLabel('Valor aplicado (R$)').fill('100000');
+    await dialog.getByLabel('Valor aplicado', { exact: true }).fill('100000');
     await dialog.getByRole('combobox', { name: 'Tipo' }).click();
     await page.getByRole('option', { name: 'Renda Fixa' }).click();
     await dialog.getByRole('button', { name: 'Cadastrar investimento' }).click();
@@ -100,17 +100,17 @@ test('investment: new investment, valuation and movement show up', async ({ page
     await page.goto(`/investments/${investment.id}`);
     await blockRefreshes(page);
     const balances = page.getByRole('region', { name: 'Saldos registrados' });
-    await page.getByRole('button', { name: 'Atualizar saldo' }).click();
+    await page.getByRole('button', { name: 'Atualizar saldo' }).first().click();
     const snapshotDialog = page.getByRole('dialog', { name: 'Atualizar saldo' });
-    await snapshotDialog.getByLabel('Saldo (R$)').fill('61234');
+    await snapshotDialog.getByLabel('Saldo', { exact: true }).fill('61234');
     await snapshotDialog.getByLabel('Data do saldo').fill('15/02/2026');
     await snapshotDialog.getByRole('button', { name: 'Registrar saldo' }).click();
     await expect(balances.locator('tbody tr')).toHaveCount(2);
     await expect(balances.locator('tbody tr').first()).toContainText(/R\$\s612,34/);
 
-    await page.getByRole('button', { name: 'Registrar movimentação' }).click();
+    await page.getByRole('button', { name: 'Registrar movimentação' }).first().click();
     const cashflowDialog = page.getByRole('dialog', { name: 'Registrar movimentação' });
-    await cashflowDialog.getByLabel('Valor (R$)').fill('7500');
+    await cashflowDialog.getByLabel('Valor', { exact: true }).fill('7500');
     await cashflowDialog.getByRole('button', { name: 'Registrar movimentação' }).click();
     await expect(page.getByRole('region', { name: 'Aportes e resgates' }).locator('tbody tr')).toHaveText([
         /Aporte\s*R\$\s75,00/,

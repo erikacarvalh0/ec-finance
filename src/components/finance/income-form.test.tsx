@@ -42,7 +42,7 @@ const record: IncomeRecord = {
 
 async function fillIncome(user: ReturnType<typeof userEvent.setup>) {
     await user.type(screen.getByLabelText('Descrição'), 'Projeto');
-    await user.type(screen.getByLabelText('Valor (R$)'), '50000');
+    await user.type(screen.getByLabelText('Valor'), '50000');
     const date = screen.getByLabelText('Data da entrada');
     await user.clear(date);
     await user.type(date, '15/11/2026');
@@ -62,8 +62,8 @@ describe('IncomeForm', () => {
         await chooseOption(user, screen.getByRole('combobox', { name: 'Tipo' }), 'Eventual');
         expect(screen.getByText('Acontece uma única vez.')).toBeTruthy();
 
-        await user.type(screen.getByLabelText('Valor (R$)'), '123456');
-        expect((screen.getByLabelText('Valor (R$)') as HTMLInputElement).value).toBe('1.234,56');
+        await user.type(screen.getByLabelText('Valor'), '123456');
+        expect((screen.getByLabelText('Valor') as HTMLInputElement).value).toBe('R$ 1.234,56');
     });
 
     it('hides the category for a salary', async () => {
@@ -117,7 +117,7 @@ describe('IncomeForm', () => {
         render(<IncomeForm record={record} categories={categories} />);
 
         expect((screen.getByLabelText('Descrição') as HTMLInputElement).value).toBe('Projeto');
-        expect((screen.getByLabelText('Valor (R$)') as HTMLInputElement).value).toBe('400,00');
+        expect((screen.getByLabelText('Valor') as HTMLInputElement).value).toBe('R$ 400,00');
         expect((screen.getByLabelText('Data') as HTMLInputElement).value).toBe('15/11/2026');
         expect(screen.queryByLabelText('Responsável')).toBeNull();
 
@@ -202,7 +202,7 @@ describe('IncomeForm', () => {
         await waitFor(() => expect(updateIncomeAction).toHaveBeenCalledTimes(1));
         expect(updateIncomeAction.mock.calls[0][1]).not.toHaveProperty('effectiveFrom');
 
-        const amount = screen.getByLabelText('Valor (R$)');
+        const amount = screen.getByLabelText('Valor');
         await user.clear(amount);
         await user.type(amount, '50000');
         await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));

@@ -1,6 +1,10 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { SettingsSwitch } from '@/components/SettingsSwitch';
+import { ExpenseInvoiceImport, type ImportCard } from '@/components/cards/expense-invoice-import';
+import { refreshServerData } from '@/components/server-render/watchdog';
 import { AppDialog } from '@/components/app-dialog';
 import { FormFeedback } from '@/components/FormFeedback';
 import { ExpenseForm } from '@/components/ExpenseForm';
@@ -14,14 +18,18 @@ export function ExpenseHeader({
     cards,
 }: {
     categories: Array<{ id: string; name: string }>;
-    cards: Array<{ id: string; name: string }>;
+    cards: ImportCard[];
 }) {
+    const router = useRouter();
     const [open, setOpen] = useState(false);
+    const [importing, setImporting] = useState(false);
+    const [busy, setBusy] = useState(false);
     const [success, setSuccess] = useState('');
     const dirty = useRef(false);
 
     function closeDialog() {
         dirty.current = false;
+        setImporting(false);
         setOpen(false);
     }
 
@@ -47,7 +55,8 @@ export function ExpenseHeader({
                     title="Nova despesa"
                     size="lg"
                     onClose={closeDialog}
-                    isDirty={() => dirty.current}
+                    busy={busy}
+                    isDirty={() => !importing && dirty.current}
                     icon={
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                             <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -55,18 +64,42 @@ export function ExpenseHeader({
                         </svg>
                     }
                 >
-                    <p className={styles.intro}>Registre uma nova despesa no seu controle financeiro.</p>
-                    <ExpenseForm
-                        cards={cards}
-                        categories={categories}
-                        onSuccess={() => {
-                            closeDialog();
-                            setSuccess('Despesa registrada com sucesso.');
-                        }}
-                        onDirty={() => {
-                            dirty.current = true;
-                        }}
-                    />
+                    <p className={styles.intro}>
+                        {importing
+                            ? 'Importe as compras de uma fatura do Nubank (PDF ou CSV) para um cartão.'
+                            : 'Registre uma nova despesa no seu controle financeiro.'}
+                    </p>
+                    <div className={styles.mode}>
+                        <SettingsSwitch
+                            label="Importar fatura"
+                            checked={importing}
+                            disabled={busy}
+                            onChange={setImporting}
+                        />
+                    </div>
+                    {importing ? (
+                        <ExpenseInvoiceImport
+                            cards={cards}
+                            onBusy={setBusy}
+                            onImported={(message) => {
+                                closeDialog();
+                                setSuccess(message);
+                                refreshServerData(router);
+                            }}
+                        />
+                    ) : (
+                        <ExpenseForm
+                            cards={cards}
+                            categories={categories}
+                            onSuccess={() => {
+                                closeDialog();
+                                setSuccess('Despesa registrada com sucesso.');
+                            }}
+                            onDirty={() => {
+                                dirty.current = true;
+                            }}
+                        />
+                    )}
                 </AppDialog>
             )}
             <FormFeedback message={success} />

@@ -20,6 +20,7 @@ import { investmentRowData, loadPortfolio, matchesInvestmentFilters, type Invest
 import { currentDate, currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { PageHeader } from '@/components/page-header';
+import { Notice } from '@/components/notice';
 import { Pagination } from '@/components/pagination';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
@@ -105,6 +106,13 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
     return (
         <>
             <div className={`finance-page ${styles.investments}`}>
+                <Notice>
+                    Esta área ainda está em desenvolvimento. Se encontrar algum problema, mande um email para{' '}
+                    <a href="mailto:hello@erikacarvalho.dev?subject=Finance%20-%20Investimentos">
+                        hello@erikacarvalho.dev
+                    </a>{' '}
+                    com o assunto &quot;Finance - Investimentos&quot;. Agradecemos a colaboração e paciência!
+                </Notice>
                 <PageHeader
                     title="Investimentos"
                     description="Acompanhe sua carteira de investimentos."

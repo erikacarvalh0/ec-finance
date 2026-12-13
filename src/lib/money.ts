@@ -16,11 +16,12 @@ const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' 
 /**
  * Parses a reais amount typed by the user into integer cents.
  * Accepts up to two decimal places with either "," or "." as separator, and
- * the masked form with thousands dots ("1.234,56").
+ * the masked form with thousands dots and currency ("R$ 1.234,56").
  * Returns null when the text is not a valid non-negative amount.
  */
 export function parseReaisToCents(value: string): bigint | null {
-    const trimmed = value.trim();
+    // The money fields show the currency ("R$ 1.234,56").
+    const trimmed = value.trim().replace(/^R\$\s*/, '');
     const match = REAIS_INPUT.exec(GROUPED_REAIS_INPUT.test(trimmed) ? trimmed.replaceAll('.', '') : trimmed);
 
     if (!match) {

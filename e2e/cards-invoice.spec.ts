@@ -149,9 +149,11 @@ test('reconciles an imported invoice and restores the limit after partial and fu
         await page.getByRole('button', { name: 'Registrar pagamento' }).click();
         const dialog = page.getByRole('dialog', { name: 'Registrar pagamento' });
         // Prefilled with the open balance.
-        await expect(dialog.getByLabel('Valor pago (R$)')).toHaveValue(remaining === '0,00' ? '50,00' : '80,00');
-        await dialog.getByLabel('Valor pago (R$)').fill('');
-        await dialog.getByLabel('Valor pago (R$)').pressSequentially(amount.replace(',', ''));
+        await expect(dialog.getByLabel('Valor pago', { exact: true })).toHaveValue(
+            remaining === '0,00' ? 'R$ 50,00' : 'R$ 80,00',
+        );
+        await dialog.getByLabel('Valor pago', { exact: true }).fill('');
+        await dialog.getByLabel('Valor pago', { exact: true }).pressSequentially(amount.replace(',', ''));
         await dialog.getByLabel('Data do pagamento').fill('20/01/2020');
         const response = page.waitForResponse(
             (response) => response.url().endsWith('/2020-01/payments') && response.request().method() === 'POST',
@@ -196,4 +198,21 @@ test('reconciles an imported invoice and restores the limit after partial and fu
     await page.goto('/cards');
     await expect(page.getByText('Uso estimado: R$ 80,00', { exact: true })).toBeVisible();
     await expect(page.getByText('Disponível estimado: R$ 120,00', { exact: true })).toBeVisible();
+});
+
+test('a card filtered to a month without invoices names the card and offers "Nova despesa" on its credit', async ({
+    page,
+    invoice,
+}) => {
+    await page.goto(`/cards?month=2099-06&cardId=${invoice.cardId}`);
+    const invoices = page.getByRole('heading', { name: /^Faturas · / });
+    await expect(invoices).toHaveText('Faturas · junho de 2099 · E2E reconciliation card');
+    await page.getByRole('button', { name: 'Nova despesa' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Nova despesa' });
+    await expect(dialog.getByRole('combobox', { name: 'Forma de pagamento' })).toHaveValue('Crédito');
+    await expect(dialog.getByRole('combobox', { name: /^Cartão/ })).toHaveValue('E2E reconciliation card');
+    await page.goto(`/cards?month=2099-06&cardId=${invoice.cardId}`);
+    await page.getByRole('link', { name: 'Mostrar todos' }).click();
+    await expect(page).toHaveURL(/\/cards\?month=2099-06$/);
+    await expect(page.getByRole('heading', { name: 'Faturas · junho de 2099' })).toBeVisible();
 });

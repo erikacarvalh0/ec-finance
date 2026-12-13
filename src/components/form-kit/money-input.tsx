@@ -5,14 +5,18 @@ import { Input } from '@erikacarvalho/react/Input';
 import { formatReaisInput, maskReaisInput } from '@/lib/money';
 import { validateAmount } from '@/components/ExpenseForm/validation';
 
+/** The field text for a masked amount: "R$ 1.500,00", or empty. */
+const withCurrency = (masked: string) => (masked ? `R$ ${masked}` : '');
+
 /**
  * Money field with the ECDS Input look. It formats as the person types
- * ("1" → "0,01", "150000" → "1.500,00"), so the value is always the masked
- * text that `toCents`/`parseReaisToCents` read back.
+ * ("1" → "R$ 0,01", "150000" → "R$ 1.500,00"), so the value is always the
+ * masked text that `toCents`/`parseReaisToCents` read back. The currency is in
+ * the field, so labels leave out "(R$)".
  */
 export function MoneyInput({
     name,
-    label = 'Valor (R$)',
+    label = 'Valor',
     defaultValueInCents,
     isRequired = true,
     validate = isRequired ? validateAmount : undefined,
@@ -45,7 +49,7 @@ export function MoneyInput({
                 defaultValue={
                     defaultValueInCents === undefined || defaultValueInCents === null || defaultValueInCents === ''
                         ? ''
-                        : formatReaisInput(defaultValueInCents)
+                        : withCurrency(formatReaisInput(defaultValueInCents))
                 }
                 isRequired={isRequired}
                 // The ECDS Input validates the raw keystroke before the mask applies; validate the masked text.
@@ -53,7 +57,7 @@ export function MoneyInput({
                 customClass={customClass}
                 handleOnChange={(event: ChangeEvent<HTMLInputElement>, setValue: (value: string) => void) => {
                     const masked = maskReaisInput(event.target.value);
-                    setValue(masked);
+                    setValue(withCurrency(masked));
                     onValueChange?.(masked);
                 }}
             />

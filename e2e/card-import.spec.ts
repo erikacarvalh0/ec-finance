@@ -160,3 +160,27 @@ test('imports a Nubank PDF invoice with its refund, checked against the total', 
         await cleanup();
     }
 });
+
+test('imports an invoice from the "Nova despesa" dialog', async ({ page, context }) => {
+    const { count, cleanup } = await signedInWithCard(context, 3, 10);
+    try {
+        await page.goto('/expenses');
+        const dialog = page.getByRole('dialog', { name: 'Nova despesa' });
+        await expect(async () => {
+            await page.getByRole('button', { name: 'Nova despesa' }).click();
+            await expect(dialog).toBeVisible({ timeout: 1000 });
+        }).toPass();
+
+        await dialog.getByRole('switch', { name: 'Importar fatura' }).click();
+        await expect(dialog.getByLabel('Descrição')).toBeHidden();
+        await dialog.getByLabel('Arquivo da fatura (PDF ou CSV)').setInputFiles(upload);
+        await expect(dialog.getByText(/^3 novo\(s\)/)).toBeVisible();
+        await dialog.getByRole('button', { name: 'Importar 3 lançamentos' }).click();
+
+        await expect(dialog).toBeHidden();
+        await expect(page.getByText('3 lançamentos importados.')).toBeVisible();
+        expect(await count()).toBe(3);
+    } finally {
+        await cleanup();
+    }
+});
