@@ -84,6 +84,8 @@ test('every page loads and hydrates under the enforced CSP', async ({ page, cont
         }
         await page.goto('/pagina-que-nao-existe');
         await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
+        // Signed in, the app's menu stays.
+        await expect(page.locator('.header__menu-link', { hasText: 'Despesas' })).toBeVisible();
     } finally {
         await db.user.deleteMany({ where: { id: userId } });
         await db.$disconnect();
@@ -98,6 +100,6 @@ test('Google sign-in can leave for accounts.google.com under the CSP', async ({ 
         google = route.request().url();
         return route.fulfill({ status: 200, contentType: 'text/html', body: '<p>Google</p>' });
     });
-    await page.getByRole('button', { name: 'Continue with Google' }).click();
+    await page.getByRole('button', { name: 'Continuar com Google' }).click();
     await expect.poll(() => google).toContain('https://accounts.google.com/');
 });

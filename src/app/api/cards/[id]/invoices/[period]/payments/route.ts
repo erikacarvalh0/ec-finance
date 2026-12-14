@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireCurrentUserId } from '@/lib/auth/require-user';
 import { toErrorResponse } from '@/lib/error-response';
 import { getInvoicePaymentSummary, recordInvoicePayment } from '@/modules/cards/payment-service';
+import { withSerializableRetry } from '@/lib/serializable';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -54,9 +55,10 @@ export async function POST(request: Request, { params }: Context) {
         const { id, period } = await params;
         const input = await request.json();
 
-        const payment = await prisma.$transaction(
-            async (transaction) => recordInvoicePayment(transaction, userId, id, period, input),
-            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        const payment = await withSerializableRetry(() =>
+            prisma.$transaction(async (transaction) => recordInvoicePayment(transaction, userId, id, period, input), {
+                isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+            }),
         );
 
         return Response.json(

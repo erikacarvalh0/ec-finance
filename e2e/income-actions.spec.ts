@@ -35,7 +35,12 @@ test('income actions confirm archive and restore without deleting records', asyn
         const row = page.getByRole('row').filter({ hasText: 'Projeto teste' });
         await row.getByRole('button', { name: 'Ações de Projeto teste' }).click();
         await page.getByRole('button', { name: 'Editar entrada', exact: true }).click();
-        await expect(page.getByRole('dialog', { name: 'Editar entrada' })).toBeVisible();
+        const editDialog = page.getByRole('dialog', { name: 'Editar entrada' });
+        await expect(editDialog).toBeVisible();
+        // The save button keeps its background on hover (it used to turn transparent, white on white).
+        const save = editDialog.locator('button[type="submit"]');
+        await save.hover();
+        await expect(save).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog', { name: 'Editar entrada' })).toHaveCount(0);
         await row.getByRole('button', { name: 'Ações de Projeto teste' }).click();
@@ -62,6 +67,61 @@ test('income actions confirm archive and restore without deleting records', asyn
         await expect(page.getByRole('link', { name: 'Entradas arquivadas' })).toHaveCount(0);
         expect((await db.income.findUniqueOrThrow({ where: { id: income.id } })).archivedAt).toBeNull();
     } finally {
+        await db.income.deleteMany({ where: { userId } });
+        await db.user.deleteMany({ where: { id: userId } });
+        await db.$disconnect();
+    }
+});
+
+test('registers a salary received with a different amount from the incomes page', async ({ page, context }) => {
+    const db = new PrismaClient({
+        datasourceUrl: 'postgresql://postgres:postgres@127.0.0.1:5432/ec_finance_test?schema=public',
+    });
+    const userId = randomUUID();
+    const sessionToken = randomUUID();
+    const now = new Date();
+    const thisMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 5));
+    try {
+        await db.user.create({ data: { id: userId, name: 'Income settle' } });
+        await db.session.create({ data: { userId, sessionToken, expires: new Date(Date.now() + 3600000) } });
+        await context.addCookies([
+            {
+                name: 'authjs.session-token',
+                value: sessionToken,
+                url: 'http://127.0.0.1:3100',
+                httpOnly: true,
+                sameSite: 'Lax',
+            },
+        ]);
+        const income = await db.income.create({
+            data: {
+                userId,
+                type: 'SALARY',
+                amountInCents: BigInt(480000),
+                description: 'Salário E2E',
+                date: thisMonth,
+            },
+        });
+        await page.goto('/incomes');
+        const total = page.locator('article').filter({ hasText: 'Total do mês' });
+        await expect(total).toContainText('4.800,00');
+
+        const row = page.getByRole('row').filter({ hasText: 'Salário E2E' });
+        await row.getByRole('button', { name: 'Ações de Salário E2E' }).click();
+        await page.getByRole('button', { name: 'Registrar recebimento', exact: true }).click();
+        const dialog = page.getByRole('dialog', { name: 'Registrar recebimento: Salário E2E' });
+        const amount = dialog.getByLabel('Valor recebido');
+        await amount.fill('');
+        await amount.pressSequentially('482000');
+        await dialog.getByRole('button', { name: 'Salvar' }).click();
+
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(total).toContainText('4.820,00');
+        const occurrence = await db.incomeOccurrence.findFirstOrThrow({ where: { incomeId: income.id } });
+        expect(occurrence.status).toBe('SETTLED');
+        expect(occurrence.actualAmountInCents).toBe(BigInt(482000));
+    } finally {
+        await db.incomeOccurrence.deleteMany({ where: { userId } });
         await db.income.deleteMany({ where: { userId } });
         await db.user.deleteMany({ where: { id: userId } });
         await db.$disconnect();

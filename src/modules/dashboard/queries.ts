@@ -2,16 +2,16 @@ import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
 import { getCategoryBudgetReport } from '@/modules/budgets/service';
 import { listManagedCategories } from '@/modules/categories/management';
-import { getDashboardCardPurchases } from '@/modules/finance/dashboard-previews';
-import { getMonthlyFixedExpenses } from '@/modules/finance/monthly';
+import { previewFixedExpenses, summarizeCardPurchases } from '@/modules/finance/dashboard-previews';
 import { getUserCashflowForecast } from '@/modules/forecast/repository';
-import { getFinancialIndicators } from '@/modules/reports/financial-indicators';
-import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
+import { getUserLedger } from '@/modules/ledger/repository';
+import { summarizeLedgerIndicators } from '@/modules/reports/financial-indicators';
 
 /**
  * Dashboard data loaders. Each one is wrapped in React `cache`, so sections
  * that stream independently (and may need the same data) share one query per
  * request. Arguments are primitives because `cache` compares them by identity.
+ * Every figure of the selected month comes from its ledger (see modules/ledger).
  */
 
 export type DashboardScope = { userId: string; year: number; month: number };
@@ -24,13 +24,28 @@ export function periodKey(year: number, month: number): string {
     return `${year}-${String(month).padStart(2, '0')}`;
 }
 
-export const loadFixedExpenses = cache((userId: string, year: number, month: number) =>
-    getMonthlyFixedExpenses(prisma, userId, year, month),
+/** Every income and expense of the selected month, on a cash basis. */
+export const loadLedgerMonth = cache(async (userId: string, year: number, month: number) => {
+    const [ledger] = await getUserLedger(prisma, userId, monthStart(year, month), 1);
+    return ledger;
+});
+
+const loadCardNames = cache((userId: string) =>
+    prisma.creditCard.findMany({ where: { userId }, select: { id: true, name: true } }),
 );
 
-export const loadCardPurchases = cache((userId: string, year: number, month: number) =>
-    getDashboardCardPurchases(prisma, userId, monthStart(year, month)),
+const loadCategoryColors = cache((userId: string) =>
+    prisma.category.findMany({ where: { userId }, select: { id: true, name: true, color: true, type: true } }),
 );
+
+export const loadFixedExpenses = cache(async (userId: string, year: number, month: number) =>
+    previewFixedExpenses((await loadLedgerMonth(userId, year, month)).expenses),
+);
+
+export const loadCardPurchases = cache(async (userId: string, year: number, month: number) => {
+    const [ledger, cards] = await Promise.all([loadLedgerMonth(userId, year, month), loadCardNames(userId)]);
+    return summarizeCardPurchases(ledger.expenses, cards);
+});
 
 export const loadForecast = cache((userId: string, year: number, month: number) =>
     getUserCashflowForecast(prisma, userId, monthStart(year, month), 6),
@@ -47,10 +62,7 @@ export const loadBudgetReport = cache((userId: string, year: number, month: numb
 
 export const loadCategoryMetadata = cache((userId: string) => listManagedCategories(prisma, userId));
 
-export const loadIndicators = cache((userId: string, year: number, month: number) =>
-    getFinancialIndicators(prisma, userId, monthStart(year, month)),
-);
-
-export const loadRecordedMonth = cache((userId: string, year: number, month: number) =>
-    getUserMonthlyCashflowReport(prisma, userId, monthStart(year, month), 1),
-);
+export const loadIndicators = cache(async (userId: string, year: number, month: number) => {
+    const [ledger, categories] = await Promise.all([loadLedgerMonth(userId, year, month), loadCategoryColors(userId)]);
+    return summarizeLedgerIndicators(ledger, categories);
+});

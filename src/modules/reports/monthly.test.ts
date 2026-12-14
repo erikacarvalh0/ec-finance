@@ -1,98 +1,86 @@
-import { describe, expect, it, vi } from 'vitest';
-import { summarizeRecordedCashflow, getUserMonthlyCashflowReport } from './monthly';
+import { describe, expect, it } from 'vitest';
+import { fakeLedgerDatabase } from '@/modules/ledger/testing';
+import { getUserMonthlyCashflowReport } from './monthly';
 
-describe('recorded cashflow reports', () => {
-    it('sums recorded income and expenses by UTC month without projecting recurring records', () => {
-        const result = summarizeRecordedCashflow(
-            new Date('2026-11-01T00:00:00Z'),
-            3,
-            [
-                { amountInCents: BigInt(20000), date: new Date('2026-11-15T00:00:00Z') },
-                { amountInCents: BigInt(10000), date: new Date('2026-12-02T00:00:00Z') },
+const d = (value: string) => new Date(value + 'T00:00:00.000Z');
+
+describe('monthly cashflow report', () => {
+    it('reports the ledger totals of each month', async () => {
+        const database = fakeLedgerDatabase({
+            income: [
+                {
+                    id: 'i1',
+                    description: null,
+                    amountInCents: BigInt(20000),
+                    type: 'SALARY',
+                    date: d('2026-10-05'),
+                    createdAt: d('2026-10-05'),
+                    endsOn: null,
+                    categoryId: null,
+                },
             ],
-            [
-                { amountInCents: BigInt(6500), date: new Date('2026-11-10T00:00:00Z'), linkedTransactionId: null },
-                { amountInCents: BigInt(4500), date: new Date('2026-11-15T00:00:00Z'), linkedTransactionId: 'card-a' },
+            expense: [
+                {
+                    id: 'e1',
+                    description: 'Aluguel',
+                    amountInCents: BigInt(6500),
+                    paymentMethod: 'PIX',
+                    type: 'FIXED',
+                    date: d('2026-10-10'),
+                    createdAt: d('2026-10-10'),
+                    installments: 1,
+                    endsOn: null,
+                    cardId: null,
+                    categoryId: 'home',
+                    source: 'MANUAL',
+                },
             ],
-            [{ amountInCents: BigInt(4500), date: new Date('2026-11-15T00:00:00Z') }],
-        );
-        expect(result.map((month) => [month.incomeInCents, month.expenseInCents, month.netInCents])).toEqual([
-            [BigInt(20000), BigInt(11000), BigInt(9000)],
-            [BigInt(10000), BigInt(0), BigInt(10000)],
-            [BigInt(0), BigInt(0), BigInt(0)],
+        });
+        const report = await getUserMonthlyCashflowReport(database, 'owner-a', d('2026-11-01'), 2);
+        expect(report).toEqual([
+            {
+                period: '2026-11',
+                incomeInCents: BigInt(20000),
+                expenseInCents: BigInt(6500),
+                netInCents: BigInt(13500),
+            },
+            {
+                period: '2026-12',
+                incomeInCents: BigInt(20000),
+                expenseInCents: BigInt(6500),
+                netInCents: BigInt(13500),
+            },
         ]);
-    });
-
-    it('queries only the signed-in user and a bounded period', async () => {
-        const incomeFind = vi.fn().mockResolvedValue([]);
-        const expenseFind = vi.fn().mockResolvedValue([]);
-        const transactionFind = vi.fn().mockResolvedValue([]);
-        const database = {
-            income: { findMany: incomeFind },
-            expense: { findMany: expenseFind },
-            transaction: { findMany: transactionFind },
-        } as unknown as Parameters<typeof getUserMonthlyCashflowReport>[0];
-
-        await getUserMonthlyCashflowReport(database, 'owner-a', new Date('2026-11-01T00:00:00Z'), 6);
-        for (const spy of [incomeFind, expenseFind, transactionFind]) {
-            expect(spy).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    where: expect.objectContaining({ userId: 'owner-a' }),
-                }),
+        for (const model of [database.income, database.expense]) {
+            expect(model.findMany).toHaveBeenCalledWith(
+                expect.objectContaining({ where: expect.objectContaining({ userId: 'owner-a' }) }),
             );
         }
     });
 
-    it('rejects anonymous users and excessive reporting ranges before querying', async () => {
-        const findMany = vi.fn();
-        const database = {
-            income: { findMany },
-            expense: { findMany },
-            transaction: { findMany },
-        } as unknown as Parameters<typeof getUserMonthlyCashflowReport>[0];
-
-        await expect(
-            getUserMonthlyCashflowReport(database, ' ', new Date('2026-11-01T00:00:00Z'), 6),
-        ).rejects.toThrow();
-        await expect(
-            getUserMonthlyCashflowReport(database, 'owner-a', new Date('2026-11-01T00:00:00Z'), 37),
-        ).rejects.toThrow();
-        expect(findMany).not.toHaveBeenCalled();
+    it('leaves incomes out when filtered by category', async () => {
+        const database = fakeLedgerDatabase({
+            income: [
+                {
+                    id: 'i1',
+                    description: null,
+                    amountInCents: BigInt(20000),
+                    type: 'OTHER',
+                    date: d('2026-11-05'),
+                    createdAt: d('2026-11-05'),
+                    endsOn: null,
+                    categoryId: null,
+                },
+            ],
+        });
+        const [month] = await getUserMonthlyCashflowReport(database, 'owner-a', d('2026-11-01'), 1, 'uncategorized');
+        expect(month.incomeInCents).toBe(BigInt(0));
     });
-});
 
-describe('combined financial report filters', () => {
-    it('scopes both queries and counts linked purchases once', async () => {
-        const income = vi.fn().mockResolvedValue([]);
-        const expense = vi.fn().mockResolvedValue([
-            { amountInCents: BigInt(1001), date: new Date('2026-11-05'), linkedTransactionId: 'txn' },
-            { amountInCents: BigInt(502), date: new Date('2026-11-05'), linkedTransactionId: null },
-        ]);
-        const transaction = vi
-            .fn()
-            .mockResolvedValue([{ amountInCents: BigInt(1001), occurredAt: new Date('2026-11-05') }]);
-        const database = {
-            income: { findMany: income },
-            expense: { findMany: expense },
-            transaction: { findMany: transaction },
-        } as unknown as Parameters<typeof getUserMonthlyCashflowReport>[0];
-        const [month] = await getUserMonthlyCashflowReport(
-            database,
-            'owner',
-            new Date('2026-11-01'),
-            1,
-            'category',
-            'card',
-        );
-        expect(income).not.toHaveBeenCalled();
-        for (const query of [expense, transaction]) {
-            expect(query).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    where: expect.objectContaining({ userId: 'owner', categoryId: 'category', cardId: 'card' }),
-                }),
-            );
-        }
-        expect(month.expenseInCents).toBe(BigInt(1503));
-        expect(month.netInCents).toBe(BigInt(-1503));
+    it('rejects anonymous users and excessive ranges before querying', async () => {
+        const database = fakeLedgerDatabase();
+        await expect(getUserMonthlyCashflowReport(database, ' ', d('2026-11-01'), 6)).rejects.toThrow();
+        await expect(getUserMonthlyCashflowReport(database, 'owner-a', d('2026-11-01'), 37)).rejects.toThrow();
+        expect(database.expense.findMany).not.toHaveBeenCalled();
     });
 });

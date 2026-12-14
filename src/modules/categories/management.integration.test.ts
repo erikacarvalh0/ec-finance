@@ -41,14 +41,17 @@ async function seed() {
             categoryId: lazer.id,
         },
     });
-    await prisma.transaction.create({
+    await prisma.expense.create({
         data: {
             userId,
             cardId: card.id,
-            providerTransactionId: randomUUID(),
+            source: 'IMPORTED',
+            externalId: randomUUID(),
             description: 'Show',
             amountInCents: BigInt(12000),
-            occurredAt: new Date('2026-12-01T12:00:00Z'),
+            paymentMethod: 'CREDIT',
+            type: 'VARIABLE',
+            date: new Date('2026-12-01T12:00:00Z'),
             categoryId: lazer.id,
         },
     });
@@ -64,9 +67,9 @@ describe('deleting a category in use', () => {
     it('lists what uses it, newest first', async () => {
         const { userId, lazer } = await seed();
         const usage = await getCategoryUsage(prisma, userId, lazer.id);
-        expect(usage.counts).toEqual({ expenses: 1, incomes: 0, transactions: 1, budgets: 2 });
+        expect(usage.counts).toEqual({ expenses: 2, incomes: 0, budgets: 2 });
         expect(usage.records.map((r) => [r.kind, r.description, r.date])).toEqual([
-            ['transaction', 'Show', '2026-12-01'],
+            ['expense', 'Show', '2026-12-01'],
             ['expense', 'Cinema', '2026-11-20'],
         ]);
     });
@@ -82,8 +85,7 @@ describe('deleting a category in use', () => {
         const { userId, lazer, mercado } = await seed();
         const categories = await manageCategory(prisma, userId, { action: 'delete', id: lazer.id, moveTo: mercado.id });
         expect(categories.map((c) => c.name)).not.toContain('Lazer (teste)');
-        expect(await prisma.expense.count({ where: { userId, categoryId: mercado.id } })).toBe(1);
-        expect(await prisma.transaction.count({ where: { userId, categoryId: mercado.id } })).toBe(1);
+        expect(await prisma.expense.count({ where: { userId, categoryId: mercado.id } })).toBe(2);
         // November moves; December keeps Mercado's own budget.
         const budgets = await prisma.categoryBudget.findMany({
             where: { userId },
@@ -101,7 +103,7 @@ describe('deleting a category in use', () => {
         await expect(
             manageCategory(prisma, userId, { action: 'delete', id: lazer.id, moveTo: salario.id }),
         ).rejects.toThrow('mesmo tipo');
-        expect(await prisma.expense.count({ where: { userId, categoryId: lazer.id } })).toBe(1);
+        expect(await prisma.expense.count({ where: { userId, categoryId: lazer.id } })).toBe(2);
     });
 
     it("refuses another user's category as the target", async () => {

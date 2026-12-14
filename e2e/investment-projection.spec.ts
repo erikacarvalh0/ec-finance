@@ -53,14 +53,22 @@ test('projects an investment from assumptions saved against an earlier balance',
     await panel.getByRole('button', { name: 'Editar premissas' }).click();
     const dialog = page.getByRole('dialog', { name: 'Editar premissas' });
     // Defaults come from the latest recorded balance.
-    await expect(dialog.getByLabel(/^Saldo na data de referência/)).toHaveValue('1000.00');
+    await expect(dialog.getByLabel(/^Saldo na referência/)).toHaveValue(/^(R\$ )?1\.000,00$/);
     await dialog.getByLabel('Taxa esperada (%)').fill('12');
     await dialog.getByRole('button', { name: 'Salvar premissas' }).click();
-    await expect(dialog.getByText('Premissas salvas.')).toBeVisible();
-    await dialog.getByRole('button', { name: 'Fechar' }).click();
-
+    // Saving closes the dialog and redraws the projection with the new rate (IV-05).
+    await expect(dialog).toBeHidden();
+    await expect(panel.getByText('Premissas salvas. A projeção foi atualizada.')).toBeVisible();
     await expect(panel.getByText('Projeção de 1 de 1 investimentos.', { exact: false })).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'Patrimônio projetado' })).toBeVisible();
+    const projected = panel.getByRole('region', { name: 'Indicadores da projeção' });
+    const at12 = await projected.textContent();
+
+    await panel.getByRole('button', { name: 'Editar premissas' }).click();
+    await dialog.getByLabel('Taxa esperada (%)').fill('30');
+    await dialog.getByRole('button', { name: 'Salvar premissas' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(projected).not.toHaveText(at12 ?? '');
 
     // Still projected after a reload: the reference date is in the past.
     await page.reload();
@@ -69,5 +77,17 @@ test('projects an investment from assumptions saved against an earlier balance',
         where: { investmentId: seed.investmentId },
     });
     expect(stored.scenario).toBe('BASE');
-    expect(stored.assumptions).toMatchObject({ initialBalanceInCents: '100000', expectedRate: 12 });
+    expect(stored.assumptions).toMatchObject({ initialBalanceInCents: '100000', expectedRate: 30 });
+});
+
+test('investment dialogs opened from the table keep the form layout', async ({ page, seed }) => {
+    const investment = await seed.prisma.investment.findUniqueOrThrow({ where: { id: seed.investmentId } });
+    await page.goto('/investments');
+    await expect(async () => {
+        await page.getByRole('button', { name: `Ações de ${investment.name}` }).click();
+        await page.getByRole('button', { name: 'Registrar movimentação', exact: true }).last().click({ timeout: 1000 });
+    }).toPass();
+    const dialog = page.getByRole('dialog', { name: 'Registrar movimentação' });
+    // Rendered inside the end-aligned "Ações" cell, it must not inherit its alignment.
+    await expect(dialog.locator('.dialog__body')).toHaveCSS('text-align', 'start');
 });

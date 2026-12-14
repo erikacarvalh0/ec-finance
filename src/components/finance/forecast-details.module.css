@@ -86,6 +86,10 @@
 .forecast-details__scroll td:last-child {
     width: 60%;
 }
+.forecast-details__imported {
+    display: block;
+    color: var(--finance-color-245a9b);
+}
 .forecast-details__overdue {
     display: block;
     color: var(--finance-color-danger-strong);

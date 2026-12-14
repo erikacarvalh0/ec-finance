@@ -3,7 +3,8 @@
     align-items: center;
     gap: var(--finance-space-4);
 
-    & > div button {
+    /* Only the "…" trigger: the dialog renders next to it, inside .actions. */
+    & > .trigger button {
         cursor: pointer;
         min-width: 40px;
         min-height: 40px;
@@ -19,7 +20,7 @@
             outline: 2px solid var(--finance-color-primary);
         }
         &:disabled {
-            opacity: 0.5;
+            color: var(--finance-color-disabled-text);
             cursor: default;
         }
     }

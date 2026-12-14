@@ -26,7 +26,7 @@ it('shows installments only for supported payment methods and places card after 
 
 it('delegates field validation to ECDS and disables invalid submission', async () => {
     render(<ExpenseForm />);
-    const amount = screen.getByLabelText('Valor (R$)') as HTMLInputElement;
+    const amount = screen.getByLabelText('Valor') as HTMLInputElement;
     const form = amount.closest('form')!;
     const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     expect(form.noValidate).toBe(true);
@@ -35,19 +35,22 @@ it('delegates field validation to ECDS and disables invalid submission', async (
     const description = screen.getByLabelText('Descrição');
     fireEvent.change(description, { target: { value: 'Mercado' } });
     fireEvent.blur(description);
+    // The money mask drops what is not a digit, so letters leave the field empty.
     fireEvent.change(amount, { target: { value: 'abc' } });
     fireEvent.blur(amount);
     await waitFor(() => {
+        expect(amount.value).toBe('');
         expect(amount.getAttribute('aria-invalid')).toBe('true');
         const errorId = amount.getAttribute('aria-describedby');
         expect(errorId).toBeTruthy();
-        expect(document.getElementById(errorId!)?.textContent).toContain('duas casas');
+        expect(document.getElementById(errorId!)?.textContent).toMatch(/Campo obrigat/);
         expect(submit.disabled).toBe(true);
     });
 
-    fireEvent.change(amount, { target: { value: '12,50' } });
+    fireEvent.change(amount, { target: { value: '1250' } });
     fireEvent.blur(amount);
     await waitFor(() => {
+        expect(amount.value).toBe('R$ 12,50');
         expect(amount.getAttribute('aria-invalid')).toBe('false');
         expect(amount.hasAttribute('aria-describedby')).toBe(false);
         expect(submit.disabled).toBe(false);
@@ -74,6 +77,7 @@ it('adds the new expense to the history table from the action result, with no pa
             {
                 id: 'expense-new:2026-11',
                 date: '30/11/2026',
+                purchaseDate: '30/11/2026',
                 description: 'Mercado ao vivo',
                 category: 'Sem categoria',
                 paymentMethod: 'Pix',
@@ -93,7 +97,7 @@ it('adds the new expense to the history table from the action result, with no pa
     expect(screen.getByText('Nenhuma despesa registrada.')).toBeTruthy();
 
     const description = screen.getByLabelText('Descrição');
-    const amount = screen.getByLabelText('Valor (R$)');
+    const amount = screen.getByLabelText('Valor');
     fireEvent.change(description, { target: { value: 'Mercado ao vivo' } });
     fireEvent.blur(description);
     fireEvent.change(amount, { target: { value: '12,50' } });

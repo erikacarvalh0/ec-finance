@@ -28,6 +28,29 @@ export const expenseInputSchema = z
         message: 'Only credit purchases can be assigned to a card',
     });
 
+/** A monthly fixed expense may end on a date (inclusive); used when creating and editing. */
+export const expenseWithEndSchema = expenseInputSchema
+    .safeExtend({
+        endsOn: dateSchema.nullable().optional(),
+    })
+    .superRefine((value, ctx) => {
+        if (value.endsOn && (value.type !== 'FIXED' || value.installments > 1)) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['endsOn'],
+                message: 'Only monthly fixed expenses can have an end date',
+            });
+        }
+
+        if (value.endsOn && value.date && value.endsOn < value.date) {
+            ctx.addIssue({
+                code: 'custom',
+                path: ['endsOn'],
+                message: 'End date must not precede the start date',
+            });
+        }
+    });
+
 export const incomeInputSchema = z.discriminatedUnion('type', [
     z.object({
         type: z.literal('SALARY'),

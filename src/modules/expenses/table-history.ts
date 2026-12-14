@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
-import { buildMonthlyForecast, type ForecastExpense } from '../forecast/schedule';
+import type { LedgerExpense } from '@/modules/ledger/build';
+import { getUserLedger, type LedgerDatabase } from '@/modules/ledger/repository';
 import { parseExpenseHistoryFilters, type ExpenseHistoryFilters } from './history';
 import { currentMonth } from '@/lib/local-date';
 import { formatCurrency } from '@/lib/money';
@@ -12,84 +13,75 @@ const methods: Record<string, string> = {
     AUTOMATIC_DEBIT: 'Débito automático',
     OTHER: 'Outros',
 };
-type Status = keyof typeof labels;
 
-export function mapExpenseTableRows(
-    expense: ForecastExpense & {
-        occurrences: Array<{ dueMonth: Date; status: Status; actualAmountInCents: bigint | null }>;
-    },
-    month: string,
-    status: Status | undefined,
-    category: string,
-) {
-    return buildMonthlyForecast({
-        start: new Date(month + '-01T00:00:00Z'),
-        monthCount: 1,
-        expenses: [expense],
-        incomes: [],
-    })[0].expenses.flatMap((item) => {
-        const occurrence = expense.occurrences.find((entry) => entry.dueMonth.toISOString().slice(0, 7) === month);
-        const state = occurrence?.status ?? 'PENDING';
-        if (status && state !== status) return [];
-        const amount =
-            state === 'SETTLED' ? (occurrence?.actualAmountInCents ?? item.amountInCents) : item.amountInCents;
-        return [
-            {
-                id: expense.id + ':' + month,
-                month,
-                state,
-                date: item.dueDate.toISOString().slice(0, 10).split('-').reverse().join('/'),
-                description: expense.description,
-                category,
-                paymentMethod: methods[expense.paymentMethod] ?? expense.paymentMethod,
-                installments: item.installmentNumber + '/' + item.installmentCount,
-                amount: formatCurrency(amount),
-                status: labels[state],
-            },
-        ];
+/** One history table row: the ledger entry as plain, formatted data. */
+const brDate = (date: Date) => date.toISOString().slice(0, 10).split('-').reverse().join('/');
+
+export function mapExpenseTableRow(entry: LedgerExpense, month: string, category: string) {
+    return {
+        id: entry.key,
+        month,
+        state: entry.status,
+        date: brDate(entry.dueDate),
+        // A card purchase counts on its invoice's due date; anything else is bought and paid the same day.
+        purchaseDate: brDate(entry.invoice ? entry.invoice.purchasedOn : entry.dueDate),
+        description: entry.description,
+        category,
+        paymentMethod: methods[entry.paymentMethod] ?? entry.paymentMethod,
+        installments: entry.installmentNumber + '/' + entry.installmentCount,
+        amount: formatCurrency(entry.status === 'SETTLED' ? entry.effectiveAmountInCents : entry.amountInCents),
+        status: labels[entry.status],
+        imported: entry.source === 'IMPORTED',
+    };
+}
+
+type Database = LedgerDatabase & Pick<PrismaClient, 'expense'>;
+
+async function loadRecords(database: Pick<PrismaClient, 'expense'>, userId: string, ids: string[]) {
+    if (ids.length === 0) return [];
+    return database.expense.findMany({
+        where: { userId, id: { in: ids } },
+        include: { occurrences: { where: { userId } } },
     });
 }
 
-/** `ids` narrows the same query to given expenses (e.g. to render one just created with the page's filters). */
+export type ExpenseTableRecord = {
+    entry: LedgerExpense;
+    /** The expense behind the entry (for its actions); null only if it vanished meanwhile. */
+    expense: Awaited<ReturnType<typeof loadRecords>>[number] | null;
+};
+
+/**
+ * The expense history of one month: exactly the ledger's expenses of that month
+ * (manual and imported, card purchases in the month their invoice is due), so
+ * the table always adds up to the month's total. `ids` narrows it to given
+ * expenses (e.g. to render one just created with the page's filters).
+ */
 export async function listExpenseTableRecords(
-    database: Pick<PrismaClient, 'expense'>,
+    database: Database,
     userId: string,
     input: ExpenseHistoryFilters,
     { ids }: { ids?: string[] } = {},
-) {
+): Promise<ExpenseTableRecord[]> {
     if (!userId.trim()) throw new Error('Authenticated user ID is required');
     const filters = parseExpenseHistoryFilters(input);
     const month = filters.month ?? currentMonth();
-    const start = new Date(month + '-01T00:00:00Z');
-    const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
-    const rows = await database.expense.findMany({
-        where: {
-            userId,
-            archivedAt: filters.archived ? { not: null } : null,
-            ...(ids ? { id: { in: ids } } : {}),
-            AND: [
-                // Started before the end of the month (date, or createdAt when undated)…
-                { OR: [{ date: { lt: end } }, { date: null, createdAt: { lt: end } }] },
-                // …and can still have an occurrence in it (see buildMonthlyForecast): an
-                // installment plan, a fixed expense not ended before the month, or one
-                // that starts in the month. Older one-off expenses never qualify, which
-                // keeps the query to one month of data instead of the whole history.
-                {
-                    OR: [
-                        { installments: { gt: 1 } },
-                        { type: 'FIXED', OR: [{ endsOn: null }, { endsOn: { gte: start } }] },
-                        { date: { gte: start } },
-                        { date: null, createdAt: { gte: start } },
-                    ],
-                },
-            ],
-            ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
-            ...(filters.type ? { type: filters.type } : {}),
-            ...(filters.paymentMethod ? { paymentMethod: filters.paymentMethod } : {}),
-            ...(filters.search ? { description: { contains: filters.search, mode: 'insensitive' } } : {}),
-        },
-        include: { occurrences: { where: { userId } } },
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    const [ledger] = await getUserLedger(database, userId, new Date(month + '-01T00:00:00Z'), 1, {
+        archived: filters.archived === true,
     });
-    return rows.filter((expense) => mapExpenseTableRows(expense, month, filters.status, '').length > 0);
+    const search = filters.search?.toLocaleLowerCase('pt-BR');
+    const entries = ledger.expenses.filter(
+        (entry) =>
+            (!ids || ids.includes(entry.sourceId)) &&
+            (!filters.type || (filters.type === 'FIXED') === entry.fixed) &&
+            (!filters.paymentMethod || entry.paymentMethod === filters.paymentMethod) &&
+            (!filters.categoryId || entry.categoryId === filters.categoryId) &&
+            (!filters.status || entry.status === filters.status) &&
+            (!search || entry.description.toLocaleLowerCase('pt-BR').includes(search)),
+    );
+    const sourceIds = [...new Set(entries.map((entry) => entry.sourceId))];
+    const records = new Map((await loadRecords(database, userId, sourceIds)).map((record) => [record.id, record]));
+    return entries
+        .sort((a, b) => b.dueDate.getTime() - a.dueDate.getTime() || a.key.localeCompare(b.key))
+        .map((entry) => ({ entry, expense: records.get(entry.sourceId) ?? null }));
 }

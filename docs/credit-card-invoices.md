@@ -6,6 +6,14 @@ EC Finance supports manual credit cards without requiring bank credentials. Card
 
 Open `/cards` to create a card or configure its closing and due days (1–31). The invoice period is identified by the calendar month in which the card closes. Purchases made **on** the closing day belong to that closing month; purchases made **after** it belong to the next invoice period. Days that do not exist in a particular month are clamped to that month's final calendar day. Invoice due dates are set after the closing date and can fall in the following month.
 
+### Changing the closing or due day
+
+A card without purchases changes its days freely. Once it has purchases, new days apply **from an invoice on** ("Novas datas valem a partir da fatura de", the open invoice by default): the old days are kept in `CreditCardCycle` as the cycle of every invoice up to the month before, so no recorded invoice changes. `src/modules/cards/cycles.ts` resolves each invoice's days and each purchase's invoice:
+
+- The new cycle starts right after the old one's last closing. If the new closing day comes earlier in the month, the first new invoice is short; if it comes later, the first new invoice is long. A purchase never goes back into an invoice the old cycle already closed.
+- A later change must start after the previous one.
+- Invoices, payments (closing date) and budgets (due month) all use the invoice's own cycle.
+
 These conventions are an initial planning approximation. Banks can use slightly different cutoff times, holidays and posting dates; always follow the issuer's statement for actual amounts and due dates.
 
 ## Included transactions

@@ -95,7 +95,7 @@ export async function manageCategory(db: PrismaClient, userId: string, input: un
                         where: { id: data.id, userId },
                         select: {
                             id: true,
-                            _count: { select: { expenses: true, incomes: true, transactions: true, budgets: true } },
+                            _count: { select: { expenses: true, incomes: true, budgets: true } },
                         },
                     });
                     if (!row) throw new CategoryMissing('Categoria não encontrada.');
@@ -135,7 +135,6 @@ async function moveRecords(tx: Prisma.TransactionClient, userId: string, fromId:
     const data = { categoryId: to.id };
     await tx.expense.updateMany({ where, data });
     await tx.income.updateMany({ where, data });
-    await tx.transaction.updateMany({ where, data });
     const taken = await tx.categoryBudget.findMany({ where: { userId, categoryId: to.id }, select: { period: true } });
     await tx.categoryBudget.updateMany({
         where: { ...where, period: { notIn: taken.map((b) => b.period) } },
@@ -144,32 +143,32 @@ async function moveRecords(tx: Prisma.TransactionClient, userId: string, fromId:
 }
 
 export type CategoryUsageRecord = {
-    kind: 'expense' | 'income' | 'transaction';
+    kind: 'expense' | 'income';
     id: string;
     description: string;
     amountInCents: string;
     date: string | null;
 };
 export type CategoryUsage = {
-    counts: { expenses: number; incomes: number; transactions: number; budgets: number };
+    counts: { expenses: number; incomes: number; budgets: number };
     records: CategoryUsageRecord[];
 };
 const USAGE_LIMIT = 50;
 
 /** What still points at a category: the counts and the most recent records, for the delete dialog. */
 export async function getCategoryUsage(
-    db: Pick<PrismaClient, 'category' | 'expense' | 'income' | 'transaction'>,
+    db: Pick<PrismaClient, 'category' | 'expense' | 'income'>,
     userId: string,
     id: string,
 ): Promise<CategoryUsage> {
     const row = await db.category.findFirst({
         where: { id, userId },
-        select: { _count: { select: { expenses: true, incomes: true, transactions: true, budgets: true } } },
+        select: { _count: { select: { expenses: true, incomes: true, budgets: true } } },
     });
     if (!row) throw new CategoryMissing('Categoria não encontrada.');
     const where = { userId, categoryId: id };
     const take = USAGE_LIMIT;
-    const [expenses, incomes, transactions] = await Promise.all([
+    const [expenses, incomes] = await Promise.all([
         db.expense.findMany({
             where,
             take,
@@ -181,12 +180,6 @@ export async function getCategoryUsage(
             take,
             orderBy: [{ date: { sort: 'desc', nulls: 'last' } }, { createdAt: 'desc' }],
             select: { id: true, description: true, type: true, amountInCents: true, date: true },
-        }),
-        db.transaction.findMany({
-            where,
-            take,
-            orderBy: { occurredAt: 'desc' },
-            select: { id: true, description: true, amountInCents: true, occurredAt: true },
         }),
     ]);
     const day = (date: Date | null) => date?.toISOString().slice(0, 10) ?? null;
@@ -204,13 +197,6 @@ export async function getCategoryUsage(
             description: i.description || 'Entrada',
             amountInCents: i.amountInCents.toString(),
             date: day(i.date),
-        })),
-        ...transactions.map((t) => ({
-            kind: 'transaction' as const,
-            id: t.id,
-            description: t.description,
-            amountInCents: t.amountInCents.toString(),
-            date: day(t.occurredAt),
         })),
     ]
         .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))

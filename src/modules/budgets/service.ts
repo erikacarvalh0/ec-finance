@@ -1,10 +1,10 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { monthBounds, summarizeCategoryBudgets } from './calculations';
-import { calculateBudgetExpenseAmount } from './expense-allocation';
+import { getUserLedger, type LedgerDatabase } from '@/modules/ledger/repository';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 
-export type BudgetDatabase = Pick<PrismaClient, 'category' | 'categoryBudget' | 'expense' | 'transaction'>;
+export type BudgetDatabase = Pick<PrismaClient, 'category' | 'categoryBudget'> & LedgerDatabase;
 
 const budgetSchema = z.object({
     categoryId: z.string().trim().min(1),
@@ -60,8 +60,8 @@ export async function getCategoryBudgetReport(database: BudgetDatabase, userId: 
         throw new Error('Authenticated user is required');
     }
 
-    const { start, end } = monthBounds(period);
-    const [categories, budgets, expenses, transactions] = await Promise.all([
+    const { start } = monthBounds(period);
+    const [categories, budgets, [ledger]] = await Promise.all([
         database.category.findMany({
             where: { userId, type: 'EXPENSE' },
             select: { id: true, name: true },
@@ -71,35 +71,8 @@ export async function getCategoryBudgetReport(database: BudgetDatabase, userId: 
             where: { userId, period },
             select: { categoryId: true, limitInCents: true, rolloverInCents: true, rolloverAppliedAt: true },
         }),
-        database.expense.findMany({
-            where: {
-                userId,
-                OR: [
-                    { date: { gte: start, lt: end } },
-                    { date: null, createdAt: { gte: start, lt: end } },
-                    { type: 'FIXED', date: { lt: end }, OR: [{ endsOn: null }, { endsOn: { gte: start } }] },
-                    { installments: { gt: 1 }, date: { lt: end } },
-                    { paymentMethod: 'CREDIT', date: { lt: end } },
-                ],
-            },
-            select: {
-                id: true,
-                categoryId: true,
-                amountInCents: true,
-                linkedTransactionId: true,
-                type: true,
-                installments: true,
-                date: true,
-                createdAt: true,
-                endsOn: true,
-                paymentMethod: true,
-                card: { select: { closingDay: true, dueDay: true } },
-            },
-        }),
-        database.transaction.findMany({
-            where: { userId, occurredAt: { gte: start, lt: end } },
-            select: { id: true, categoryId: true, amountInCents: true },
-        }),
+        // The month's spending is the ledger's: card purchases in the month their invoice is due.
+        getUserLedger(database, userId, start, 1),
     ]);
 
     return {
@@ -110,26 +83,10 @@ export async function getCategoryBudgetReport(database: BudgetDatabase, userId: 
                 ...budget,
                 limitInCents: budget.limitInCents + (budget.rolloverInCents ?? BigInt(0)),
             })),
-            expenses: expenses
-                .map((expense) => ({
-                    id: expense.id,
-                    categoryId: expense.categoryId,
-                    linkedTransactionId: expense.linkedTransactionId,
-                    amountInCents: calculateBudgetExpenseAmount(
-                        {
-                            amountInCents: expense.amountInCents,
-                            type: expense.type ?? 'VARIABLE',
-                            paymentMethod: expense.paymentMethod ?? 'PIX',
-                            card: expense.card ?? null,
-                            installments: expense.installments ?? 1,
-                            date: expense.date ?? expense.createdAt ?? start,
-                            endsOn: expense.endsOn ?? null,
-                        },
-                        period,
-                    ),
-                }))
-                .filter((expense) => expense.amountInCents > BigInt(0)),
-            transactions,
+            expenses: ledger.expenses.map((expense) => ({
+                categoryId: expense.categoryId,
+                amountInCents: expense.effectiveAmountInCents,
+            })),
         }).map((row) => ({
             ...row,
             rolloverApplied: budgets.some(

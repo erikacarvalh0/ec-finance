@@ -1,10 +1,14 @@
 'use client';
 import { useState } from 'react';
 import { AppDialog } from '@/components/app-dialog';
+import { Input } from '@erikacarvalho/react/Input';
+import { Select } from '@erikacarvalho/react/Select';
 import { DatePicker } from '@/components/DatePicker';
-import { Button, Select } from '@/components/ecds-v1/compat';
-import { FormField } from '@/components/form-field';
-import { centsToReaisInput, reaisInputToCents } from '@/lib/money';
+import { Button } from '@/components/ecds-v1/compat';
+import kit from '@/components/form-kit/fields.module.css';
+import { MoneyInput } from '@/components/form-kit/money-input';
+import { PercentInput } from '@/components/form-kit/percent-input';
+import { reaisInputToCents } from '@/lib/money';
 import type { ProjectionAssumptions } from '@/modules/investments/projection-assumptions';
 import styles from './index.module.css';
 
@@ -45,7 +49,8 @@ function describeIssue({ path, message, code }: Issue) {
     return `${label}: ${code === 'custom' ? message : 'valor inválido'}`;
 }
 
-type Flow = { date: string; type: string; amount: string };
+type Flow = { key: number; date: string; type: string; amountInCents: string };
+let nextFlowKey = 0;
 
 export function ProjectionEditor({
     items,
@@ -65,27 +70,29 @@ export function ProjectionEditor({
     const item = items.find((i) => i.id === id);
     return (
         <AppDialog title="Editar premissas" size="lg" onClose={onClose} busy={busy}>
-            <div className={styles.editor}>
+            <p className={kit.intro}>
+                Premissas do cenário {SCENARIOS[scenario] ?? scenario}, usadas para projetar o investimento.
+            </p>
+            <div className={[kit.fields, kit.two, styles.editorPick].join(' ')}>
                 <Select
                     name="projection-investment"
                     label="Investimento"
                     value={id}
                     onValueChange={setId}
                     options={items.map((i) => ({ value: i.id, label: i.name }))}
-                    disabled={busy}
+                    isDisabled={busy}
                 />
-                <p>Cenário: {SCENARIOS[scenario] ?? scenario}</p>
-                {item && (
-                    <Fields
-                        key={id + scenario}
-                        item={item}
-                        scenario={scenario}
-                        today={today}
-                        onBusy={setBusy}
-                        onSaved={onSaved}
-                    />
-                )}
             </div>
+            {item && (
+                <Fields
+                    key={id + scenario}
+                    item={item}
+                    scenario={scenario}
+                    today={today}
+                    onBusy={setBusy}
+                    onSaved={onSaved}
+                />
+            )}
         </AppDialog>
     );
 }
@@ -107,17 +114,21 @@ function Fields({
     const startingBalance = a?.initialBalanceInCents ?? item.latest?.amountInCents;
     const [kind, setKind] = useState<string>(a?.rateKind ?? 'FIXED'),
         [cost, setCost] = useState<string>(a?.costsAndTaxes ?? 'GROSS'),
-        [flows, setFlows] = useState<Flow[]>(
-            (a?.flows ?? []).map((f) => ({ date: f.date, type: f.type, amount: centsToReaisInput(f.amountInCents) })),
+        [flows, setFlows] = useState<Flow[]>(() =>
+            (a?.flows ?? []).map((f) => ({
+                key: nextFlowKey++,
+                date: f.date,
+                type: f.type,
+                amountInCents: f.amountInCents,
+            })),
         ),
         [message, setMessage] = useState(''),
         [pending, setPending] = useState(false);
-    const updateFlow = (index: number, change: Partial<Flow>) =>
-        setFlows((old) => old.map((flow, j) => (j === index ? { ...flow, ...change } : flow)));
 
     return (
         <form
             noValidate
+            className={styles.editorForm}
             onChange={() => setMessage('')}
             onSubmit={async (e) => {
                 e.preventDefault();
@@ -143,9 +154,9 @@ function Fields({
                         annualCostRate: cost === 'EXPLICIT' ? num('cost') : undefined,
                         gainTaxRate: cost === 'EXPLICIT' ? num('tax') : undefined,
                         flows: flows.map((flow, index) => ({
-                            date: flow.date,
-                            type: flow.type,
-                            amountInCents: reaisInputToCents(flow.amount, {
+                            date: str(`flow-${flow.key}-date`),
+                            type: str(`flow-${flow.key}-type`),
+                            amountInCents: reaisInputToCents(str(`flow-${flow.key}-amount`), {
                                 invalid: `Movimentação ${index + 1}: informe um valor em reais.`,
                                 notPositive: `Movimentação ${index + 1}: informe um valor maior que zero.`,
                             }),
@@ -173,8 +184,8 @@ function Fields({
                         return;
                     }
                     if (!res.ok || !payload?.assumptions) throw new Error();
+                    // The parent redraws the projection and closes this dialog.
                     onSaved(item.id, payload.assumptions);
-                    setMessage('Premissas salvas.');
                 } catch {
                     setMessage('Não foi possível salvar as premissas.');
                 } finally {
@@ -183,26 +194,24 @@ function Fields({
                 }
             }}
         >
-            <div className={styles.controls}>
-                <FormField
-                    label="Saldo na data de referência (R$)"
-                    hint={!a && item.latest ? 'Último saldo registrado.' : undefined}
-                >
-                    <input
+            <fieldset className={[kit.plain, kit.fields, kit.two].join(' ')} disabled={pending}>
+                <div>
+                    <MoneyInput
                         name="balance"
-                        inputMode="decimal"
-                        placeholder="1000,00"
-                        defaultValue={startingBalance ? centsToReaisInput(startingBalance) : ''}
+                        label="Saldo na referência"
+                        defaultValueInCents={startingBalance}
+                        isRequired={false}
+                        validate={() => undefined}
                     />
-                </FormField>
-                <FormField label="Data de referência">
-                    <DatePicker
-                        name="reference"
-                        type="date"
-                        max={today}
-                        defaultValue={a?.referenceDate ?? item.latest?.recordedAt ?? today}
-                    />
-                </FormField>
+                    {!a && item.latest ? <p className={kit.hint}>Último saldo registrado.</p> : null}
+                </div>
+                <DatePicker
+                    name="reference"
+                    label="Data de referência"
+                    type="date"
+                    max={today}
+                    defaultValue={a?.referenceDate ?? item.latest?.recordedAt ?? today}
+                />
                 <Select
                     name="rateKind"
                     label="Modalidade"
@@ -214,17 +223,22 @@ function Fields({
                         { value: 'VARIABLE', label: 'Variável' },
                     ]}
                 />
-                <FormField label={kind === 'INDEXED' ? 'Percentual do indexador (%)' : 'Taxa esperada (%)'}>
-                    <input name="rate" inputMode="decimal" defaultValue={a?.expectedRate ?? ''} />
-                </FormField>
+                <PercentInput
+                    key={kind === 'INDEXED' ? 'indexed-rate' : 'rate'}
+                    name="rate"
+                    label={kind === 'INDEXED' ? 'Percentual do indexador (%)' : 'Taxa esperada (%)'}
+                    defaultValue={a?.expectedRate}
+                    allowNegative
+                />
                 {kind === 'INDEXED' ? (
                     <>
-                        <FormField label="Indexador">
-                            <input name="indexer" placeholder="CDI" defaultValue={a?.indexer ?? ''} />
-                        </FormField>
-                        <FormField label="Hipótese anual do indexador (%)">
-                            <input name="indexRate" inputMode="decimal" defaultValue={a?.indexerAnnualRate ?? ''} />
-                        </FormField>
+                        <Input name="indexer" label="Indexador" defaultValue={a?.indexer ?? 'CDI'} />
+                        <PercentInput
+                            name="indexRate"
+                            label="Hipótese anual do indexador (%)"
+                            defaultValue={a?.indexerAnnualRate}
+                            allowNegative
+                        />
                     </>
                 ) : (
                     <Select
@@ -237,12 +251,16 @@ function Fields({
                         ]}
                     />
                 )}
-                <FormField label="Vencimento">
-                    <DatePicker name="maturity" type="date" defaultValue={a?.maturityDate ?? ''} />
-                </FormField>
-                <FormField label="Reinvestimento anual (%)" hint="Após o vencimento.">
-                    <input name="reinvest" inputMode="decimal" defaultValue={a?.reinvestmentAnnualRate ?? ''} />
-                </FormField>
+                <DatePicker name="maturity" label="Vencimento" type="date" defaultValue={a?.maturityDate ?? ''} />
+                <div>
+                    <PercentInput
+                        name="reinvest"
+                        label="Reinvestimento anual (%)"
+                        defaultValue={a?.reinvestmentAnnualRate}
+                        allowNegative
+                    />
+                    <p className={kit.hint}>Após o vencimento.</p>
+                </div>
                 <Select
                     name="costsAndTaxes"
                     label="Custos e tributos"
@@ -253,66 +271,75 @@ function Fields({
                         { value: 'EXPLICIT', label: 'Estimativa explícita' },
                     ]}
                 />
-                {cost === 'EXPLICIT' && (
+                {cost === 'EXPLICIT' ? (
                     <>
-                        <FormField label="Custo anual (%)">
-                            <input name="cost" inputMode="decimal" defaultValue={a?.annualCostRate ?? ''} />
-                        </FormField>
-                        <FormField label="Tributo sobre ganhos (%)">
-                            <input name="tax" inputMode="decimal" defaultValue={a?.gainTaxRate ?? ''} />
-                        </FormField>
+                        <PercentInput name="cost" label="Custo anual (%)" defaultValue={a?.annualCostRate} />
+                        <PercentInput name="tax" label="Tributo sobre ganhos (%)" defaultValue={a?.gainTaxRate} />
                     </>
-                )}
-            </div>
-            <h3>Movimentações futuras</h3>
-            {flows.map((flow, i) => (
-                <fieldset key={i} className={styles.controls} aria-label={`Movimentação ${i + 1}`}>
-                    <FormField label="Data">
-                        <DatePicker
-                            type="date"
-                            value={flow.date}
-                            onChange={(e) => updateFlow(i, { date: e.target.value })}
-                        />
-                    </FormField>
-                    <Select
-                        name={`flow-${i}-type`}
-                        label="Tipo"
-                        value={flow.type}
-                        onValueChange={(type) => updateFlow(i, { type })}
-                        options={[
-                            { value: 'DEPOSIT', label: 'Aporte' },
-                            { value: 'WITHDRAWAL', label: 'Resgate' },
-                        ]}
-                    />
-                    <FormField label="Valor (R$)">
-                        <input
-                            inputMode="decimal"
-                            value={flow.amount}
-                            onChange={(e) => updateFlow(i, { amount: e.target.value })}
-                        />
-                    </FormField>
+                ) : null}
+            </fieldset>
+            <section className={styles.editorFlows} aria-labelledby="projection-flows">
+                <div className={styles.editorFlowsHeader}>
+                    <h3 id="projection-flows">Movimentações futuras</h3>
                     <Button
                         type="button"
                         variant="secondary"
                         size="sm"
-                        onClick={() => setFlows((old) => old.filter((_, j) => j !== i))}
+                        disabled={pending}
+                        onClick={() =>
+                            setFlows((old) => [
+                                ...old,
+                                { key: nextFlowKey++, date: '', type: 'DEPOSIT', amountInCents: '' },
+                            ])
+                        }
                     >
-                        Remover
+                        Adicionar movimentação
                     </Button>
-                </fieldset>
-            ))}
-            <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setFlows((old) => [...old, { date: '', type: 'DEPOSIT', amount: '' }])}
-            >
-                Adicionar movimentação
-            </Button>
-            <p role="status">{message}</p>
-            <Button type="submit" disabled={pending}>
-                {pending ? 'Salvando…' : 'Salvar premissas'}
-            </Button>
+                </div>
+                {flows.length === 0 ? <p className={kit.hint}>Nenhum aporte ou resgate futuro.</p> : null}
+                {flows.map((flow, i) => (
+                    <fieldset
+                        key={flow.key}
+                        className={[kit.plain, kit.fields, styles.editorFlow].join(' ')}
+                        aria-label={`Movimentação ${i + 1}`}
+                        disabled={pending}
+                    >
+                        <DatePicker name={`flow-${flow.key}-date`} label="Data" type="date" defaultValue={flow.date} />
+                        <Select
+                            name={`flow-${flow.key}-type`}
+                            label="Tipo"
+                            defaultValue={flow.type}
+                            options={[
+                                { value: 'DEPOSIT', label: 'Aporte' },
+                                { value: 'WITHDRAWAL', label: 'Resgate' },
+                            ]}
+                        />
+                        <MoneyInput
+                            name={`flow-${flow.key}-amount`}
+                            defaultValueInCents={flow.amountInCents}
+                            isRequired={false}
+                            validate={() => undefined}
+                        />
+                        <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            aria-label={`Remover movimentação ${i + 1}`}
+                            onClick={() => setFlows((old) => old.filter((other) => other.key !== flow.key))}
+                        >
+                            Remover
+                        </Button>
+                    </fieldset>
+                ))}
+            </section>
+            <p className={kit.feedback} role="status">
+                {message}
+            </p>
+            <div className={kit.actions}>
+                <Button type="submit" disabled={pending}>
+                    {pending ? 'Salvando…' : 'Salvar premissas'}
+                </Button>
+            </div>
         </form>
     );
 }

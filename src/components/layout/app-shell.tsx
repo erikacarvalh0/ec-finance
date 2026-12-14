@@ -1,5 +1,9 @@
 'use client';
-import { useEffect, type MouseEvent, type ReactNode } from 'react';
+
+import { useFloatingSelectOptions } from '@/components/select-placement';
+import { OnboardingChecklist } from '@/components/onboarding';
+import type { OnboardingStep } from '@/modules/onboarding/steps';
+import { useEffect, type ReactNode } from 'react';
 import { Button } from '@erikacarvalho/react/Button';
 import { signOut } from 'next-auth/react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -31,19 +35,14 @@ const navigation = [
     { href: '/settings', label: 'Configurações', Icon: User },
 ];
 
-/**
- * The DS Header opens its (mobile) menu when a link gains focus, and that
- * re-render remounts the link's text. A mouse press focuses the link, so the
- * text under the pointer is replaced before the release and the browser never
- * fires `click`: the first click on a menu item was lost (#171). Keeping the
- * focus where it is on mouse presses avoids the re-render; keyboard focus
- * still opens the menu.
- */
-function keepFocusOnMenuClick(event: MouseEvent<HTMLDivElement>) {
-    if (event.button === 0 && (event.target as HTMLElement).closest('.header__menu-link')) event.preventDefault();
-}
-
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+    children,
+    onboarding = null,
+}: {
+    children: ReactNode;
+    /** First-steps checklist of a new account; null once it is done. */
+    onboarding?: OnboardingStep[] | null;
+}) {
     const pathname = usePathname() ?? '';
     const router = useRouter();
     // Header links navigate with router.push (no <Link>), so prefetch the
@@ -51,6 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     useEffect(() => {
         navigation.forEach(({ href }) => router.prefetch(href));
     }, [router]);
+    useFloatingSelectOptions();
     const items = navigation.map(({ Icon, href, label }) => ({
         href,
         text: label,
@@ -58,7 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         isActive: href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/'),
     }));
     return (
-        <div className="layout" onMouseDownCapture={keepFocusOnMenuClick}>
+        <div className="layout">
             <Header
                 isFixed
                 title="EC Finance"
@@ -78,7 +78,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </Button>
                 }
             />
-            <main>{children}</main>
+            <main>
+                <OnboardingChecklist initialSteps={onboarding} />
+                {children}
+            </main>
         </div>
     );
 }

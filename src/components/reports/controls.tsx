@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, Input, Select } from '@/components/ecds-v1/compat';
+import { Button, Select } from '@/components/ecds-v1/compat';
 import { parseReportMonthRange } from '@/modules/reports/filters';
 import styles from '@/app/(app)/reports/page.module.css';
 import { categoryOptions } from '@/components/finance/select-options';
@@ -25,7 +25,6 @@ export function ReportControls({
         [end, setEnd] = useState(to),
         [selected, setSelected] = useState(category),
         [error, setError] = useState(invalid ? 'Período inválido. Exibindo o período padrão.' : '');
-    const dirty = start !== from || end !== to || selected !== category;
     return (
         <>
             <FilterBar
@@ -41,7 +40,6 @@ export function ReportControls({
                         setError('Informe os dois meses em ordem cronológica, com intervalo máximo de 12 meses.');
                     }
                 }}
-                actions={<Button type="submit">Aplicar filtros</Button>}
             >
                 <MonthField
                     label="Mês inicial"
@@ -73,7 +71,6 @@ export function ReportControls({
                     ]}
                 />
             </FilterBar>
-            {dirty && <p role="status">Alterações pendentes. Aplique os filtros para atualizar o relatório.</p>}
             {error && (
                 <p id="report-range-error" role="alert" className={styles.error}>
                     {error}
@@ -82,41 +79,17 @@ export function ReportControls({
         </>
     );
 }
-export function ExportControls({
-    kind,
-    initial,
-    category,
-}: {
-    kind: 'monthly' | 'annual';
-    initial: string;
-    category?: string;
-}) {
-    const [value, setValue] = useState(initial);
-    const valid = kind === 'monthly' ? /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(value) : /^[1-9]\d{3}$/.test(value);
-    const query = new URLSearchParams(
-        kind === 'monthly' ? { period: value, ...(category ? { category } : {}) } : { year: value },
-    );
+/** "Exportar CSV" in a card header: downloads the same rows the card shows. */
+export function ExportButton({ href, label }: { href: string; label: string }) {
     return (
-        <div className={styles.export}>
-            <label>
-                {kind === 'monthly' ? 'Mês do CSV' : 'Ano do CSV'}
-                <Input
-                    type={kind === 'monthly' ? 'month' : 'number'}
-                    lang="pt-BR"
-                    value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                />
-            </label>
-            {valid ? (
-                <a href={'/api/reports/' + (kind === 'monthly' ? 'cashflow' : 'annual') + '?' + query}>
-                    Exportar CSV {kind === 'monthly' ? 'mensal' : 'anual'} — {value}
-                </a>
-            ) : (
-                <span>Informe um período válido.</span>
-            )}
-            <small>
-                {kind === 'monthly' && category ? 'Com o filtro de categoria aplicado.' : 'Todas as categorias.'}
-            </small>
-        </div>
+        <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            aria-label={label}
+            onClick={() => window.location.assign(href)}
+        >
+            Exportar CSV
+        </Button>
     );
 }

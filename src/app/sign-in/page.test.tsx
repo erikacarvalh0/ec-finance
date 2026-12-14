@@ -32,7 +32,7 @@ describe('sign-in page', () => {
         const html = await renderPage('OAuthAccountNotLinked');
 
         expect(html).toContain('role="alert"');
-        expect(html).toContain('sign in with the same account you used originally');
+        expect(html).toContain('mesma conta Google que você usou da primeira vez');
     });
 
     it.each([
@@ -43,7 +43,7 @@ describe('sign-in page', () => {
     ])('shows a generic message for error $error without exposing its value', async ({ error }) => {
         const html = await renderPage(error);
 
-        expect(html).toContain('Unable to sign in. Please try again.');
+        expect(html).toContain('Não foi possível entrar. Tente novamente.');
         expect(html).not.toContain('private details');
     });
 

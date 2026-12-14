@@ -24,12 +24,14 @@ type RecordData = {
     endsOn: string;
     categoryId: string;
     cardId?: string;
+    imported?: boolean;
 };
 
 export function ExpenseRowActions({
     row,
     expense,
     archived,
+    settleable = true,
     categories,
     cards = [],
     occurrences,
@@ -38,6 +40,8 @@ export function ExpenseRowActions({
     row: Omit<ExpenseTableRow, 'actions'> & { month: string; state: string };
     expense: RecordData;
     archived: boolean;
+    /** False for a card purchase, which is paid with its invoice. */
+    settleable?: boolean;
     cards?: Array<{ id: string; name: string }>;
     categories: Array<{ id: string; name: string }>;
     occurrences: InstallmentOccurrence[];
@@ -55,8 +59,8 @@ export function ExpenseRowActions({
             : {
                   edit: () => setAction('edit'),
                   archive: () => setAction('archive'),
-                  ...(row.state === 'PENDING' ? { pay: () => setAction('pay') } : {}),
-                  ...(row.state === 'SETTLED' ? { reopen: () => setAction('reopen') } : {}),
+                  ...(settleable && row.state === 'PENDING' ? { pay: () => setAction('pay') } : {}),
+                  ...(settleable && row.state === 'SETTLED' ? { reopen: () => setAction('reopen') } : {}),
               }),
     };
     return (
@@ -95,11 +99,14 @@ export function ExpenseRowActions({
                             <ExpenseDetails
                                 expense={{ ...row, type: expense.type === 'FIXED' ? 'Fixa' : 'Variável' }}
                                 footer={
-                                    <ExpenseArchiveButton id={expense.id} archived={archived} onSuccess={closeDialog} />
+                                    <ExpenseArchiveButton
+                                        id={expense.id}
+                                        archived={archived}
+                                        onSuccess={closeDialog}
+                                        leading={additionalActions}
+                                    />
                                 }
-                            >
-                                {additionalActions}
-                            </ExpenseDetails>
+                            />
                         </>
                     )}
                     {action === 'delete' && archived && (

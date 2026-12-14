@@ -1,7 +1,10 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
-import { buildMonthlyForecast } from './schedule';
-import { NotFoundError, ValidationError } from '@/lib/errors';
+import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
+import { hasBillingCycle } from '@/modules/ledger/build';
+import { chargeAt, chargeStart, monthIndex } from '@/modules/ledger/charges';
+import { incomeOccursIn } from '@/modules/income/recurrence';
+import { withSerializableRetry } from '@/lib/serializable';
 
 type Database = Pick<PrismaClient, 'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence'>;
 
@@ -37,9 +40,11 @@ export async function updateForecastOccurrence(
     sourceId: string,
     input: OccurrenceUpdate,
 ) {
-    return database.$transaction((tx) => applyOccurrenceUpdate(tx, userId, kind, sourceId, input), {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-    });
+    return withSerializableRetry(() =>
+        database.$transaction((tx) => applyOccurrenceUpdate(tx, userId, kind, sourceId, input), {
+            isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        }),
+    );
 }
 
 async function applyOccurrenceUpdate(
@@ -57,30 +62,23 @@ async function applyOccurrenceUpdate(
     const [year, month] = parsed.month.split('-').map(Number);
     const dueMonth = new Date(Date.UTC(year, month - 1, 1));
 
-    const source =
-        kind === 'expense'
-            ? await database.expense.findFirst({
-                  where: { id: sourceId, userId },
-              })
-            : await database.income.findFirst({
-                  where: { id: sourceId, userId },
-              });
-
-    if (!source) {
-        throw new NotFoundError('Forecast source not found');
+    // The month must be one the ledger charges (or credits) this source in.
+    let exists: boolean;
+    if (kind === 'expense') {
+        const expense = await database.expense.findFirst({
+            where: { id: sourceId, userId },
+            include: { card: { select: { closingDay: true, dueDay: true } } },
+        });
+        if (!expense) throw new NotFoundError('Forecast source not found');
+        if (expense.paymentMethod === 'CREDIT' && hasBillingCycle(expense.card)) {
+            throw new ConflictError('Compras no cartão são pagas pela fatura.');
+        }
+        exists = chargeAt(expense, monthIndex(dueMonth) - monthIndex(chargeStart(expense))) !== null;
+    } else {
+        const income = await database.income.findFirst({ where: { id: sourceId, userId } });
+        if (!income) throw new NotFoundError('Forecast source not found');
+        exists = incomeOccursIn(income, dueMonth);
     }
-
-    const forecast = buildMonthlyForecast({
-        start: dueMonth,
-        monthCount: 1,
-        expenses: kind === 'expense' ? [source as Extract<typeof source, { installments: number }>] : [],
-        incomes:
-            kind === 'income' ? [source as Extract<typeof source, { type: 'SALARY' | 'RECURRING' | 'OTHER' }>] : [],
-    })[0];
-    const exists =
-        kind === 'expense'
-            ? forecast.expenses.some((item) => item.sourceId === sourceId)
-            : forecast.incomes.some((item) => item.sourceId === sourceId);
 
     if (!exists) {
         throw new NotFoundError('Forecast occurrence not found');

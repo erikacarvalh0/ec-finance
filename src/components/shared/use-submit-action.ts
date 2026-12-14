@@ -68,5 +68,7 @@ export function useSubmitAction() {
         }
     }
 
-    return { pending: running || refreshing, error, success, clear, run };
+    // `running`: only the request itself, for what must not be cut short (e.g. closing
+    // a dialog mid-import); `pending` also waits for the refreshed page.
+    return { pending: running || refreshing, running, error, success, clear, run };
 }

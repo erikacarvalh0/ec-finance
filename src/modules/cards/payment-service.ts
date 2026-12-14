@@ -2,12 +2,9 @@ import { z } from 'zod';
 import type { PrismaClient } from '@prisma/client';
 import { getUserCardInvoice } from './service';
 import { summarizeInvoicePayments } from './payments';
-import { ConflictError, ValidationError } from '@/lib/errors';
+import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
-export type PaymentDatabase = Pick<
-    PrismaClient,
-    'creditCard' | 'transaction' | 'expense' | 'bankConnection' | 'invoicePayment'
->;
+export type PaymentDatabase = Pick<PrismaClient, 'creditCard' | 'expense' | 'bankConnection' | 'invoicePayment'>;
 
 const paymentSchema = z.object({
     amountInCents: z
@@ -77,7 +74,7 @@ export async function getInvoicePaymentSummary(
     return {
         invoice,
         payments,
-        summary: summarizeInvoicePayments(invoice, payments, now, invoiceClosingDate(period, card.closingDay)),
+        summary: summarizeInvoicePayments(invoice, payments, now, invoiceClosingDate(period, invoice.closingDay)),
     };
 }
 
@@ -138,4 +135,24 @@ export async function recordInvoicePayment(
             paidAt: new Date(`${payload.paidAt}T00:00:00.000Z`),
         },
     });
+}
+
+/** Removes one manual payment of the owner's invoice; the invoice balance goes back up by its amount. */
+export async function deleteInvoicePayment(
+    database: Pick<PrismaClient, 'invoicePayment'>,
+    userId: string,
+    cardId: string,
+    period: string,
+    paymentId: string,
+) {
+    if (!userId.trim() || !cardId.trim() || !paymentId.trim()) {
+        throw new Error('Authenticated user, card ID and payment ID are required');
+    }
+
+    parsePeriod(period);
+    const { count } = await database.invoicePayment.deleteMany({ where: { id: paymentId, userId, cardId, period } });
+
+    if (count === 0) {
+        throw new NotFoundError('Payment not found');
+    }
 }

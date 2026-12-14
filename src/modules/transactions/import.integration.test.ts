@@ -71,23 +71,40 @@ describe('PostgreSQL atomic transaction import', () => {
         expect(first).toEqual({ importedCount: 1, duplicateCount: 0 });
         const repeated = await importCardTransactions(prisma, ownerId, cardId, input);
         expect(repeated).toEqual({ importedCount: 0, duplicateCount: 1 });
-        const saved = await prisma.transaction.findMany({
-            where: { userId: ownerId, cardId, providerTransactionId: 'purchase-1' },
+        const saved = await prisma.expense.findMany({
+            where: { userId: ownerId, cardId, externalId: 'purchase-1' },
         });
         expect(saved).toHaveLength(1);
-        expect(saved[0].amountInCents).toBe(BigInt(2500));
+        expect(saved[0]).toMatchObject({ amountInCents: BigInt(2500), source: 'IMPORTED', paymentMethod: 'CREDIT' });
     });
 
-    it('rolls back the entire batch on an existing amount conflict', async () => {
+    it('never overwrites a purchase the user edited after importing it', async () => {
+        await prisma.expense.updateMany({
+            where: { userId: ownerId, cardId, externalId: 'purchase-1' },
+            data: { description: 'Mercado do bairro', amountInCents: BigInt(2400) },
+        });
+        expect(await importCardTransactions(prisma, ownerId, cardId, input)).toEqual({
+            importedCount: 0,
+            duplicateCount: 1,
+        });
+        const saved = await prisma.expense.findFirstOrThrow({
+            where: { userId: ownerId, cardId, externalId: 'purchase-1' },
+        });
+        expect(saved).toMatchObject({ description: 'Mercado do bairro', amountInCents: BigInt(2400) });
+    });
+
+    it('rolls back the entire batch on a conflict inside it', async () => {
+        const conflicting = { ...input[0], providerTransactionId: 'in-batch' };
         await expect(
             importCardTransactions(prisma, ownerId, cardId, [
-                { ...input[0], amountInCents: '9999' },
                 { ...input[0], providerTransactionId: 'new-after-conflict' },
+                conflicting,
+                { ...conflicting, amountInCents: '9999' },
             ]),
         ).rejects.toThrow('Conflicting imported transactions');
         expect(
-            await prisma.transaction.count({
-                where: { userId: ownerId, cardId, providerTransactionId: 'new-after-conflict' },
+            await prisma.expense.count({
+                where: { userId: ownerId, cardId, externalId: 'new-after-conflict' },
             }),
         ).toBe(0);
     });
@@ -97,8 +114,8 @@ describe('PostgreSQL atomic transaction import', () => {
         const result = await importCardTransactions(prisma, otherId, otherCardId, input);
         expect(result).toEqual({ importedCount: 1, duplicateCount: 0 });
         expect(
-            await prisma.transaction.count({
-                where: { userId: otherId, cardId: otherCardId, providerTransactionId: 'purchase-1' },
+            await prisma.expense.count({
+                where: { userId: otherId, cardId: otherCardId, externalId: 'purchase-1' },
             }),
         ).toBe(1);
     });
@@ -112,7 +129,7 @@ describe('PostgreSQL atomic transaction import', () => {
                 },
             ]),
         ).rejects.toThrow();
-        expect(await prisma.transaction.count({ where: { userId: ownerId, cardId } })).toBe(1);
+        expect(await prisma.expense.count({ where: { userId: ownerId, cardId } })).toBe(1);
     });
 
     it('imports refunds as negative credits', async () => {
@@ -126,10 +143,10 @@ describe('PostgreSQL atomic transaction import', () => {
             importedCount: 1,
             duplicateCount: 0,
         });
-        const saved = await prisma.transaction.findFirstOrThrow({
-            where: { userId: ownerId, cardId, providerTransactionId: refund.providerTransactionId },
+        const saved = await prisma.expense.findFirstOrThrow({
+            where: { userId: ownerId, cardId, externalId: refund.providerTransactionId },
         });
         expect(saved.amountInCents).toBe(BigInt(-3550));
-        await prisma.transaction.delete({ where: { id: saved.id } });
+        await prisma.expense.delete({ where: { id: saved.id } });
     });
 });

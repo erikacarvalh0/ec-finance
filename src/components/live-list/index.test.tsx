@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import {
     LiveListGate,
     LiveListProvider,
     LiveRows,
+    useLiveListAdds,
     usePushLiveItems,
     useUpdateLiveItems,
     type LiveChanges,
@@ -114,5 +115,23 @@ describe('live list', () => {
         // The next server render is authoritative again.
         rerender(<Page server={[row('a', 'a from server')]} />);
         expect(texts()).toEqual(['a from server']);
+    });
+
+    it('tells listeners anywhere in the app when items are added, not when they are edited or removed', () => {
+        const onAdd = vi.fn();
+        function Listener() {
+            useLiveListAdds(onAdd);
+            return null;
+        }
+        render(
+            <>
+                <Listener />
+                <Page server={[row('a')]} />
+            </>,
+        );
+        act(() => push([row('b')]));
+        expect(onAdd).toHaveBeenCalledWith('things');
+        act(() => update({ upsert: [row('a', 'a2')], remove: ['b'] }));
+        expect(onAdd).toHaveBeenCalledTimes(1);
     });
 });

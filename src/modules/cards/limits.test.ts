@@ -3,12 +3,10 @@ import { calculateCardLimit, configureCardLimit, getCardLimitOverview } from './
 
 const cardFind = vi.fn();
 const cardUpdate = vi.fn();
-const transactionFind = vi.fn();
 const expenseFind = vi.fn();
 const paymentFind = vi.fn();
 const db = {
     creditCard: { findFirst: cardFind, update: cardUpdate },
-    transaction: { findMany: transactionFind },
     expense: { findMany: expenseFind },
     invoicePayment: { findMany: paymentFind },
 } as unknown as Parameters<typeof configureCardLimit>[0];
@@ -17,7 +15,6 @@ describe('card spending limit', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         cardFind.mockResolvedValue({ id: 'card-a', creditLimitInCents: BigInt(200000) });
-        transactionFind.mockResolvedValue([]);
         expenseFind.mockResolvedValue([]);
         paymentFind.mockResolvedValue([]);
     });
@@ -32,26 +29,16 @@ describe('card spending limit', () => {
         expect(calculateCardLimit(BigInt(100000), BigInt(120000)).estimatedAvailableInCents).toBe(BigInt(-20000));
     });
 
-    it('does not double count manually entered expenses explicitly linked to card transactions', () => {
-        const result = calculateCardLimit(
-            BigInt(100000),
-            BigInt(0),
-            [
-                { amountInCents: BigInt(30000), linkedTransactionId: null },
-                { amountInCents: BigInt(12000), linkedTransactionId: 'imported-a' },
-            ],
-            [{ id: 'imported-a', amountInCents: BigInt(12000) }],
-        );
+    it('adds up the card’s purchases, imported or registered by hand', () => {
+        const result = calculateCardLimit(BigInt(100000), BigInt(0), [
+            { amountInCents: BigInt(30000) },
+            { amountInCents: BigInt(12000) },
+        ]);
         expect(result.estimatedUsedInCents).toBe(BigInt(42000));
     });
 
     it('subtracts registered card invoice payments from the estimate without negative debt', async () => {
-        transactionFind.mockResolvedValue([
-            {
-                id: 'charge-a',
-                amountInCents: BigInt(90000),
-            },
-        ]);
+        expenseFind.mockResolvedValue([{ amountInCents: BigInt(90000) }]);
         paymentFind.mockResolvedValue([{ amountInCents: BigInt(40000) }]);
         const result = await getCardLimitOverview(db, 'owner-a', 'card-a');
         expect(result?.estimatedUsedInCents).toBe(BigInt(50000));
@@ -81,16 +68,16 @@ describe('card spending limit', () => {
         expect(cardUpdate).not.toHaveBeenCalled();
     });
 
-    it('only reads card transactions and credit expenses scoped by owner and card', async () => {
+    it('only reads the active credit expenses of the owner’s card', async () => {
         await getCardLimitOverview(db, 'owner-a', 'card-a');
-        expect(transactionFind).toHaveBeenCalledWith(
-            expect.objectContaining({
-                where: expect.objectContaining({ userId: 'owner-a', cardId: 'card-a' }),
-            }),
-        );
         expect(expenseFind).toHaveBeenCalledWith(
             expect.objectContaining({
-                where: expect.objectContaining({ userId: 'owner-a', cardId: 'card-a', paymentMethod: 'CREDIT' }),
+                where: expect.objectContaining({
+                    userId: 'owner-a',
+                    cardId: 'card-a',
+                    paymentMethod: 'CREDIT',
+                    archivedAt: null,
+                }),
             }),
         );
     });

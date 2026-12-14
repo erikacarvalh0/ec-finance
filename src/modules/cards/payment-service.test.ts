@@ -1,32 +1,38 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { recordInvoicePayment } from './payment-service';
+import { deleteInvoicePayment, recordInvoicePayment } from './payment-service';
 
 const findCard = vi.fn();
-const findPurchases = vi.fn();
 const findExpenses = vi.fn();
 const listPayments = vi.fn();
 const insertPayment = vi.fn();
 const findExisting = vi.fn();
+const removePayments = vi.fn();
 const db = {
     creditCard: { findFirst: findCard },
-    transaction: { findMany: findPurchases },
     expense: { findMany: findExpenses },
-    invoicePayment: { findMany: listPayments, findUnique: findExisting, create: insertPayment },
+    invoicePayment: {
+        findMany: listPayments,
+        findUnique: findExisting,
+        create: insertPayment,
+        deleteMany: removePayments,
+    },
 } as unknown as Parameters<typeof recordInvoicePayment>[0];
 
 describe('recording manual invoice payments', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         findCard.mockResolvedValue({ id: 'card-a', closingDay: 10, dueDay: 20 });
-        findPurchases.mockResolvedValue([
+        findExpenses.mockResolvedValue([
             {
                 id: 'charge-a',
                 description: 'Groceries',
                 amountInCents: BigInt(10000),
-                occurredAt: new Date('2026-11-08T00:00:00.000Z'),
+                installments: 1,
+                date: new Date('2026-11-08T00:00:00.000Z'),
+                createdAt: new Date('2026-11-08T00:00:00.000Z'),
+                source: 'IMPORTED',
             },
         ]);
-        findExpenses.mockResolvedValue([]);
         listPayments.mockResolvedValue([]);
         findExisting.mockResolvedValue(null);
         insertPayment.mockResolvedValue({
@@ -47,7 +53,12 @@ describe('recording manual invoice payments', () => {
 
         expect(findCard).toHaveBeenCalledWith({
             where: { id: 'card-a', userId: 'owner-a' },
-            select: { id: true, closingDay: true, dueDay: true },
+            select: {
+                id: true,
+                closingDay: true,
+                dueDay: true,
+                cycleHistory: { select: { untilPeriod: true, closingDay: true, dueDay: true } },
+            },
         });
         expect(insertPayment).toHaveBeenCalledWith({
             data: expect.objectContaining({
@@ -123,5 +134,31 @@ describe('recording manual invoice payments', () => {
         ).rejects.toThrow();
 
         expect(insertPayment).not.toHaveBeenCalled();
+    });
+});
+
+describe('deleting a manual invoice payment', () => {
+    beforeEach(() => vi.clearAllMocks());
+
+    it('deletes only a payment of the owner, card and invoice', async () => {
+        removePayments.mockResolvedValue({ count: 1 });
+        await deleteInvoicePayment(db, 'owner-a', 'card-a', '2026-11', 'payment-a');
+        expect(removePayments).toHaveBeenCalledWith({
+            where: { id: 'payment-a', userId: 'owner-a', cardId: 'card-a', period: '2026-11' },
+        });
+    });
+
+    it('reports a payment of someone else (or of another invoice) as not found', async () => {
+        removePayments.mockResolvedValue({ count: 0 });
+        await expect(deleteInvoicePayment(db, 'owner-b', 'card-a', '2026-11', 'payment-a')).rejects.toThrow(
+            'Payment not found',
+        );
+    });
+
+    it('rejects an invalid period before touching the database', async () => {
+        await expect(deleteInvoicePayment(db, 'owner-a', 'card-a', '2026-13', 'payment-a')).rejects.toThrow(
+            'Invalid invoice period',
+        );
+        expect(removePayments).not.toHaveBeenCalled();
     });
 });

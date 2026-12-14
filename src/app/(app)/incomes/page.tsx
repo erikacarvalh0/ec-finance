@@ -3,9 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { getPagedIncomeHistory } from '@/modules/income/paged-history';
 import { IncomeHistory } from '@/components/IncomeHistory';
 import { IncomeCharts } from '@/components/IncomeCharts';
-import { getIncomeCharts } from '@/modules/income/charts';
 import { IncomeSummary } from '@/components/IncomeSummary';
-import { getIncomeSummary } from '@/modules/income/summary';
+import { getIncomeOverview } from '@/modules/income/overview';
 import { IncomeHeader } from '@/components/IncomeHeader';
 import styles from './page.module.css';
 import { buildIncomeRows } from './rows';
@@ -26,10 +25,9 @@ export default async function IncomesPage({ searchParams }: { searchParams: Prom
     const filters = { ...view, archived };
     const { incomes, page, pages } = await getPagedIncomeHistory(prisma, user.id, filters);
 
-    const [categories, summary, charts] = await Promise.all([
+    const [categories, { summary, charts }] = await Promise.all([
         listCategories(prisma, user.id, 'INCOME'),
-        getIncomeSummary(prisma, user.id),
-        getIncomeCharts(prisma, user.id),
+        getIncomeOverview(prisma, user.id),
     ]);
 
     return (

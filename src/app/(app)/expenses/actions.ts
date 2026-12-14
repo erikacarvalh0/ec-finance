@@ -49,9 +49,7 @@ async function expenseRows(
         listExpenseTableRecords(prisma, userId, { ...filters, month: selectedMonth, archived }, { ids: [id] }),
         listCategories(prisma, userId),
     ]);
-    return records.flatMap((record) =>
-        expenseRowData(record, { month: selectedMonth, status: filters.status, categories }),
-    );
+    return records.flatMap((record) => expenseRowData(record, { month: selectedMonth, categories }));
 }
 
 /** A new expense is never archived: the archived view gets no rows. */

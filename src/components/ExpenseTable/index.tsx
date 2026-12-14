@@ -18,8 +18,7 @@ const badgeVariants: Record<string, string> = {
     Pendente: 'pending',
 };
 
-function badge(value: string) {
-    const variant = badgeVariants[value];
+function badge(value: string, variant = badgeVariants[value]) {
     return (
         <span
             className={[styles['expense-table__badge'], variant && styles['expense-table__badge--' + variant]]
@@ -40,6 +39,10 @@ export type ExpenseTableRow = {
     installments: string;
     amount: string;
     status: string;
+    /** Imported from a card invoice (not registered by hand). */
+    imported?: boolean;
+    /** When it was bought; `date` is when it is paid (a card purchase: its invoice's due date). */
+    purchaseDate: string;
     actions: ReactNode;
 };
 
@@ -62,7 +65,14 @@ export function ExpenseTable({ rows: serverRows }: { rows: ExpenseTableRow[] }) 
                 paginationConfig={{ itemsPerPage: pageSize, maxPagesNums: 0 }}
                 data={visibleRows.map((row) => ({
                     date: row.date,
-                    description: row.description,
+                    purchaseDate: row.purchaseDate,
+                    description: row.imported ? (
+                        <span className={styles['expense-table__description']}>
+                            {row.description} {badge('Importada', 'imported')}
+                        </span>
+                    ) : (
+                        row.description
+                    ),
                     category: badge(row.category),
                     paymentMethod: row.paymentMethod,
                     installments: row.installments,
@@ -71,7 +81,8 @@ export function ExpenseTable({ rows: serverRows }: { rows: ExpenseTableRow[] }) 
                     actions: <div key={row.id}>{row.actions}</div>,
                 }))}
             >
-                <th scope="col">Data</th>
+                <th scope="col">Vencimento</th>
+                <th scope="col">Data da compra</th>
                 <th scope="col">Descrição</th>
                 <th scope="col">Categoria</th>
                 <th scope="col">Forma de pagamento</th>

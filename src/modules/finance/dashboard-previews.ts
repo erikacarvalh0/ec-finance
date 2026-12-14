@@ -1,42 +1,44 @@
-import type { PrismaClient } from '@prisma/client';
+import type { LedgerExpense } from '@/modules/ledger/build';
 
-type Entry = { id: string; description: string; amountInCents: bigint };
-export function previewFixedExpenses(data: {
-    expenses: (Entry & { date: Date | null })[];
-    cardTransactions: (Entry & { occurredAt: Date })[];
-}) {
-    const rows = [
-        ...data.expenses.map((row) => ({
-            ...row,
-            key: 'expense:' + row.id,
-            card: false,
+/** The month's fixed expenses (manual or imported, cancelled ones left out): total, count and the first three. */
+export function previewFixedExpenses(expenses: readonly LedgerExpense[]) {
+    const rows = expenses
+        .filter((expense) => expense.fixed && expense.status !== 'CANCELED')
+        .sort(
+            (a, b) =>
+                a.dueDate.getTime() - b.dueDate.getTime() ||
+                a.description.localeCompare(b.description, 'pt-BR') ||
+                a.key.localeCompare(b.key),
+        );
+    return {
+        count: rows.length,
+        totalInCents: rows.reduce((total, row) => total + row.effectiveAmountInCents, BigInt(0)),
+        rows: rows.slice(0, 3).map((row) => ({
+            key: row.key,
+            description: row.description,
+            amountInCents: row.effectiveAmountInCents,
         })),
-        ...data.cardTransactions.map((row) => ({
-            ...row,
-            date: row.occurredAt,
-            key: 'transaction:' + row.id,
-            card: true,
-        })),
-    ];
-    rows.sort(
-        (a, b) =>
-            (a.date?.getTime() ?? Infinity) - (b.date?.getTime() ?? Infinity) ||
-            a.description.localeCompare(b.description, 'pt-BR') ||
-            a.key.localeCompare(b.key),
-    );
-    return { count: rows.length, rows: rows.slice(0, 3) };
+    };
 }
+
+/** The month's card purchases (those whose invoice is due in it), grouped by card, largest first. */
 export function summarizeCardPurchases(
-    transactions: { cardId: string; card: { name: string }; amountInCents: bigint }[],
+    expenses: readonly LedgerExpense[],
+    cards: readonly { id: string; name: string }[],
 ) {
+    const names = new Map(cards.map((card) => [card.id, card.name]));
     const groups = new Map<string, { id: string; name: string; count: number; total: bigint }>();
     let total = BigInt(0);
-    for (const row of transactions) {
-        const group = groups.get(row.cardId) ?? { id: row.cardId, name: row.card.name, count: 0, total: BigInt(0) };
+    let count = 0;
+    for (const expense of expenses) {
+        if (!expense.invoice || expense.status === 'CANCELED') continue;
+        const id = expense.invoice.cardId;
+        const group = groups.get(id) ?? { id, name: names.get(id) ?? 'Cartão', count: 0, total: BigInt(0) };
         group.count++;
-        group.total += row.amountInCents;
-        total += row.amountInCents;
-        groups.set(row.cardId, group);
+        group.total += expense.effectiveAmountInCents;
+        total += expense.effectiveAmountInCents;
+        count++;
+        groups.set(id, group);
     }
     const rows = [...groups.values()].sort((a, b) =>
         a.total === b.total
@@ -45,46 +47,5 @@ export function summarizeCardPurchases(
               ? -1
               : 1,
     );
-    return { total, count: transactions.length, cardCount: groups.size, rows: rows.slice(0, 3) };
-}
-
-export async function getDashboardCardPurchases(
-    database: Pick<PrismaClient, 'expense' | 'transaction'>,
-    userId: string,
-    month: Date,
-) {
-    const start = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth(), 1));
-    const end = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 1));
-
-    const [transactions, expenses] = await Promise.all([
-        database.transaction.findMany({
-            where: { userId, occurredAt: { gte: start, lt: end } },
-            select: { cardId: true, card: { select: { name: true } }, amountInCents: true },
-        }),
-        database.expense.findMany({
-            where: {
-                userId,
-                paymentMethod: 'CREDIT',
-                cardId: { not: null },
-                linkedTransactionId: null,
-                OR: [{ date: { gte: start, lt: end } }, { date: null, createdAt: { gte: start, lt: end } }],
-            },
-            select: { cardId: true, card: { select: { name: true } }, amountInCents: true },
-        }),
-    ]);
-
-    return summarizeCardPurchases([
-        ...transactions,
-        ...expenses.flatMap((expense) =>
-            expense.cardId && expense.card
-                ? [
-                      {
-                          cardId: expense.cardId,
-                          card: expense.card,
-                          amountInCents: expense.amountInCents,
-                      },
-                  ]
-                : [],
-        ),
-    ]);
+    return { total, count, cardCount: groups.size, rows: rows.slice(0, 3) };
 }

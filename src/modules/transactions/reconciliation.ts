@@ -1,3 +1,5 @@
+import type { PrismaClient } from '@prisma/client';
+
 type Candidate = {
     providerTransactionId: string;
     cardId: string;
@@ -8,28 +10,31 @@ type Candidate = {
 type Existing = {
     providerTransactionId: string;
     cardId: string;
-    amountInCents?: bigint;
-    description?: string;
-    occurredAt?: Date;
 };
-type Conflict = { candidate: Candidate; existing: Existing | Candidate };
+type Conflict = { candidate: Candidate; existing: Candidate };
 
 function keyOf(value: { cardId: string; providerTransactionId: string }) {
     return JSON.stringify([value.cardId, value.providerTransactionId]);
 }
 
 /**
- * A non-mutating preview for provider imports. Callers must scope the existing
+ * A non-mutating preview for invoice imports. Callers must scope the existing
  * records to the authenticated owner before passing them to this function.
+ *
+ * A purchase already imported is a duplicate, whatever the user edited since
+ * (description, category, amount): importing the same invoice again never
+ * overwrites their changes. Only two different rows of the same batch with one
+ * identifier are a conflict.
  */
 export function reconcileImportedTransactions(candidates: Candidate[], existing: Existing[]) {
-    const known = new Map<string, Existing | Candidate>();
+    const known = new Set<string>();
     for (const item of existing) {
         if (!item.cardId.trim() || !item.providerTransactionId.trim()) {
             throw new Error('Invalid existing transaction identity');
         }
-        known.set(keyOf(item), item);
+        known.add(keyOf(item));
     }
+    const batch = new Map<string, Candidate>();
 
     const toImport: Candidate[] = [];
     const duplicates: Candidate[] = [];
@@ -49,16 +54,16 @@ export function reconcileImportedTransactions(candidates: Candidate[], existing:
         }
 
         const key = keyOf(candidate);
-        const previous = known.get(key);
-        if (!previous) {
+        const previous = batch.get(key);
+        if (known.has(key)) {
+            duplicates.push(candidate);
+        } else if (!previous) {
             toImport.push(candidate);
-            known.set(key, candidate);
+            batch.set(key, candidate);
         } else if (
-            (previous.amountInCents !== undefined && previous.amountInCents !== candidate.amountInCents) ||
-            (previous.description !== undefined &&
-                previous.occurredAt !== undefined &&
-                (previous.description !== candidate.description ||
-                    previous.occurredAt.getTime() !== candidate.occurredAt.getTime()))
+            previous.amountInCents !== candidate.amountInCents ||
+            previous.description !== candidate.description ||
+            previous.occurredAt.getTime() !== candidate.occurredAt.getTime()
         ) {
             conflicts.push({ candidate, existing: previous });
         } else {
@@ -67,4 +72,23 @@ export function reconcileImportedTransactions(candidates: Candidate[], existing:
     }
 
     return { toImport, duplicates, conflicts };
+}
+
+/** The card's purchases already imported with any of the candidates' identifiers (archived ones too). */
+export async function findImported(
+    database: Pick<PrismaClient, 'expense'>,
+    userId: string,
+    cardId: string,
+    candidates: readonly { providerTransactionId: string }[],
+) {
+    const rows = await database.expense.findMany({
+        where: {
+            userId,
+            cardId,
+            source: 'IMPORTED',
+            externalId: { in: [...new Set(candidates.map((item) => item.providerTransactionId))] },
+        },
+        select: { externalId: true, cardId: true },
+    });
+    return rows.map((row) => ({ providerTransactionId: row.externalId ?? '', cardId: row.cardId ?? cardId }));
 }

@@ -1,7 +1,9 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
-import { expenseInputSchema } from './validation';
+import { expenseWithEndSchema } from './validation';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
+import { withSerializableRetry } from '@/lib/serializable';
+import { repeatsMonthly } from '@/modules/income/recurrence';
 
 type Database = Pick<
     PrismaClient,
@@ -10,40 +12,26 @@ type Database = Pick<
 
 const optionalEndDate = z.iso.date().nullable().optional();
 
-const expenseEditSchema = expenseInputSchema
-    .safeExtend({
-        endsOn: optionalEndDate,
-    })
-    .superRefine((value, ctx) => {
-        if (value.endsOn && (value.type !== 'FIXED' || value.installments > 1)) {
-            ctx.addIssue({
-                code: 'custom',
-                path: ['endsOn'],
-                message: 'Only monthly fixed expenses can have an end date',
-            });
-        }
-
-        if (value.endsOn && value.date && value.endsOn < value.date) {
-            ctx.addIssue({
-                code: 'custom',
-                path: ['endsOn'],
-                message: 'End date must not precede the start date',
-            });
-        }
-    });
+const expenseEditSchema = expenseWithEndSchema;
 
 const incomeEditSchema = z.discriminatedUnion('type', [
-    z.object({
-        type: z.literal('SALARY'),
-        amountInCents: z
-            .string()
-            .regex(/^[1-9]\d*$/)
-            .max(18),
-        description: z.string().trim().min(1).max(255).optional(),
-        date: z.iso.date().optional(),
-        categoryId: z.string().trim().min(1).nullable().optional(),
-        endsOn: z.null().optional(),
-    }),
+    // A salary repeats every month like a recurring income (see income/recurrence), so it can end too.
+    z
+        .object({
+            type: z.literal('SALARY'),
+            amountInCents: z
+                .string()
+                .regex(/^[1-9]\d*$/)
+                .max(18),
+            description: z.string().trim().min(1).max(255).optional(),
+            date: z.iso.date().optional(),
+            categoryId: z.string().trim().min(1).nullable().optional(),
+            endsOn: optionalEndDate,
+        })
+        .refine((data) => !data.endsOn || !data.date || data.endsOn >= data.date, {
+            path: ['endsOn'],
+            message: 'End date must not precede the start date',
+        }),
     z.object({
         type: z.literal('OTHER'),
         amountInCents: z
@@ -96,9 +84,11 @@ export async function updateOwnedExpense(
     expenseId: string,
     input: z.input<typeof expenseEditSchema>,
 ) {
-    return database.$transaction((tx) => applyExpenseUpdate(tx, userId, expenseId, input), {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-    });
+    return withSerializableRetry(() =>
+        database.$transaction((tx) => applyExpenseUpdate(tx, userId, expenseId, input), {
+            isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        }),
+    );
 }
 
 async function applyExpenseUpdate(
@@ -115,12 +105,15 @@ async function applyExpenseUpdate(
     const amountInCents = requireValidAmount(data.amountInCents);
     const existing = await database.expense.findFirst({
         where: { id: expenseId, userId },
-        select: { id: true, type: true, installments: true },
+        select: { id: true, type: true, installments: true, source: true, cardId: true, amountInCents: true },
     });
 
     if (!existing) {
         throw new NotFoundError('Record not found');
     }
+    // An imported purchase is one charge on its card's invoice: card and payment stay; a refund keeps its sign.
+    const imported = existing.source === 'IMPORTED';
+    const signedAmount = imported && existing.amountInCents < BigInt(0) ? -amountInCents : amountInCents;
 
     const settledCount = await database.expenseOccurrence.count({
         where: {
@@ -146,6 +139,7 @@ async function applyExpenseUpdate(
     }
 
     if (
+        !imported &&
         data.cardId &&
         !(await database.creditCard.findFirst({ where: { id: data.cardId, userId }, select: { id: true } }))
     ) {
@@ -155,14 +149,18 @@ async function applyExpenseUpdate(
         where: { id: expenseId, userId },
         data: {
             description: data.description,
-            amountInCents,
-            paymentMethod: data.paymentMethod,
+            amountInCents: signedAmount,
             type: data.type,
             date: toDate(data.date),
-            installments: data.installments,
             categoryId: data.categoryId ?? null,
-            cardId: data.paymentMethod === 'CREDIT' ? (data.cardId ?? null) : null,
             endsOn: toDate(data.endsOn),
+            ...(imported
+                ? {}
+                : {
+                      paymentMethod: data.paymentMethod,
+                      installments: data.installments,
+                      cardId: data.paymentMethod === 'CREDIT' ? (data.cardId ?? null) : null,
+                  }),
         },
     });
 }
@@ -173,9 +171,11 @@ export async function updateOwnedIncome(
     incomeId: string,
     input: z.input<typeof incomeEditSchema>,
 ) {
-    return database.$transaction((tx) => applyIncomeUpdate(tx, userId, incomeId, input), {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-    });
+    return withSerializableRetry(() =>
+        database.$transaction((tx) => applyIncomeUpdate(tx, userId, incomeId, input), {
+            isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+        }),
+    );
 }
 
 async function applyIncomeUpdate(
@@ -243,7 +243,107 @@ async function applyIncomeUpdate(
             responsible: data.type === 'RECURRING' ? (data.responsible ?? null) : null,
             ...(data.description !== undefined ? { description: data.description } : {}),
             ...(data.date !== undefined ? { date: toDate(data.date) } : {}),
-            endsOn: data.type === 'RECURRING' ? toDate(data.endsOn) : null,
+            endsOn: repeatsMonthly(data.type) ? toDate(data.endsOn) : null,
         },
     });
+}
+
+const monthIndex = (date: Date) => date.getUTCFullYear() * 12 + date.getUTCMonth();
+const monthStart = (date: Date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
+
+/**
+ * Changes a recurring income from `effectiveFrom` on (e.g. a raise), keeping
+ * the months before it as they were: the income ends in the month before, and
+ * a new recurring income with the edited fields starts on `effectiveFrom`.
+ * Occurrences (paid/pending marks) from that month on move to the new income.
+ *
+ * When `effectiveFrom` is in the income's first month (or earlier) there is
+ * nothing to keep, and the whole income is edited (updateOwnedIncome).
+ */
+export async function changeOwnedIncomeFrom(
+    database: Pick<PrismaClient, '$transaction'>,
+    userId: string,
+    incomeId: string,
+    input: z.input<typeof incomeEditSchema>,
+    effectiveFrom: string,
+): Promise<{ income: { id: string; archivedAt: Date | null }; createdId: string | null }> {
+    return withSerializableRetry(() =>
+        database.$transaction(
+            async (tx) => {
+                if (!userId.trim() || !incomeId.trim()) {
+                    throw new Error('Authenticated owner and record ID are required');
+                }
+                const from = toDate(z.iso.date().parse(effectiveFrom))!;
+                const data = incomeEditSchema.parse(input);
+                const existing = await tx.income.findFirst({
+                    where: { id: incomeId, userId },
+                    select: {
+                        id: true,
+                        type: true,
+                        date: true,
+                        createdAt: true,
+                        endsOn: true,
+                        archivedAt: true,
+                    },
+                });
+                if (!existing) throw new NotFoundError('Record not found');
+
+                const start = existing.date ?? existing.createdAt;
+                if (
+                    !repeatsMonthly(existing.type) ||
+                    data.type !== existing.type ||
+                    monthIndex(from) <= monthIndex(start)
+                ) {
+                    return { income: await applyIncomeUpdate(tx, userId, incomeId, input), createdId: null };
+                }
+                if (existing.endsOn && monthIndex(existing.endsOn) < monthIndex(from)) {
+                    throw new ValidationError('The recurrence ends before the change date');
+                }
+                if (data.endsOn && data.endsOn < effectiveFrom) {
+                    throw new ValidationError('End date must not precede the change date');
+                }
+                if (
+                    data.type === 'RECURRING' &&
+                    data.categoryId &&
+                    !(await tx.category.findFirst({
+                        where: { id: data.categoryId, userId, type: 'INCOME' },
+                        select: { id: true },
+                    }))
+                ) {
+                    throw new NotFoundError('Category not found');
+                }
+
+                const previous = await tx.income.findFirstOrThrow({ where: { id: incomeId, userId } });
+                await tx.income.update({
+                    where: { id: incomeId, userId },
+                    // The last day of the month before the change: that month still has the old amount.
+                    data: { endsOn: new Date(monthStart(from).getTime() - 86400000) },
+                });
+                const created = await tx.income.create({
+                    data: {
+                        userId,
+                        type: data.type,
+                        amountInCents: requireValidAmount(data.amountInCents),
+                        // A salary keeps its "Salário" category.
+                        categoryId:
+                            data.type === 'RECURRING' && data.categoryId !== undefined
+                                ? data.categoryId
+                                : previous.categoryId,
+                        responsible: data.type === 'RECURRING' ? (data.responsible ?? previous.responsible) : null,
+                        description: data.description ?? previous.description,
+                        date: from,
+                        endsOn: data.endsOn !== undefined ? toDate(data.endsOn) : previous.endsOn,
+                        archivedAt: previous.archivedAt,
+                    },
+                    select: { id: true },
+                });
+                await tx.incomeOccurrence.updateMany({
+                    where: { incomeId, userId, dueMonth: { gte: monthStart(from) } },
+                    data: { incomeId: created.id },
+                });
+                return { income: { id: incomeId, archivedAt: existing.archivedAt }, createdId: created.id };
+            },
+            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        ),
+    );
 }

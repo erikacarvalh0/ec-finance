@@ -1,5 +1,28 @@
 # EC Finance
 
+> **Stack:** Next.js 16, React 19, TypeScript, Prisma, PostgreSQL, Auth.js, Zod,
+> Vitest, Playwright
+
+## Overview
+
+A personal finance app for tracking expenses, incomes, credit cards and investments,
+with a forward-looking cashflow view. It runs in production.
+
+## Highlights
+
+- **295 merged PRs and 135 test files**, built with test-driven development
+  (red, green, refactor) and coverage thresholds on security-sensitive modules.
+- **A hard bug, solved at the root.** Lists stopped updating on about half of production
+  refreshes while CI stayed green. I reproduced it in a production build, measured React
+  commits and traced it to React Flight's 3,200-byte limit. Upgrading to Next.js 16 fixed
+  it: 16 of 16 refreshes correct.
+- **AI-assisted refactoring with guardrails.** I split four kinds of tech debt
+  (non-atomic writes, string-based errors, tooling and duplicated front-end code) across
+  a team of AI coding agents, one per workstream, with small PRs and a defined merge
+  order. Five PRs merged in one day, all with green CI and 76% minimum coverage.
+- **Built on my own design system**,
+  [@erikacarvalho/react](https://github.com/erikacarvalh0/erikacarvalho-ds-v1).
+
 Next.js + TypeScript personal finance product designed for multiple users.
 
 > **Current status:** Google OAuth and database-backed sessions are implemented in code but require a configured PostgreSQL database and OAuth application to run. The dashboard uses fictional financial data only. Open Finance is not connected.

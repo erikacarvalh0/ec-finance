@@ -3,8 +3,8 @@ import { InvoiceFileError } from './invoice-rows';
 import { parseNubankInvoicePdf, type PdfTextItem } from './nubank-pdf';
 
 // Invented invoice laid out like the Nubank PDF: cycle 27 OCT–26 NOV, due 03 DEC,
-// so the card closes on day 26 and the app files it under 2026-11.
-const target = { period: '2026-11', closingDay: 26 };
+// so the card closes on day 27 (the first day of the next cycle) and the app files it under 2026-11.
+const target = { period: '2026-11', closingDay: 27 };
 
 /** A line of cells at height `y`; `[x, text]` pairs. The date sits 1pt higher, as in the real file. */
 function row(page: number, y: number, cells: [number, string][]): PdfTextItem[] {
@@ -136,7 +136,7 @@ describe('parseNubankInvoicePdf', () => {
                 [501, 'R$ 9,00'],
             ]),
         ];
-        const { rows, statement } = parseNubankInvoicePdf(january, { period: '2026-12', closingDay: 26 });
+        const { rows, statement } = parseNubankInvoicePdf(january, { period: '2026-12', closingDay: 27 });
         expect(rows.map((r) => r.date)).toEqual(['2026-12-20', '2027-01-02']);
         expect(rows.map((r) => r.outsidePeriod)).toEqual([false, true]);
         expect(statement).toMatchObject({ dueDate: '2027-01-03', cycle: null, totalInCents: null });

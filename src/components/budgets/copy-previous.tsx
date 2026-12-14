@@ -28,7 +28,7 @@ export function CopyPreviousMonthBudgets({
 
     return (
         <div>
-            <Button type="button" onClick={copy} disabled={submit.pending}>
+            <Button type="button" variant="secondary" size="sm" onClick={copy} disabled={submit.pending}>
                 Copiar mês anterior
             </Button>
             <p role="status">{submit.error}</p>

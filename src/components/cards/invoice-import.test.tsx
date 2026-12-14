@@ -136,7 +136,7 @@ describe('InvoiceImport', () => {
 
         expect(await within(dialog).findByText(/Conferido: os lançamentos somam R\$ 13,90/)).toBeTruthy();
         expect(
-            within(dialog).getByText(/A fatura do PDF fecha no dia 26, mas este cartão está com fechamento no dia 3/),
+            within(dialog).getByText(/A fatura do PDF fecha no dia 27, mas este cartão está com fechamento no dia 3/),
         ).toBeTruthy();
         expect(fetchMock.mock.calls[0][0]).toBe('/api/transactions/import-file');
         const form = fetchMock.mock.calls[0][1].body as FormData;

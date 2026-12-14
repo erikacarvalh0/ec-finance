@@ -45,7 +45,7 @@ async function signedInWithCard(context: BrowserContext, closingDay: number, due
             dueDay,
         },
     });
-    const count = () => db.transaction.count({ where: { userId, cardId: card.id } });
+    const count = () => db.expense.count({ where: { userId, cardId: card.id, source: 'IMPORTED' } });
     const cleanup = async () => {
         await db.user.deleteMany({ where: { id: userId } });
         await db.$disconnect();
@@ -72,7 +72,7 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
         await dialog.getByRole('button', { name: 'Fechar' }).click();
 
         const lines = page.getByRole('region', { name: 'Compras e parcelas da fatura' });
-        await expect(lines.getByRole('row', { name: /Padaria E2E/ })).toContainText('Transação do cartão');
+        await expect(lines.getByRole('row', { name: /Padaria E2E/ })).toContainText('Importada');
         // The installment dated on the purchase lands in this invoice.
         await expect(lines.getByRole('row', { name: /Móveis E2E - Parcela 3\/10/ })).toContainText('15/11/2026');
         expect(await count()).toBe(3);
@@ -83,6 +83,35 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
         await expect(dialog.getByText('0 novo(s) · 3 já importado(s) · 1 ignorado(s)')).toBeVisible();
         await expect(dialog.getByRole('button', { name: 'Nada novo para importar' })).toBeDisabled();
         expect(await count()).toBe(3);
+
+        // On the expenses page they count in December, when the invoice is due, tagged as imported.
+        // They can be edited and categorized like any expense, but are paid with the invoice
+        // (no "pay" action of their own).
+        await page.goto('/expenses?month=2026-12');
+        const padaria = page.getByRole('row', { name: /Padaria E2E/ });
+        await expect(padaria).toContainText('Importada');
+        // The due date leads; the purchase's own date has its own column, and a note explains why.
+        await expect(padaria.getByRole('cell').nth(0)).toHaveText('10/12/2026');
+        await expect(padaria.getByRole('cell').nth(1)).toHaveText('05/11/2026');
+        await expect(page.getByRole('note')).toContainText('Compras no cartão contam no mês em que a fatura vence');
+        await padaria.getByRole('button', { name: 'Ações de Padaria E2E' }).click();
+        await expect(page.getByRole('button', { name: 'Editar despesa', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Marcar como paga', exact: true })).toHaveCount(0);
+        await page.getByRole('button', { name: 'Editar despesa', exact: true }).click();
+        const edit = page.getByRole('dialog');
+        await edit.getByLabel('Descrição').fill('Padaria do bairro E2E');
+        await edit.getByRole('button', { name: 'Salvar alterações' }).click();
+        await expect(page.getByRole('row', { name: /Padaria do bairro E2E/ })).toContainText('Importada');
+        // Importing the file again keeps the edit.
+        await page.goto(`/cards/${cardId}/invoices/2026-12`);
+        await expect(async () => {
+            await page.getByRole('button', { name: 'Importar fatura' }).click();
+            await expect(dialog).toBeVisible({ timeout: 1000 });
+        }).toPass();
+        await dialog.getByLabel('Arquivo da fatura (PDF ou CSV)').setInputFiles(upload);
+        await expect(dialog.getByText('0 novo(s) · 3 já importado(s) · 1 ignorado(s)')).toBeVisible();
+        await dialog.getByRole('button', { name: 'Fechar' }).click();
+        await expect(lines.getByRole('row', { name: /Padaria do bairro E2E/ })).toBeVisible();
     } finally {
         await cleanup();
     }
@@ -144,7 +173,10 @@ test('imports a Nubank PDF invoice with its refund, checked against the total', 
         await expect(dialog.getByText('3 lançamentos importados.')).toBeVisible();
         await dialog.getByRole('button', { name: 'Fechar' }).click();
 
-        await expect(page.getByText('Créditos e estornos importados: R$ 35,50')).toBeVisible();
+        const credits = page
+            .locator('dl > div')
+            .filter({ has: page.getByText('Créditos e estornos importados', { exact: true }) });
+        await expect(credits.locator('dd')).toHaveText(/^R\$\s35,50$/);
         const lines = page.getByRole('region', { name: 'Compras e parcelas da fatura' });
         await expect(lines.getByRole('row', { name: /Sofá E2E - Parcela 3\/10/ })).toContainText('27/10/2026');
         expect(await count()).toBe(3);
@@ -152,6 +184,30 @@ test('imports a Nubank PDF invoice with its refund, checked against the total', 
         await page.getByRole('button', { name: 'Importar fatura' }).click();
         await dialog.getByLabel('Arquivo da fatura (PDF ou CSV)').setInputFiles(pdfUpload);
         await expect(dialog.getByText('0 novo(s) · 3 já importado(s) · 0 ignorado(s)')).toBeVisible();
+        expect(await count()).toBe(3);
+    } finally {
+        await cleanup();
+    }
+});
+
+test('imports an invoice from the "Nova despesa" dialog', async ({ page, context }) => {
+    const { count, cleanup } = await signedInWithCard(context, 3, 10);
+    try {
+        await page.goto('/expenses');
+        const dialog = page.getByRole('dialog', { name: 'Nova despesa' });
+        await expect(async () => {
+            await page.getByRole('button', { name: 'Nova despesa' }).click();
+            await expect(dialog).toBeVisible({ timeout: 1000 });
+        }).toPass();
+
+        await dialog.getByRole('switch', { name: 'Importar fatura' }).click();
+        await expect(dialog.getByLabel('Descrição')).toBeHidden();
+        await dialog.getByLabel('Arquivo da fatura (PDF ou CSV)').setInputFiles(upload);
+        await expect(dialog.getByText(/^3 novo\(s\)/)).toBeVisible();
+        await dialog.getByRole('button', { name: 'Importar 3 lançamentos' }).click();
+
+        await expect(dialog).toBeHidden();
+        await expect(page.getByText('3 lançamentos importados.')).toBeVisible();
         expect(await count()).toBe(3);
     } finally {
         await cleanup();

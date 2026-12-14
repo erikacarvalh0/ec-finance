@@ -7,7 +7,8 @@ export async function deleteArchivedExpense(database: Pick<PrismaClient, 'expens
             id,
             userId,
             archivedAt: { not: null },
-            linkedTransactionId: null,
+            // An imported purchase stays archived: deleting it would bring it back on the next import.
+            source: 'MANUAL',
             occurrences: { none: {} },
         },
     });

@@ -3,80 +3,44 @@
     gap: 24px;
     min-width: 0;
 }
-.header,
-.filters {
+
+/* Section title with an action on the right, like the expense history header. */
+.sectionHeader {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
     flex-wrap: wrap;
+    gap: var(--finance-space-16);
+    margin-bottom: var(--finance-space-16);
+
+    & h2 {
+        margin: 0;
+    }
 }
-.card,
-.dialog {
-    background: var(--finance-color-surface);
-    border: 1px solid var(--finance-color-border);
-    border-radius: 18px;
-    padding: 24px;
-    min-width: 0;
+
+.title {
+    margin: 0 0 var(--finance-space-16);
 }
-.card h2 {
-    font-size: 22px;
-    margin: 0 0 16px;
-}
+
 .identifier {
     display: block;
-    color: var(--grey3, #566079);
+    color: var(--finance-color-text-muted);
+    font-size: var(--finance-font-12);
 }
-.dialog label {
-    display: grid;
-    gap: 4px;
-    color: var(--finance-color-primary-strong);
-    font-size: 12px;
-    font-weight: 700;
-}
-.dialog input {
-    border: 0;
-    border-bottom: 2px solid var(--finance-color-field-line);
-    background: transparent;
-    min-height: 48px;
-    font-size: 16px;
-    color: var(--finance-ink);
-}
-.dialog input:focus {
-    border-bottom-width: 3px;
-}
-.periodFilters details {
-    display: grid;
-    gap: 12px;
-    align-self: end;
-    min-height: 40px;
-}
-.periodFilters summary {
-    cursor: pointer;
-    line-height: 40px;
-}
-.check {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-.dialog {
-    width: min(640px, 92vw);
-    max-height: 90vh;
-    overflow: auto;
-    margin: auto;
-}
-.dialog::backdrop {
-    background: rgb(0 0 0 / 35%);
-}
-@media (max-width: 760px) {
-    .card {
-        padding: 16px;
+
+.rowLink {
+    color: var(--finance-color-primary);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+        text-decoration: underline;
     }
+}
+
+@media (max-width: 760px) {
     .page {
         gap: 16px;
     }
-}
-.filters {
-    align-items: end;
 }

@@ -21,15 +21,17 @@ model User {
   connections   BankConnection[]
   categories    Category[]
   categoriesInitializedAt DateTime?
-  transactions  Transaction[]
+  /// Set when the first-steps checklist is done; the checklist is then hidden for good.
+  onboardedAt   DateTime?
+  onboarding    OnboardingProgress?
   expenses      Expense[]
   incomes       Income[]
   investments   Investment[]
   investmentCashflows InvestmentCashflow[]
-  fixedRules    FixedExpenseRule[]
   expenseOccurrences ExpenseOccurrence[]
   incomeOccurrences  IncomeOccurrence[]
   invoicePayments    InvoicePayment[]
+  cardCycles         CreditCardCycle[]
   categoryBudgets    CategoryBudget[]
   financialGoals     FinancialGoal[]
   financialGoalMovements FinancialGoalMovement[]
@@ -91,14 +93,13 @@ model CreditCard {
   externalAccountId String
   name              String
   connection        BankConnection @relation(fields: [connectionId, userId], references: [id, userId], onDelete: Cascade)
-  transactions      Transaction[]
-  fixedRules        FixedExpenseRule[]
   closingDay        Int?
   dueDay            Int?
   creditLimitInCents BigInt?
   archivedAt        DateTime?
   expenses          Expense[]
   invoicePayments   InvoicePayment[]
+  cycleHistory      CreditCardCycle[]
 
   @@unique([connectionId, externalAccountId])
   @@unique([id, userId])
@@ -120,33 +121,12 @@ model Category {
   icon         String @default("ellipsis")
   sortOrder    Int @default(1000)
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions Transaction[]
   expenses     Expense[]
   budgets      CategoryBudget[]
   incomes      Income[]
 
   @@unique([userId, type, name])
   @@unique([id, userId])
-}
-
-model Transaction {
-  id                    String     @id @default(cuid())
-  userId                String
-  cardId                String
-  categoryId            String?
-  providerTransactionId String
-  description           String
-  amountInCents         BigInt
-  occurredAt            DateTime
-  isFixed               Boolean    @default(false)
-  user                  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  card                  CreditCard @relation(fields: [cardId, userId], references: [id, userId], onDelete: Cascade)
-  category              Category?  @relation(fields: [categoryId, userId], references: [id, userId], onDelete: Restrict)
-  linkedExpense         Expense?    @relation("LinkedManualExpense")
-
-  @@unique([id, userId])
-  @@unique([cardId, providerTransactionId])
-  @@index([userId, occurredAt])
 }
 
 enum PaymentMethod {
@@ -160,6 +140,12 @@ enum PaymentMethod {
 enum ExpenseType {
     FIXED
     VARIABLE
+}
+
+/// Where an expense came from: registered by hand or imported from a card invoice.
+enum ExpenseSource {
+    MANUAL
+    IMPORTED
 }
 
 enum IncomeType {
@@ -180,9 +166,10 @@ model Expense {
     cardId        String?
     categoryId    String?
     category      Category?     @relation(fields: [categoryId, userId], references: [id, userId], onDelete: Restrict)
-    linkedTransactionId String?
     card          CreditCard?   @relation(fields: [cardId, userId], references: [id, userId], onDelete: Restrict)
-    linkedTransaction Transaction? @relation("LinkedManualExpense", fields: [linkedTransactionId, userId], references: [id, userId], onDelete: Restrict)
+    source        ExpenseSource @default(MANUAL)
+    /// The invoice's identifier of an imported purchase: importing the same invoice again skips it.
+    externalId    String?
     endsOn        DateTime?     @db.Date
     archivedAt    DateTime?
     createdAt     DateTime      @default(now())
@@ -190,7 +177,7 @@ model Expense {
     occurrences   ExpenseOccurrence[]
 
     @@unique([id, userId])
-    @@unique([linkedTransactionId, userId])
+    @@unique([cardId, externalId])
     @@index([userId, createdAt])
 }
 
@@ -248,19 +235,6 @@ model InvestmentSnapshot {
     @@index([userId])
 }
 
-model FixedExpenseRule {
-    id          String     @id @default(cuid())
-    userId      String
-    cardId      String
-    merchantKey String
-    createdAt   DateTime   @default(now())
-    user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-    card        CreditCard @relation(fields: [cardId, userId], references: [id, userId], onDelete: Cascade)
-
-    @@unique([userId, cardId, merchantKey])
-    @@index([userId])
-}
-
 enum OccurrenceStatus {
     PENDING
     SETTLED
@@ -313,6 +287,23 @@ model InvoicePayment {
 
     @@unique([userId, cardId, idempotencyKey])
     @@index([userId, cardId, period])
+}
+
+/// A card's earlier billing cycle: invoices up to `untilPeriod` (YYYY-MM) close on `closingDay` and are due on
+/// `dueDay`. The card's own closingDay/dueDay apply after the last one (see cards/cycles.ts).
+model CreditCardCycle {
+  id          String     @id @default(cuid())
+  userId      String
+  cardId      String
+  untilPeriod String
+  closingDay  Int
+  dueDay      Int
+  createdAt   DateTime   @default(now())
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card        CreditCard @relation(fields: [cardId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@unique([cardId, untilPeriod])
+  @@index([userId, cardId])
 }
 
 model CategoryBudget {
@@ -398,6 +389,18 @@ enum PreferenceTheme {
     LIGHT
     DARK
     SYSTEM
+}
+
+/// First-steps checklist: the pages a new user has opened. The incomes and expenses
+/// steps are read from those lists. Deleted once every step is done.
+model OnboardingProgress {
+    userId           String    @id
+    categoriesSeenAt DateTime?
+    cardsSeenAt      DateTime?
+    overviewSeenAt   DateTime?
+    createdAt        DateTime  @default(now())
+    updatedAt        DateTime  @updatedAt
+    user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model UserPreferences {

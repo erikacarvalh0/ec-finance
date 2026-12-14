@@ -1,7 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import type { z } from 'zod';
 import {
-    expenseInputSchema,
+    expenseWithEndSchema,
     incomeInputSchema,
     investmentInputSchema,
     investmentSnapshotInputSchema,
@@ -37,10 +37,10 @@ function toDate(date: string): Date {
 export async function createExpense(
     database: FinanceDatabase,
     userId: string,
-    input: z.input<typeof expenseInputSchema>,
+    input: z.input<typeof expenseWithEndSchema>,
 ) {
     requireOwner(userId);
-    const data = expenseInputSchema.parse(input);
+    const data = expenseWithEndSchema.parse(input);
 
     if (data.cardId) {
         const card = await database.creditCard.findFirst({
@@ -73,6 +73,7 @@ export async function createExpense(
             type: data.type,
             date: data.date ? toDate(data.date) : null,
             installments: data.installments,
+            ...(data.endsOn ? { endsOn: toDate(data.endsOn) } : {}),
             ...(data.cardId ? { cardId: data.cardId } : {}),
             ...(data.categoryId ? { categoryId: data.categoryId } : {}),
         },

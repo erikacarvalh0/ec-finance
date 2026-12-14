@@ -3,30 +3,37 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
 import { summarizeAnnualCashflow } from '@/modules/reports/annual';
-import { formatAnnualCashflowCsv, parseAnnualExportYear } from '@/modules/reports/annual-csv';
+import { csvResponse, formatAnnualCashflowCsv, parseAnnualExportYears } from '@/modules/reports/csv';
 
+/** "Comparativo anual" as CSV: one row per year, all categories. */
 export async function GET(request: NextRequest) {
     const session = await auth();
     if (!session?.user?.id) {
         return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    let year: number;
+    const params = request.nextUrl.searchParams;
+    let years: ReturnType<typeof parseAnnualExportYears>;
     try {
-        year = parseAnnualExportYear(request.nextUrl.searchParams.get('year') ?? '');
+        years = parseAnnualExportYears(params.get('from') ?? '', params.get('to') ?? '');
     } catch {
-        return Response.json({ error: 'Invalid annual reporting year' }, { status: 400 });
+        return Response.json({ error: 'Invalid annual reporting years' }, { status: 400 });
     }
 
-    const months = await getUserMonthlyCashflowReport(prisma, session.user.id, new Date(Date.UTC(year, 0, 1)), 12);
-    const annual = summarizeAnnualCashflow(year, months);
+    const count = (years.last - years.first + 1) * 12;
+    const months = await getUserMonthlyCashflowReport(
+        prisma,
+        session.user.id,
+        new Date(Date.UTC(years.first, 0, 1)),
+        count,
+    );
+    const annual = Array.from({ length: years.last - years.first + 1 }, (_, i) => years.first + i).map((year) =>
+        summarizeAnnualCashflow(
+            year,
+            months.filter((month) => month.period.startsWith(`${year}-`)),
+        ),
+    );
 
-    return new Response('\uFEFF' + formatAnnualCashflowCsv([annual]), {
-        headers: {
-            'Content-Type': 'text/csv; charset=utf-8',
-            'Content-Disposition': `attachment; filename="cashflow-annual-${year}.csv"`,
-            'Cache-Control': 'private, no-store',
-            'X-Content-Type-Options': 'nosniff',
-        },
-    });
+    const name = years.first === years.last ? `${years.first}` : `${years.first}-${years.last}`;
+    return csvResponse(formatAnnualCashflowCsv(annual), `comparativo-anual-${name}.csv`);
 }

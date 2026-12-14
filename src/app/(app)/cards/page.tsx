@@ -1,4 +1,5 @@
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
+import { Card } from '@/components/ecds-v1/compat';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getInvoicePaymentSummary } from '@/modules/cards/payment-service';
@@ -12,6 +13,8 @@ import { formatDate, formatMonth } from '@/lib/format';
 import { Pagination } from '@/components/pagination';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
+import { NewCardExpense } from '@/components/cards/new-card-expense';
+import { listCategories } from '@/modules/categories/service';
 
 export const dynamic = 'force-dynamic';
 const label = (period: string) => formatMonth(period);
@@ -37,6 +40,9 @@ export default async function CardsPage({
     );
     const ids = Array.isArray(query.cardId) ? query.cardId : query.cardId ? [query.cardId] : [];
     const selected = cards.filter((c) => !ids.length || ids.includes(c.id));
+    // Filtered to some cards: the invoices title names them and offers the way back to all.
+    const filtered = ids.length > 0 && selected.length > 0;
+    const categories = await listCategories(prisma, userId);
     const rows: {
         id: string;
         name: string;
@@ -57,22 +63,20 @@ export default async function CardsPage({
                     id: c.id,
                     name: c.name,
                     total: invoice.totalInCents,
-                    balance: payments.length ? summary.balanceInCents : null,
+                    balance: summary.balanceInCents,
                     due: formatDate(invoice.dueDate),
-                    status: payments.length
-                        ? { OPEN: 'Aberta', CLOSED: 'Fechada', PARTIALLY_PAID: 'Parcialmente paga', PAID: 'Quitada' }[
-                              summary.status
-                          ]
-                        : 'Não disponível',
+                    status: { OPEN: 'Aberta', CLOSED: 'Fechada', PARTIALLY_PAID: 'Parcialmente paga', PAID: 'Quitada' }[
+                        summary.status
+                    ],
                 };
             }),
         );
         for (const row of batch) if (row) rows.push(row);
     }
-    const known = rows.filter((r) => r.total !== null),
-        paid = rows.filter((r) => r.balance !== null);
+    // A card without closing/due days has no computed invoice; the totals cover the others.
+    const known = rows.filter((r) => r.total !== null);
     const total = known.reduce((n, r) => n + (r.total ?? BigInt(0)), BigInt(0)),
-        open = paid.reduce((n, r) => n + (r.balance ?? BigInt(0)), BigInt(0));
+        open = known.reduce((n, r) => n + (r.balance ?? BigInt(0)), BigInt(0));
     const pages = Math.max(1, Math.ceil(rows.length / 10)),
         page = Math.min(pages, Math.max(1, Math.trunc(Number(query.invoicePage) || 1)));
     const href = (p: number) => {
@@ -107,9 +111,9 @@ export default async function CardsPage({
                         />
                         <IndicatorCard
                             title="Valor em aberto"
-                            value={paid.length ? formatCurrency(open) : 'Não disponível'}
+                            value={known.length ? formatCurrency(open) : 'Não disponível'}
                             icon="expense"
-                            detail={paid.length + ' de ' + rows.length + ' faturas com pagamentos registrados'}
+                            detail="Total das faturas menos os pagamentos registrados"
                         />
                         <IndicatorCard
                             title="Cartões no período"
@@ -119,18 +123,39 @@ export default async function CardsPage({
                         />
                     </IndicatorGrid>
                 </CardsManager>
-                <section className={styles.card}>
-                    <h2>Faturas · {label(month)}</h2>
+                <Card padding="lg">
+                    <header className={styles.sectionHeader}>
+                        <h2 className={styles.title}>
+                            Faturas · {label(month)}
+                            {filtered ? ' · ' + selected.map((c) => c.name).join(', ') : ''}
+                        </h2>
+                        {filtered && (
+                            <Link className={styles.rowLink} href={'/cards?' + new URLSearchParams({ month })}>
+                                Mostrar todos
+                            </Link>
+                        )}
+                    </header>
                     {!rows.length ? (
-                        <EmptyState message="Nenhuma fatura com lançamentos neste recorte." />
+                        <EmptyState
+                            message="Nenhuma fatura com lançamentos neste recorte."
+                            hint="Registre uma despesa no crédito para ela entrar na fatura do cartão."
+                            action={
+                                <NewCardExpense
+                                    cards={cards.filter((c) => !c.archivedAt).map((c) => ({ id: c.id, name: c.name }))}
+                                    categories={categories.map((c) => ({ id: c.id, name: c.name }))}
+                                    cardId={selected.length === 1 ? selected[0].id : undefined}
+                                />
+                            }
+                        />
                     ) : (
                         <DataTable label="Faturas">
                             <thead>
                                 <tr>
                                     <th>Cartão</th>
-                                    <th>Competência</th>
+                                    <th>Mês de referência</th>
                                     <th>Vencimento</th>
                                     <th data-align="end">Total</th>
+                                    <th data-align="end">Em aberto</th>
                                     <th>Status</th>
                                     <th>Ações</th>
                                 </tr>
@@ -144,9 +169,18 @@ export default async function CardsPage({
                                         <td data-align="end">
                                             {row.total === null ? 'A consultar' : formatCurrency(row.total)}
                                         </td>
+                                        <td data-align="end">
+                                            {row.balance === null ? '—' : formatCurrency(row.balance)}
+                                        </td>
                                         <td>{row.status}</td>
                                         <td>
-                                            <Link href={`/cards/${row.id}/invoices/${month}`}>Ver fatura</Link>
+                                            <Link
+                                                className={styles.rowLink}
+                                                href={`/cards/${row.id}/invoices/${month}`}
+                                                aria-label={`Ver fatura de ${row.name}`}
+                                            >
+                                                Ver fatura
+                                            </Link>
                                         </td>
                                     </tr>
                                 ))}
@@ -154,11 +188,7 @@ export default async function CardsPage({
                         </DataTable>
                     )}
                     <Pagination label="Paginação das faturas" page={page} pages={pages} href={href} />
-                </section>
-                <section className={styles.card}>
-                    <h2>Compras e parcelas</h2>
-                    <p>Selecione uma fatura para consultar os lançamentos.</p>
-                </section>
+                </Card>
             </div>
         </>
     );

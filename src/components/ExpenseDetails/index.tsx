@@ -8,6 +8,8 @@ export type ExpenseDetailsData = {
     category: string;
     paymentMethod: string;
     date: string;
+    /** When it was bought, if not the day it is paid (a card purchase). */
+    purchaseDate?: string;
     installments: string;
     status: string;
 };
@@ -25,7 +27,8 @@ export function ExpenseDetails({
         ['Tipo', expense.type],
         ['Categoria', expense.category],
         ['Forma de pagamento', expense.paymentMethod],
-        ['Data', expense.date],
+        ['Vencimento', expense.date],
+        ['Data da compra', expense.purchaseDate ?? expense.date],
         ['Parcelas', expense.installments],
         ['Status', expense.status],
     ];

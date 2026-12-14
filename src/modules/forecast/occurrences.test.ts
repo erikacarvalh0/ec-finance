@@ -51,6 +51,7 @@ describe('forecast occurrence mutations', () => {
 
         expect(findExpense).toHaveBeenCalledWith({
             where: { id: 'expense-a', userId: 'owner-a' },
+            include: { card: { select: { closingDay: true, dueDay: true } } },
         });
         expect(upsertExpense).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -161,5 +162,33 @@ describe('forecast occurrence mutations', () => {
         ).rejects.toThrow();
 
         expect(upsertIncome).not.toHaveBeenCalled();
+    });
+
+    it('refuses a card purchase: it is paid with its invoice', async () => {
+        findExpense.mockResolvedValue({ ...record, cardId: 'card-a', card: { closingDay: 25, dueDay: 5 } });
+        await expect(
+            updateForecastOccurrence(database, 'owner-a', 'expense', 'expense-a', {
+                month: '2027-01',
+                status: 'SETTLED',
+            }),
+        ).rejects.toThrow('Compras no cartão são pagas pela fatura.');
+        expect(upsertExpense).not.toHaveBeenCalled();
+    });
+
+    it('refuses the next month of an imported fixed purchase: it comes with the next invoice', async () => {
+        findExpense.mockResolvedValue({
+            ...record,
+            installments: 1,
+            type: 'FIXED',
+            paymentMethod: 'PIX',
+            source: 'IMPORTED',
+            card: null,
+        });
+        await expect(
+            updateForecastOccurrence(database, 'owner-a', 'expense', 'expense-a', {
+                month: '2027-02',
+                status: 'SETTLED',
+            }),
+        ).rejects.toThrow('Forecast occurrence not found');
     });
 });

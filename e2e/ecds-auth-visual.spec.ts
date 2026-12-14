@@ -3,7 +3,7 @@ test('ECDS sign-in button is keyboard accessible and stable', async ({ page }, t
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/sign-in');
-    const button = page.getByRole('button', { name: 'Continue with Google' });
+    const button = page.getByRole('button', { name: 'Continuar com Google' });
     await expect(button).toBeVisible();
     await expect(button).toHaveAttribute('type', 'submit');
     await expect(button).toBeEnabled();

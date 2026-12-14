@@ -5,6 +5,7 @@ import { ForecastDetails } from '@/components/finance/forecast-details';
 import { ForecastScenario } from '@/components/finance/forecast-scenario';
 import { currentMonth, currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
+import { DevelopmentNotice } from '@/components/notice';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,7 @@ export default async function ForecastPage() {
     return (
         <>
             <div className="finance-page">
+                <DevelopmentNotice area="Planejamento" />
                 <ForecastScenario
                     history={months.slice(0, 6).map((month) => ({
                         period: `${month.year}-${String(month.month).padStart(2, '0')}`,
@@ -43,7 +45,13 @@ export default async function ForecastPage() {
                         received: month.settledIncomeInCents.toString(),
                         pendingIncome: month.pendingIncomeInCents.toString(),
                         expenses: month.expenses.map((item) => ({
+                            key: item.key,
                             sourceId: item.sourceId,
+                            imported: item.source === 'IMPORTED',
+                            invoice: item.invoice && {
+                                href: `/cards/${encodeURIComponent(item.invoice.cardId)}/invoices/${item.invoice.period}`,
+                                paid: item.status === 'SETTLED',
+                            },
                             description:
                                 item.description +
                                 (item.installmentCount > 1
@@ -54,6 +62,7 @@ export default async function ForecastPage() {
                             overdue: isOccurrenceOverdue(item.status, item.dueDate, today),
                         })),
                         incomes: month.incomes.map((item) => ({
+                            key: item.key,
                             sourceId: item.sourceId,
                             description: item.description,
                             planned: item.amountInCents.toString(),

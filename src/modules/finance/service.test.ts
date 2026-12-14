@@ -42,6 +42,38 @@ describe('finance records ownership', () => {
         });
     });
 
+    it('saves the end date of a new monthly fixed expense', async () => {
+        await createExpense(database, 'owner-a', {
+            description: 'Academia',
+            amountInCents: '9900',
+            paymentMethod: 'PIX',
+            type: 'FIXED',
+            date: '2026-12-08',
+            endsOn: '2027-06-30',
+        });
+
+        expect(expenseCreate).toHaveBeenCalledWith({
+            data: expect.objectContaining({ endsOn: new Date('2027-06-30T00:00:00.000Z') }),
+        });
+    });
+
+    it.each([
+        ['a variable expense', { type: 'VARIABLE', installments: 1, endsOn: '2027-06-30' }],
+        ['an installment purchase', { type: 'FIXED', installments: 3, endsOn: '2027-06-30' }],
+        ['an end before the start', { type: 'FIXED', installments: 1, endsOn: '2026-11-30' }],
+    ] as const)('rejects an end date on %s', async (_label, fields) => {
+        await expect(
+            createExpense(database, 'owner-a', {
+                description: 'Academia',
+                amountInCents: '9900',
+                paymentMethod: 'PIX',
+                date: '2026-12-08',
+                ...fields,
+            }),
+        ).rejects.toThrow();
+        expect(expenseCreate).not.toHaveBeenCalled();
+    });
+
     it('validates category owner and income type before saving', async () => {
         categoryFind.mockResolvedValue({ id: 'income-cat' });
         await createIncome(database, 'owner-a', { type: 'OTHER', amountInCents: '100', categoryId: 'income-cat' });

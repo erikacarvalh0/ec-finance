@@ -1,6 +1,7 @@
 'use client';
 
 import { Select as EcdsSelect } from '@erikacarvalho/react/Select';
+import { useFilterChange } from '@/components/form-field/filter-bar';
 
 export type SelectOption = { value: string; label: string };
 
@@ -39,6 +40,7 @@ export function Select({
     'aria-label': ariaLabel,
     className,
 }: Props) {
+    const filterChanged = useFilterChange();
     return (
         <EcdsSelect
             name={name}
@@ -46,7 +48,14 @@ export function Select({
             options={[...options]}
             defaultValue={defaultValue}
             value={value}
-            onValueChange={onValueChange}
+            onValueChange={
+                filterChanged
+                    ? (next: string) => {
+                          onValueChange?.(next);
+                          filterChanged();
+                      }
+                    : onValueChange
+            }
             isRequired={required}
             isDisabled={disabled}
             placeholder={placeholder}

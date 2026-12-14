@@ -4,15 +4,16 @@ import { AppDialog } from '@/components/app-dialog';
 import { ExpenseActions } from '@/components/ExpenseActions';
 import { useRouter } from 'next/navigation';
 import { refreshServerData } from '@/components/server-render/watchdog';
-import { RecordEditForm } from '@/components/finance/record-edit-form';
+import { IncomeForm, type IncomeRecord } from '@/components/finance/income-form';
 import { EndRecurrenceForm } from '@/components/finance/end-recurrence-form';
+import { IncomeSettleForm } from '@/components/finance/income-settle-form';
 import { Button } from '@/components/ecds-v1/compat';
 import styles from './index.module.css';
 import { useUpdateLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 
-type Record = Extract<Parameters<typeof RecordEditForm>[0]['record'], { kind: 'income' }>;
-type Action = 'edit' | 'archive' | 'end';
+type Record = IncomeRecord;
+type Action = 'settle' | 'edit' | 'archive' | 'end';
 export function IncomeActions({
     record,
     categories,
@@ -56,6 +57,7 @@ export function IncomeActions({
     return (
         <div className={styles.actions}>
             <div
+                className={styles.trigger}
                 onClick={(event) => {
                     const button = event.currentTarget.querySelector('button');
                     if (button) trigger.current = button;
@@ -69,9 +71,10 @@ export function IncomeActions({
                     handlers={{
                         ...(!archived
                             ? {
+                                  settle: () => setAction('settle'),
                                   edit: () => setAction('edit'),
                                   archive: () => setAction('archive'),
-                                  ...(record.type === 'RECURRING' ? { end: () => setAction('end') } : {}),
+                                  ...(record.type !== 'OTHER' ? { end: () => setAction('end') } : {}),
                               }
                             : { restore: () => setAction('archive') }),
                     }}
@@ -82,15 +85,18 @@ export function IncomeActions({
                 <AppDialog
                     onClose={close}
                     busy={saving}
+                    size={action === 'edit' ? 'lg' : 'md'}
                     returnFocusTo={trigger}
                     title={
                         action === 'edit'
                             ? 'Editar entrada'
-                            : action === 'end'
-                              ? 'Encerrar recorrência'
-                              : archived
-                                ? 'Restaurar entrada?'
-                                : `Deseja arquivar ${record.description || 'entrada'}?`
+                            : action === 'settle'
+                              ? `Registrar recebimento: ${record.description || 'entrada'}`
+                              : action === 'end'
+                                ? 'Encerrar recorrência'
+                                : archived
+                                  ? 'Restaurar entrada?'
+                                  : `Deseja arquivar ${record.description || 'entrada'}?`
                     }
                     icon={
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -99,9 +105,8 @@ export function IncomeActions({
                         </svg>
                     }
                 >
-                    {action === 'edit' && (
-                        <RecordEditForm inline record={record} categories={categories} onSuccess={close} />
-                    )}
+                    {action === 'edit' && <IncomeForm record={record} categories={categories} onSuccess={close} />}
+                    {action === 'settle' && <IncomeSettleForm record={record} onSuccess={close} />}
                     {action === 'end' && <EndRecurrenceForm kind="income" id={record.id} currentDate={record.endsOn} />}
                     {action === 'archive' && (
                         <>

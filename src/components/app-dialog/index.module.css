@@ -1,10 +1,32 @@
 /* Shared look for ECDS dialogs: width, scrolling, close button and icon tile. */
 .root {
+    /*
+     * A dialog opened from a table's "…" menu renders inside the cell and
+     * would inherit its text style (end-aligned, 12px, no wrapping).
+     */
+    text-align: start;
+    white-space: normal;
+    font-size: var(--finance-font-16);
+    font-weight: 400;
+    line-height: normal;
+    letter-spacing: normal;
+    text-transform: none;
+
     & :global(.dialog) {
         box-sizing: border-box;
         max-width: calc(100vw - 32px);
         max-height: calc(100dvh - 32px);
-        overflow: auto;
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    /*
+     * The ECDS open animation ends on transform: scale(1) and keeps it ("both").
+     * A transformed dialog becomes the containing block of fixed elements, so
+     * the floating calendar and select lists were clipped by its scroll box.
+     */
+    & :global(.dialog[open]) {
+        animation-fill-mode: backwards;
     }
 
     & :global(.dialog__close) {

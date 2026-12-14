@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { LiveRow } from '@/components/live-list';
+import { InvestmentRowActions } from '@/components/investments/investment-actions';
 import styles from './page.module.css';
 
 // Client-safe (no server imports): the page renders its rows with it, and the
@@ -11,6 +12,7 @@ export type InvestmentRowData = {
     product: string | null;
     type: string | null;
     institution: string | null;
+    contractedRate: string | null;
     balance: string;
     valuedAt: string;
     share: string;
@@ -43,23 +45,18 @@ export function investmentRow(i: InvestmentRowData): LiveRow {
                         {i.status}
                     </span>
                 </td>
-                <td>
-                    <details className={styles.menu}>
-                        <summary aria-label={'Ações de ' + i.name}>⋯</summary>
-                        <div>
-                            {[
-                                ['evolution', 'Ver detalhes'],
-                                ['valuations', 'Atualizar saldo'],
-                                ['movements', 'Registrar movimentação'],
-                                ['edit', 'Editar'],
-                                ['archive', i.archived ? 'Restaurar' : 'Arquivar'],
-                            ].map(([tab, label]) => (
-                                <Link key={tab} href={'/investments/' + i.id + '?tab=' + tab}>
-                                    {label}
-                                </Link>
-                            ))}
-                        </div>
-                    </details>
+                <td data-align="end">
+                    <InvestmentRowActions
+                        investment={{
+                            id: i.id,
+                            name: i.name,
+                            type: i.type,
+                            institution: i.institution,
+                            product: i.product,
+                            contractedRate: i.contractedRate,
+                            archived: i.archived,
+                        }}
+                    />
                 </td>
             </tr>
         ),

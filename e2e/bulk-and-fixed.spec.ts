@@ -6,7 +6,7 @@ import { expect, test as base } from '@playwright/test';
 const databaseUrl = 'postgresql://postgres:postgres@127.0.0.1:5432/ec_finance_test?schema=public';
 
 const test = base.extend<{
-    seed: { prisma: PrismaClient; userId: string; cardId: string; expenseIds: string[]; transactionId: string };
+    seed: { prisma: PrismaClient; userId: string; cardId: string; expenseIds: string[]; importedId: string };
 }>({
     seed: async ({ context }, use) => {
         const prisma = new PrismaClient({ datasourceUrl: databaseUrl });
@@ -56,14 +56,17 @@ const test = base.extend<{
                     dueDay: 20,
                 },
             });
-            const transaction = await prisma.transaction.create({
+            const netflix = await prisma.expense.create({
                 data: {
                     userId,
                     cardId: card.id,
-                    providerTransactionId: 'netflix',
+                    source: 'IMPORTED',
+                    externalId: 'netflix',
                     description: 'Netflix',
                     amountInCents: BigInt(5590),
-                    occurredAt: new Date('2020-01-05T12:00:00Z'),
+                    paymentMethod: 'CREDIT',
+                    type: 'VARIABLE',
+                    date: new Date('2020-01-05T12:00:00Z'),
                 },
             });
 
@@ -72,7 +75,7 @@ const test = base.extend<{
                 userId,
                 cardId: card.id,
                 expenseIds: expenses.map((expense) => expense.id),
-                transactionId: transaction.id,
+                importedId: netflix.id,
             });
         } finally {
             await prisma.expense.deleteMany({ where: { userId } });
@@ -89,16 +92,16 @@ test('reclassifies several expenses of the month at once', async ({ page, seed }
     const form = page.getByRole('region', { name: 'Reclassificação em massa' });
     await form.getByLabel('Feira').check();
     await form.getByLabel('Padaria').check();
+    const scrollBefore = await page.evaluate(() => document.documentElement.scrollHeight);
     await form.getByRole('combobox', { name: 'Nova categoria' }).click();
+    // The list floats over the page: opening it does not make the page longer (sidebar stays put).
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(scrollBefore);
     await page.getByRole('option', { name: 'Mercado' }).click();
-    await form.getByRole('button', { name: 'Visualizar alterações' }).click();
-
-    await expect(form.getByText('Alterar 2 despesas para Mercado?')).toBeVisible();
-    await form.getByRole('button', { name: 'Confirmar reclassificação' }).click();
-    await expect(form.getByText('Despesas atualizadas.')).toBeVisible();
+    await form.getByRole('button', { name: 'Alterar 2 despesas' }).click();
+    await expect(page.getByText('2 despesas atualizadas.')).toBeVisible();
 
     const saved = await seed.prisma.expense.findMany({
-        where: { userId: seed.userId },
+        where: { userId: seed.userId, source: 'MANUAL' },
         select: { description: true, category: { select: { name: true } } },
         orderBy: { description: 'asc' },
     });
@@ -109,13 +112,20 @@ test('reclassifies several expenses of the month at once', async ({ page, seed }
     ]);
 });
 
-test('marks an imported card transaction as a fixed expense from the invoice', async ({ page, seed }) => {
+test('marks an imported card purchase as a fixed expense from the invoice', async ({ page, seed }) => {
     await page.goto(`/cards/${seed.cardId}/invoices/2020-01`);
 
     const row = page.getByRole('row').filter({ hasText: 'Netflix' });
-    await row.getByRole('button', { name: 'Marcar Netflix como despesa fixa' }).click();
+    await row.getByRole('button', { name: 'Ações de Netflix' }).click();
+    await page.getByRole('button', { name: 'Marcar como despesa fixa' }).click();
 
     await expect(row.getByRole('cell', { name: 'Sim', exact: true })).toBeVisible();
-    const transaction = await seed.prisma.transaction.findUniqueOrThrow({ where: { id: seed.transactionId } });
-    expect(transaction.isFixed).toBe(true);
+    const netflix = await seed.prisma.expense.findUniqueOrThrow({ where: { id: seed.importedId } });
+    expect(netflix.type).toBe('FIXED');
+
+    // And back: the same menu takes the mark off.
+    await row.getByRole('button', { name: 'Ações de Netflix' }).click();
+    await page.getByRole('button', { name: 'Desmarcar como fixa' }).click();
+    await expect(row.getByRole('cell', { name: 'Não', exact: true })).toBeVisible();
+    expect((await seed.prisma.expense.findUniqueOrThrow({ where: { id: seed.importedId } })).type).toBe('VARIABLE');
 });

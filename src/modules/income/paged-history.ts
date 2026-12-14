@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
+import { incomesInRangeWhere } from './recurrence';
 
 export const incomePageSize = 20;
 export type HistoryQuery = {
@@ -31,9 +32,8 @@ export function incomeHistoryWhere(userId: string, filters: HistoryQuery): Prism
                       },
                   ]
                 : []),
-            ...(from && to
-                ? [{ OR: [{ date: { gte: from, lt: to } }, { date: null, createdAt: { gte: from, lt: to } }] }]
-                : []),
+            // A salary or recurring income shows in every month it repeats, like a fixed expense.
+            ...(from && to ? [incomesInRangeWhere(from, to)] : []),
         ],
     };
 }

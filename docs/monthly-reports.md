@@ -2,7 +2,7 @@
 
 The /reports page shows six months of recorded income and expenses, using UTC calendar months and exact integer cents. Recorded income and expense dates (or createdAt when null) determine month; card transactions use occurredAt. Explicitly linked manual card expenses are excluded to avoid duplicate purchases.
 
-This report does not project recurring future payments, distribute installments into later months, or include investments as salary. Forecasting and invoice views have distinct semantics. Every query is scoped to the authenticated user, with a maximum query range of 36 calendar months.
+Salary and recurring income count in every month they repeat, until their end date, the same as on /incomes and in the forecast (see cashflow-forecast.md). Expenses still count once, on their date: the report does not repeat fixed expenses, distribute installments into later months, or include investments as salary. Forecasting and invoice views have distinct semantics. Every query is scoped to the authenticated user, with a maximum query range of 36 calendar months.
 
 Initial scope: read-only comparison, chart and accessible totals. Category breakdown and exports follow separately.
 
@@ -20,4 +20,4 @@ The reports page also compares the previous and current UTC calendar year. It qu
 
 ## CSV export
 
-The reports page offers a CSV download of the current UTC calendar month's recorded cashflow through `/api/reports/cashflow?period=YYYY-MM`. The route requires authentication and uses the existing owner-scoped report query, including linked expense deduplication. CSV values are exact integer cents (not formatted floating-point currency), with a UTF-8 BOM and CRLF line endings for spreadsheet compatibility. Exported data is private and not cached. This first export covers one month at a time; annual exports and category-level data are not yet included.
+The "Dados do período" card has an "Exportar CSV" button that downloads the same rows as its table: the applied months and category, through `/api/reports/cashflow?from=YYYY-MM&to=YYYY-MM[&category=…]` (the same 1–12 month range the page accepts). The route requires authentication and uses the existing owner-scoped report query, including linked expense deduplication. The file is written for spreadsheets set to Portuguese: `;` between columns, Portuguese headers (`Mês;Entradas;Despesas;Resultado`) and month names, money formatted as on screen (`R$ 1.234,56`, negative as `-R$ 1.234,56`) and a final `Total` row. It has a UTF-8 BOM and CRLF line endings, is named `relatorio-YYYY-MM-a-YYYY-MM.csv` (or `relatorio-YYYY-MM.csv` for one month), and is private and not cached.

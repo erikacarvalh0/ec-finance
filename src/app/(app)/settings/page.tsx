@@ -1,4 +1,4 @@
-import { User, Wallet, Info } from '@erikacarvalho/react/Icons';
+import { User, Wallet, Info, Trash } from '@erikacarvalho/react/Icons';
 import { SecuritySettings } from '@/components/SecuritySettings';
 import { getSecuritySettings } from '@/modules/settings/security';
 import { CategorySettings } from '@/components/CategorySettings';
@@ -8,6 +8,7 @@ import { SettingsLayout, SettingsGrid } from '@/components/SettingsLayout';
 import { SettingsHeader } from '@/components/SettingsHeader';
 import { ProfileSettings } from '@/components/ProfileSettings';
 import { SettingsCard } from '@/components/SettingsCard';
+import { DeleteAccount } from '@/components/DeleteAccount';
 import { requirePageUser } from '@/lib/auth/require-user';
 
 export const dynamic = 'force-dynamic';
@@ -43,6 +44,14 @@ export default async function SettingsPage() {
                     icon={<Wallet />}
                 >
                     <CategorySettings initialCategories={categories} />
+                </SettingsCard>
+                <SettingsCard
+                    id="delete-account-title"
+                    title="Excluir conta"
+                    description="Apague sua conta e todos os seus dados."
+                    icon={<Trash />}
+                >
+                    <DeleteAccount />
                 </SettingsCard>
                 <SettingsCard
                     id="security-title"

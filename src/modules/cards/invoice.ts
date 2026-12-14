@@ -1,41 +1,52 @@
-import { addMonthsClamped } from '@/modules/forecast/schedule';
+import { addMonthsClamped } from '@/modules/ledger/charges';
 import { ValidationError } from '@/lib/errors';
+import { chargeAt, chargeStart, periodIndex, type Charge, type ChargeSchedule } from '@/modules/ledger/charges';
+import { cycleForPeriod, invoicePeriodFor, type CycledCard, type PastCycle } from './cycles';
 
 export interface InvoiceCard {
     id: string;
     closingDay: number | null;
     dueDay: number | null;
+    /** Earlier cycles, for invoices before a change of closing or due day (see cycles.ts). */
+    cycleHistory?: readonly PastCycle[];
 }
 
-export interface CardPurchase {
-    id: string;
-    description: string;
-    amountInCents: bigint;
-    occurredAt: Date;
-    isFixed?: boolean;
-}
-
-export interface ManualCardExpense {
+export interface CardExpense {
     id: string;
     description: string;
     amountInCents: bigint;
     installments: number;
+    /** A fixed expense registered by hand charges every invoice (until `endsOn`); defaults to a one-off. */
+    type?: 'FIXED' | 'VARIABLE';
+    endsOn?: Date | null;
     date: Date | null;
     createdAt: Date;
-    linkedTransactionId: string | null;
+    /** Defaults to a manual expense. */
+    source?: 'MANUAL' | 'IMPORTED';
     category?: { name: string } | null;
 }
 
+/**
+ * The charge a card expense puts on the invoice of `period`, or null.
+ * Its first charge goes to the invoice its purchase date falls in, and each
+ * later one (installment or fixed repetition) to the following invoices.
+ */
+export function cardChargeInPeriod(card: CycledCard, expense: ChargeSchedule, period: string): Charge | null {
+    const first = invoicePeriodFor(card, chargeStart(expense));
+    return chargeAt(expense, periodIndex(period) - periodIndex(first));
+}
+
 interface InvoiceLine {
+    /** Unique within the invoice. */
     id: string;
+    expenseId: string;
     description: string;
     amountInCents: bigint;
     installmentLabel: string | null;
     source: 'IMPORTED' | 'MANUAL';
     date: Date;
     category?: string | null;
-    /** Imported card transactions only: marked as a fixed expense. */
-    isFixed?: boolean;
+    fixed: boolean;
 }
 
 function monthStart(date: Date): Date {
@@ -48,10 +59,6 @@ function monthKey(date: Date): string {
 
 function lastDay(year: number, monthIndex: number): number {
     return new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
-}
-
-function monthOffset(from: Date, to: Date): number {
-    return (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + to.getUTCMonth() - from.getUTCMonth();
 }
 
 function validDay(day: number | null): day is number {
@@ -80,7 +87,7 @@ export function getInvoicePeriod(date: Date, closingDay: number): string {
 
     const start = monthStart(date);
     const closingDate = Math.min(closingDay, lastDay(start.getUTCFullYear(), start.getUTCMonth()));
-    const periodStart = date.getUTCDate() > closingDate ? addMonthsClamped(start, 1) : start;
+    const periodStart = date.getUTCDate() >= closingDate ? addMonthsClamped(start, 1) : start;
 
     return monthKey(periodStart);
 }
@@ -110,70 +117,56 @@ export function getInvoiceDueDate(period: string, closingDay: number, dueDay: nu
     );
 }
 
-export function buildCardInvoice(
-    card: InvoiceCard,
-    period: string,
-    purchases: CardPurchase[],
-    expenses: ManualCardExpense[],
-) {
-    const target = validMonth(period);
+export function buildCardInvoice(card: InvoiceCard, period: string, expenses: CardExpense[]) {
+    validMonth(period);
 
     if (!validDay(card.closingDay) || !validDay(card.dueDay)) {
         throw new ValidationError('Card billing cycle is not configured');
     }
 
+    const cycled = { closingDay: card.closingDay, dueDay: card.dueDay, cycleHistory: card.cycleHistory };
+    const cycle = cycleForPeriod(cycled, period);
     const lines: InvoiceLine[] = [];
-    const linkedIds = new Set(expenses.map((expense) => expense.linkedTransactionId).filter(Boolean));
-
-    for (const purchase of purchases) {
-        if (getInvoicePeriod(purchase.occurredAt, card.closingDay) !== period) {
-            continue;
-        }
-
-        lines.push({
-            id: purchase.id,
-            description: purchase.description,
-            amountInCents: purchase.amountInCents,
-            installmentLabel: null,
-            source: 'IMPORTED',
-            date: purchase.occurredAt,
-            isFixed: purchase.isFixed ?? false,
-        });
-    }
 
     for (const expense of expenses) {
-        if (expense.linkedTransactionId && linkedIds.has(expense.linkedTransactionId)) {
-            // Explicitly linked entries are represented only by the imported transaction.
+        const type = expense.type ?? 'VARIABLE';
+        const source = expense.source ?? 'MANUAL';
+        const charge = cardChargeInPeriod(cycled, { ...expense, type, source }, period);
+
+        if (!charge) {
             continue;
         }
-
-        const startingPeriod = getInvoicePeriod(expense.date ?? expense.createdAt, card.closingDay);
-        const installment = monthOffset(validMonth(startingPeriod), target);
-
-        if (installment < 0 || installment >= expense.installments) {
-            continue;
-        }
-
-        const count = BigInt(expense.installments);
-        const base = expense.amountInCents / count;
-        const remainder = expense.amountInCents % count;
 
         lines.push({
-            id: `${expense.id}:${installment + 1}`,
+            id: `${expense.id}:${charge.installmentNumber}`,
+            expenseId: expense.id,
             description: expense.description,
-            amountInCents: base + (BigInt(installment) < remainder ? BigInt(1) : BigInt(0)),
-            installmentLabel: expense.installments > 1 ? `${installment + 1}/${expense.installments}` : null,
-            source: 'MANUAL',
+            amountInCents: charge.amountInCents,
+            installmentLabel:
+                charge.installmentCount > 1 ? `${charge.installmentNumber}/${charge.installmentCount}` : null,
+            source,
             date: expense.date ?? expense.createdAt,
             category: expense.category?.name,
+            fixed: type === 'FIXED',
         });
     }
+
+    // Statement order: by purchase date, then by when each was registered. A stable order
+    // keeps rows in place when one is edited (the database returns rows in any order).
+    const registered = new Map(expenses.map((expense) => [expense.id, expense.createdAt.getTime()]));
+    lines.sort(
+        (a, b) =>
+            a.date.getTime() - b.date.getTime() ||
+            (registered.get(a.expenseId) ?? 0) - (registered.get(b.expenseId) ?? 0) ||
+            a.id.localeCompare(b.id),
+    );
 
     return {
         period,
         cardId: card.id,
-        closingDay: card.closingDay,
-        dueDate: getInvoiceDueDate(period, card.closingDay, card.dueDay),
+        // The days of this invoice's own cycle (an earlier one, if the card changed after it).
+        closingDay: cycle.closingDay,
+        dueDate: getInvoiceDueDate(period, cycle.closingDay, cycle.dueDay),
         lines,
         totalInCents: lines.reduce((total, line) => total + line.amountInCents, BigInt(0)),
     };

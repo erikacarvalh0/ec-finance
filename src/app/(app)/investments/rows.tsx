@@ -66,6 +66,7 @@ export function investmentRowData(
         product: i.product,
         type: i.type,
         institution: i.institution,
+        contractedRate: i.contractedRate,
         balance: p.currentBalanceInCents === null ? '—' : formatCurrency(p.currentBalanceInCents),
         valuedAt: lastValuation ? formatDate(lastValuation) : '—',
         share:

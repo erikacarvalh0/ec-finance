@@ -1,5 +1,12 @@
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
+
+/**
+ * One session lookup per server render: the (app) layout and the page both
+ * ask for the user. Outside a render (route handlers, actions) it is a plain call.
+ */
+const currentSession = cache(() => auth());
 
 export class UnauthorizedError extends Error {
     constructor() {
@@ -26,7 +33,7 @@ export type PageUser = { id: string; name?: string | null; email?: string | null
  * API routes and Server Actions use requireCurrentUserId (401) instead.
  */
 export async function requirePageUser(): Promise<PageUser> {
-    const session = await auth();
+    const session = await currentSession();
     const id = session?.user?.id;
 
     if (typeof id !== 'string' || !id.trim()) {

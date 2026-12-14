@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 const root = process.cwd();
 const temp = mkdtempSync(join(tmpdir(), 'ecds-v1-'));
-const revision = '53bae12adb3981874f17ecbfa0e09709b5b77014';
+const revision = '7a2e49ea0c5fb65998c62d17dbfe58b7f89f5708';
 const run = (command,args,cwd=temp) => execFileSync(command,args,{cwd,stdio:'inherit'});
 try {
   run('git',['init','--quiet']);
@@ -28,6 +28,14 @@ try {
     if (fixed === source && !source.includes('title?: string')) throw Error('Unexpected ECDS icon signature: ' + name);
     writeFileSync(file, fixed);
   }
+  // The package always says 1.0.0, and webpack's persistent cache (kept between
+  // Vercel builds) treats node_modules packages as unchanged while their version
+  // is the same, so a new pin could ship the old code. Put the revision in the
+  // installed version to make every pin a new package version.
+  const manifest = join(temp, 'package.json');
+  const pkg = JSON.parse(readFileSync(manifest, 'utf8'));
+  pkg.version = `${pkg.version.split('-')[0]}-${revision.slice(0, 7)}`;
+  writeFileSync(manifest, JSON.stringify(pkg, null, 2) + '\n');
   run('yarn',['install','--frozen-lockfile','--production=false']);
   run('npm',['pack']);
   const packs = readdirSync(temp).filter(name=>name.endsWith('.tgz'));

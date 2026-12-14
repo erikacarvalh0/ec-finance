@@ -9,7 +9,8 @@ import { summarizeInvestmentPortfolio } from '@/modules/investments/portfolio';
 import { portfolioCharts } from '@/modules/investments/portfolio-charts';
 import { PortfolioCharts } from '@/components/PortfolioCharts';
 
-import { InvestmentRegistrationDialog } from '@/components/InvestmentRegistration/Dialog';
+import { NewInvestmentButton } from '@/components/investments/investment-actions';
+import { Card } from '@/components/ecds-v1/compat';
 import styles from './page.module.css';
 import { formatCurrency } from '@/lib/money';
 import { LiveRows } from '@/components/live-list';
@@ -19,6 +20,7 @@ import { investmentRowData, loadPortfolio, matchesInvestmentFilters, type Invest
 import { currentDate, currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { PageHeader } from '@/components/page-header';
+import { DevelopmentNotice } from '@/components/notice';
 import { Pagination } from '@/components/pagination';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
@@ -104,10 +106,11 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
     return (
         <>
             <div className={`finance-page ${styles.investments}`}>
+                <DevelopmentNotice area="Investimentos" />
                 <PageHeader
                     title="Investimentos"
                     description="Acompanhe sua carteira de investimentos."
-                    actions={<InvestmentRegistrationDialog institutions={institutions} />}
+                    actions={<NewInvestmentButton institutions={institutions} />}
                 />
                 <IndicatorGrid label="Indicadores de investimentos">
                     <IndicatorCard
@@ -131,11 +134,13 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
                 </IndicatorGrid>
                 <PortfolioCharts data={charts} />
                 <PortfolioProjection items={projectionItems} today={currentDate(now)} />
-                <section className={styles.panel}>
-                    <h2>Carteira de investimentos</h2>
-                    <p>
-                        {visible.length} {visible.length === 1 ? 'investimento' : 'investimentos'}
-                    </p>
+                <Card padding="lg">
+                    <header className={styles.sectionHeader}>
+                        <h2>Carteira de investimentos</h2>
+                        <span>
+                            {visible.length} {visible.length === 1 ? 'investimento' : 'investimentos'}
+                        </span>
+                    </header>
                     <InvestmentFilters
                         key={JSON.stringify(filters)}
                         filters={filters}
@@ -158,7 +163,11 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
                                     <th
                                         key={t}
                                         scope="col"
-                                        data-align={t === 'Último saldo' || t === 'Participação' ? 'end' : undefined}
+                                        data-align={
+                                            t === 'Último saldo' || t === 'Participação' || t === 'Ações'
+                                                ? 'end'
+                                                : undefined
+                                        }
                                     >
                                         {t}
                                     </th>
@@ -198,7 +207,7 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
                                 hint="Cadastre sua primeira caixinha ou outro investimento."
                             />
                         ))}
-                </section>
+                </Card>
             </div>
         </>
     );

@@ -1,14 +1,6 @@
 import { ValidationError } from '@/lib/errors';
 
 export interface CategorizedExpense {
-    id: string;
-    categoryId: string | null;
-    amountInCents: bigint;
-    linkedTransactionId: string | null;
-}
-
-export interface CategorizedTransaction {
-    id: string;
     categoryId: string | null;
     amountInCents: bigint;
 }
@@ -59,12 +51,11 @@ export function summarizeCategoryBudgets({
     categories,
     budgets,
     expenses,
-    transactions,
 }: {
     categories: Array<{ id: string; name: string }>;
     budgets: Array<{ categoryId: string; limitInCents: bigint }>;
+    /** The month's expenses as the ledger counts them (see modules/ledger). */
     expenses: CategorizedExpense[];
-    transactions: CategorizedTransaction[];
 }) {
     const totals = new Map<string, bigint>();
     const add = (categoryId: string | null, amount: bigint) => {
@@ -73,15 +64,7 @@ export function summarizeCategoryBudgets({
     };
 
     for (const expense of expenses) {
-        // A linked card transaction represents the same real purchase.
-        // Count the card transaction, never both sources.
-        if (!expense.linkedTransactionId) {
-            add(expense.categoryId, expense.amountInCents);
-        }
-    }
-
-    for (const transaction of transactions) {
-        add(transaction.categoryId, transaction.amountInCents);
+        add(expense.categoryId, expense.amountInCents);
     }
 
     const limits = new Map(budgets.map((budget) => [budget.categoryId, budget.limitInCents]));

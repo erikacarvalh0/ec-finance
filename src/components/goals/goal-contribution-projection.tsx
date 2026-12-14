@@ -1,6 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { MoneyInput } from '@/components/form-kit/money-input';
+import { ClientOnly } from '@/components/shared/client-only';
+import kit from '@/components/form-kit/fields.module.css';
 import { parseReaisToCents } from '@/lib/money';
 import { projectGoalContributions } from '@/modules/goals/projection';
 
@@ -11,8 +14,8 @@ export function GoalContributionProjection({
     targetInCents: string;
     savedInCents: string;
 }) {
-    const [monthly, setMonthly] = useState('0');
-    const monthlyCents = parseReaisToCents(monthly);
+    const [monthly, setMonthly] = useState('');
+    const monthlyCents = monthly ? parseReaisToCents(monthly) : BigInt(0);
     const valid = monthlyCents !== null && monthlyCents.toString().length <= 18;
     const projection = valid
         ? projectGoalContributions(BigInt(targetInCents), BigInt(savedInCents), monthlyCents)
@@ -21,26 +24,29 @@ export function GoalContributionProjection({
     return (
         <section aria-label="Simulação de contribuições">
             <h3>Simular contribuições</h3>
-            <label>
-                Aporte mensal (R$)
-                <input
-                    type="text"
-                    inputMode="decimal"
-                    value={monthly}
-                    onChange={(event) => setMonthly(event.target.value)}
-                    aria-invalid={!valid}
-                />
-            </label>
-            {!valid ? (
-                <p role="alert">Informe um valor não negativo em reais, com até duas casas decimais.</p>
-            ) : projection?.months === 0 ? (
-                <p>Meta já atingida.</p>
-            ) : projection?.reached ? (
-                <p>Prazo estimado: {projection.months} mês(es).</p>
-            ) : (
-                <p>Sem aporte mensal positivo, não há previsão de conclusão.</p>
-            )}
-            <p>Simulação sem rendimentos ou inflação; aportes no fim de cada mês. Não altera sua meta.</p>
+            <div className={[kit.fields, kit.two].join(' ')}>
+                <ClientOnly>
+                    <MoneyInput
+                        name="monthly"
+                        label="Aporte mensal"
+                        isRequired={false}
+                        validate={undefined}
+                        onValueChange={setMonthly}
+                    />
+                </ClientOnly>
+                <p className={kit.hint} role="status">
+                    {!valid
+                        ? 'Informe um valor válido.'
+                        : projection?.months === 0
+                          ? 'Meta já atingida.'
+                          : projection?.reached
+                            ? `Prazo estimado: ${projection.months} mês(es).`
+                            : 'Informe um aporte mensal para estimar o prazo.'}
+                </p>
+            </div>
+            <p className={kit.hint}>
+                Simulação sem rendimentos ou inflação; aportes no fim de cada mês. Não altera sua meta.
+            </p>
         </section>
     );
 }

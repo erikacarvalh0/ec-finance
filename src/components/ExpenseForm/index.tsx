@@ -16,8 +16,9 @@ import { unwrapActionResult } from '@/lib/action-result';
 import { usePushLiveItems, useUpdateLiveItems, withPendingActions } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import type { ExpenseTableRow } from '@/components/ExpenseTable';
-import { validateAmount, validateDescription, validateInstallments } from './validation';
-import styles from './index.module.css';
+import { MoneyInput } from '@/components/form-kit/money-input';
+import kit from '@/components/form-kit/fields.module.css';
+import { validateDescription, validateInstallments } from './validation';
 
 const paymentOptions = [
     { value: 'PIX', label: 'Pix' },
@@ -36,6 +37,7 @@ export function ExpenseForm({
     categories = [],
     monthlyExpenseCount = 0,
     record,
+    defaults,
     onSuccess,
     onDirty,
 }: {
@@ -51,8 +53,12 @@ export function ExpenseForm({
         endsOn: string;
         categoryId: string;
         cardId?: string;
+        /** Imported from the card's invoice: card and payment come from it. */
+        imported?: boolean;
     };
     monthlyExpenseCount?: number;
+    /** Starting values for a new expense, e.g. paid with the card the page is about. */
+    defaults?: { paymentMethod?: string; cardId?: string };
     onSuccess?: () => void;
     onDirty?: () => void;
     cards?: Array<{ id: string; name: string }>;
@@ -62,7 +68,7 @@ export function ExpenseForm({
     const searchParams = useSearchParams();
     const pushRows = usePushLiveItems<ExpenseTableRow>(LIVE_LISTS.expenses);
     const updateRows = useUpdateLiveItems<ExpenseTableRow>(LIVE_LISTS.expenses);
-    const [paymentMethod, setPaymentMethod] = useState(record?.paymentMethod ?? 'PIX');
+    const [paymentMethod, setPaymentMethod] = useState(record?.paymentMethod ?? defaults?.paymentMethod ?? 'PIX');
     const [type, setType] = useState(record?.type ?? 'VARIABLE');
     const [installments, setInstallments] = useState(record?.installments ?? 1);
     // Same calendar as the list's default month (lib/local-date).
@@ -89,18 +95,23 @@ export function ExpenseForm({
         try {
             await feedback.save(
                 async () => {
+                    // An imported purchase keeps its card and payment; the server enforces it too.
+                    const paidWith = record?.imported ? 'CREDIT' : String(values.paymentMethod);
                     const payload = {
                         description: String(values.description).trim(),
                         amountInCents: toCents(String(values.amount)),
-                        paymentMethod: String(values.paymentMethod),
+                        paymentMethod: paidWith,
                         type: String(values.type),
-                        installments: ['PIX', 'CREDIT', 'OTHER'].includes(String(values.paymentMethod))
-                            ? Number(values.installments || 1)
-                            : 1,
+                        installments:
+                            !record?.imported && ['PIX', 'CREDIT', 'OTHER'].includes(paidWith)
+                                ? Number(values.installments || 1)
+                                : 1,
                         ...(values.categoryId ? { categoryId: String(values.categoryId) } : {}),
-                        ...(values.paymentMethod === 'CREDIT' && values.cardId
-                            ? { cardId: String(values.cardId) }
-                            : {}),
+                        ...(record?.imported && record.cardId
+                            ? { cardId: record.cardId }
+                            : paidWith === 'CREDIT' && values.cardId
+                              ? { cardId: String(values.cardId) }
+                              : {}),
                         ...(values.date ? { date: String(values.date) } : {}),
                         ...(record
                             ? {
@@ -109,7 +120,9 @@ export function ExpenseForm({
                                           ? String(values.endsOn || '') || null
                                           : null,
                               }
-                            : {}),
+                            : type === 'FIXED' && installments === 1 && values.endsOn
+                              ? { endsOn: String(values.endsOn) }
+                              : {}),
                     };
                     // Server Actions return the revalidated page with the response,
                     // so no separate router.refresh() is needed. The history also
@@ -154,11 +167,11 @@ export function ExpenseForm({
                         setInstallments(Number(event.target.value));
                 }}
                 disabled={feedback.saving}
-                className={styles['expense-form__fields']}
+                className={kit.plain}
             >
                 <Form
                     key={revision}
-                    customClass={styles['expense-form']}
+                    customClass={[kit.fields, kit.two].join(' ')}
                     handleSubmit={handleSubmit}
                     buttonText={record ? 'Salvar alterações' : 'Salvar'}
                 >
@@ -168,14 +181,12 @@ export function ExpenseForm({
                         defaultValue={record?.description ?? ''}
                         isRequired
                         validate={validateDescription}
-                        customClass={styles['expense-form__description']}
+                        customClass={kit.wide}
                     />
-                    <Input
+                    <MoneyInput
                         name="amount"
-                        label="Valor (R$)"
-                        defaultValue={record ? (Number(record.amountInCents) / 100).toFixed(2) : ''}
-                        isRequired
-                        validate={validateAmount}
+                        // A refund is stored negative; it is edited as its size and keeps its sign.
+                        defaultValueInCents={record?.amountInCents.replace(/^-/, '')}
                     />
                     <Select
                         name="type"
@@ -194,15 +205,19 @@ export function ExpenseForm({
                         ]}
                         defaultValue={record?.categoryId ?? ''}
                     />
-                    <Select
-                        name="paymentMethod"
-                        label="Forma de pagamento"
-                        options={paymentOptions}
-                        defaultValue={record?.paymentMethod ?? 'PIX'}
-                        isRequired
-                        onValueChange={handlePaymentChange}
-                    />
-                    {['PIX', 'CREDIT', 'OTHER'].includes(paymentMethod) ? (
+                    {record?.imported ? (
+                        <></>
+                    ) : (
+                        <Select
+                            name="paymentMethod"
+                            label="Forma de pagamento"
+                            options={paymentOptions}
+                            defaultValue={record?.paymentMethod ?? defaults?.paymentMethod ?? 'PIX'}
+                            isRequired
+                            onValueChange={handlePaymentChange}
+                        />
+                    )}
+                    {!record?.imported && ['PIX', 'CREDIT', 'OTHER'].includes(paymentMethod) ? (
                         <Input
                             name="installments"
                             label="Parcelas"
@@ -214,14 +229,15 @@ export function ExpenseForm({
                     ) : (
                         <></>
                     )}
-                    <DatePicker
-                        name="date"
-                        label="Data"
-                        type="date"
-                        defaultValue={record?.date || today}
-                        customClass={styles['expense-form__date']}
-                    />
-                    {paymentMethod === 'CREDIT' ? (
+                    <DatePicker name="date" label="Data" type="date" defaultValue={record?.date || today} />
+                    {record?.imported ? (
+                        <p className={kit.wide}>
+                            Compra importada da fatura do cartão: cartão e forma de pagamento vêm da fatura.
+                        </p>
+                    ) : (
+                        <></>
+                    )}
+                    {paymentMethod === 'CREDIT' && !record?.imported ? (
                         <Select
                             name="cardId"
                             label="Cartão (opcional)"
@@ -229,24 +245,24 @@ export function ExpenseForm({
                                 { value: '', label: 'Sem cartão associado' },
                                 ...cards.map((card) => ({ value: card.id, label: card.name })),
                             ]}
-                            defaultValue={record?.cardId ?? ''}
+                            defaultValue={record?.cardId ?? defaults?.cardId ?? ''}
                         />
                     ) : (
                         <></>
                     )}
-                    {record && type === 'FIXED' && installments === 1 ? (
+                    {type === 'FIXED' && installments === 1 ? (
                         <DatePicker
                             name="endsOn"
                             label="Encerrar recorrência em"
                             type="date"
-                            defaultValue={record.endsOn || end.toISOString().slice(0, 10)}
+                            defaultValue={record ? record.endsOn || end.toISOString().slice(0, 10) : ''}
                         />
                     ) : (
                         <></>
                     )}
                 </Form>
             </fieldset>
-            <p className={styles['expense-form__feedback']} role="status">
+            <p className={kit.feedback} role="status">
                 {feedback.error}
             </p>
             <FormFeedback message={feedback.success} />

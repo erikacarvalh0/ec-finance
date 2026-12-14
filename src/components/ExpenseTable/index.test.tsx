@@ -37,6 +37,7 @@ it('renders expense data and row actions without exposing the identifier', () =>
                 {
                     id: 'internal-id',
                     date: '18/11/2026',
+                    purchaseDate: '18/11/2026',
                     description: 'Mercado',
                     category: 'Alimentação',
                     paymentMethod: 'Pix',
@@ -57,6 +58,7 @@ it.each([1, 20, 21])('shows history pagination only when needed (%s rows)', (cou
     const rows = Array.from({ length: count }, (_, index) => ({
         id: String(index),
         date: '18/11/2026',
+        purchaseDate: '18/11/2026',
         description: 'Despesa ' + index,
         category: 'Outros',
         paymentMethod: 'Pix',

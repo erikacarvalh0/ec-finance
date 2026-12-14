@@ -10,14 +10,14 @@ const input = [
     },
 ];
 
-function database(existing: { providerTransactionId: string; cardId: string; amountInCents: bigint }[] = []) {
+function database(existing: { externalId: string; cardId: string }[] = []) {
     const findCard = vi.fn().mockResolvedValue({ id: 'card-1' });
     const findMany = vi.fn().mockResolvedValue(existing);
     const createMany = vi.fn().mockResolvedValue({ count: 1 });
     const transaction = vi.fn(async (callback) =>
         callback({
             creditCard: { findFirst: findCard },
-            transaction: { findMany, createMany },
+            expense: { findMany, createMany },
         }),
     );
     return {
@@ -30,7 +30,7 @@ function database(existing: { providerTransactionId: string; cardId: string; amo
 }
 
 describe('atomic card import', () => {
-    it('writes only owner-scoped new transactions in one transaction', async () => {
+    it('writes only owner-scoped new purchases, as imported expenses, in one transaction', async () => {
         const mock = database();
         const result = await importCardTransactions(mock.db, 'owner-1', 'card-1', input);
         expect(result).toEqual({ importedCount: 1, duplicateCount: 0 });
@@ -40,10 +40,15 @@ describe('atomic card import', () => {
                 {
                     userId: 'owner-1',
                     cardId: 'card-1',
-                    providerTransactionId: 'p-1',
+                    source: 'IMPORTED',
+                    externalId: 'p-1',
                     description: 'Groceries',
                     amountInCents: BigInt(2500),
-                    occurredAt: new Date('2026-11-15T12:00:00.000Z'),
+                    paymentMethod: 'CREDIT',
+                    type: 'VARIABLE',
+                    installments: 1,
+                    date: new Date('2026-11-15T12:00:00.000Z'),
+                    createdAt: new Date('2026-11-15T12:00:00.000Z'),
                 },
             ],
             skipDuplicates: true,
@@ -51,17 +56,17 @@ describe('atomic card import', () => {
     });
 
     it('skips exact duplicate provider IDs without writing', async () => {
-        const mock = database([{ providerTransactionId: 'p-1', cardId: 'card-1', amountInCents: BigInt(2500) }]);
+        const mock = database([{ externalId: 'p-1', cardId: 'card-1' }]);
         const result = await importCardTransactions(mock.db, 'owner-1', 'card-1', input);
         expect(result).toEqual({ importedCount: 0, duplicateCount: 1 });
         expect(mock.createMany).not.toHaveBeenCalled();
     });
 
-    it('aborts the transaction on a conflicting amount', async () => {
-        const mock = database([{ providerTransactionId: 'p-1', cardId: 'card-1', amountInCents: BigInt(9999) }]);
-        await expect(importCardTransactions(mock.db, 'owner-1', 'card-1', input)).rejects.toThrow(
-            'Conflicting imported transactions',
-        );
+    it('aborts the transaction when one batch has two different rows with the same identifier', async () => {
+        const mock = database();
+        await expect(
+            importCardTransactions(mock.db, 'owner-1', 'card-1', [input[0], { ...input[0], amountInCents: '9999' }]),
+        ).rejects.toThrow('Conflicting imported transactions');
         expect(mock.createMany).not.toHaveBeenCalled();
     });
 

@@ -43,7 +43,7 @@ describe('editing owned finance records', () => {
 
         expect(expenseFind).toHaveBeenCalledWith({
             where: { id: 'expense-a', userId: 'owner-a' },
-            select: { id: true, type: true, installments: true },
+            select: { id: true, type: true, installments: true, source: true, cardId: true, amountInCents: true },
         });
         expect(expenseUpdate).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -55,6 +55,32 @@ describe('editing owned finance records', () => {
                 }),
             }),
         );
+    });
+
+    it.each([
+        ['a purchase', BigInt(2500), BigInt(3000)],
+        ['a refund', BigInt(-2500), BigInt(-3000)],
+    ])('edits %s imported from the invoice without moving it off its card', async (_, stored, saved) => {
+        expenseFind.mockResolvedValue({
+            id: 'expense-a',
+            type: 'VARIABLE',
+            installments: 1,
+            source: 'IMPORTED',
+            cardId: 'card-a',
+            amountInCents: stored,
+        });
+        await updateOwnedExpense(database, 'owner-a', 'expense-a', {
+            description: 'Mercado',
+            amountInCents: '3000',
+            type: 'VARIABLE',
+            paymentMethod: 'PIX',
+            installments: 4,
+        });
+        const { data } = expenseUpdate.mock.calls[0][0];
+        expect(data).toMatchObject({ description: 'Mercado', amountInCents: saved });
+        expect(data).not.toHaveProperty('paymentMethod');
+        expect(data).not.toHaveProperty('installments');
+        expect(data).not.toHaveProperty('cardId');
     });
 
     it.each([true, false])('validates card ownership before editing (%s)', async (owned) => {

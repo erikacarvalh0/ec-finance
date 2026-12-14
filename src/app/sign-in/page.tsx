@@ -14,17 +14,17 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
     const { error } = await searchParams;
     const errorMessage =
         error === 'OAuthAccountNotLinked'
-            ? 'Please sign in with the same account you used originally.'
+            ? 'Entre com a mesma conta Google que você usou da primeira vez.'
             : error
-              ? 'Unable to sign in. Please try again.'
+              ? 'Não foi possível entrar. Tente novamente.'
               : null;
 
     return (
         <main className="auth-page">
             <Card className="auth-card" padding="lg">
-                <p className="eyebrow">WELCOME TO EC FINANCE</p>
-                <h1>Access your account</h1>
-                <p>Sign in securely to manage your finances. Your bank accounts are not connected yet.</p>
+                <p className="eyebrow">BOAS-VINDAS AO EC FINANCE</p>
+                <h1>Acesse sua conta</h1>
+                <p>Acompanhe suas finanças mês a mês e alcance os seus objetivos.</p>
 
                 {errorMessage && <p role="alert">{errorMessage}</p>}
 
@@ -37,7 +37,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
                         });
                     }}
                 >
-                    <Button type="submit">Continue with Google</Button>
+                    <Button type="submit">Continuar com Google</Button>
                 </form>
             </Card>
         </main>

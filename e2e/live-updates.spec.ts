@@ -13,7 +13,8 @@ function trackRequests(page: Page) {
             method: request.method(),
             url: url.pathname,
             action: 'next-action' in headers,
-            rsc: headers.rsc === '1' && !('next-action' in headers),
+            // Menu links prefetch their pages when the browser is idle: not a refresh of this one.
+            rsc: headers.rsc === '1' && !('next-action' in headers) && !('next-router-prefetch' in headers),
         });
     });
     return seen;
@@ -47,7 +48,7 @@ test('a new expense shows up in the list without reloading the page', async ({ p
         const requests = trackRequests(page);
         const dialog = page.getByRole('dialog');
         await dialog.getByLabel('Descrição').fill('Mercado ao vivo');
-        await dialog.getByLabel('Valor (R$)').fill('123,45');
+        await dialog.getByLabel('Valor', { exact: true }).fill('123,45');
         await dialog.getByRole('button', { name: 'Salvar' }).click();
 
         await expect(dialog).toHaveCount(0);
@@ -94,8 +95,10 @@ test('a new income shows up in the list without reloading the page', async ({ pa
         await dialog.getByLabel('Descrição').fill('Freela ao vivo');
         await dialog.getByLabel(/Valor/).fill('50000');
         await dialog.getByLabel('Data da entrada').fill('15/11/2026');
-        await dialog.getByLabel('Tipo').selectOption('OTHER');
-        await dialog.getByLabel('Categoria').selectOption({ label: 'Freelance' });
+        await dialog.getByRole('combobox', { name: 'Tipo' }).click();
+        await page.getByRole('option', { name: 'Eventual' }).click();
+        await dialog.getByRole('combobox', { name: 'Categoria' }).click();
+        await page.getByRole('option', { name: 'Freelance' }).click();
         await dialog.getByRole('button', { name: 'Salvar entrada' }).click();
 
         await expect(dialog).toHaveCount(0);
