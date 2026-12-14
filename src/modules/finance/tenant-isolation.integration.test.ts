@@ -346,7 +346,7 @@ describe('PostgreSQL tenant isolation', () => {
             paymentMethod: 'CREDIT',
             type: 'VARIABLE',
             installments: 3,
-            date: '2026-11-10',
+            date: '2026-11-09',
             cardId: card.id,
         });
 

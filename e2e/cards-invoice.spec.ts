@@ -59,9 +59,9 @@ const test = base.extend<{
             });
             await prisma.expense.createMany({
                 data: [
-                    imported('purchase', 'Imported purchase on closing day', 10000, '2020-01-10T12:00:00Z'),
-                    imported('refund', 'Imported refund', -2000, '2020-01-10T13:00:00Z'),
-                    imported('next-cycle', 'Purchase after closing day', 3000, '2020-01-11T12:00:00Z'),
+                    imported('purchase', 'Imported purchase before closing day', 10000, '2020-01-09T12:00:00Z'),
+                    imported('refund', 'Imported refund', -2000, '2020-01-09T13:00:00Z'),
+                    imported('next-cycle', 'Purchase on closing day', 3000, '2020-01-10T12:00:00Z'),
                 ],
             });
             await use({ cardId: card.id });
@@ -96,12 +96,12 @@ test('closes an imported invoice and restores the limit after partial and full p
     const fact = (term: string) => page.locator('dl > div').filter({ has: page.getByText(term, { exact: true }) });
     await expect(fact('Compras e parcelas').locator('dd')).toHaveText(/^R\$\s100,00$/);
     await expect(fact('Créditos e estornos importados').locator('dd')).toHaveText(/^R\$\s20,00$/);
-    await expect(page.getByText('Imported purchase on closing day', { exact: true })).toBeVisible();
-    await expect(page.getByText('Purchase after closing day', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('Imported purchase before closing day', { exact: true })).toBeVisible();
+    await expect(page.getByText('Purchase on closing day', { exact: true })).toHaveCount(0);
 
     await page.goto(`/cards/${invoice.cardId}/invoices/2020-02`);
     await expect(balance('30,00')).toBeVisible();
-    await expect(page.getByText('Purchase after closing day', { exact: true })).toBeVisible();
+    await expect(page.getByText('Purchase on closing day', { exact: true })).toBeVisible();
 
     await page.goto('/cards');
     await expect(page.getByText('Uso estimado: R$ 110,00', { exact: true })).toBeVisible();

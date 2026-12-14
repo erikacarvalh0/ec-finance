@@ -87,7 +87,7 @@ export function getInvoicePeriod(date: Date, closingDay: number): string {
 
     const start = monthStart(date);
     const closingDate = Math.min(closingDay, lastDay(start.getUTCFullYear(), start.getUTCMonth()));
-    const periodStart = date.getUTCDate() > closingDate ? addMonthsClamped(start, 1) : start;
+    const periodStart = date.getUTCDate() >= closingDate ? addMonthsClamped(start, 1) : start;
 
     return monthKey(periodStart);
 }

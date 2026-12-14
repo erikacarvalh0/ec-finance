@@ -8,17 +8,21 @@ const card = {
 };
 
 describe('credit-card invoice calendar', () => {
-    it('places purchases after closing in the next billing cycle', () => {
-        const before = getInvoicePeriod(new Date('2026-11-10T00:00:00.000Z'), 10);
+    it('places purchases on or after the closing day in the next billing cycle', () => {
+        const before = getInvoicePeriod(new Date('2026-11-09T00:00:00.000Z'), 10);
+        const onClosing = getInvoicePeriod(new Date('2026-11-10T00:00:00.000Z'), 10);
         const after = getInvoicePeriod(new Date('2026-11-11T00:00:00.000Z'), 10);
 
         expect(before).toBe('2026-11');
+        expect(onClosing).toBe('2026-12');
         expect(after).toBe('2026-12');
     });
 
     it('clamps closing days for February and other shorter months', () => {
-        expect(getInvoicePeriod(new Date('2027-02-28T00:00:00.000Z'), 31)).toBe('2027-02');
-        expect(getInvoicePeriod(new Date('2028-02-29T00:00:00.000Z'), 31)).toBe('2028-02');
+        expect(getInvoicePeriod(new Date('2027-02-27T00:00:00.000Z'), 31)).toBe('2027-02');
+        expect(getInvoicePeriod(new Date('2027-02-28T00:00:00.000Z'), 31)).toBe('2027-03');
+        expect(getInvoicePeriod(new Date('2028-02-28T00:00:00.000Z'), 31)).toBe('2028-02');
+        expect(getInvoicePeriod(new Date('2028-02-29T00:00:00.000Z'), 31)).toBe('2028-03');
     });
 
     it('calculates a due date after the invoice closes', () => {
@@ -45,8 +49,8 @@ describe('credit-card invoice calendar', () => {
                 description: 'Laptop',
                 amountInCents: BigInt(10001),
                 installments: 3,
-                date: new Date('2026-11-10T00:00:00.000Z'),
-                createdAt: new Date('2026-11-10T00:00:00.000Z'),
+                date: new Date('2026-11-09T00:00:00.000Z'),
+                createdAt: new Date('2026-11-09T00:00:00.000Z'),
             },
         ]);
 

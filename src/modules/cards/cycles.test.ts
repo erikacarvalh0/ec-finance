@@ -24,23 +24,23 @@ describe('card billing cycles over time', () => {
 
     it('keeps purchases before the change where they were', () => {
         expect(invoicePeriodFor(earlier, day('2026-12-26'))).toBe('2027-01');
-        expect(invoicePeriodFor(earlier, day('2027-01-25'))).toBe('2027-01');
-        expect(invoicePeriodFor(later, day('2027-01-05'))).toBe('2027-01');
+        expect(invoicePeriodFor(earlier, day('2027-01-24'))).toBe('2027-01');
+        expect(invoicePeriodFor(later, day('2027-01-04'))).toBe('2027-01');
         expect(invoicePeriodFor(later, day('2026-12-20'))).toBe('2027-01');
     });
 
     it('starts the new cycle right after the old one closed: a short first invoice when it closes earlier', () => {
-        // Jan 26 – Feb 5 is the February invoice.
-        expect(invoicePeriodFor(earlier, day('2027-01-26'))).toBe('2027-02');
-        expect(invoicePeriodFor(earlier, day('2027-02-05'))).toBe('2027-02');
-        expect(invoicePeriodFor(earlier, day('2027-02-06'))).toBe('2027-03');
+        // Jan 25 – Feb 4 is the February invoice: a purchase on the closing day starts the next one.
+        expect(invoicePeriodFor(earlier, day('2027-01-25'))).toBe('2027-02');
+        expect(invoicePeriodFor(earlier, day('2027-02-04'))).toBe('2027-02');
+        expect(invoicePeriodFor(earlier, day('2027-02-05'))).toBe('2027-03');
     });
 
     it('and a long first invoice when it closes later, never reopening the closed one', () => {
-        // Jan 6 – Feb 25 is the February invoice: Jan 10 is after January closed on the 5th.
+        // Jan 5 – Feb 24 is the February invoice: Jan 10 is after January closed on the 5th.
         expect(invoicePeriodFor(later, day('2027-01-10'))).toBe('2027-02');
-        expect(invoicePeriodFor(later, day('2027-02-25'))).toBe('2027-02');
-        expect(invoicePeriodFor(later, day('2027-02-26'))).toBe('2027-03');
+        expect(invoicePeriodFor(later, day('2027-02-24'))).toBe('2027-02');
+        expect(invoicePeriodFor(later, day('2027-02-25'))).toBe('2027-03');
     });
 
     it('handles several changes', () => {
