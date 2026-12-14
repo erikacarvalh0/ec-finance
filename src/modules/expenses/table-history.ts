@@ -27,6 +27,7 @@ export function mapExpenseTableRow(entry: LedgerExpense, month: string, category
         installments: entry.installmentNumber + '/' + entry.installmentCount,
         amount: formatCurrency(entry.status === 'SETTLED' ? entry.effectiveAmountInCents : entry.amountInCents),
         status: labels[entry.status],
+        imported: entry.source === 'IMPORTED',
     };
 }
 

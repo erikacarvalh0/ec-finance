@@ -13,6 +13,8 @@ type Item = {
     sourceId: string;
     /** Card purchases are paid through their invoice, not one by one. */
     invoice?: { href: string; paid: boolean } | null;
+    /** Imported from a card invoice. */
+    imported?: boolean;
     description: string;
     planned: string;
     status: 'PENDING' | 'SETTLED' | 'CANCELED';
@@ -148,6 +150,11 @@ export function ForecastDetails({ months, initialPeriod }: { months: Month[]; in
                                                 <tr key={item.key}>
                                                     <th scope="row">
                                                         {item.description}
+                                                        {item.imported && (
+                                                            <small className={styles['forecast-details__imported']}>
+                                                                Importada
+                                                            </small>
+                                                        )}
                                                         {item.overdue && (
                                                             <small className={styles['forecast-details__overdue']}>
                                                                 Atrasada

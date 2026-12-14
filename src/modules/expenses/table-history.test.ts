@@ -48,7 +48,9 @@ describe('expense history table', () => {
             'expense:pix:2026-11',
             'transaction:t1',
         ]);
-        expect(records.find((record) => record.entry.source === 'IMPORTED')?.expense).toBeNull();
+        const imported = records.find((record) => record.entry.source === 'IMPORTED')!;
+        expect(imported.expense).toBeNull();
+        expect(mapExpenseTableRow(imported.entry, '2026-11', '').imported).toBe(true);
     });
 
     it('applies the page filters to every entry', async () => {

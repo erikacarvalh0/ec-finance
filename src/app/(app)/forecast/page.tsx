@@ -45,6 +45,7 @@ export default async function ForecastPage() {
                         expenses: month.expenses.map((item) => ({
                             key: item.key,
                             sourceId: item.sourceId,
+                            imported: item.source === 'IMPORTED',
                             invoice: item.invoice && {
                                 href: `/cards/${encodeURIComponent(item.invoice.cardId)}/invoices/${item.invoice.period}`,
                                 paid: item.status === 'SETTLED',
