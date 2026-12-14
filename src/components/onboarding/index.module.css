@@ -1,0 +1,118 @@
+.onboarding {
+    margin-bottom: var(--finance-space-24);
+    border: 1px solid var(--finance-color-border);
+    border-radius: var(--finance-space-12);
+    background: var(--finance-color-surface-accent);
+
+    & summary {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: var(--finance-space-4) var(--finance-space-12);
+        padding: var(--finance-space-16) var(--finance-space-20);
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &::before {
+            content: '';
+            flex: none;
+            width: 8px;
+            height: 8px;
+            border-right: 2px solid var(--finance-color-primary);
+            border-bottom: 2px solid var(--finance-color-primary);
+            transform: rotate(-45deg);
+            transition: transform 0.15s ease;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--finance-color-primary);
+            outline-offset: 2px;
+            border-radius: var(--finance-space-12);
+        }
+    }
+
+    &[open] summary::before {
+        transform: rotate(45deg);
+    }
+}
+
+.title {
+    color: var(--finance-color-primary-strong);
+    font-weight: 600;
+}
+
+.count {
+    color: var(--finance-color-text-muted);
+    font-size: var(--finance-font-14);
+}
+
+.steps {
+    display: grid;
+    gap: var(--finance-space-12);
+    margin: 0;
+    padding: 0 var(--finance-space-20) var(--finance-space-20);
+    list-style: none;
+
+    & li {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--finance-space-12);
+    }
+
+    & a {
+        color: var(--finance-color-primary);
+        font-weight: 600;
+    }
+}
+
+.marker {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--finance-color-primary);
+    border-radius: 50%;
+    color: var(--finance-color-primary);
+    font-size: var(--finance-font-14);
+    font-weight: 600;
+}
+
+.done .marker {
+    background: var(--finance-color-primary);
+    color: var(--finance-color-ffffff);
+}
+
+.done a {
+    color: var(--finance-color-text-muted);
+    text-decoration: line-through;
+}
+
+.hint {
+    display: block;
+    color: var(--finance-color-text-muted);
+    font-size: var(--finance-font-14);
+}
+
+/* Pages laid out edge to edge (overview, settings) have no side padding of their own. */
+:global(main:has(> [data-full-bleed])) > .onboarding {
+    margin: var(--finance-space-24) var(--finance-space-40) 0;
+}
+
+@media (max-width: 720px) {
+    .onboarding summary {
+        grid-template-columns: auto 1fr;
+    }
+
+    .count {
+        grid-column: 2;
+    }
+
+    :global(main:has(> [data-full-bleed])) > .onboarding {
+        margin: var(--finance-space-16) var(--finance-space-16) 0;
+    }
+}

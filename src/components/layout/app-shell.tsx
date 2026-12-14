@@ -1,6 +1,8 @@
 'use client';
 
 import { useFloatingSelectOptions } from '@/components/select-placement';
+import { OnboardingChecklist } from '@/components/onboarding';
+import type { OnboardingStep } from '@/modules/onboarding/steps';
 import { useEffect, type ReactNode } from 'react';
 import { Button } from '@erikacarvalho/react/Button';
 import { signOut } from 'next-auth/react';
@@ -33,7 +35,14 @@ const navigation = [
     { href: '/settings', label: 'Configurações', Icon: User },
 ];
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+    children,
+    onboarding = null,
+}: {
+    children: ReactNode;
+    /** First-steps checklist of a new account; null once it is done. */
+    onboarding?: OnboardingStep[] | null;
+}) {
     const pathname = usePathname() ?? '';
     const router = useRouter();
     // Header links navigate with router.push (no <Link>), so prefetch the
@@ -69,7 +78,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </Button>
                 }
             />
-            <main>{children}</main>
+            <main>
+                <OnboardingChecklist initialSteps={onboarding} />
+                {children}
+            </main>
         </div>
     );
 }
