@@ -253,7 +253,7 @@ function openInvoicePeriod(closingDay: number, today = new Date()) {
     const year = today.getFullYear(),
         month = today.getMonth();
     const closing = Math.min(closingDay, new Date(Date.UTC(year, month + 1, 0)).getUTCDate());
-    return new Date(Date.UTC(year, today.getDate() > closing ? month + 1 : month, 1));
+    return new Date(Date.UTC(year, today.getDate() >= closing ? month + 1 : month, 1));
 }
 
 /** Invoices a new cycle can start from: a year back (the bank may have changed it already) to a year ahead. */
@@ -392,8 +392,8 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
                     )}
                     {cycleChanged ? (
                         <p className={[kit.hint, kit.wide].join(' ')}>
-                            As faturas anteriores continuam com o fechamento e o vencimento de antes. Compras feitas
-                            depois do último fechamento antigo entram nesta fatura.
+                            As faturas anteriores continuam com o fechamento e o vencimento de antes. Compras feitas a
+                            partir do último fechamento antigo entram nesta fatura.
                         </p>
                     ) : (
                         <></>
@@ -407,8 +407,8 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
                         customClass={kit.wide}
                     />
                     <p className={[kit.hint, kit.wide].join(' ')}>
-                        Se o dia não existir no mês, vale o último dia do mês. Deixe o limite vazio se não quiser
-                        informá-lo.
+                        Compras feitas no dia do fechamento já entram na fatura seguinte. Se o dia não existir no mês,
+                        vale o último dia do mês. Deixe o limite vazio se não quiser informá-lo.
                     </p>
                 </Form>
             </fieldset>

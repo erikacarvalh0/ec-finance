@@ -150,7 +150,10 @@ export function InvoiceImportPanel({
         preview?.rows.filter((r) => preview.status.get(r.providerTransactionId) === status).length ?? 0;
     const outside = fresh.filter((r) => r.outsidePeriod).length;
     const statement = preview?.statement;
-    const pdfClosingDay = statement?.cycle ? Number(statement.cycle.to.slice(8)) : null;
+    // The PDF prints the cycle's last day; the card closes the day after, when purchases start the next invoice.
+    const pdfClosingDay = statement?.cycle
+        ? new Date(Date.parse(statement.cycle.to + 'T12:00:00Z') + 86_400_000).getUTCDate()
+        : null;
 
     async function confirm() {
         await saving.run(async () => {

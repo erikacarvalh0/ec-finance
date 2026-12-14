@@ -14,10 +14,10 @@ const input = {
 };
 
 describe('invoice interest, fines and fees', () => {
-    it('keeps the closing day open and charges nothing through the due day', () => {
+    it('closes the invoice on the closing day and charges nothing through the due day', () => {
         for (const [date, isClosed] of [
-            ['2026-11-10T23:59:59.999Z', false],
-            ['2026-11-11T00:00:00Z', true],
+            ['2026-11-09T23:59:59.999Z', false],
+            ['2026-11-10T00:00:00Z', true],
             ['2026-11-20T23:59:59.999Z', true],
         ] as const) {
             expect(calculateInvoiceCharges({ ...input, asOf: new Date(date) })).toMatchObject({
