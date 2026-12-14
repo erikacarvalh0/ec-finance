@@ -151,6 +151,16 @@ export function buildCardInvoice(card: InvoiceCard, period: string, expenses: Ca
         });
     }
 
+    // Statement order: by purchase date, then by when each was registered. A stable order
+    // keeps rows in place when one is edited (the database returns rows in any order).
+    const registered = new Map(expenses.map((expense) => [expense.id, expense.createdAt.getTime()]));
+    lines.sort(
+        (a, b) =>
+            a.date.getTime() - b.date.getTime() ||
+            (registered.get(a.expenseId) ?? 0) - (registered.get(b.expenseId) ?? 0) ||
+            a.id.localeCompare(b.id),
+    );
+
     return {
         period,
         cardId: card.id,

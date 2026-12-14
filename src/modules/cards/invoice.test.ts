@@ -50,10 +50,24 @@ describe('credit-card invoice calendar', () => {
             },
         ]);
 
-        expect(invoice.lines.map((line) => line.amountInCents)).toEqual([BigInt(2990), BigInt(3334)]);
-        expect(invoice.lines.map((line) => line.source)).toEqual(['IMPORTED', 'MANUAL']);
+        // Statement order: the laptop was bought first.
+        expect(invoice.lines.map((line) => line.amountInCents)).toEqual([BigInt(3334), BigInt(2990)]);
+        expect(invoice.lines.map((line) => line.source)).toEqual(['MANUAL', 'IMPORTED']);
         expect(invoice.totalInCents).toBe(BigInt(6324));
-        expect(invoice.lines[1].installmentLabel).toBe('2/3');
+        expect(invoice.lines[0].installmentLabel).toBe('2/3');
+    });
+
+    it('lists lines by purchase date, then by registration, whatever order the database returns', () => {
+        const lines = (expenses: ReturnType<typeof imported>[]) =>
+            buildCardInvoice(card, '2026-12', expenses).lines.map((line) => line.expenseId);
+        const late = imported('late', '2026-11-20');
+        const early = imported('early', '2026-11-12');
+        const sameDayFirst = imported('same-day-first', '2026-11-15', { createdAt: new Date('2026-12-01T10:00:00Z') });
+        const sameDayLast = imported('same-day-last', '2026-11-15', { createdAt: new Date('2026-12-01T11:00:00Z') });
+        const expected = ['early', 'same-day-first', 'same-day-last', 'late'];
+
+        expect(lines([late, sameDayLast, early, sameDayFirst])).toEqual(expected);
+        expect(lines([sameDayFirst, early, late, sameDayLast])).toEqual(expected);
     });
 
     it('marks fixed lines, and charges an imported fixed purchase once', () => {
