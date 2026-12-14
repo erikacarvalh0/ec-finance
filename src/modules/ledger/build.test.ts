@@ -93,7 +93,7 @@ describe('buildLedger: card purchases count when their invoice is due', () => {
         expect(months.map((m) => m.expenseTotalInCents)).toEqual([cents(0), cents(10000)]);
         expect(months[1].expenses[0]).toMatchObject({
             dueDate: d('2026-04-15'),
-            invoice: { cardId: 'c1', period: '2026-04' },
+            invoice: { cardId: 'c1', period: '2026-04', purchasedOn: d('2026-03-10') },
         });
     });
 

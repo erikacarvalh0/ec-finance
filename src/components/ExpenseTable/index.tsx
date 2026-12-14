@@ -41,6 +41,8 @@ export type ExpenseTableRow = {
     status: string;
     /** Imported from a card invoice (not registered by hand). */
     imported?: boolean;
+    /** A card purchase's own date; `date` is then the due date of the invoice that pays it. */
+    purchaseDate?: string;
     actions: ReactNode;
 };
 
@@ -62,7 +64,14 @@ export function ExpenseTable({ rows: serverRows }: { rows: ExpenseTableRow[] }) 
             <Table
                 paginationConfig={{ itemsPerPage: pageSize, maxPagesNums: 0 }}
                 data={visibleRows.map((row) => ({
-                    date: row.date,
+                    date: row.purchaseDate ? (
+                        <span className={styles['expense-table__date']}>
+                            {row.date}
+                            <small>Compra em {row.purchaseDate}</small>
+                        </span>
+                    ) : (
+                        row.date
+                    ),
                     description: row.imported ? (
                         <span className={styles['expense-table__description']}>
                             {row.description} {badge('Importada', 'imported')}

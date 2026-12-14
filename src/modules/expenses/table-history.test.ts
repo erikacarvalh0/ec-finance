@@ -52,6 +52,11 @@ describe('expense history table', () => {
         const imported = records.find((record) => record.entry.source === 'IMPORTED')!;
         expect(imported.expense?.id).toBe('t1');
         expect(mapExpenseTableRow(imported.entry, '2026-11', '').imported).toBe(true);
+        // Counted on the invoice's due date, with the purchase's own date beside it.
+        expect(mapExpenseTableRow(imported.entry, '2026-11', '')).toMatchObject({
+            date: '15/11/2026',
+            purchaseDate: '21/10/2026',
+        });
     });
 
     it('applies the page filters to every entry', async () => {

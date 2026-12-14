@@ -15,12 +15,16 @@ const methods: Record<string, string> = {
 };
 
 /** One history table row: the ledger entry as plain, formatted data. */
+const brDate = (date: Date) => date.toISOString().slice(0, 10).split('-').reverse().join('/');
+
 export function mapExpenseTableRow(entry: LedgerExpense, month: string, category: string) {
     return {
         id: entry.key,
         month,
         state: entry.status,
-        date: entry.dueDate.toISOString().slice(0, 10).split('-').reverse().join('/'),
+        date: brDate(entry.dueDate),
+        // A card purchase counts on its invoice's due date; its own date is shown beside it.
+        ...(entry.invoice ? { purchaseDate: brDate(entry.invoice.purchasedOn) } : {}),
         description: entry.description,
         category,
         paymentMethod: methods[entry.paymentMethod] ?? entry.paymentMethod,
