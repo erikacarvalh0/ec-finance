@@ -5,6 +5,8 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { buildOnboardingSteps } from '@/modules/onboarding/steps';
 import { ONBOARDING_DWELL_MS, OnboardingChecklist } from '.';
+import { LiveListProvider, usePushLiveItems } from '@/components/live-list';
+import { LIVE_LISTS } from '@/components/live-list/keys';
 
 const pathname = vi.hoisted(() => ({ value: '/expenses' }));
 vi.mock('next/navigation', () => ({ usePathname: () => pathname.value }));
@@ -84,5 +86,39 @@ describe('onboarding checklist', () => {
         unmount();
         await vi.advanceTimersByTimeAsync(ONBOARDING_DWELL_MS);
         expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('marks the income step on screen as soon as an income is added, before the page refreshes', async () => {
+        const fetchMock = vi.fn().mockReturnValue(new Promise(() => {}));
+        vi.stubGlobal('fetch', fetchMock);
+        function AddIncome() {
+            const push = usePushLiveItems(LIVE_LISTS.incomes);
+            return (
+                <button type="button" onClick={() => push([{ id: 'i1' }])}>
+                    Salvar entrada
+                </button>
+            );
+        }
+        render(
+            <>
+                <OnboardingChecklist initialSteps={buildOnboardingSteps(facts)} />
+                <LiveListProvider>
+                    <AddIncome />
+                </LiveListProvider>
+            </>,
+        );
+        expect(screen.getByText('Você está a 4 passos de organizar sua vida financeira')).toBeTruthy();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Salvar entrada' }));
+
+        expect(screen.getByText('Você está a 3 passos de organizar sua vida financeira')).toBeTruthy();
+        expect(fetchMock).toHaveBeenCalledTimes(1); // only the page visit: the step is marked on screen
+    });
+
+    it('takes the checklist of a new server render', () => {
+        vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})));
+        const { rerender } = render(<OnboardingChecklist initialSteps={buildOnboardingSteps(facts)} />);
+        rerender(<OnboardingChecklist initialSteps={buildOnboardingSteps({ ...facts, hasExpense: true })} />);
+        expect(screen.getByText('Você está a 3 passos de organizar sua vida financeira')).toBeTruthy();
     });
 });
