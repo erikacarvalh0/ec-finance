@@ -17,8 +17,17 @@
     & p {
         margin: 0;
     }
+    & p + p {
+        margin-top: var(--finance-space-4);
+    }
     & a {
         color: inherit;
         font-weight: 600;
     }
+}
+
+.info {
+    border-color: var(--finance-color-245a9b);
+    background: var(--finance-color-e0f0ff);
+    color: var(--finance-color-245a9b);
 }

@@ -4,6 +4,7 @@ import { Card } from '@/components/ecds-v1/compat';
 import { prisma } from '@/lib/prisma';
 import { listExpenseTableRecords } from '@/modules/expenses/table-history';
 import { ExpenseTable } from '@/components/ExpenseTable';
+import { Notice } from '@/components/notice';
 import { BulkCategoryForm } from '@/components/finance/bulk-category-form';
 import { LiveListGate } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
@@ -16,7 +17,6 @@ import { parseExpensesView, type ExpensesSearchParams } from './view';
 import { formatCurrency } from '@/lib/money';
 
 import styles from './page.module.css';
-import { currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { formatPercent } from '@/lib/format';
 
@@ -27,9 +27,9 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
 
     const { filters, selectedMonth, archiveRequested } = parseExpensesView(await searchParams);
     const { type, paymentMethod, search, status, categoryId } = filters;
-    const now = new Date();
-    const thisMonth = currentMonthStart(now);
-    const sixMonthsAgo = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() - 5, 1));
+    // The indicators follow the month on screen, so "Total do mês" matches the table below.
+    const [year, month] = selectedMonth.split('-').map(Number);
+    const sixMonthsAgo = new Date(Date.UTC(year, month - 6, 1));
     const [activeCount, archivedCount] = await Promise.all([
         prisma.expense.count({ where: { userId: user.id, archivedAt: null } }),
         prisma.expense.count({ where: { userId: user.id, archivedAt: { not: null } } }),
@@ -87,6 +87,19 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                             categories={categories}
                             status={status}
                         />
+                        {history.some(({ entry }) => entry.invoice) && (
+                            <Notice tone="info">
+                                <p>
+                                    <strong>Compras no cartão contam no mês em que a fatura vence</strong>, que é quando
+                                    o dinheiro sai da sua conta (regime de caixa).
+                                </p>
+                                <p>
+                                    Exemplo: num cartão que fecha dia 25 e vence dia 5, uma compra de 20/10 entra na
+                                    fatura de outubro e aparece em novembro. Na tabela, a data é o vencimento da fatura;
+                                    a data da compra aparece logo abaixo.
+                                </p>
+                            </Notice>
+                        )}
                         <ExpenseTable rows={rows} />
                         {!archived && history.length > 1 && (
                             <details className={styles['expenses-page__bulk']}>

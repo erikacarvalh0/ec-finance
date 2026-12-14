@@ -83,8 +83,11 @@ export interface LedgerExpense extends EntryBase {
     installmentNumber: number;
     installmentCount: number;
     cardId: string | null;
-    /** The invoice that pays it (card purchases), or null when it is settled on its own. */
-    invoice: { cardId: string; period: string } | null;
+    /**
+     * The invoice that pays it (card purchases), or null when it is settled on its own.
+     * `purchasedOn` is the purchase's own date: the entry counts on the invoice's due date.
+     */
+    invoice: { cardId: string; period: string; purchasedOn: Date } | null;
     /** YYYY-MM month of its own occurrence record (settled on its own only). */
     occurrenceMonth: string | null;
 }
@@ -224,7 +227,7 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
                         dueDate,
                         installmentNumber: charge.installmentNumber,
                         installmentCount: charge.installmentCount,
-                        invoice: { cardId: expense.cardId, period: invoicePeriod },
+                        invoice: { cardId: expense.cardId, period: invoicePeriod, purchasedOn: chargeStart(expense) },
                         occurrenceMonth: null,
                     });
                 }

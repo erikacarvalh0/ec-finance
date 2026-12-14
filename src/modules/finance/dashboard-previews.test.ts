@@ -39,7 +39,11 @@ describe('previewFixedExpenses', () => {
 
 describe('summarizeCardPurchases', () => {
     it('groups purchases paid through invoices by card', () => {
-        const invoice = (cardId: string) => ({ cardId, period: '2026-11' });
+        const invoice = (cardId: string) => ({
+            cardId,
+            period: '2026-11',
+            purchasedOn: new Date('2026-10-20T00:00:00Z'),
+        });
         const result = summarizeCardPurchases(
             [
                 entry({ key: 'a', cardId: 'card-1', invoice: invoice('card-1'), effectiveAmountInCents: BigInt(2000) }),

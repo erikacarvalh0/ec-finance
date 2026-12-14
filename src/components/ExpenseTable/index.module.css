@@ -132,6 +132,16 @@
         background: var(--finance-color-e0f0ff);
         color: var(--finance-color-245a9b);
     }
+    & .expense-table__date {
+        display: inline-flex;
+        flex-direction: column;
+        gap: var(--finance-space-4);
+
+        & small {
+            color: var(--finance-color-text-muted);
+            font-size: var(--finance-font-12);
+        }
+    }
     & .expense-table__description {
         display: inline-flex;
         flex-wrap: wrap;
