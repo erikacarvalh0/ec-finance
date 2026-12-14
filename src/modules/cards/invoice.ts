@@ -1,10 +1,13 @@
 import { addMonthsClamped } from '@/modules/forecast/schedule';
 import { ValidationError } from '@/lib/errors';
+import { cycleForPeriod, invoicePeriodFor, type PastCycle } from './cycles';
 
 export interface InvoiceCard {
     id: string;
     closingDay: number | null;
     dueDay: number | null;
+    /** Earlier cycles, for invoices before a change of closing or due day (see cycles.ts). */
+    cycleHistory?: readonly PastCycle[];
 }
 
 export interface CardPurchase {
@@ -122,11 +125,13 @@ export function buildCardInvoice(
         throw new ValidationError('Card billing cycle is not configured');
     }
 
+    const cycled = { closingDay: card.closingDay, dueDay: card.dueDay, cycleHistory: card.cycleHistory };
+    const cycle = cycleForPeriod(cycled, period);
     const lines: InvoiceLine[] = [];
     const linkedIds = new Set(expenses.map((expense) => expense.linkedTransactionId).filter(Boolean));
 
     for (const purchase of purchases) {
-        if (getInvoicePeriod(purchase.occurredAt, card.closingDay) !== period) {
+        if (invoicePeriodFor(cycled, purchase.occurredAt) !== period) {
             continue;
         }
 
@@ -147,7 +152,7 @@ export function buildCardInvoice(
             continue;
         }
 
-        const startingPeriod = getInvoicePeriod(expense.date ?? expense.createdAt, card.closingDay);
+        const startingPeriod = invoicePeriodFor(cycled, expense.date ?? expense.createdAt);
         const installment = monthOffset(validMonth(startingPeriod), target);
 
         if (installment < 0 || installment >= expense.installments) {
@@ -172,8 +177,9 @@ export function buildCardInvoice(
     return {
         period,
         cardId: card.id,
-        closingDay: card.closingDay,
-        dueDate: getInvoiceDueDate(period, card.closingDay, card.dueDay),
+        // The days of this invoice's own cycle (an earlier one, if the card changed after it).
+        closingDay: cycle.closingDay,
+        dueDate: getInvoiceDueDate(period, cycle.closingDay, cycle.dueDay),
         lines,
         totalInCents: lines.reduce((total, line) => total + line.amountInCents, BigInt(0)),
     };

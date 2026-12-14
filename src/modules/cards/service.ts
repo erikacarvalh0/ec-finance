@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { buildCardInvoice } from './invoice';
+import { previousPeriod } from './cycles';
+import { withSerializableRetry } from '@/lib/serializable';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
 type CardDatabase = Pick<PrismaClient, 'creditCard' | 'transaction' | 'expense' | 'bankConnection'>;
@@ -80,17 +82,29 @@ export async function listUserCards(database: CardDatabase, userId: string) {
     });
 }
 
+const periodSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
+
+/**
+ * Updates a card's name, limit and billing cycle. Once the card has purchases,
+ * a new closing or due day applies from an invoice on (`effectiveFrom`,
+ * YYYY-MM): the invoices before it keep the old days (kept in the card's cycle
+ * history, see cycles.ts), so no recorded invoice moves.
+ */
 export async function configureCardCycle(
-    database: CardDatabase,
+    database: Pick<PrismaClient, '$transaction'>,
     userId: string,
     cardId: string,
-    input: z.input<typeof billingCycleSchema>,
+    input: z.input<typeof billingCycleSchema> & { effectiveFrom?: string | null },
 ) {
     requireOwner(userId, cardId);
     const parsed = billingCycleSchema
-        .extend({ name: z.string().trim().min(1).max(100).optional(), creditLimitInCents: limitSchema })
+        .extend({
+            name: z.string().trim().min(1).max(100).optional(),
+            creditLimitInCents: limitSchema,
+            effectiveFrom: periodSchema.nullable().optional(),
+        })
         .parse(input);
-    const { creditLimitInCents, ...fields } = parsed;
+    const { creditLimitInCents, effectiveFrom, ...fields } = parsed;
     const data = {
         ...fields,
         ...(creditLimitInCents === undefined
@@ -98,29 +112,66 @@ export async function configureCardCycle(
             : { creditLimitInCents: creditLimitInCents === null ? null : BigInt(creditLimitInCents) }),
     };
 
-    const card = await database.creditCard.findFirst({
-        where: { id: cardId, userId },
-        select: { id: true, closingDay: true, dueDay: true },
-    });
+    return withSerializableRetry(() =>
+        database.$transaction(
+            async (tx) => {
+                const card = await tx.creditCard.findFirst({
+                    where: { id: cardId, userId },
+                    select: {
+                        id: true,
+                        closingDay: true,
+                        dueDay: true,
+                        cycleHistory: { select: { untilPeriod: true }, orderBy: { untilPeriod: 'desc' }, take: 1 },
+                    },
+                });
 
-    if (!card) {
-        throw new NotFoundError('Card not found');
-    }
+                if (!card) {
+                    throw new NotFoundError('Card not found');
+                }
 
-    if ((card.closingDay !== data.closingDay || card.dueDay !== data.dueDay) && card.closingDay && card.dueDay) {
-        const [transactions, expenses] = await Promise.all([
-            database.transaction.count({ where: { userId, cardId } }),
-            database.expense.count({ where: { userId, cardId, paymentMethod: 'CREDIT' } }),
-        ]);
-        if (transactions || expenses)
-            throw new ConflictError(
-                'O fechamento e o vencimento não podem mudar depois que o cartão tem compras: as faturas já registradas mudariam de mês.',
-            );
-    }
-    return database.creditCard.update({
-        where: { id: cardId, userId },
-        data,
-    });
+                const changed = card.closingDay !== data.closingDay || card.dueDay !== data.dueDay;
+                if (changed && card.closingDay && card.dueDay) {
+                    const [transactions, expenses] = await Promise.all([
+                        tx.transaction.count({ where: { userId, cardId } }),
+                        tx.expense.count({ where: { userId, cardId, paymentMethod: 'CREDIT' } }),
+                    ]);
+                    if (transactions || expenses) {
+                        if (!effectiveFrom)
+                            throw new ConflictError(
+                                'Informe a partir de qual fatura o novo fechamento vale: as faturas anteriores continuam com as datas de antes.',
+                            );
+                        const lastChange = card.cycleHistory[0]?.untilPeriod;
+                        if (lastChange && effectiveFrom <= lastChange)
+                            throw new ConflictError(
+                                `As datas já mudaram depois da fatura de ${formatPeriod(lastChange)}. Escolha uma fatura posterior.`,
+                            );
+                        // Invoices up to the month before keep the old days.
+                        await tx.creditCardCycle.create({
+                            data: {
+                                userId,
+                                cardId,
+                                untilPeriod: previousPeriod(effectiveFrom),
+                                closingDay: card.closingDay,
+                                dueDay: card.dueDay,
+                            },
+                        });
+                    }
+                }
+                return tx.creditCard.update({
+                    where: { id: cardId, userId },
+                    data,
+                });
+            },
+            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        ),
+    );
+}
+
+function formatPeriod(period: string) {
+    const [year, month] = period.split('-').map(Number);
+    return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+        new Date(Date.UTC(year, month - 1, 1)),
+    );
 }
 
 export async function getUserCardInvoice(database: CardDatabase, userId: string, cardId: string, period: string) {
@@ -132,6 +183,7 @@ export async function getUserCardInvoice(database: CardDatabase, userId: string,
             id: true,
             closingDay: true,
             dueDay: true,
+            cycleHistory: { select: { untilPeriod: true, closingDay: true, dueDay: true } },
         },
     });
 

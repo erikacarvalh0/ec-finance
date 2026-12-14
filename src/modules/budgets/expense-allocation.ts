@@ -8,7 +8,11 @@ export type BudgetExpenseInput = {
     type: 'FIXED' | 'VARIABLE';
     paymentMethod: 'PIX' | 'CREDIT' | 'DEBIT' | 'AUTOMATIC_DEBIT' | 'OTHER';
     endsOn?: Date | null;
-    card?: { closingDay: number | null; dueDay: number | null } | null;
+    card?: {
+        closingDay: number | null;
+        dueDay: number | null;
+        cycleHistory?: { untilPeriod: string; closingDay: number; dueDay: number }[];
+    } | null;
 };
 
 export function calculateBudgetExpenseAmount(expense: BudgetExpenseInput, period: string): bigint {

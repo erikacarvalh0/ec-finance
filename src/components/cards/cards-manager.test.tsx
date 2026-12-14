@@ -74,20 +74,30 @@ describe('cards manager', () => {
         await waitFor(() => expect(screen.getByRole('row', { name: /Inter/ })).toBeTruthy());
     });
 
-    it('says why a card with purchases keeps its billing cycle', async () => {
+    it('asks from which invoice new days apply, and says why the server refused', async () => {
         const user = userEvent.setup();
-        const message = 'O fechamento e o vencimento não podem mudar depois que o cartão tem compras.';
-        vi.stubGlobal(
-            'fetch',
-            vi.fn().mockResolvedValue({ ok: false, status: 409, json: async () => ({ error: message }) }),
-        );
+        const message = 'As datas já mudaram depois da fatura de janeiro de 2027. Escolha uma fatura posterior.';
+        const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 409, json: async () => ({ error: message }) });
+        vi.stubGlobal('fetch', fetchMock);
         renderManager();
         await user.click(screen.getByRole('button', { name: 'Ações de Nubank' }));
         await user.click(screen.getByRole('button', { name: /^Editar/ }));
         const dialog = screen.getByRole('dialog', { name: 'Editar cartão' });
+        expect(within(dialog).queryByRole('combobox', { name: /valem a partir da fatura/ })).toBeNull();
+        // By default the invoice open today: the card closes on the 3rd.
+        const today = new Date();
+        const open = new Date(today.getFullYear(), today.getMonth() + (today.getDate() > 3 ? 1 : 0), 1);
+        const openInvoice = `${open.getFullYear()}-${String(open.getMonth() + 1).padStart(2, '0')}`;
         await chooseOption(user, within(dialog).getByRole('combobox', { name: 'Dia do fechamento' }), '26');
+        expect(within(dialog).getByRole('combobox', { name: 'Novas datas valem a partir da fatura de' })).toBeTruthy();
+        expect(within(dialog).getByText(/As faturas anteriores continuam/)).toBeTruthy();
         await user.click(within(dialog).getByRole('button', { name: /salvar/i }));
         expect(await within(dialog).findByText(message)).toBeTruthy();
+        expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
+            closingDay: 26,
+            dueDay: 10,
+            effectiveFrom: openInvoice,
+        });
     });
 
     it('filters the invoices by one card from the row menu', async () => {
