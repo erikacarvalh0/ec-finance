@@ -220,9 +220,14 @@ export async function getUserCardInvoice(database: CardDatabase, userId: string,
                 userId,
                 cardId,
                 paymentMethod: 'CREDIT',
+                // Archived records are out of the history and of every total (the month ledger too).
+                archivedAt: null,
                 OR: [
                     { date: { gte: earliestInstallment, lt: afterInvoiceMonth } },
                     { date: null, createdAt: { gte: earliestInstallment, lt: afterInvoiceMonth } },
+                    // A fixed expense charges every invoice since it started.
+                    { type: 'FIXED', date: { lt: afterInvoiceMonth } },
+                    { type: 'FIXED', date: null, createdAt: { lt: afterInvoiceMonth } },
                 ],
             },
             select: {
@@ -230,6 +235,8 @@ export async function getUserCardInvoice(database: CardDatabase, userId: string,
                 description: true,
                 amountInCents: true,
                 installments: true,
+                type: true,
+                endsOn: true,
                 date: true,
                 createdAt: true,
                 linkedTransactionId: true,

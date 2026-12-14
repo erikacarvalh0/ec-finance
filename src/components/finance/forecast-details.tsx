@@ -8,7 +8,13 @@ import { formatCurrency } from '@/lib/money';
 import { EmptyState } from '@/components/empty-state';
 
 type Item = {
+    /** Unique within the month. */
+    key: string;
     sourceId: string;
+    /** Card purchases are paid through their invoice, not one by one. */
+    invoice?: { href: string; paid: boolean } | null;
+    /** Imported from a card invoice. */
+    imported?: boolean;
     description: string;
     planned: string;
     status: 'PENDING' | 'SETTLED' | 'CANCELED';
@@ -141,9 +147,14 @@ export function ForecastDetails({ months, initialPeriod }: { months: Month[]; in
                                         </thead>
                                         <tbody>
                                             {items.map((item) => (
-                                                <tr key={item.sourceId}>
+                                                <tr key={item.key}>
                                                     <th scope="row">
                                                         {item.description}
+                                                        {item.imported && (
+                                                            <small className={styles['forecast-details__imported']}>
+                                                                Importada
+                                                            </small>
+                                                        )}
                                                         {item.overdue && (
                                                             <small className={styles['forecast-details__overdue']}>
                                                                 Atrasada
@@ -152,18 +163,24 @@ export function ForecastDetails({ months, initialPeriod }: { months: Month[]; in
                                                     </th>
                                                     <td>{format(item.planned)}</td>
                                                     <td>
-                                                        <OccurrenceControl
-                                                            kind={kind}
-                                                            sourceId={item.sourceId}
-                                                            month={month.period}
-                                                            initialStatus={item.status}
-                                                            description={item.description}
-                                                            onDirty={(value) => {
-                                                                const key = kind + ':' + item.sourceId;
-                                                                if (value) dirty.current.add(key);
-                                                                else dirty.current.delete(key);
-                                                            }}
-                                                        />
+                                                        {item.invoice ? (
+                                                            <a href={item.invoice.href}>
+                                                                {item.invoice.paid ? 'Paga na fatura' : 'Na fatura'}
+                                                            </a>
+                                                        ) : (
+                                                            <OccurrenceControl
+                                                                kind={kind}
+                                                                sourceId={item.sourceId}
+                                                                month={month.period}
+                                                                initialStatus={item.status}
+                                                                description={item.description}
+                                                                onDirty={(value) => {
+                                                                    const key = kind + ':' + item.sourceId;
+                                                                    if (value) dirty.current.add(key);
+                                                                    else dirty.current.delete(key);
+                                                                }}
+                                                            />
+                                                        )}
                                                     </td>
                                                 </tr>
                                             ))}

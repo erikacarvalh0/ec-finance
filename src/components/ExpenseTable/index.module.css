@@ -128,6 +128,16 @@
         background: var(--finance-color-fff2cd);
         color: var(--finance-color-856000);
     }
+    & .expense-table__badge--imported {
+        background: var(--finance-color-e0f0ff);
+        color: var(--finance-color-245a9b);
+    }
+    & .expense-table__description {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--finance-space-8);
+    }
 }
 
 @container (max-width: 600px) {

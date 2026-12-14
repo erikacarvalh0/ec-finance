@@ -1,0 +1,254 @@
+import { describe, expect, it } from 'vitest';
+import { buildCardInvoice } from '@/modules/cards/invoice';
+import { buildLedger, type LedgerExpenseSource, type LedgerInput } from './build';
+
+const d = (value: string) => new Date(value + 'T00:00:00.000Z');
+const cents = (value: number) => BigInt(value);
+
+function expense(overrides: Partial<LedgerExpenseSource> = {}): LedgerExpenseSource {
+    return {
+        id: 'e1',
+        description: 'Mercado',
+        amountInCents: cents(10000),
+        paymentMethod: 'PIX',
+        type: 'VARIABLE',
+        date: d('2026-03-10'),
+        createdAt: d('2026-03-10'),
+        installments: 1,
+        endsOn: null,
+        cardId: null,
+        categoryId: null,
+        linkedTransactionId: null,
+        ...overrides,
+    };
+}
+
+function ledger(overrides: Partial<LedgerInput> & Pick<LedgerInput, 'from' | 'count'>) {
+    return buildLedger({
+        cards: [],
+        expenses: [],
+        transactions: [],
+        incomes: [],
+        expenseAdjustments: [],
+        incomeAdjustments: [],
+        invoicePayments: [],
+        ...overrides,
+    });
+}
+
+// Closes on the 5th, due on the 15th: a purchase on Mar 10 is in the April invoice, due Apr 15.
+const card = { id: 'c1', closingDay: 5, dueDay: 15 };
+// Closes on the 25th, due on the 5th of the next month: a purchase on Mar 10 is due Apr 5.
+const lateCard = { id: 'c2', closingDay: 25, dueDay: 5 };
+
+describe('buildLedger: expenses outside a card', () => {
+    it('counts a one-off in its month only', () => {
+        const months = ledger({ from: d('2026-02-01'), count: 3, expenses: [expense()] });
+        expect(months.map((m) => m.expenseTotalInCents)).toEqual([cents(0), cents(10000), cents(0)]);
+    });
+
+    it('splits installments across months without losing cents', () => {
+        const months = ledger({
+            from: d('2026-03-01'),
+            count: 4,
+            expenses: [expense({ amountInCents: cents(10001), installments: 3 })],
+        });
+        expect(months.map((m) => m.expenseTotalInCents)).toEqual([cents(3334), cents(3334), cents(3333), cents(0)]);
+        expect(months[1].expenses[0]).toMatchObject({ installmentNumber: 2, installmentCount: 3 });
+    });
+
+    it('repeats a fixed expense every month until it ends', () => {
+        const months = ledger({
+            from: d('2026-03-01'),
+            count: 4,
+            expenses: [expense({ type: 'FIXED', endsOn: d('2026-05-20') })],
+        });
+        expect(months.map((m) => m.expenseTotalInCents)).toEqual([cents(10000), cents(10000), cents(10000), cents(0)]);
+        expect(months[2].expenses[0].dueDate).toEqual(d('2026-05-10'));
+    });
+
+    it('uses the settled amount and drops a cancelled occurrence', () => {
+        const months = ledger({
+            from: d('2026-03-01'),
+            count: 2,
+            expenses: [expense({ type: 'FIXED' })],
+            expenseAdjustments: [
+                { sourceId: 'e1', dueMonth: d('2026-03-01'), status: 'SETTLED', actualAmountInCents: cents(9000) },
+                { sourceId: 'e1', dueMonth: d('2026-04-01'), status: 'CANCELED', actualAmountInCents: null },
+            ],
+        });
+        expect(months[0]).toMatchObject({ expenseTotalInCents: cents(9000), settledExpenseInCents: cents(9000) });
+        expect(months[1]).toMatchObject({ expenseTotalInCents: cents(0) });
+        expect(months[1].expenses[0].status).toBe('CANCELED');
+    });
+});
+
+describe('buildLedger: card purchases count when their invoice is due', () => {
+    it('moves a purchase to the month its invoice is due', () => {
+        const months = ledger({
+            from: d('2026-03-01'),
+            count: 2,
+            cards: [card],
+            expenses: [expense({ paymentMethod: 'CREDIT', cardId: 'c1' })],
+        });
+        expect(months.map((m) => m.expenseTotalInCents)).toEqual([cents(0), cents(10000)]);
+        expect(months[1].expenses[0]).toMatchObject({
+            dueDate: d('2026-04-15'),
+            invoice: { cardId: 'c1', period: '2026-04' },
+        });
+    });
+
+    it('handles an invoice due the month after it closes', () => {
+        const months = ledger({
+            from: d('2026-03-01'),
+            count: 2,
+            cards: [lateCard],
+            expenses: [expense({ paymentMethod: 'CREDIT', cardId: 'c2' })],
+        });
+        expect(months.map((m) => m.expenseTotalInCents)).toEqual([cents(0), cents(10000)]);
+        expect(months[1].expenses[0].dueDate).toEqual(d('2026-04-05'));
+    });
+
+    it('puts each installment and each fixed repetition in the following invoices', () => {
+        const months = ledger({
+            from: d('2026-04-01'),
+            count: 4,
+            cards: [card],
+            expenses: [
+                expense({
+                    id: 'tv',
+                    paymentMethod: 'CREDIT',
+                    cardId: 'c1',
+                    amountInCents: cents(30000),
+                    installments: 3,
+                }),
+                expense({
+                    id: 'stream',
+                    paymentMethod: 'CREDIT',
+                    cardId: 'c1',
+                    amountInCents: cents(5000),
+                    type: 'FIXED',
+                }),
+            ],
+        });
+        expect(months.map((m) => m.expenseTotalInCents)).toEqual([
+            cents(15000),
+            cents(15000),
+            cents(15000),
+            cents(5000),
+        ]);
+    });
+
+    it('matches the invoice the card page shows', () => {
+        const sources = [
+            expense({ id: 'tv', paymentMethod: 'CREDIT', cardId: 'c1', amountInCents: cents(30001), installments: 3 }),
+            expense({ id: 'stream', paymentMethod: 'CREDIT', cardId: 'c1', amountInCents: cents(5000), type: 'FIXED' }),
+        ];
+        const purchase = {
+            id: 't1',
+            description: 'Farmácia',
+            amountInCents: cents(2500),
+            occurredAt: d('2026-04-02'),
+            cardId: 'c1',
+            categoryId: null,
+            isFixed: false,
+        };
+        const may = ledger({
+            from: d('2026-05-01'),
+            count: 1,
+            cards: [card],
+            expenses: sources,
+            transactions: [purchase],
+        })[0];
+        const invoice = buildCardInvoice(card, '2026-05', [purchase], sources);
+        expect(may.expenseTotalInCents).toBe(invoice.totalInCents);
+        expect(may.expenses.every((item) => item.dueDate.getTime() === invoice.dueDate.getTime())).toBe(true);
+    });
+
+    it('counts an imported purchase in its invoice month and leaves the linked manual one out', () => {
+        const months = ledger({
+            from: d('2026-04-01'),
+            count: 1,
+            cards: [card],
+            expenses: [expense({ paymentMethod: 'CREDIT', cardId: 'c1', linkedTransactionId: 't1' })],
+            transactions: [
+                {
+                    id: 't1',
+                    description: 'MERCADO',
+                    amountInCents: cents(10000),
+                    occurredAt: d('2026-03-10'),
+                    cardId: 'c1',
+                    categoryId: 'food',
+                    isFixed: false,
+                },
+            ],
+        });
+        expect(months[0].expenses).toHaveLength(1);
+        expect(months[0].expenses[0]).toMatchObject({ source: 'IMPORTED', categoryId: 'food' });
+    });
+
+    it('settles card purchases only once their invoice is paid in full', () => {
+        const input = {
+            from: d('2026-04-01'),
+            count: 1,
+            cards: [card],
+            expenses: [expense({ paymentMethod: 'CREDIT', cardId: 'c1' })],
+        };
+        const partial = ledger({
+            ...input,
+            invoicePayments: [{ cardId: 'c1', period: '2026-04', amountInCents: cents(4000) }],
+        });
+        expect(partial[0].expenses[0].status).toBe('PENDING');
+        const full = ledger({
+            ...input,
+            invoicePayments: [
+                { cardId: 'c1', period: '2026-04', amountInCents: cents(4000) },
+                { cardId: 'c1', period: '2026-04', amountInCents: cents(6000) },
+            ],
+        });
+        expect(full[0]).toMatchObject({ settledExpenseInCents: cents(10000), pendingExpenseInCents: cents(0) });
+    });
+
+    it('treats a card without a billing cycle like any other payment', () => {
+        const months = ledger({
+            from: d('2026-03-01'),
+            count: 1,
+            cards: [{ id: 'c3', closingDay: null, dueDay: null }],
+            expenses: [expense({ paymentMethod: 'CREDIT', cardId: 'c3' })],
+        });
+        expect(months[0].expenses[0]).toMatchObject({ invoice: null, occurrenceMonth: '2026-03' });
+    });
+});
+
+describe('buildLedger: incomes and balance', () => {
+    it('repeats a salary, applies its occurrences and nets the month', () => {
+        const months = ledger({
+            from: d('2026-03-01'),
+            count: 2,
+            expenses: [expense()],
+            incomes: [
+                {
+                    id: 'i1',
+                    description: null,
+                    amountInCents: cents(500000),
+                    type: 'SALARY',
+                    date: d('2026-01-05'),
+                    createdAt: d('2026-01-05'),
+                    endsOn: null,
+                    categoryId: null,
+                },
+            ],
+            incomeAdjustments: [
+                { sourceId: 'i1', dueMonth: d('2026-04-01'), status: 'SETTLED', actualAmountInCents: cents(510000) },
+            ],
+        });
+        expect(months[0]).toMatchObject({ incomeTotalInCents: cents(500000), balanceInCents: cents(490000) });
+        expect(months[1]).toMatchObject({ settledIncomeInCents: cents(510000), balanceInCents: cents(510000) });
+        expect(months[0].incomes[0]).toMatchObject({ description: 'Salário', dueDate: d('2026-03-05') });
+    });
+
+    it('rejects an invalid window', () => {
+        expect(() => ledger({ from: d('2026-03-01'), count: 0 })).toThrow();
+        expect(() => ledger({ from: d('2026-03-01'), count: 37 })).toThrow();
+    });
+});

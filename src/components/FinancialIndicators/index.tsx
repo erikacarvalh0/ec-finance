@@ -2,13 +2,13 @@
 
 import { useId, useRef, useState } from 'react';
 import { Card } from '@erikacarvalho/react/Card';
-import type { getFinancialIndicators } from '@/modules/reports/financial-indicators';
+import type { summarizeLedgerIndicators } from '@/modules/reports/financial-indicators';
 import { ProgressBar } from '@/components/ProgressBar';
 import styles from './index.module.css';
 import { formatCurrency } from '@/lib/money';
 import { formatNumber } from '@/lib/format';
 
-type Data = Awaited<ReturnType<typeof getFinancialIndicators>>;
+type Data = ReturnType<typeof summarizeLedgerIndicators>;
 const money = (cents: number) => formatCurrency(cents);
 function percent(value: number, total: number, digits: number) {
     const ratio = total > 0 ? (value / total) * 100 : 0;

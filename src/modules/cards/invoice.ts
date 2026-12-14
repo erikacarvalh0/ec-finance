@@ -1,6 +1,7 @@
 import { addMonthsClamped } from '@/modules/forecast/schedule';
 import { ValidationError } from '@/lib/errors';
-import { cycleForPeriod, invoicePeriodFor, type PastCycle } from './cycles';
+import { chargeAt, chargeStart, periodIndex, type Charge, type ChargeSchedule } from '@/modules/ledger/charges';
+import { cycleForPeriod, invoicePeriodFor, type CycledCard, type PastCycle } from './cycles';
 
 export interface InvoiceCard {
     id: string;
@@ -23,10 +24,23 @@ export interface ManualCardExpense {
     description: string;
     amountInCents: bigint;
     installments: number;
+    /** A fixed expense charges every invoice (until `endsOn`); defaults to a one-off. */
+    type?: 'FIXED' | 'VARIABLE';
+    endsOn?: Date | null;
     date: Date | null;
     createdAt: Date;
     linkedTransactionId: string | null;
     category?: { name: string } | null;
+}
+
+/**
+ * The charge a manual card expense puts on the invoice of `period`, or null.
+ * Its first charge goes to the invoice its purchase date falls in, and each
+ * later one (installment or fixed repetition) to the following invoices.
+ */
+export function cardChargeInPeriod(card: CycledCard, expense: ChargeSchedule, period: string): Charge | null {
+    const first = invoicePeriodFor(card, chargeStart(expense));
+    return chargeAt(expense, periodIndex(period) - periodIndex(first));
 }
 
 interface InvoiceLine {
@@ -51,10 +65,6 @@ function monthKey(date: Date): string {
 
 function lastDay(year: number, monthIndex: number): number {
     return new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
-}
-
-function monthOffset(from: Date, to: Date): number {
-    return (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + to.getUTCMonth() - from.getUTCMonth();
 }
 
 function validDay(day: number | null): day is number {
@@ -119,7 +129,7 @@ export function buildCardInvoice(
     purchases: CardPurchase[],
     expenses: ManualCardExpense[],
 ) {
-    const target = validMonth(period);
+    validMonth(period);
 
     if (!validDay(card.closingDay) || !validDay(card.dueDay)) {
         throw new ValidationError('Card billing cycle is not configured');
@@ -152,22 +162,18 @@ export function buildCardInvoice(
             continue;
         }
 
-        const startingPeriod = invoicePeriodFor(cycled, expense.date ?? expense.createdAt);
-        const installment = monthOffset(validMonth(startingPeriod), target);
+        const charge = cardChargeInPeriod(cycled, { ...expense, type: expense.type ?? 'VARIABLE' }, period);
 
-        if (installment < 0 || installment >= expense.installments) {
+        if (!charge) {
             continue;
         }
 
-        const count = BigInt(expense.installments);
-        const base = expense.amountInCents / count;
-        const remainder = expense.amountInCents % count;
-
         lines.push({
-            id: `${expense.id}:${installment + 1}`,
+            id: `${expense.id}:${charge.installmentNumber}`,
             description: expense.description,
-            amountInCents: base + (BigInt(installment) < remainder ? BigInt(1) : BigInt(0)),
-            installmentLabel: expense.installments > 1 ? `${installment + 1}/${expense.installments}` : null,
+            amountInCents: charge.amountInCents,
+            installmentLabel:
+                charge.installmentCount > 1 ? `${charge.installmentNumber}/${charge.installmentCount}` : null,
             source: 'MANUAL',
             date: expense.date ?? expense.createdAt,
             category: expense.category?.name,

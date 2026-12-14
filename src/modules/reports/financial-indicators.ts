@@ -1,10 +1,9 @@
-import type { PrismaClient } from '@prisma/client';
-import { incomeOccursIn, incomesInRangeWhere } from '@/modules/income/recurrence';
+import type { LedgerExpense, LedgerIncome, LedgerMonth } from '@/modules/ledger/build';
 
-type Category = { id: string; name: string; color: string; type: 'EXPENSE' | 'INCOME' };
-type Entry = { amountInCents: bigint; category: Category | null };
+export type IndicatorCategory = { id: string; name: string; color: string; type: 'EXPENSE' | 'INCOME' };
+type Entry = { amountInCents: bigint; category: IndicatorCategory | null };
 
-export function summarizeIndicators(entries: Entry[], type: Category['type']) {
+export function summarizeIndicators(entries: Entry[], type: IndicatorCategory['type']) {
     const groups = new Map<string, { id: string; name: string; color: string; cents: bigint }>();
     let total = BigInt(0);
     for (const entry of entries) {
@@ -29,32 +28,21 @@ export function summarizeIndicators(entries: Entry[], type: Category['type']) {
     };
 }
 
-export async function getFinancialIndicators(database: PrismaClient, userId: string, month: Date) {
-    if (!userId.trim()) throw new Error('Authenticated user required');
-    const from = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth(), 1));
-    const to = new Date(Date.UTC(month.getUTCFullYear(), month.getUTCMonth() + 1, 1));
-    const dates = [{ date: { gte: from, lt: to } }, { date: null, createdAt: { gte: from, lt: to } }];
-    const select = {
-        amountInCents: true,
-        category: { select: { id: true, name: true, color: true, type: true } },
-    } as const;
-    const [incomes, expenses, transactions] = await database.$transaction(
-        [
-            database.income.findMany({
-                where: { userId, ...incomesInRangeWhere(from, to) },
-                select: { ...select, type: true, date: true, createdAt: true, endsOn: true },
-            }),
-            database.expense.findMany({ where: { userId, OR: dates, linkedTransactionId: null }, select }),
-            database.transaction.findMany({ where: { userId, occurredAt: { gte: from, lt: to } }, select }),
-        ],
-        { isolationLevel: 'RepeatableRead' },
-    );
+/** The month's incomes and expenses by category, from the month ledger (cancelled occurrences left out). */
+export function summarizeLedgerIndicators(
+    month: Pick<LedgerMonth, 'incomes' | 'expenses'>,
+    categories: readonly IndicatorCategory[],
+) {
+    const byId = new Map(categories.map((category) => [category.id, category]));
+    const entries = (items: readonly (LedgerExpense | LedgerIncome)[]) =>
+        items
+            .filter((item) => item.status !== 'CANCELED')
+            .map((item) => ({
+                amountInCents: item.effectiveAmountInCents,
+                category: (item.categoryId && byId.get(item.categoryId)) || null,
+            }));
     return {
-        // A salary or recurring income counts in every month it repeats.
-        income: summarizeIndicators(
-            incomes.filter((income) => incomeOccursIn(income, from)),
-            'INCOME',
-        ),
-        expense: summarizeIndicators([...expenses, ...transactions], 'EXPENSE'),
+        income: summarizeIndicators(entries(month.incomes), 'INCOME'),
+        expense: summarizeIndicators(entries(month.expenses), 'EXPENSE'),
     };
 }

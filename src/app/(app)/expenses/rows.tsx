@@ -1,15 +1,15 @@
+import Link from 'next/link';
 import type { ExpenseTableRow } from '@/components/ExpenseTable';
 import { ExpenseRowActions } from '@/components/ExpenseRowActions';
 import { LinkImportedTransactionForm } from '@/components/cards/card-forms';
 import { listUserCards } from '@/modules/cards/service';
 import { listCategories } from '@/modules/categories/service';
-import { listExpenseTableRecords, mapExpenseTableRows } from '@/modules/expenses/table-history';
+import { mapExpenseTableRow, type ExpenseTableRecord } from '@/modules/expenses/table-history';
 import { listRecentCardTransactions } from '@/modules/transactions/queries';
 
 type Database = Parameters<typeof listUserCards>[0] &
     Parameters<typeof listCategories>[0] &
     Parameters<typeof listRecentCardTransactions>[0];
-type ExpenseRecord = Awaited<ReturnType<typeof listExpenseTableRecords>>[number];
 
 /** What the history rows need besides the expenses: shared by the page and the create action. */
 export async function loadExpenseRowContext(database: Database, userId: string) {
@@ -23,38 +23,55 @@ export async function loadExpenseRowContext(database: Database, userId: string) 
 
 type RowContext = Awaited<ReturnType<typeof loadExpenseRowContext>> & {
     month: string;
-    status?: 'PENDING' | 'SETTLED' | 'CANCELED';
     archived: boolean;
 };
 
 type Category = { id: string; name: string };
 
-/** History table rows of one expense (one per due installment in `month`), as plain data. */
+/** The history table row of one ledger entry, as plain data. */
 export function expenseRowData(
-    expense: ExpenseRecord,
-    { month, status, categories }: { month: string; status?: RowContext['status']; categories: Category[] },
-): ReturnType<typeof mapExpenseTableRows> {
-    return mapExpenseTableRows(
-        expense,
+    { entry }: ExpenseTableRecord,
+    { month, categories }: { month: string; categories: Category[] },
+): ReturnType<typeof mapExpenseTableRow> {
+    return mapExpenseTableRow(
+        entry,
         month,
-        status,
-        categories.find((category) => category.id === expense.categoryId)?.name ?? 'Sem categoria',
+        categories.find((category) => category.id === entry.categoryId)?.name ?? 'Sem categoria',
     );
 }
 
-/** History table rows (one per due installment in `month`), with their row actions. */
+function invoiceHref(invoice: { cardId: string; period: string }) {
+    return `/cards/${encodeURIComponent(invoice.cardId)}/invoices/${invoice.period}`;
+}
+
+/** History table rows of the month, with their row actions. */
 export function buildExpenseRows(
-    expenses: ExpenseRecord[],
-    { month, status, archived, cards, transactions, categories }: RowContext,
+    records: ExpenseTableRecord[],
+    { month, archived, cards, transactions, categories }: RowContext,
 ): ExpenseTableRow[] {
-    return expenses.flatMap((expense) =>
-        expenseRowData(expense, { month, status, categories }).map((row) => ({
+    return records.map((record) => {
+        const row = expenseRowData(record, { month, categories });
+        const { entry, expense } = record;
+        if (!expense) {
+            // An imported card purchase: it lives in its invoice.
+            return {
+                ...row,
+                actions: entry.invoice ? (
+                    <Link key={row.id} href={invoiceHref(entry.invoice)}>
+                        Ver fatura
+                    </Link>
+                ) : null,
+            };
+        }
+        return {
             ...row,
             actions: (
                 <ExpenseRowActions
                     key={row.id}
                     row={row}
                     archived={archived}
+                    // A card purchase is paid with its invoice, not on its own.
+                    settleable={entry.invoice === null}
                     expense={{
                         id: expense.id,
                         description: expense.description,
@@ -77,6 +94,7 @@ export function buildExpenseRows(
                     }))}
                     additionalActions={
                         <>
+                            {entry.invoice && <Link href={invoiceHref(entry.invoice)}>Ver fatura</Link>}
                             {!archived &&
                                 expense.paymentMethod === 'CREDIT' &&
                                 expense.cardId &&
@@ -97,6 +115,6 @@ export function buildExpenseRows(
                     }
                 />
             ),
-        })),
-    );
+        };
+    });
 }

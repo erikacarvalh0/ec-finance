@@ -18,8 +18,7 @@ const badgeVariants: Record<string, string> = {
     Pendente: 'pending',
 };
 
-function badge(value: string) {
-    const variant = badgeVariants[value];
+function badge(value: string, variant = badgeVariants[value]) {
     return (
         <span
             className={[styles['expense-table__badge'], variant && styles['expense-table__badge--' + variant]]
@@ -40,6 +39,8 @@ export type ExpenseTableRow = {
     installments: string;
     amount: string;
     status: string;
+    /** Imported from a card invoice (not registered by hand). */
+    imported?: boolean;
     actions: ReactNode;
 };
 
@@ -62,7 +63,13 @@ export function ExpenseTable({ rows: serverRows }: { rows: ExpenseTableRow[] }) 
                 paginationConfig={{ itemsPerPage: pageSize, maxPagesNums: 0 }}
                 data={visibleRows.map((row) => ({
                     date: row.date,
-                    description: row.description,
+                    description: row.imported ? (
+                        <span className={styles['expense-table__description']}>
+                            {row.description} {badge('Importada', 'imported')}
+                        </span>
+                    ) : (
+                        row.description
+                    ),
                     category: badge(row.category),
                     paymentMethod: row.paymentMethod,
                     installments: row.installments,

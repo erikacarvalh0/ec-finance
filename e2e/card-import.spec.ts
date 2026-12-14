@@ -83,6 +83,15 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
         await expect(dialog.getByText('0 novo(s) · 3 já importado(s) · 1 ignorado(s)')).toBeVisible();
         await expect(dialog.getByRole('button', { name: 'Nada novo para importar' })).toBeDisabled();
         expect(await count()).toBe(3);
+
+        // On the expenses page they count in December, when the invoice is due, tagged as imported
+        // and paid with the invoice (no "pay" action of their own).
+        await page.goto('/expenses?month=2026-12');
+        const padaria = page.getByRole('row', { name: /Padaria E2E/ });
+        await expect(padaria).toContainText('Importada');
+        await expect(padaria).toContainText('10/12/2026');
+        await expect(padaria.getByRole('link', { name: 'Ver fatura' })).toBeVisible();
+        await expect(padaria.getByRole('button')).toHaveCount(0);
     } finally {
         await cleanup();
     }

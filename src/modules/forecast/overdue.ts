@@ -1,4 +1,4 @@
-import type { OccurrenceStatus } from './reconcile';
+import type { OccurrenceStatus } from '@/modules/ledger/build';
 
 export interface OverdueCandidate {
     status: OccurrenceStatus;
