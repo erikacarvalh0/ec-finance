@@ -82,3 +82,27 @@ test('a new account follows the first steps until the checklist goes away', asyn
     await expect(page.getByText(/de organizar sua vida financeira/)).toHaveCount(0);
     expect(await seed.prisma.onboardingProgress.findUnique({ where: { userId: seed.userId } })).toBeNull();
 });
+
+test('saving the first income updates the checklist without reloading the page', async ({ page, seed }) => {
+    void seed; // signs in a new account
+    const summary = (remaining: string) => page.getByText(`Você está a ${remaining} de organizar sua vida financeira`);
+    const today = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+
+    await page.goto('/incomes');
+    await expect(summary('5 passos')).toBeVisible();
+
+    await page
+        .getByRole('button', { name: /nova entrada/i })
+        .first()
+        .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Descrição').fill('Primeiro salário');
+    await dialog.getByLabel('Valor', { exact: true }).fill('3500,00');
+    await dialog.getByLabel('Data da entrada').fill(today);
+    await dialog.getByRole('combobox', { name: 'Tipo' }).click();
+    await page.getByRole('option', { name: 'Salário' }).click();
+    await dialog.getByRole('button', { name: 'Salvar entrada' }).click();
+
+    await expect(page.getByRole('row').filter({ hasText: 'Primeiro salário' })).toHaveCount(1);
+    await expect(summary('4 passos')).toBeVisible();
+});

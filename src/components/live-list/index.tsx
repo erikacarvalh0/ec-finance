@@ -45,10 +45,34 @@ type Store = {
 
 const LiveListContext = createContext<Store | null>(null);
 
+/** Window event fired when items are added to a live list; `detail` is the list's key. */
+export const LIVE_LIST_ADD = 'finance:live-list-add';
+
+function announce(key: string) {
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(LIVE_LIST_ADD, { detail: key }));
+}
+
+/**
+ * Calls `onAdd` with the key of every live list that gets new items on this
+ * page, from anywhere in the app (e.g. the layout, outside the page's provider).
+ */
+export function useLiveListAdds(onAdd: (key: string) => void) {
+    const latest = useRef(onAdd);
+    useEffect(() => {
+        latest.current = onAdd;
+    });
+    useEffect(() => {
+        const listener = (event: Event) => latest.current((event as CustomEvent<string>).detail);
+        window.addEventListener(LIVE_LIST_ADD, listener);
+        return () => window.removeEventListener(LIVE_LIST_ADD, listener);
+    }, []);
+}
+
 export function LiveListProvider({ children }: { children: ReactNode }) {
     const [changes, setChanges] = useState<Store['changes']>({});
     const push = useCallback((key: string, items: readonly LiveItem[]) => {
         if (!items.length) return;
+        announce(key);
         setChanges((current) => {
             const list = current[key] ?? NO_CHANGES;
             const ids = new Set(items.map((item) => item.id));
