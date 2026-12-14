@@ -105,12 +105,15 @@ async function applyExpenseUpdate(
     const amountInCents = requireValidAmount(data.amountInCents);
     const existing = await database.expense.findFirst({
         where: { id: expenseId, userId },
-        select: { id: true, type: true, installments: true },
+        select: { id: true, type: true, installments: true, source: true, cardId: true, amountInCents: true },
     });
 
     if (!existing) {
         throw new NotFoundError('Record not found');
     }
+    // An imported purchase is one charge on its card's invoice: card and payment stay; a refund keeps its sign.
+    const imported = existing.source === 'IMPORTED';
+    const signedAmount = imported && existing.amountInCents < BigInt(0) ? -amountInCents : amountInCents;
 
     const settledCount = await database.expenseOccurrence.count({
         where: {
@@ -136,6 +139,7 @@ async function applyExpenseUpdate(
     }
 
     if (
+        !imported &&
         data.cardId &&
         !(await database.creditCard.findFirst({ where: { id: data.cardId, userId }, select: { id: true } }))
     ) {
@@ -145,14 +149,18 @@ async function applyExpenseUpdate(
         where: { id: expenseId, userId },
         data: {
             description: data.description,
-            amountInCents,
-            paymentMethod: data.paymentMethod,
+            amountInCents: signedAmount,
             type: data.type,
             date: toDate(data.date),
-            installments: data.installments,
             categoryId: data.categoryId ?? null,
-            cardId: data.paymentMethod === 'CREDIT' ? (data.cardId ?? null) : null,
             endsOn: toDate(data.endsOn),
+            ...(imported
+                ? {}
+                : {
+                      paymentMethod: data.paymentMethod,
+                      installments: data.installments,
+                      cardId: data.paymentMethod === 'CREDIT' ? (data.cardId ?? null) : null,
+                  }),
         },
     });
 }

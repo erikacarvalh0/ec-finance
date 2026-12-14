@@ -30,15 +30,12 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     const now = new Date();
     const thisMonth = currentMonthStart(now);
     const sixMonthsAgo = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() - 5, 1));
-    const [manualCount, importedCount, archivedCount] = await Promise.all([
+    const [activeCount, archivedCount] = await Promise.all([
         prisma.expense.count({ where: { userId: user.id, archivedAt: null } }),
-        // Imported card purchases are expenses too: they alone make the history visible.
-        prisma.transaction.count({ where: { userId: user.id } }),
         prisma.expense.count({ where: { userId: user.id, archivedAt: { not: null } } }),
     ]);
-    const activeCount = manualCount + importedCount;
     const { visible, archived } = resolveExpenseHistoryView(activeCount, archivedCount, archiveRequested);
-    const [history, { cards, transactions, categories }, monthlyReport] = await Promise.all([
+    const [history, { cards, categories }, monthlyReport] = await Promise.all([
         listExpenseTableRecords(prisma, user.id, { ...filters, month: selectedMonth, archived }),
         loadExpenseRowContext(prisma, user.id),
         getUserMonthlyCashflowReport(prisma, user.id, sixMonthsAgo, 6),
@@ -49,7 +46,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     const average = (monthlyReport.reduce((sum, item) => sum + item.expenseInCents, BigInt(0)) + BigInt(3)) / BigInt(6);
     const variation = previous === BigInt(0) ? null : Number(total - previous) / Number(previous);
 
-    const rows = buildExpenseRows(history, { month: selectedMonth, archived, cards, transactions, categories });
+    const rows = buildExpenseRows(history, { month: selectedMonth, archived, cards, categories });
 
     return (
         <>

@@ -4,10 +4,7 @@ import { getUserCardInvoice } from './service';
 import { summarizeInvoicePayments } from './payments';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
-export type PaymentDatabase = Pick<
-    PrismaClient,
-    'creditCard' | 'transaction' | 'expense' | 'bankConnection' | 'invoicePayment'
->;
+export type PaymentDatabase = Pick<PrismaClient, 'creditCard' | 'expense' | 'bankConnection' | 'invoicePayment'>;
 
 const paymentSchema = z.object({
     amountInCents: z

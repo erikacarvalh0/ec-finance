@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { fakeLedgerDatabase } from '@/modules/ledger/testing';
 import { applyBudgetRollover } from './rollover';
 
 function setup(previousLimit = BigInt(10000), spent = BigInt(6000)) {
@@ -8,19 +9,33 @@ function setup(previousLimit = BigInt(10000), spent = BigInt(6000)) {
         applied = true;
         return { count: 1 };
     });
+    // What was spent on food in December, the month before the rollover.
+    const ledger = fakeLedgerDatabase({
+        expense: [
+            {
+                id: 'e',
+                description: 'Mercado',
+                categoryId: 'food',
+                amountInCents: spent,
+                paymentMethod: 'PIX',
+                type: 'VARIABLE',
+                installments: 1,
+                date: new Date('2026-12-10T00:00:00Z'),
+                createdAt: new Date('2026-12-10T00:00:00Z'),
+                endsOn: null,
+                cardId: null,
+                source: 'MANUAL',
+            },
+        ],
+    });
     const database = {
+        ...ledger,
         category: { findMany: vi.fn().mockResolvedValue([{ id: 'food', name: 'Food' }]) },
         categoryBudget: {
             findFirst: vi.fn().mockResolvedValue({ id: 'target' }),
             findMany: vi.fn().mockResolvedValue([{ categoryId: 'food', limitInCents: previousLimit }]),
             updateMany,
         },
-        expense: {
-            findMany: vi
-                .fn()
-                .mockResolvedValue([{ id: 'e', categoryId: 'food', amountInCents: spent, linkedTransactionId: null }]),
-        },
-        transaction: { findMany: vi.fn().mockResolvedValue([]) },
     };
     return { database: database as unknown as Parameters<typeof applyBudgetRollover>[0], updateMany };
 }

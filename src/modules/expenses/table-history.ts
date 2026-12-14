@@ -33,7 +33,7 @@ export function mapExpenseTableRow(entry: LedgerExpense, month: string, category
 
 type Database = LedgerDatabase & Pick<PrismaClient, 'expense'>;
 
-async function loadManualRecords(database: Pick<PrismaClient, 'expense'>, userId: string, ids: string[]) {
+async function loadRecords(database: Pick<PrismaClient, 'expense'>, userId: string, ids: string[]) {
     if (ids.length === 0) return [];
     return database.expense.findMany({
         where: { userId, id: { in: ids } },
@@ -43,8 +43,8 @@ async function loadManualRecords(database: Pick<PrismaClient, 'expense'>, userId
 
 export type ExpenseTableRecord = {
     entry: LedgerExpense;
-    /** The manual expense behind the entry (for its actions), or null for an imported purchase. */
-    expense: Awaited<ReturnType<typeof loadManualRecords>>[number] | null;
+    /** The expense behind the entry (for its actions); null only if it vanished meanwhile. */
+    expense: Awaited<ReturnType<typeof loadRecords>>[number] | null;
 };
 
 /**
@@ -75,9 +75,9 @@ export async function listExpenseTableRecords(
             (!filters.status || entry.status === filters.status) &&
             (!search || entry.description.toLocaleLowerCase('pt-BR').includes(search)),
     );
-    const manualIds = [...new Set(entries.filter((e) => e.source === 'MANUAL').map((e) => e.sourceId))];
-    const records = new Map((await loadManualRecords(database, userId, manualIds)).map((r) => [r.id, r]));
+    const sourceIds = [...new Set(entries.map((entry) => entry.sourceId))];
+    const records = new Map((await loadRecords(database, userId, sourceIds)).map((record) => [record.id, record]));
     return entries
         .sort((a, b) => b.dueDate.getTime() - a.dueDate.getTime() || a.key.localeCompare(b.key))
-        .map((entry) => ({ entry, expense: entry.source === 'MANUAL' ? (records.get(entry.sourceId) ?? null) : null }));
+        .map((entry) => ({ entry, expense: records.get(entry.sourceId) ?? null }));
 }

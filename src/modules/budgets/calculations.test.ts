@@ -21,20 +21,14 @@ describe('monthly category budgets', () => {
         expect(calculateBudgetProgress(BigInt(10001), BigInt(10000)).status).toBe('OVER_LIMIT');
     });
 
-    it('counts categorized manual expenses and card transactions but not explicitly linked duplicates', () => {
+    it('adds up the month’s expenses of each category', () => {
         const rows = summarizeCategoryBudgets({
             categories: [{ id: 'groceries', name: 'Mercado' }],
             budgets: [{ categoryId: 'groceries', limitInCents: BigInt(30000) }],
             expenses: [
-                { id: 'manual-1', categoryId: 'groceries', amountInCents: BigInt(12000), linkedTransactionId: null },
-                {
-                    id: 'manual-linked',
-                    categoryId: 'groceries',
-                    amountInCents: BigInt(5000),
-                    linkedTransactionId: 'card-1',
-                },
+                { categoryId: 'groceries', amountInCents: BigInt(12000) },
+                { categoryId: 'groceries', amountInCents: BigInt(5000) },
             ],
-            transactions: [{ id: 'card-1', categoryId: 'groceries', amountInCents: BigInt(5000) }],
         });
         expect(rows).toEqual([
             expect.objectContaining({
@@ -52,8 +46,10 @@ describe('monthly category budgets', () => {
                 { id: 'b', name: 'Casa' },
             ],
             budgets: [{ categoryId: 'a', limitInCents: BigInt(10000) }],
-            expenses: [{ id: 'expense', categoryId: 'b', amountInCents: BigInt(2500), linkedTransactionId: null }],
-            transactions: [{ id: 'uncategorized', categoryId: null, amountInCents: BigInt(3000) }],
+            expenses: [
+                { categoryId: 'b', amountInCents: BigInt(2500) },
+                { categoryId: null, amountInCents: BigInt(3000) },
+            ],
         });
         expect(rows.find((item) => item.categoryId === 'b')).toEqual(
             expect.objectContaining({

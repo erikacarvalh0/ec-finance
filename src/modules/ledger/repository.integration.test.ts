@@ -49,14 +49,17 @@ describe('PostgreSQL month ledger', () => {
         });
         const archived = await expense('Arquivada', { paymentMethod: 'CREDIT', cardId, date: '2026-10-21' });
         await prisma.expense.update({ where: { id: archived.id }, data: { archivedAt: new Date() } });
-        await prisma.transaction.create({
+        await prisma.expense.create({
             data: {
                 userId,
                 cardId,
-                providerTransactionId: 'p1',
+                source: 'IMPORTED',
+                externalId: 'p1',
                 description: 'FARMACIA',
                 amountInCents: BigInt(2500),
-                occurredAt: day('2026-10-02'),
+                paymentMethod: 'CREDIT',
+                type: 'VARIABLE',
+                date: day('2026-10-02'),
             },
         });
         await createIncome(prisma, userId, {

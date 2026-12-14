@@ -8,7 +8,6 @@ export function fakeLedgerDatabase(rows: Rows = {}) {
     const models = [
         'creditCard',
         'expense',
-        'transaction',
         'income',
         'expenseOccurrence',
         'incomeOccurrence',

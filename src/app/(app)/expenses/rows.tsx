@@ -1,24 +1,16 @@
 import Link from 'next/link';
 import type { ExpenseTableRow } from '@/components/ExpenseTable';
 import { ExpenseRowActions } from '@/components/ExpenseRowActions';
-import { LinkImportedTransactionForm } from '@/components/cards/card-forms';
 import { listUserCards } from '@/modules/cards/service';
 import { listCategories } from '@/modules/categories/service';
 import { mapExpenseTableRow, type ExpenseTableRecord } from '@/modules/expenses/table-history';
-import { listRecentCardTransactions } from '@/modules/transactions/queries';
 
-type Database = Parameters<typeof listUserCards>[0] &
-    Parameters<typeof listCategories>[0] &
-    Parameters<typeof listRecentCardTransactions>[0];
+type Database = Parameters<typeof listUserCards>[0] & Parameters<typeof listCategories>[0];
 
 /** What the history rows need besides the expenses: shared by the page and the create action. */
 export async function loadExpenseRowContext(database: Database, userId: string) {
-    const [cards, transactions, categories] = await Promise.all([
-        listUserCards(database, userId),
-        listRecentCardTransactions(database, userId),
-        listCategories(database, userId),
-    ]);
-    return { cards, transactions, categories };
+    const [cards, categories] = await Promise.all([listUserCards(database, userId), listCategories(database, userId)]);
+    return { cards, categories };
 }
 
 type RowContext = Awaited<ReturnType<typeof loadExpenseRowContext>> & {
@@ -47,22 +39,12 @@ function invoiceHref(invoice: { cardId: string; period: string }) {
 /** History table rows of the month, with their row actions. */
 export function buildExpenseRows(
     records: ExpenseTableRecord[],
-    { month, archived, cards, transactions, categories }: RowContext,
+    { month, archived, cards, categories }: RowContext,
 ): ExpenseTableRow[] {
     return records.map((record) => {
         const row = expenseRowData(record, { month, categories });
         const { entry, expense } = record;
-        if (!expense) {
-            // An imported card purchase: it lives in its invoice.
-            return {
-                ...row,
-                actions: entry.invoice ? (
-                    <Link key={row.id} href={invoiceHref(entry.invoice)}>
-                        Ver fatura
-                    </Link>
-                ) : null,
-            };
-        }
+        if (!expense) return { ...row, actions: null };
         return {
             ...row,
             actions: (
@@ -84,6 +66,7 @@ export function buildExpenseRows(
                         endsOn: expense.endsOn?.toISOString().slice(0, 10) ?? '',
                         categoryId: expense.categoryId ?? '',
                         cardId: expense.cardId ?? '',
+                        imported: expense.source === 'IMPORTED',
                     }}
                     cards={cards}
                     categories={categories.map(({ id, name }) => ({ id, name }))}
@@ -92,27 +75,7 @@ export function buildExpenseRows(
                         status: item.status,
                         actualAmountInCents: item.actualAmountInCents?.toString() ?? null,
                     }))}
-                    additionalActions={
-                        <>
-                            {entry.invoice && <Link href={invoiceHref(entry.invoice)}>Ver fatura</Link>}
-                            {!archived &&
-                                expense.paymentMethod === 'CREDIT' &&
-                                expense.cardId &&
-                                !expense.linkedTransactionId && (
-                                    <LinkImportedTransactionForm
-                                        expenseId={expense.id}
-                                        transactions={transactions
-                                            .filter((transaction) => transaction.cardId === expense.cardId)
-                                            .map((transaction) => ({
-                                                id: transaction.id,
-                                                description: transaction.description,
-                                                amountInCents: transaction.amountInCents.toString(),
-                                            }))}
-                                    />
-                                )}
-                            {expense.linkedTransactionId && <small>Vinculada à compra importada</small>}
-                        </>
-                    }
+                    additionalActions={entry.invoice && <Link href={invoiceHref(entry.invoice)}>Ver fatura</Link>}
                 />
             ),
         };

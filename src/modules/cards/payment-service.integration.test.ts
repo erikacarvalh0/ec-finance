@@ -44,14 +44,17 @@ describe('PostgreSQL invoice payment integrity', () => {
         });
         cardId = card.id;
 
-        await prisma.transaction.create({
+        await prisma.expense.create({
             data: {
                 userId: ownerId,
-                cardId,
-                providerTransactionId: `invoice-charge-${runId}`,
+                cardId: cardId,
+                source: 'IMPORTED',
+                externalId: `invoice-charge-${runId}`,
                 description: 'Test charge',
                 amountInCents: BigInt(10000),
-                occurredAt: new Date('2026-11-08T00:00:00.000Z'),
+                paymentMethod: 'CREDIT',
+                type: 'VARIABLE',
+                date: new Date('2026-11-08T00:00:00.000Z'),
             },
         });
     });

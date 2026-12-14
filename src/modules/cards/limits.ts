@@ -2,7 +2,7 @@ import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 
-type Database = Pick<PrismaClient, 'creditCard' | 'transaction' | 'expense' | 'invoicePayment'>;
+type Database = Pick<PrismaClient, 'creditCard' | 'expense' | 'invoicePayment'>;
 
 const limitSchema = z.object({
     creditLimitInCents: z
@@ -14,15 +14,11 @@ const limitSchema = z.object({
 export function calculateCardLimit(
     creditLimitInCents: bigint,
     alreadyUsedInCents: bigint,
-    expenses: Array<{ amountInCents: bigint; linkedTransactionId: string | null }> = [],
-    transactions: Array<{ id: string; amountInCents: bigint }> = [],
+    expenses: Array<{ amountInCents: bigint }> = [],
 ) {
     if (creditLimitInCents <= BigInt(0)) throw new Error('Invalid card limit');
-    const manual = expenses
-        .filter((expense) => expense.linkedTransactionId === null)
-        .reduce((sum, expense) => sum + expense.amountInCents, BigInt(0));
-    const imported = transactions.reduce((sum, transaction) => sum + transaction.amountInCents, BigInt(0));
-    const estimatedUsedInCents = alreadyUsedInCents + manual + imported;
+    const purchases = expenses.reduce((sum, expense) => sum + expense.amountInCents, BigInt(0));
+    const estimatedUsedInCents = alreadyUsedInCents + purchases;
     const estimatedAvailableInCents = creditLimitInCents - estimatedUsedInCents;
     const utilizationPercentage = Number((estimatedUsedInCents * BigInt(100)) / creditLimitInCents);
     return {
@@ -65,14 +61,11 @@ export async function getCardLimitOverview(database: Database, userId: string, c
     if (!card) throw new NotFoundError('Card not found');
     if (card.creditLimitInCents === null) return null;
 
-    const [transactions, expenses, payments] = await Promise.all([
-        database.transaction.findMany({
-            where: { userId, cardId },
-            select: { id: true, amountInCents: true },
-        }),
+    const [expenses, payments] = await Promise.all([
         database.expense.findMany({
-            where: { userId, cardId, paymentMethod: 'CREDIT' },
-            select: { amountInCents: true, linkedTransactionId: true },
+            // Archived records are out of every total.
+            where: { userId, cardId, paymentMethod: 'CREDIT', archivedAt: null },
+            select: { amountInCents: true },
         }),
         database.invoicePayment.findMany({
             where: { userId, cardId },
@@ -80,7 +73,7 @@ export async function getCardLimitOverview(database: Database, userId: string, c
         }),
     ]);
     const recordedPaid = payments.reduce((sum, item) => sum + item.amountInCents, BigInt(0));
-    const estimate = calculateCardLimit(card.creditLimitInCents, -recordedPaid, expenses, transactions);
+    const estimate = calculateCardLimit(card.creditLimitInCents, -recordedPaid, expenses);
     return {
         ...estimate,
         // This uses recorded purchases since account creation; bank-authorized

@@ -16,7 +16,7 @@ it.each([
             id: 'a',
             userId: 'owner',
             archivedAt: { not: null },
-            linkedTransactionId: null,
+            source: 'MANUAL',
             occurrences: { none: {} },
         },
     });

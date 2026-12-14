@@ -36,14 +36,17 @@ describe('PostgreSQL card limits', () => {
             },
         });
         cardId = card.id;
-        await prisma.transaction.create({
+        await prisma.expense.create({
             data: {
                 userId: ownerId,
-                cardId,
+                cardId: cardId,
+                source: 'IMPORTED',
+                externalId: `groceries-${uid}`,
                 description: 'Groceries',
-                providerTransactionId: `groceries-${uid}`,
-                occurredAt: new Date('2026-11-15T12:00:00Z'),
                 amountInCents: BigInt(50000),
+                paymentMethod: 'CREDIT',
+                type: 'VARIABLE',
+                date: new Date('2026-11-15T12:00:00Z'),
             },
         });
         await prisma.invoicePayment.create({

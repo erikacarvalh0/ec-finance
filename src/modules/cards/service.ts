@@ -6,7 +6,7 @@ import { previousPeriod } from './cycles';
 import { withSerializableRetry } from '@/lib/serializable';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
-type CardDatabase = Pick<PrismaClient, 'creditCard' | 'transaction' | 'expense' | 'bankConnection'>;
+type CardDatabase = Pick<PrismaClient, 'creditCard' | 'expense' | 'bankConnection'>;
 
 const billingCycleSchema = z.object({
     closingDay: z.number().int().min(1).max(31),
@@ -131,11 +131,8 @@ export async function configureCardCycle(
 
                 const changed = card.closingDay !== data.closingDay || card.dueDay !== data.dueDay;
                 if (changed && card.closingDay && card.dueDay) {
-                    const [transactions, expenses] = await Promise.all([
-                        tx.transaction.count({ where: { userId, cardId } }),
-                        tx.expense.count({ where: { userId, cardId, paymentMethod: 'CREDIT' } }),
-                    ]);
-                    if (transactions || expenses) {
+                    const purchases = await tx.expense.count({ where: { userId, cardId, paymentMethod: 'CREDIT' } });
+                    if (purchases) {
                         if (!effectiveFrom)
                             throw new ConflictError(
                                 'Informe a partir de qual fatura o novo fechamento vale: as faturas anteriores continuam com as datas de antes.',
@@ -196,102 +193,37 @@ export async function getUserCardInvoice(database: CardDatabase, userId: string,
     }
 
     const [year, month] = period.split('-').map(Number);
-    const afterPreviousMonth = new Date(Date.UTC(year, month - 2, 1));
     const afterInvoiceMonth = new Date(Date.UTC(year, month, 1));
     const earliestInstallment = new Date(Date.UTC(year, month - 121, 1));
 
-    const [purchases, expenses] = await Promise.all([
-        database.transaction.findMany({
-            where: {
-                userId,
-                cardId,
-                occurredAt: { gte: afterPreviousMonth, lt: afterInvoiceMonth },
-            },
-            select: {
-                id: true,
-                description: true,
-                amountInCents: true,
-                occurredAt: true,
-                isFixed: true,
-            },
-        }),
-        database.expense.findMany({
-            where: {
-                userId,
-                cardId,
-                paymentMethod: 'CREDIT',
-                // Archived records are out of the history and of every total (the month ledger too).
-                archivedAt: null,
-                OR: [
-                    { date: { gte: earliestInstallment, lt: afterInvoiceMonth } },
-                    { date: null, createdAt: { gte: earliestInstallment, lt: afterInvoiceMonth } },
-                    // A fixed expense charges every invoice since it started.
-                    { type: 'FIXED', date: { lt: afterInvoiceMonth } },
-                    { type: 'FIXED', date: null, createdAt: { lt: afterInvoiceMonth } },
-                ],
-            },
-            select: {
-                id: true,
-                description: true,
-                amountInCents: true,
-                installments: true,
-                type: true,
-                endsOn: true,
-                date: true,
-                createdAt: true,
-                linkedTransactionId: true,
-                category: { select: { name: true } },
-            },
-        }),
-    ]);
-
-    return buildCardInvoice(card, period, purchases, expenses);
-}
-
-export async function linkManualCardExpense(
-    database: CardDatabase,
-    userId: string,
-    expenseId: string,
-    transactionId: string,
-) {
-    requireOwner(userId, expenseId);
-
-    if (!transactionId.trim()) {
-        throw new Error('Transaction ID is required');
-    }
-
-    const [expense, transaction] = await Promise.all([
-        database.expense.findFirst({
-            where: { id: expenseId, userId },
-            select: {
-                id: true,
-                cardId: true,
-                paymentMethod: true,
-                linkedTransactionId: true,
-                installments: true,
-            },
-        }),
-        database.transaction.findFirst({
-            where: { id: transactionId, userId },
-            select: { id: true, cardId: true },
-        }),
-    ]);
-
-    if (!expense || !transaction) {
-        throw new NotFoundError('Record not found');
-    }
-
-    if (
-        expense.paymentMethod !== 'CREDIT' ||
-        expense.installments !== 1 ||
-        !expense.cardId ||
-        expense.cardId !== transaction.cardId
-    ) {
-        throw new ValidationError('Card mismatch');
-    }
-
-    return database.expense.update({
-        where: { id: expenseId, userId },
-        data: { linkedTransactionId: transactionId },
+    const expenses = await database.expense.findMany({
+        where: {
+            userId,
+            cardId,
+            paymentMethod: 'CREDIT',
+            // Archived records are out of the history and of every total (the month ledger too).
+            archivedAt: null,
+            OR: [
+                { date: { gte: earliestInstallment, lt: afterInvoiceMonth } },
+                { date: null, createdAt: { gte: earliestInstallment, lt: afterInvoiceMonth } },
+                // A fixed expense charges every invoice since it started.
+                { type: 'FIXED', date: { lt: afterInvoiceMonth } },
+                { type: 'FIXED', date: null, createdAt: { lt: afterInvoiceMonth } },
+            ],
+        },
+        select: {
+            id: true,
+            description: true,
+            amountInCents: true,
+            installments: true,
+            type: true,
+            endsOn: true,
+            date: true,
+            createdAt: true,
+            source: true,
+            category: { select: { name: true } },
+        },
     });
+
+    return buildCardInvoice(card, period, expenses);
 }

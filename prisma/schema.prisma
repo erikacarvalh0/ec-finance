@@ -21,12 +21,10 @@ model User {
   connections   BankConnection[]
   categories    Category[]
   categoriesInitializedAt DateTime?
-  transactions  Transaction[]
   expenses      Expense[]
   incomes       Income[]
   investments   Investment[]
   investmentCashflows InvestmentCashflow[]
-  fixedRules    FixedExpenseRule[]
   expenseOccurrences ExpenseOccurrence[]
   incomeOccurrences  IncomeOccurrence[]
   invoicePayments    InvoicePayment[]
@@ -92,8 +90,6 @@ model CreditCard {
   externalAccountId String
   name              String
   connection        BankConnection @relation(fields: [connectionId, userId], references: [id, userId], onDelete: Cascade)
-  transactions      Transaction[]
-  fixedRules        FixedExpenseRule[]
   closingDay        Int?
   dueDay            Int?
   creditLimitInCents BigInt?
@@ -122,33 +118,12 @@ model Category {
   icon         String @default("ellipsis")
   sortOrder    Int @default(1000)
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions Transaction[]
   expenses     Expense[]
   budgets      CategoryBudget[]
   incomes      Income[]
 
   @@unique([userId, type, name])
   @@unique([id, userId])
-}
-
-model Transaction {
-  id                    String     @id @default(cuid())
-  userId                String
-  cardId                String
-  categoryId            String?
-  providerTransactionId String
-  description           String
-  amountInCents         BigInt
-  occurredAt            DateTime
-  isFixed               Boolean    @default(false)
-  user                  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  card                  CreditCard @relation(fields: [cardId, userId], references: [id, userId], onDelete: Cascade)
-  category              Category?  @relation(fields: [categoryId, userId], references: [id, userId], onDelete: Restrict)
-  linkedExpense         Expense?    @relation("LinkedManualExpense")
-
-  @@unique([id, userId])
-  @@unique([cardId, providerTransactionId])
-  @@index([userId, occurredAt])
 }
 
 enum PaymentMethod {
@@ -162,6 +137,12 @@ enum PaymentMethod {
 enum ExpenseType {
     FIXED
     VARIABLE
+}
+
+/// Where an expense came from: registered by hand or imported from a card invoice.
+enum ExpenseSource {
+    MANUAL
+    IMPORTED
 }
 
 enum IncomeType {
@@ -182,9 +163,10 @@ model Expense {
     cardId        String?
     categoryId    String?
     category      Category?     @relation(fields: [categoryId, userId], references: [id, userId], onDelete: Restrict)
-    linkedTransactionId String?
     card          CreditCard?   @relation(fields: [cardId, userId], references: [id, userId], onDelete: Restrict)
-    linkedTransaction Transaction? @relation("LinkedManualExpense", fields: [linkedTransactionId, userId], references: [id, userId], onDelete: Restrict)
+    source        ExpenseSource @default(MANUAL)
+    /// The invoice's identifier of an imported purchase: importing the same invoice again skips it.
+    externalId    String?
     endsOn        DateTime?     @db.Date
     archivedAt    DateTime?
     createdAt     DateTime      @default(now())
@@ -192,7 +174,7 @@ model Expense {
     occurrences   ExpenseOccurrence[]
 
     @@unique([id, userId])
-    @@unique([linkedTransactionId, userId])
+    @@unique([cardId, externalId])
     @@index([userId, createdAt])
 }
 
@@ -247,19 +229,6 @@ model InvestmentSnapshot {
     investment    Investment @relation(fields: [investmentId, userId], references: [id, userId], onDelete: Cascade)
 
     @@index([investmentId, recordedAt, createdAt])
-    @@index([userId])
-}
-
-model FixedExpenseRule {
-    id          String     @id @default(cuid())
-    userId      String
-    cardId      String
-    merchantKey String
-    createdAt   DateTime   @default(now())
-    user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-    card        CreditCard @relation(fields: [cardId, userId], references: [id, userId], onDelete: Cascade)
-
-    @@unique([userId, cardId, merchantKey])
     @@index([userId])
 }
 

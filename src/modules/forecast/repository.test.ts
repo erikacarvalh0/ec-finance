@@ -20,7 +20,7 @@ describe('forecast repository', () => {
                     endsOn: null,
                     cardId: null,
                     categoryId: null,
-                    linkedTransactionId: null,
+                    source: 'MANUAL',
                 },
             ],
             expenseOccurrence: [

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cycleForPeriod, invoicePeriodFor } from './cycles';
 import { buildCardInvoice } from './invoice';
-import { calculateBudgetExpenseAmount } from '@/modules/budgets/expense-allocation';
+import { buildLedger } from '@/modules/ledger/build';
 
 const day = (value: string) => new Date(`${value}T12:00:00Z`);
 
@@ -63,39 +63,60 @@ describe('card billing cycles over time', () => {
             id,
             description: id,
             amountInCents: BigInt(1000),
-            occurredAt: day(date),
+            installments: 1,
+            date: day(date),
+            createdAt: day(date),
+            source: 'IMPORTED' as const,
         });
         const card = { id: 'card', ...earlier };
         const purchases = [purchase('a', '2027-01-20'), purchase('b', '2027-01-28'), purchase('c', '2027-02-04')];
 
-        const january = buildCardInvoice(card, '2027-01', purchases, []);
-        expect(january.lines.map((line) => line.id)).toEqual(['a']);
+        const january = buildCardInvoice(card, '2027-01', purchases);
+        expect(january.lines.map((line) => line.expenseId)).toEqual(['a']);
         expect(january.closingDay).toBe(25);
         expect(january.dueDate.toISOString().slice(0, 10)).toBe('2027-02-05');
 
-        const february = buildCardInvoice(card, '2027-02', purchases, []);
-        expect(february.lines.map((line) => line.id)).toEqual(['b', 'c']);
+        const february = buildCardInvoice(card, '2027-02', purchases);
+        expect(february.lines.map((line) => line.expenseId)).toEqual(['b', 'c']);
         expect(february.closingDay).toBe(5);
         expect(february.dueDate.toISOString().slice(0, 10)).toBe('2027-02-15');
     });
 
-    it('puts a purchase in the budget month its invoice is due, with that invoice cycle', () => {
-        const expense = {
-            amountInCents: BigInt(9000),
-            installments: 1,
-            type: 'VARIABLE' as const,
-            paymentMethod: 'CREDIT' as const,
-        };
+    it('puts a purchase in the month its invoice is due, with that invoice cycle', () => {
         const card = {
+            id: 'card',
             closingDay: 5,
             dueDay: 15,
             cycleHistory: [{ untilPeriod: '2027-01', closingDay: 25, dueDay: 5 }],
         };
+        const expense = (id: string, date: string) => ({
+            id,
+            description: id,
+            amountInCents: BigInt(9000),
+            installments: 1,
+            type: 'VARIABLE' as const,
+            paymentMethod: 'CREDIT' as const,
+            date: day(date),
+            createdAt: day(date),
+            cardId: 'card',
+            categoryId: null,
+            source: 'MANUAL' as const,
+        });
         // January invoice (old days) is due on Feb 5; February's (new days) on Feb 15.
-        const january = { ...expense, date: day('2027-01-20'), card };
-        const february = { ...expense, date: day('2027-01-28'), card };
-        expect(calculateBudgetExpenseAmount(january, '2027-02')).toBe(BigInt(9000));
-        expect(calculateBudgetExpenseAmount(february, '2027-02')).toBe(BigInt(9000));
-        expect(calculateBudgetExpenseAmount(february, '2027-03')).toBe(BigInt(0));
+        const months = buildLedger({
+            from: day('2027-02-01'),
+            count: 2,
+            cards: [card],
+            expenses: [expense('january', '2027-01-20'), expense('february', '2027-01-28')],
+            incomes: [],
+            expenseAdjustments: [],
+            incomeAdjustments: [],
+            invoicePayments: [],
+        });
+        expect(months[0].expenses.map((entry) => [entry.sourceId, entry.dueDate.toISOString().slice(0, 10)])).toEqual([
+            ['january', '2027-02-05'],
+            ['february', '2027-02-15'],
+        ]);
+        expect(months[1].expenses).toEqual([]);
     });
 });

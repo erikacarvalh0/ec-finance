@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeLedgerDatabase } from '@/modules/ledger/testing';
 import { getCategoryBudgetReport, setCategoryBudget } from './service';
 
 const categoryFind = vi.fn();
 const budgetUpsert = vi.fn();
 const budgetList = vi.fn();
 const categoryList = vi.fn();
-const expenseList = vi.fn();
-const transactionList = vi.fn();
+const ledger = fakeLedgerDatabase();
+const expenseList = ledger.expense.findMany;
 
 const database = {
+    ...ledger,
     category: { findFirst: categoryFind, findMany: categoryList },
     categoryBudget: { upsert: budgetUpsert, findMany: budgetList },
-    expense: { findMany: expenseList },
-    transaction: { findMany: transactionList },
 } as unknown as Parameters<typeof setCategoryBudget>[0];
 
 describe('owner-scoped budget service', () => {
@@ -22,7 +22,6 @@ describe('owner-scoped budget service', () => {
         categoryList.mockResolvedValue([{ id: 'category-a', name: 'Mercado' }]);
         budgetList.mockResolvedValue([]);
         expenseList.mockResolvedValue([]);
-        transactionList.mockResolvedValue([]);
     });
 
     it('rejects a category owned by another user without writing a budget', async () => {
@@ -86,9 +85,17 @@ describe('owner-scoped budget service', () => {
         expenseList.mockResolvedValue([
             {
                 id: 'expense',
+                description: 'Mercado',
                 categoryId: 'category-a',
                 amountInCents: BigInt(11000),
-                linkedTransactionId: null,
+                paymentMethod: 'PIX',
+                type: 'VARIABLE',
+                installments: 1,
+                date: new Date('2026-11-10T00:00:00Z'),
+                createdAt: new Date('2026-11-10T00:00:00Z'),
+                endsOn: null,
+                cardId: null,
+                source: 'MANUAL',
             },
         ]);
         const report = await getCategoryBudgetReport(database, 'owner-a', '2026-11');
@@ -105,7 +112,7 @@ describe('owner-scoped budget service', () => {
         expect(categoryList).toHaveBeenCalledWith(
             expect.objectContaining({ where: { userId: 'owner-a', type: 'EXPENSE' } }),
         );
-        for (const query of [categoryList, budgetList, expenseList, transactionList]) {
+        for (const query of [categoryList, budgetList, expenseList]) {
             expect(query).toHaveBeenCalledWith(
                 expect.objectContaining({
                     where: expect.objectContaining({ userId: 'owner-a' }),

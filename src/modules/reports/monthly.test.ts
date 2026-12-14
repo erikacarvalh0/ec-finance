@@ -32,7 +32,7 @@ describe('monthly cashflow report', () => {
                     endsOn: null,
                     cardId: null,
                     categoryId: 'home',
-                    linkedTransactionId: null,
+                    source: 'MANUAL',
                 },
             ],
         });
@@ -51,7 +51,7 @@ describe('monthly cashflow report', () => {
                 netInCents: BigInt(13500),
             },
         ]);
-        for (const model of [database.income, database.expense, database.transaction]) {
+        for (const model of [database.income, database.expense]) {
             expect(model.findMany).toHaveBeenCalledWith(
                 expect.objectContaining({ where: expect.objectContaining({ userId: 'owner-a' }) }),
             );

@@ -1,5 +1,5 @@
 import { cardChargeInPeriod, getInvoiceDueDate } from '@/modules/cards/invoice';
-import { cycleForPeriod, invoicePeriodFor, type PastCycle } from '@/modules/cards/cycles';
+import { cycleForPeriod, type PastCycle } from '@/modules/cards/cycles';
 import { addMonthsClamped } from '@/modules/forecast/schedule';
 import { incomeOccursIn, repeatsMonthly, type IncomeType } from '@/modules/income/recurrence';
 import { chargeAt, chargeStart, monthFromIndex, monthIndex, periodKey, type ChargeSchedule } from './charges';
@@ -9,7 +9,7 @@ import { chargeAt, chargeStart, monthFromIndex, monthIndex, periodKey, type Char
  *
  * - An expense paid outside a card counts in the month it is due: an installment
  *   plan in each of its months, a fixed expense every month until it ends.
- * - A card purchase (manual or imported) counts in the month its invoice is due,
+ * - A card purchase (registered by hand or imported) counts in the month its invoice is due,
  *   and is paid through that invoice: it is settled once the invoice is paid.
  * - A salary or recurring income counts in every month it repeats.
  * - Settling an occurrence records its actual amount; cancelling it removes it
@@ -35,18 +35,7 @@ export interface LedgerExpenseSource extends ChargeSchedule {
     paymentMethod: PaymentMethod;
     cardId: string | null;
     categoryId: string | null;
-    /** A manual purchase linked to an imported one is represented by the imported one. */
-    linkedTransactionId: string | null;
-}
-
-export interface LedgerTransactionSource {
-    id: string;
-    description: string;
-    amountInCents: bigint;
-    occurredAt: Date;
-    cardId: string;
-    categoryId: string | null;
-    isFixed: boolean;
+    source: 'MANUAL' | 'IMPORTED';
 }
 
 export interface LedgerIncomeSource {
@@ -125,7 +114,6 @@ export interface LedgerInput {
     count: number;
     cards: LedgerCard[];
     expenses: LedgerExpenseSource[];
-    transactions: LedgerTransactionSource[];
     incomes: LedgerIncomeSource[];
     expenseAdjustments: LedgerAdjustment[];
     incomeAdjustments: LedgerAdjustment[];
@@ -208,11 +196,10 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
         const expenses: LedgerExpense[] = [];
 
         for (const expense of input.expenses) {
-            if (expense.linkedTransactionId) continue;
             const base = {
                 sourceId: expense.id,
                 description: expense.description,
-                source: 'MANUAL' as const,
+                source: expense.source,
                 paymentMethod: expense.paymentMethod,
                 fixed: expense.type === 'FIXED',
                 categoryId: expense.categoryId,
@@ -259,33 +246,6 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
                 installmentCount: charge.installmentCount,
                 invoice: null,
                 occurrenceMonth: period,
-            });
-        }
-
-        for (const transaction of input.transactions) {
-            const card = cycled(cards.get(transaction.cardId));
-            const invoicePeriod = card
-                ? invoicePeriodFor(card, transaction.occurredAt)
-                : periodKey(transaction.occurredAt);
-            const dueDate = card ? invoiceDueDate(card, invoicePeriod) : transaction.occurredAt;
-            if (monthIndex(dueDate) !== index) continue;
-            expenses.push({
-                key: `transaction:${transaction.id}`,
-                sourceId: transaction.id,
-                description: transaction.description,
-                source: 'IMPORTED',
-                paymentMethod: 'CREDIT',
-                fixed: transaction.isFixed,
-                categoryId: transaction.categoryId,
-                cardId: transaction.cardId,
-                amountInCents: transaction.amountInCents,
-                effectiveAmountInCents: transaction.amountInCents,
-                status: 'PENDING',
-                dueDate,
-                installmentNumber: 1,
-                installmentCount: 1,
-                invoice: { cardId: transaction.cardId, period: invoicePeriod },
-                occurrenceMonth: null,
             });
         }
 

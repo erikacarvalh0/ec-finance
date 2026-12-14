@@ -53,7 +53,7 @@ describe('import reconciliation preview', () => {
         expect(result.duplicates).toHaveLength(1);
     });
 
-    it('flags conflicting amounts instead of silently discarding them', () => {
+    it('keeps a purchase already imported as it is, even when the user edited it since', () => {
         const result = reconcileImportedTransactions(
             [
                 {
@@ -64,17 +64,11 @@ describe('import reconciliation preview', () => {
                     description: 'Coffee',
                 },
             ],
-            [
-                {
-                    providerTransactionId: 'p-1',
-                    cardId: 'card-a',
-                    amountInCents: BigInt(100),
-                },
-            ],
+            [{ providerTransactionId: 'p-1', cardId: 'card-a' }],
         );
-        expect(result.conflicts).toHaveLength(1);
+        expect(result.duplicates).toHaveLength(1);
         expect(result.toImport).toHaveLength(0);
-        expect(result.duplicates).toHaveLength(0);
+        expect(result.conflicts).toHaveLength(0);
     });
 
     it('flags same-ID batch conflicts when descriptions or timestamps differ', () => {
@@ -112,30 +106,6 @@ describe('import reconciliation preview', () => {
         expect(result.conflicts).toHaveLength(0);
     });
 
-    it('detects persisted description and timestamp mismatches even when cents match', () => {
-        const candidate = {
-            providerTransactionId: 'p-1',
-            cardId: 'card-a',
-            amountInCents: BigInt(100),
-            occurredAt: date('2026-11-01'),
-            description: 'Coffee',
-        };
-        const result = reconcileImportedTransactions(
-            [candidate],
-            [
-                {
-                    providerTransactionId: 'p-1',
-                    cardId: 'card-a',
-                    amountInCents: BigInt(100),
-                    occurredAt: date('2026-11-02'),
-                    description: 'Changed merchant',
-                },
-            ],
-        );
-        expect(result.conflicts).toHaveLength(1);
-        expect(result.duplicates).toHaveLength(0);
-    });
-
     it('never guesses duplicates from similar merchant and amount', () => {
         const result = reconcileImportedTransactions(
             [
@@ -147,13 +117,7 @@ describe('import reconciliation preview', () => {
                     description: 'Coffee',
                 },
             ],
-            [
-                {
-                    providerTransactionId: 'old-id',
-                    cardId: 'card-a',
-                    amountInCents: BigInt(100),
-                },
-            ],
+            [{ providerTransactionId: 'old-id', cardId: 'card-a' }],
         );
         expect(result.toImport).toHaveLength(1);
     });

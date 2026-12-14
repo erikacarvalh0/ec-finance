@@ -5,7 +5,7 @@ const findCard = vi.fn();
 const findMany = vi.fn();
 const database = {
     creditCard: { findFirst: findCard },
-    transaction: { findMany },
+    expense: { findMany },
 } as unknown as Parameters<typeof previewCardTransactionImport>[0];
 
 const input = [
@@ -30,14 +30,8 @@ describe('owner-scoped imported transaction preview', () => {
             select: { id: true },
         });
         expect(findMany).toHaveBeenCalledWith({
-            where: { userId: 'owner-1', cardId: 'card-1', providerTransactionId: { in: ['provider-1'] } },
-            select: {
-                providerTransactionId: true,
-                cardId: true,
-                amountInCents: true,
-                description: true,
-                occurredAt: true,
-            },
+            where: { userId: 'owner-1', cardId: 'card-1', source: 'IMPORTED', externalId: { in: ['provider-1'] } },
+            select: { externalId: true, cardId: true },
         });
         expect(result.toImport).toHaveLength(1);
         expect(result.toImport[0].amountInCents).toBe(BigInt(2500));
@@ -51,16 +45,11 @@ describe('owner-scoped imported transaction preview', () => {
         expect(findMany).not.toHaveBeenCalled();
     });
 
-    it('reports conflicts from owner-scoped persisted records', async () => {
-        findMany.mockResolvedValue([
-            {
-                providerTransactionId: 'provider-1',
-                cardId: 'card-1',
-                amountInCents: BigInt(3000),
-            },
-        ]);
+    it('reports a purchase already imported (even if edited since) as a duplicate', async () => {
+        findMany.mockResolvedValue([{ externalId: 'provider-1', cardId: 'card-1' }]);
         const result = await previewCardTransactionImport(database, 'owner-1', 'card-1', input);
-        expect(result.conflicts).toHaveLength(1);
+        expect(result.duplicates).toHaveLength(1);
+        expect(result.conflicts).toHaveLength(0);
         expect(result.toImport).toHaveLength(0);
     });
 

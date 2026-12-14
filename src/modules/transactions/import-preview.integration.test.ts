@@ -57,14 +57,17 @@ describe('PostgreSQL card import preview ownership and reconciliation', () => {
         });
         ownerCardId = card.id;
         otherCardId = otherCard.id;
-        await prisma.transaction.create({
+        await prisma.expense.create({
             data: {
                 userId: ownerId,
                 cardId: ownerCardId,
-                providerTransactionId: 'external-purchase-1',
+                source: 'IMPORTED',
+                externalId: 'external-purchase-1',
                 description: 'Groceries',
                 amountInCents: BigInt(1500),
-                occurredAt: new Date('2026-11-15T12:00:00.000Z'),
+                paymentMethod: 'CREDIT',
+                type: 'VARIABLE',
+                date: new Date('2026-11-15T12:00:00.000Z'),
             },
         });
     });
@@ -79,21 +82,22 @@ describe('PostgreSQL card import preview ownership and reconciliation', () => {
     });
 
     it('reports persisted duplicates without changing the database', async () => {
-        const before = await prisma.transaction.count({ where: { userId: ownerId } });
+        const before = await prisma.expense.count({ where: { userId: ownerId } });
         const result = await previewCardTransactionImport(prisma, ownerId, ownerCardId, input);
         expect(result.duplicates).toHaveLength(1);
         expect(result.toImport).toHaveLength(0);
-        expect(await prisma.transaction.count({ where: { userId: ownerId } })).toBe(before);
+        expect(await prisma.expense.count({ where: { userId: ownerId } })).toBe(before);
     });
 
-    it('detects amount conflicts from existing records', async () => {
+    it('keeps a purchase already imported, even with another amount, as a duplicate', async () => {
         const result = await previewCardTransactionImport(prisma, ownerId, ownerCardId, [
             {
                 ...input[0],
                 amountInCents: '2000',
             },
         ]);
-        expect(result.conflicts).toHaveLength(1);
+        expect(result.duplicates).toHaveLength(1);
+        expect(result.conflicts).toHaveLength(0);
         expect(result.toImport).toHaveLength(0);
     });
 
@@ -115,6 +119,6 @@ describe('PostgreSQL card import preview ownership and reconciliation', () => {
                 },
             ]),
         ).rejects.toThrow();
-        expect(await prisma.transaction.count({ where: { userId: ownerId } })).toBe(1);
+        expect(await prisma.expense.count({ where: { userId: ownerId } })).toBe(1);
     });
 });
