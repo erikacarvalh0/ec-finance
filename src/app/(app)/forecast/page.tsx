@@ -5,6 +5,7 @@ import { ForecastDetails } from '@/components/finance/forecast-details';
 import { ForecastScenario } from '@/components/finance/forecast-scenario';
 import { currentMonth, currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
+import { DevelopmentNotice } from '@/components/notice';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +20,7 @@ export default async function ForecastPage() {
     return (
         <>
             <div className="finance-page">
+                <DevelopmentNotice area="Planejamento" />
                 <ForecastScenario
                     history={months.slice(0, 6).map((month) => ({
                         period: `${month.year}-${String(month.month).padStart(2, '0')}`,
