@@ -56,11 +56,11 @@ describe('concurrent card import idempotency in PostgreSQL', () => {
 
         expect(results.reduce((sum, result) => sum + result.importedCount, 0)).toBe(1);
         expect(results.reduce((sum, result) => sum + result.duplicateCount, 0)).toBe(1);
-        const persisted = await prisma.transaction.findMany({
+        const persisted = await prisma.expense.findMany({
             where: {
                 userId: ownerId,
                 cardId,
-                providerTransactionId: 'concurrent-purchase',
+                externalId: 'concurrent-purchase',
             },
         });
         expect(persisted).toHaveLength(1);

@@ -7,18 +7,17 @@ import { formatDate } from '@/lib/format';
 import type { CategoryUsage, ManagedCategory } from '@/modules/categories/management';
 import styles from './index.module.css';
 
-const KIND_LABELS = { expense: 'Despesa', income: 'Entrada', transaction: 'Cartão' } as const;
+const KIND_LABELS = { expense: 'Despesa', income: 'Entrada' } as const;
 
 function plural(count: number, one: string, many: string) {
     return `${count} ${count === 1 ? one : many}`;
 }
 
-/** Summary of what uses the category, e.g. "2 despesas, 1 lançamento do cartão e 3 orçamentos". */
-export function describeUsage({ expenses, incomes, transactions, budgets }: CategoryUsage['counts']) {
+/** Summary of what uses the category, e.g. "2 despesas, 1 entrada e 3 orçamentos". */
+export function describeUsage({ expenses, incomes, budgets }: CategoryUsage['counts']) {
     const parts = [
         expenses && plural(expenses, 'despesa', 'despesas'),
         incomes && plural(incomes, 'entrada', 'entradas'),
-        transactions && plural(transactions, 'lançamento do cartão', 'lançamentos do cartão'),
         budgets && plural(budgets, 'orçamento', 'orçamentos'),
     ].filter(Boolean) as string[];
     return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} e ${parts.at(-1)}` : (parts[0] ?? '');
@@ -58,7 +57,7 @@ export function DeleteCategory({
     if (!usage) return <p role="status">Verificando o uso de {row.name}…</p>;
 
     const { counts, records } = usage;
-    const total = counts.expenses + counts.incomes + counts.transactions + counts.budgets;
+    const total = counts.expenses + counts.incomes + counts.budgets;
     if (total === 0)
         return (
             <div className={styles['category-settings__delete']}>
@@ -71,7 +70,7 @@ export function DeleteCategory({
             </div>
         );
 
-    const listed = counts.expenses + counts.incomes + counts.transactions;
+    const listed = counts.expenses + counts.incomes;
     const target = others.find((c) => c.id === moveTo);
     return (
         <div className={styles['category-settings__delete']}>

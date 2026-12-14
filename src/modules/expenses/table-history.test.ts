@@ -15,27 +15,27 @@ const manual = (id: string, overrides: Record<string, unknown> = {}) => ({
     endsOn: null,
     cardId: null,
     categoryId: null,
-    linkedTransactionId: null,
+    source: 'MANUAL',
     ...overrides,
 });
 
 function database() {
-    const db = fakeLedgerDatabase({
+    return fakeLedgerDatabase({
         creditCard: [{ id: 'c1', closingDay: 5, dueDay: 15 }],
-        expense: [manual('pix'), manual('card', { paymentMethod: 'CREDIT', cardId: 'c1', date: d('2026-10-20') })],
-        transaction: [
-            {
-                id: 't1',
+        expense: [
+            manual('pix'),
+            manual('card', { paymentMethod: 'CREDIT', cardId: 'c1', date: d('2026-10-20') }),
+            manual('t1', {
                 description: 'FARMACIA',
                 amountInCents: BigInt(2500),
-                occurredAt: d('2026-10-21'),
+                paymentMethod: 'CREDIT',
                 cardId: 'c1',
+                date: d('2026-10-21'),
                 categoryId: 'health',
-                isFixed: false,
-            },
+                source: 'IMPORTED',
+            }),
         ],
     });
-    return db;
 }
 
 describe('expense history table', () => {
@@ -46,10 +46,11 @@ describe('expense history table', () => {
         expect(records.map((record) => record.entry.key).sort()).toEqual([
             'expense:card:2026-11',
             'expense:pix:2026-11',
-            'transaction:t1',
+            'expense:t1:2026-11',
         ]);
+        // Imported purchases are expenses with their own record (and actions) too.
         const imported = records.find((record) => record.entry.source === 'IMPORTED')!;
-        expect(imported.expense).toBeNull();
+        expect(imported.expense?.id).toBe('t1');
         expect(mapExpenseTableRow(imported.entry, '2026-11', '').imported).toBe(true);
     });
 

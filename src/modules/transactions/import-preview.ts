@@ -1,9 +1,9 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
-import { reconcileImportedTransactions } from './reconciliation';
+import { findImported, reconcileImportedTransactions } from './reconciliation';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 
-type Database = Pick<PrismaClient, 'creditCard' | 'transaction'>;
+type Database = Pick<PrismaClient, 'creditCard' | 'expense'>;
 const transactionSchema = z
     .object({
         providerTransactionId: z.string().trim().min(1).max(255),
@@ -47,21 +47,6 @@ export async function previewCardTransactionImport(database: Database, userId: s
         return { toImport: [], duplicates: [], conflicts: [] };
     }
 
-    const existing = await database.transaction.findMany({
-        where: {
-            userId,
-            cardId,
-            providerTransactionId: {
-                in: [...new Set(candidates.map((item) => item.providerTransactionId))],
-            },
-        },
-        select: {
-            providerTransactionId: true,
-            cardId: true,
-            amountInCents: true,
-            description: true,
-            occurredAt: true,
-        },
-    });
+    const existing = await findImported(database, userId, cardId, candidates);
     return reconcileImportedTransactions(candidates, existing);
 }

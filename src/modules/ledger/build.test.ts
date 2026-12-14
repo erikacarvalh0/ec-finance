@@ -18,7 +18,7 @@ function expense(overrides: Partial<LedgerExpenseSource> = {}): LedgerExpenseSou
         endsOn: null,
         cardId: null,
         categoryId: null,
-        linkedTransactionId: null,
+        source: 'MANUAL',
         ...overrides,
     };
 }
@@ -27,7 +27,6 @@ function ledger(overrides: Partial<LedgerInput> & Pick<LedgerInput, 'from' | 'co
     return buildLedger({
         cards: [],
         expenses: [],
-        transactions: [],
         incomes: [],
         expenseAdjustments: [],
         incomeAdjustments: [],
@@ -144,47 +143,38 @@ describe('buildLedger: card purchases count when their invoice is due', () => {
             expense({ id: 'tv', paymentMethod: 'CREDIT', cardId: 'c1', amountInCents: cents(30001), installments: 3 }),
             expense({ id: 'stream', paymentMethod: 'CREDIT', cardId: 'c1', amountInCents: cents(5000), type: 'FIXED' }),
         ];
-        const purchase = {
+        const purchase = expense({
             id: 't1',
             description: 'Farmácia',
             amountInCents: cents(2500),
-            occurredAt: d('2026-04-02'),
+            paymentMethod: 'CREDIT',
             cardId: 'c1',
-            categoryId: null,
-            isFixed: false,
-        };
+            date: d('2026-04-02'),
+            createdAt: d('2026-04-02'),
+            source: 'IMPORTED',
+        });
         const may = ledger({
             from: d('2026-05-01'),
             count: 1,
             cards: [card],
-            expenses: sources,
-            transactions: [purchase],
+            expenses: [...sources, purchase],
         })[0];
-        const invoice = buildCardInvoice(card, '2026-05', [purchase], sources);
+        const invoice = buildCardInvoice(card, '2026-05', [...sources, purchase]);
         expect(may.expenseTotalInCents).toBe(invoice.totalInCents);
         expect(may.expenses.every((item) => item.dueDate.getTime() === invoice.dueDate.getTime())).toBe(true);
     });
 
-    it('counts an imported purchase in its invoice month and leaves the linked manual one out', () => {
-        const months = ledger({
-            from: d('2026-04-01'),
-            count: 1,
-            cards: [card],
-            expenses: [expense({ paymentMethod: 'CREDIT', cardId: 'c1', linkedTransactionId: 't1' })],
-            transactions: [
-                {
-                    id: 't1',
-                    description: 'MERCADO',
-                    amountInCents: cents(10000),
-                    occurredAt: d('2026-03-10'),
-                    cardId: 'c1',
-                    categoryId: 'food',
-                    isFixed: false,
-                },
-            ],
+    it('charges an imported fixed purchase once: the next one comes with the next invoice', () => {
+        const netflix = expense({
+            paymentMethod: 'CREDIT',
+            cardId: 'c1',
+            type: 'FIXED',
+            source: 'IMPORTED',
+            categoryId: 'streaming',
         });
-        expect(months[0].expenses).toHaveLength(1);
-        expect(months[0].expenses[0]).toMatchObject({ source: 'IMPORTED', categoryId: 'food' });
+        const months = ledger({ from: d('2026-04-01'), count: 2, cards: [card], expenses: [netflix] });
+        expect(months.map((m) => m.expenseTotalInCents)).toEqual([cents(10000), cents(0)]);
+        expect(months[0].expenses[0]).toMatchObject({ source: 'IMPORTED', fixed: true, categoryId: 'streaming' });
     });
 
     it('settles card purchases only once their invoice is paid in full', () => {

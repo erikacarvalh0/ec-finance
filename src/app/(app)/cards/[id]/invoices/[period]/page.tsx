@@ -160,11 +160,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                                 <td>{line.category ?? 'Não informada'}</td>
                                 <td>{line.installmentLabel ?? '—'}</td>
                                 <td data-align="end">{formatCurrency(line.amountInCents)}</td>
-                                <td>{line.source === 'MANUAL' ? 'Manual' : 'Transação do cartão'}</td>
-                                <td>{line.source === 'MANUAL' ? '—' : line.isFixed ? 'Sim' : 'Não'}</td>
+                                <td>{line.source === 'MANUAL' ? 'Manual' : 'Importada'}</td>
+                                <td>{line.fixed ? 'Sim' : 'Não'}</td>
                                 <td>
-                                    {line.source === 'IMPORTED' && !line.isFixed ? (
-                                        <InvoiceLineActions transactionId={line.id} description={line.description} />
+                                    {line.source === 'IMPORTED' && !line.fixed ? (
+                                        <InvoiceLineActions expenseId={line.expenseId} description={line.description} />
                                     ) : (
                                         '—'
                                     )}

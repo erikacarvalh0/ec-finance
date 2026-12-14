@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
-import { reconcileImportedTransactions } from './reconciliation';
+import { findImported, reconcileImportedTransactions } from './reconciliation';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
 const itemSchema = z
@@ -50,22 +50,7 @@ export async function importCardTransactions(
             return { importedCount: 0, duplicateCount: 0 };
         }
 
-        const existing = await transaction.transaction.findMany({
-            where: {
-                userId,
-                cardId,
-                providerTransactionId: {
-                    in: [...new Set(candidates.map((item) => item.providerTransactionId))],
-                },
-            },
-            select: {
-                providerTransactionId: true,
-                cardId: true,
-                amountInCents: true,
-                description: true,
-                occurredAt: true,
-            },
-        });
+        const existing = await findImported(transaction, userId, cardId, candidates);
         const preview = reconcileImportedTransactions(candidates, existing);
         if (preview.conflicts.length > 0) {
             throw new ConflictError('Conflicting imported transactions');
@@ -73,14 +58,20 @@ export async function importCardTransactions(
         if (preview.toImport.length === 0) {
             return { importedCount: 0, duplicateCount: preview.duplicates.length };
         }
-        const created = await transaction.transaction.createMany({
+        // Imported purchases are expenses like any other, paid with the card's invoice.
+        const created = await transaction.expense.createMany({
             data: preview.toImport.map((item) => ({
                 userId,
                 cardId,
-                providerTransactionId: item.providerTransactionId,
+                source: 'IMPORTED' as const,
+                externalId: item.providerTransactionId,
                 description: item.description,
                 amountInCents: item.amountInCents,
-                occurredAt: item.occurredAt,
+                paymentMethod: 'CREDIT' as const,
+                type: 'VARIABLE' as const,
+                installments: 1,
+                date: item.occurredAt,
+                createdAt: item.occurredAt,
             })),
             skipDuplicates: true,
         });

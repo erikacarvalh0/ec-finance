@@ -8,7 +8,7 @@ import kit from '@/components/form-kit/fields.module.css';
  * Row menu of an imported invoice line. Marking it as fixed makes it count as a
  * fixed expense, and later imports of the same merchant come in already marked.
  */
-export function InvoiceLineActions({ transactionId, description }: { transactionId: string; description: string }) {
+export function InvoiceLineActions({ expenseId, description }: { expenseId: string; description: string }) {
     const feedback = useFeedback('Marcada como fixa.');
 
     return (
@@ -20,9 +20,7 @@ export function InvoiceLineActions({ transactionId, description }: { transaction
                         label: 'Marcar como despesa fixa',
                         disabled: feedback.saving,
                         onSelect: () =>
-                            feedback.save(() =>
-                                submitJson(`/api/transactions/${encodeURIComponent(transactionId)}/fixed`, {}),
-                            ),
+                            feedback.save(() => submitJson(`/api/expenses/${encodeURIComponent(expenseId)}/fixed`, {})),
                     },
                 ]}
             />

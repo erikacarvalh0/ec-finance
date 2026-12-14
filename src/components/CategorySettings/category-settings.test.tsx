@@ -6,7 +6,7 @@ import type { ManagedCategory } from '@/modules/categories/management';
 import { chooseOption } from '@/test/select';
 import { CategorySettings } from '.';
 
-const noUse = { expenses: 0, incomes: 0, transactions: 0, budgets: 0 };
+const noUse = { expenses: 0, incomes: 0, budgets: 0 };
 
 beforeAll(() => {
     // jsdom has no modal dialogs.
@@ -141,9 +141,9 @@ describe('CategorySettings', () => {
     it('lists what uses a category and moves it to another one before deleting', async () => {
         const user = userEvent.setup();
         const usage = {
-            counts: { expenses: 1, incomes: 0, transactions: 1, budgets: 2 },
+            counts: { expenses: 2, incomes: 0, budgets: 2 },
             records: [
-                { kind: 'transaction', id: 't1', description: 'Show', amountInCents: '12000', date: '2026-12-01' },
+                { kind: 'expense', id: 't1', description: 'Show', amountInCents: '12000', date: '2026-12-01' },
                 { kind: 'expense', id: 'e1', description: 'Cinema', amountInCents: '4500', date: '2026-11-20' },
             ],
         };
@@ -158,14 +158,14 @@ describe('CategorySettings', () => {
         const dialog = screen.getByRole('dialog', { name: 'Excluir categoria' });
         expect(
             await within(dialog).findByText(
-                'Lazer está em uso: 1 despesa, 1 lançamento do cartão e 2 orçamentos. Para excluir, mova esses registros para outra categoria.',
+                'Lazer está em uso: 2 despesas e 2 orçamentos. Para excluir, mova esses registros para outra categoria.',
             ),
         ).toBeTruthy();
         const rows = within(within(dialog).getByRole('table', { name: 'Registros que usam Lazer' })).getAllByRole(
             'row',
         );
         expect(rows.slice(1).map((row) => row.textContent?.replace(/\s+/g, ' '))).toEqual([
-            expect.stringContaining('01/12/2026ShowCartão'),
+            expect.stringContaining('01/12/2026ShowDespesa'),
             expect.stringContaining('20/11/2026CinemaDespesa'),
         ]);
         const move = within(dialog).getByRole('button', { name: 'Mover e excluir' }) as HTMLButtonElement;

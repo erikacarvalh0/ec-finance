@@ -11,30 +11,23 @@ export interface InvoiceCard {
     cycleHistory?: readonly PastCycle[];
 }
 
-export interface CardPurchase {
-    id: string;
-    description: string;
-    amountInCents: bigint;
-    occurredAt: Date;
-    isFixed?: boolean;
-}
-
-export interface ManualCardExpense {
+export interface CardExpense {
     id: string;
     description: string;
     amountInCents: bigint;
     installments: number;
-    /** A fixed expense charges every invoice (until `endsOn`); defaults to a one-off. */
+    /** A fixed expense registered by hand charges every invoice (until `endsOn`); defaults to a one-off. */
     type?: 'FIXED' | 'VARIABLE';
     endsOn?: Date | null;
     date: Date | null;
     createdAt: Date;
-    linkedTransactionId: string | null;
+    /** Defaults to a manual expense. */
+    source?: 'MANUAL' | 'IMPORTED';
     category?: { name: string } | null;
 }
 
 /**
- * The charge a manual card expense puts on the invoice of `period`, or null.
+ * The charge a card expense puts on the invoice of `period`, or null.
  * Its first charge goes to the invoice its purchase date falls in, and each
  * later one (installment or fixed repetition) to the following invoices.
  */
@@ -44,15 +37,16 @@ export function cardChargeInPeriod(card: CycledCard, expense: ChargeSchedule, pe
 }
 
 interface InvoiceLine {
+    /** Unique within the invoice. */
     id: string;
+    expenseId: string;
     description: string;
     amountInCents: bigint;
     installmentLabel: string | null;
     source: 'IMPORTED' | 'MANUAL';
     date: Date;
     category?: string | null;
-    /** Imported card transactions only: marked as a fixed expense. */
-    isFixed?: boolean;
+    fixed: boolean;
 }
 
 function monthStart(date: Date): Date {
@@ -123,12 +117,7 @@ export function getInvoiceDueDate(period: string, closingDay: number, dueDay: nu
     );
 }
 
-export function buildCardInvoice(
-    card: InvoiceCard,
-    period: string,
-    purchases: CardPurchase[],
-    expenses: ManualCardExpense[],
-) {
+export function buildCardInvoice(card: InvoiceCard, period: string, expenses: CardExpense[]) {
     validMonth(period);
 
     if (!validDay(card.closingDay) || !validDay(card.dueDay)) {
@@ -138,31 +127,11 @@ export function buildCardInvoice(
     const cycled = { closingDay: card.closingDay, dueDay: card.dueDay, cycleHistory: card.cycleHistory };
     const cycle = cycleForPeriod(cycled, period);
     const lines: InvoiceLine[] = [];
-    const linkedIds = new Set(expenses.map((expense) => expense.linkedTransactionId).filter(Boolean));
-
-    for (const purchase of purchases) {
-        if (invoicePeriodFor(cycled, purchase.occurredAt) !== period) {
-            continue;
-        }
-
-        lines.push({
-            id: purchase.id,
-            description: purchase.description,
-            amountInCents: purchase.amountInCents,
-            installmentLabel: null,
-            source: 'IMPORTED',
-            date: purchase.occurredAt,
-            isFixed: purchase.isFixed ?? false,
-        });
-    }
 
     for (const expense of expenses) {
-        if (expense.linkedTransactionId && linkedIds.has(expense.linkedTransactionId)) {
-            // Explicitly linked entries are represented only by the imported transaction.
-            continue;
-        }
-
-        const charge = cardChargeInPeriod(cycled, { ...expense, type: expense.type ?? 'VARIABLE' }, period);
+        const type = expense.type ?? 'VARIABLE';
+        const source = expense.source ?? 'MANUAL';
+        const charge = cardChargeInPeriod(cycled, { ...expense, type, source }, period);
 
         if (!charge) {
             continue;
@@ -170,13 +139,15 @@ export function buildCardInvoice(
 
         lines.push({
             id: `${expense.id}:${charge.installmentNumber}`,
+            expenseId: expense.id,
             description: expense.description,
             amountInCents: charge.amountInCents,
             installmentLabel:
                 charge.installmentCount > 1 ? `${charge.installmentNumber}/${charge.installmentCount}` : null,
-            source: 'MANUAL',
+            source,
             date: expense.date ?? expense.createdAt,
             category: expense.category?.name,
+            fixed: type === 'FIXED',
         });
     }
 

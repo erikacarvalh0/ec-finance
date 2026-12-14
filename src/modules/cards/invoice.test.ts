@@ -26,79 +26,46 @@ describe('credit-card invoice calendar', () => {
         expect(getInvoiceDueDate('2026-11', 28, 5).toISOString()).toBe('2026-12-05T00:00:00.000Z');
     });
 
+    const imported = (id: string, date: string, overrides: Record<string, unknown> = {}) => ({
+        id,
+        description: id,
+        amountInCents: BigInt(100),
+        installments: 1,
+        date: new Date(date + 'T00:00:00.000Z'),
+        createdAt: new Date(date + 'T00:00:00.000Z'),
+        source: 'IMPORTED' as const,
+        ...overrides,
+    });
+
     it('groups imported purchases and manual installments without adding whole purchases repeatedly', () => {
-        const invoice = buildCardInvoice(
-            card,
-            '2026-12',
-            [
-                {
-                    id: 'transaction-a',
-                    description: 'Spotify',
-                    amountInCents: BigInt(2990),
-                    occurredAt: new Date('2026-11-11T12:00:00.000Z'),
-                },
-            ],
-            [
-                {
-                    id: 'expense-a',
-                    description: 'Laptop',
-                    amountInCents: BigInt(10001),
-                    installments: 3,
-                    date: new Date('2026-11-10T00:00:00.000Z'),
-                    createdAt: new Date('2026-11-10T00:00:00.000Z'),
-                    linkedTransactionId: null,
-                },
-            ],
-        );
+        const invoice = buildCardInvoice(card, '2026-12', [
+            imported('Spotify', '2026-11-11', { amountInCents: BigInt(2990) }),
+            {
+                id: 'expense-a',
+                description: 'Laptop',
+                amountInCents: BigInt(10001),
+                installments: 3,
+                date: new Date('2026-11-10T00:00:00.000Z'),
+                createdAt: new Date('2026-11-10T00:00:00.000Z'),
+            },
+        ]);
 
         expect(invoice.lines.map((line) => line.amountInCents)).toEqual([BigInt(2990), BigInt(3334)]);
+        expect(invoice.lines.map((line) => line.source)).toEqual(['IMPORTED', 'MANUAL']);
         expect(invoice.totalInCents).toBe(BigInt(6324));
         expect(invoice.lines[1].installmentLabel).toBe('2/3');
     });
 
-    it('carries the fixed flag of imported purchases only', () => {
-        const purchase = (id: string, isFixed?: boolean) => ({
-            id,
-            description: id,
-            amountInCents: BigInt(100),
-            occurredAt: new Date('2026-11-15T12:00:00.000Z'),
-            ...(isFixed === undefined ? {} : { isFixed }),
-        });
-        const invoice = buildCardInvoice(card, '2026-12', [purchase('fixed', true), purchase('loose')], []);
+    it('marks fixed lines, and charges an imported fixed purchase once', () => {
+        const fixed = imported('fixed', '2026-11-15', { type: 'FIXED' });
+        const invoice = buildCardInvoice(card, '2026-12', [fixed, imported('loose', '2026-11-15')]);
 
-        expect(invoice.lines.map((line) => [line.id, line.isFixed])).toEqual([
+        expect(invoice.lines.map((line) => [line.expenseId, line.fixed])).toEqual([
             ['fixed', true],
             ['loose', false],
         ]);
-    });
-
-    it('does not double count a manual purchase explicitly linked to an imported transaction', () => {
-        const invoice = buildCardInvoice(
-            card,
-            '2026-11',
-            [
-                {
-                    id: 'import-a',
-                    description: 'Laptop',
-                    amountInCents: BigInt(5000),
-                    occurredAt: new Date('2026-11-05T00:00:00.000Z'),
-                },
-            ],
-            [
-                {
-                    id: 'expense-a',
-                    description: 'Laptop',
-                    amountInCents: BigInt(5000),
-                    installments: 1,
-                    date: new Date('2026-11-05T00:00:00.000Z'),
-                    createdAt: new Date('2026-11-05T00:00:00.000Z'),
-                    linkedTransactionId: 'import-a',
-                },
-            ],
-        );
-
-        expect(invoice.lines).toHaveLength(1);
-        expect(invoice.totalInCents).toBe(BigInt(5000));
+        // The next month's charge comes in the next invoice's own import.
+        expect(buildCardInvoice(card, '2027-01', [fixed]).lines).toEqual([]);
     });
 
     it('charges a fixed card expense on every invoice until it ends', () => {
@@ -111,9 +78,8 @@ describe('credit-card invoice calendar', () => {
             endsOn: new Date('2027-01-31T00:00:00.000Z'),
             date: new Date('2026-10-01T00:00:00.000Z'),
             createdAt: new Date('2026-10-01T00:00:00.000Z'),
-            linkedTransactionId: null,
         };
-        const total = (period: string) => buildCardInvoice(card, period, [], [streaming]).totalInCents;
+        const total = (period: string) => buildCardInvoice(card, period, [streaming]).totalInCents;
 
         expect(['2026-10', '2026-11', '2026-12', '2027-01', '2027-02'].map(total)).toEqual([
             BigInt(5000),
@@ -125,9 +91,9 @@ describe('credit-card invoice calendar', () => {
     });
 
     it('rejects unconfigured cards and invalid billing periods', () => {
-        expect(() => buildCardInvoice({ ...card, closingDay: null }, '2026-11', [], [])).toThrow(
+        expect(() => buildCardInvoice({ ...card, closingDay: null }, '2026-11', [])).toThrow(
             'Card billing cycle is not configured',
         );
-        expect(() => buildCardInvoice(card, '2026-13', [], [])).toThrow();
+        expect(() => buildCardInvoice(card, '2026-13', [])).toThrow();
     });
 });

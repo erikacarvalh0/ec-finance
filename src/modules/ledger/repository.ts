@@ -5,7 +5,7 @@ import { monthFromIndex, monthIndex, periodKey } from './charges';
 
 export type LedgerDatabase = Pick<
     PrismaClient,
-    'creditCard' | 'expense' | 'transaction' | 'income' | 'expenseOccurrence' | 'incomeOccurrence' | 'invoicePayment'
+    'creditCard' | 'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence' | 'invoicePayment'
 >;
 
 export interface LedgerOptions {
@@ -13,7 +13,7 @@ export interface LedgerOptions {
     categoryId?: string;
     /** Only expenses of this card; incomes are left out. */
     cardId?: string;
-    /** Archived expenses instead of active ones (no incomes or imported purchases). */
+    /** Archived expenses instead of active ones (no incomes). */
     archived?: boolean;
 }
 
@@ -45,98 +45,82 @@ export async function getUserLedger(
     const archived = options.archived === true;
     const startedBeforeEnd = { OR: [{ date: { lt: end } }, { date: null, createdAt: { lt: end } }] };
 
-    const [cards, expenses, transactions, incomes, expenseAdjustments, incomeAdjustments, invoicePayments] =
-        await Promise.all([
-            database.creditCard.findMany({
-                where: { userId },
-                select: {
-                    id: true,
-                    closingDay: true,
-                    dueDay: true,
-                    cycleHistory: { select: { untilPeriod: true, closingDay: true, dueDay: true } },
-                },
-            }),
-            database.expense.findMany({
-                where: {
-                    userId,
-                    archivedAt: archived ? { not: null } : null,
-                    AND: [
-                        startedBeforeEnd,
-                        {
-                            OR: [
-                                { installments: { gt: 1 } },
-                                { type: 'FIXED', OR: [{ endsOn: null }, { endsOn: { gte: lookback } }] },
-                                { date: { gte: lookback } },
-                                { date: null, createdAt: { gte: lookback } },
-                            ],
-                        },
-                    ],
-                },
-                select: {
-                    id: true,
-                    description: true,
-                    amountInCents: true,
-                    paymentMethod: true,
-                    type: true,
-                    date: true,
-                    createdAt: true,
-                    installments: true,
-                    endsOn: true,
-                    cardId: true,
-                    categoryId: true,
-                    linkedTransactionId: true,
-                },
-            }),
-            archived
-                ? Promise.resolve([])
-                : database.transaction.findMany({
-                      where: { userId, occurredAt: { gte: lookback, lt: end } },
-                      select: {
-                          id: true,
-                          description: true,
-                          amountInCents: true,
-                          occurredAt: true,
-                          cardId: true,
-                          categoryId: true,
-                          isFixed: true,
-                      },
-                  }),
-            archived
-                ? Promise.resolve([])
-                : database.income.findMany({
-                      where: { userId, archivedAt: null, ...incomesInRangeWhere(start, end) },
-                      select: {
-                          id: true,
-                          description: true,
-                          amountInCents: true,
-                          type: true,
-                          date: true,
-                          createdAt: true,
-                          endsOn: true,
-                          categoryId: true,
-                      },
-                  }),
-            database.expenseOccurrence.findMany({
-                where: { userId, dueMonth: { gte: start, lt: end } },
-                select: { expenseId: true, dueMonth: true, status: true, actualAmountInCents: true },
-            }),
-            database.incomeOccurrence.findMany({
-                where: { userId, dueMonth: { gte: start, lt: end } },
-                select: { incomeId: true, dueMonth: true, status: true, actualAmountInCents: true },
-            }),
-            database.invoicePayment.findMany({
-                // Invoices due in the window are those of its months and of the month before.
-                where: { userId, period: { gte: periodKey(monthFromIndex(first - 1)), lt: periodKey(end) } },
-                select: { cardId: true, period: true, amountInCents: true },
-            }),
-        ]);
+    const [cards, expenses, incomes, expenseAdjustments, incomeAdjustments, invoicePayments] = await Promise.all([
+        database.creditCard.findMany({
+            where: { userId },
+            select: {
+                id: true,
+                closingDay: true,
+                dueDay: true,
+                cycleHistory: { select: { untilPeriod: true, closingDay: true, dueDay: true } },
+            },
+        }),
+        database.expense.findMany({
+            where: {
+                userId,
+                archivedAt: archived ? { not: null } : null,
+                AND: [
+                    startedBeforeEnd,
+                    {
+                        OR: [
+                            { installments: { gt: 1 } },
+                            { type: 'FIXED', OR: [{ endsOn: null }, { endsOn: { gte: lookback } }] },
+                            { date: { gte: lookback } },
+                            { date: null, createdAt: { gte: lookback } },
+                        ],
+                    },
+                ],
+            },
+            select: {
+                id: true,
+                description: true,
+                amountInCents: true,
+                paymentMethod: true,
+                type: true,
+                date: true,
+                createdAt: true,
+                installments: true,
+                endsOn: true,
+                cardId: true,
+                categoryId: true,
+                source: true,
+            },
+        }),
+        archived
+            ? Promise.resolve([])
+            : database.income.findMany({
+                  where: { userId, archivedAt: null, ...incomesInRangeWhere(start, end) },
+                  select: {
+                      id: true,
+                      description: true,
+                      amountInCents: true,
+                      type: true,
+                      date: true,
+                      createdAt: true,
+                      endsOn: true,
+                      categoryId: true,
+                  },
+              }),
+        database.expenseOccurrence.findMany({
+            where: { userId, dueMonth: { gte: start, lt: end } },
+            select: { expenseId: true, dueMonth: true, status: true, actualAmountInCents: true },
+        }),
+        database.incomeOccurrence.findMany({
+            where: { userId, dueMonth: { gte: start, lt: end } },
+            select: { incomeId: true, dueMonth: true, status: true, actualAmountInCents: true },
+        }),
+        database.invoicePayment.findMany({
+            // Invoices due in the window are those of its months and of the month before.
+            where: { userId, period: { gte: periodKey(monthFromIndex(first - 1)), lt: periodKey(end) } },
+            select: { cardId: true, period: true, amountInCents: true },
+        }),
+    ]);
 
     const months = buildLedger({
         from: start,
         count,
         cards,
         expenses,
-        transactions,
         incomes,
         expenseAdjustments: expenseAdjustments.map(({ expenseId, ...rest }) => ({ sourceId: expenseId, ...rest })),
         incomeAdjustments: incomeAdjustments.map(({ incomeId, ...rest }) => ({ sourceId: incomeId, ...rest })),

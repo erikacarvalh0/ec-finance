@@ -24,6 +24,7 @@ type RecordData = {
     endsOn: string;
     categoryId: string;
     cardId?: string;
+    imported?: boolean;
 };
 
 export function ExpenseRowActions({

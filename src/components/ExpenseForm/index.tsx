@@ -53,6 +53,8 @@ export function ExpenseForm({
         endsOn: string;
         categoryId: string;
         cardId?: string;
+        /** Imported from the card's invoice: card and payment come from it. */
+        imported?: boolean;
     };
     monthlyExpenseCount?: number;
     /** Starting values for a new expense, e.g. paid with the card the page is about. */
@@ -93,18 +95,23 @@ export function ExpenseForm({
         try {
             await feedback.save(
                 async () => {
+                    // An imported purchase keeps its card and payment; the server enforces it too.
+                    const paidWith = record?.imported ? 'CREDIT' : String(values.paymentMethod);
                     const payload = {
                         description: String(values.description).trim(),
                         amountInCents: toCents(String(values.amount)),
-                        paymentMethod: String(values.paymentMethod),
+                        paymentMethod: paidWith,
                         type: String(values.type),
-                        installments: ['PIX', 'CREDIT', 'OTHER'].includes(String(values.paymentMethod))
-                            ? Number(values.installments || 1)
-                            : 1,
+                        installments:
+                            !record?.imported && ['PIX', 'CREDIT', 'OTHER'].includes(paidWith)
+                                ? Number(values.installments || 1)
+                                : 1,
                         ...(values.categoryId ? { categoryId: String(values.categoryId) } : {}),
-                        ...(values.paymentMethod === 'CREDIT' && values.cardId
-                            ? { cardId: String(values.cardId) }
-                            : {}),
+                        ...(record?.imported && record.cardId
+                            ? { cardId: record.cardId }
+                            : paidWith === 'CREDIT' && values.cardId
+                              ? { cardId: String(values.cardId) }
+                              : {}),
                         ...(values.date ? { date: String(values.date) } : {}),
                         ...(record
                             ? {
@@ -176,7 +183,11 @@ export function ExpenseForm({
                         validate={validateDescription}
                         customClass={kit.wide}
                     />
-                    <MoneyInput name="amount" defaultValueInCents={record?.amountInCents} />
+                    <MoneyInput
+                        name="amount"
+                        // A refund is stored negative; it is edited as its size and keeps its sign.
+                        defaultValueInCents={record?.amountInCents.replace(/^-/, '')}
+                    />
                     <Select
                         name="type"
                         label="Tipo"
@@ -194,15 +205,21 @@ export function ExpenseForm({
                         ]}
                         defaultValue={record?.categoryId ?? ''}
                     />
-                    <Select
-                        name="paymentMethod"
-                        label="Forma de pagamento"
-                        options={paymentOptions}
-                        defaultValue={record?.paymentMethod ?? defaults?.paymentMethod ?? 'PIX'}
-                        isRequired
-                        onValueChange={handlePaymentChange}
-                    />
-                    {['PIX', 'CREDIT', 'OTHER'].includes(paymentMethod) ? (
+                    {record?.imported ? (
+                        <p className={kit.wide}>
+                            Compra importada da fatura do cartão: cartão e forma de pagamento vêm da fatura.
+                        </p>
+                    ) : (
+                        <Select
+                            name="paymentMethod"
+                            label="Forma de pagamento"
+                            options={paymentOptions}
+                            defaultValue={record?.paymentMethod ?? defaults?.paymentMethod ?? 'PIX'}
+                            isRequired
+                            onValueChange={handlePaymentChange}
+                        />
+                    )}
+                    {!record?.imported && ['PIX', 'CREDIT', 'OTHER'].includes(paymentMethod) ? (
                         <Input
                             name="installments"
                             label="Parcelas"
@@ -215,7 +232,7 @@ export function ExpenseForm({
                         <></>
                     )}
                     <DatePicker name="date" label="Data" type="date" defaultValue={record?.date || today} />
-                    {paymentMethod === 'CREDIT' ? (
+                    {paymentMethod === 'CREDIT' && !record?.imported ? (
                         <Select
                             name="cardId"
                             label="Cartão (opcional)"

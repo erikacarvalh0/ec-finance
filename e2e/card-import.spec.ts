@@ -45,7 +45,7 @@ async function signedInWithCard(context: BrowserContext, closingDay: number, due
             dueDay,
         },
     });
-    const count = () => db.transaction.count({ where: { userId, cardId: card.id } });
+    const count = () => db.expense.count({ where: { userId, cardId: card.id, source: 'IMPORTED' } });
     const cleanup = async () => {
         await db.user.deleteMany({ where: { id: userId } });
         await db.$disconnect();
@@ -72,7 +72,7 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
         await dialog.getByRole('button', { name: 'Fechar' }).click();
 
         const lines = page.getByRole('region', { name: 'Compras e parcelas da fatura' });
-        await expect(lines.getByRole('row', { name: /Padaria E2E/ })).toContainText('Transação do cartão');
+        await expect(lines.getByRole('row', { name: /Padaria E2E/ })).toContainText('Importada');
         // The installment dated on the purchase lands in this invoice.
         await expect(lines.getByRole('row', { name: /Móveis E2E - Parcela 3\/10/ })).toContainText('15/11/2026');
         expect(await count()).toBe(3);
@@ -84,14 +84,31 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
         await expect(dialog.getByRole('button', { name: 'Nada novo para importar' })).toBeDisabled();
         expect(await count()).toBe(3);
 
-        // On the expenses page they count in December, when the invoice is due, tagged as imported
-        // and paid with the invoice (no "pay" action of their own).
+        // On the expenses page they count in December, when the invoice is due, tagged as imported.
+        // They can be edited and categorized like any expense, but are paid with the invoice
+        // (no "pay" action of their own).
         await page.goto('/expenses?month=2026-12');
         const padaria = page.getByRole('row', { name: /Padaria E2E/ });
         await expect(padaria).toContainText('Importada');
         await expect(padaria).toContainText('10/12/2026');
-        await expect(padaria.getByRole('link', { name: 'Ver fatura' })).toBeVisible();
-        await expect(padaria.getByRole('button')).toHaveCount(0);
+        await padaria.getByRole('button', { name: 'Ações de Padaria E2E' }).click();
+        await expect(page.getByRole('button', { name: 'Editar despesa', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Marcar como paga', exact: true })).toHaveCount(0);
+        await page.getByRole('button', { name: 'Editar despesa', exact: true }).click();
+        const edit = page.getByRole('dialog');
+        await edit.getByLabel('Descrição').fill('Padaria do bairro E2E');
+        await edit.getByRole('button', { name: 'Salvar alterações' }).click();
+        await expect(page.getByRole('row', { name: /Padaria do bairro E2E/ })).toContainText('Importada');
+        // Importing the file again keeps the edit.
+        await page.goto(`/cards/${cardId}/invoices/2026-12`);
+        await expect(async () => {
+            await page.getByRole('button', { name: 'Importar fatura' }).click();
+            await expect(dialog).toBeVisible({ timeout: 1000 });
+        }).toPass();
+        await dialog.getByLabel('Arquivo da fatura (PDF ou CSV)').setInputFiles(upload);
+        await expect(dialog.getByText('0 novo(s) · 3 já importado(s) · 1 ignorado(s)')).toBeVisible();
+        await dialog.getByRole('button', { name: 'Fechar' }).click();
+        await expect(lines.getByRole('row', { name: /Padaria do bairro E2E/ })).toBeVisible();
     } finally {
         await cleanup();
     }

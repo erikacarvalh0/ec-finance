@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteInvoicePayment, recordInvoicePayment } from './payment-service';
 
 const findCard = vi.fn();
-const findPurchases = vi.fn();
 const findExpenses = vi.fn();
 const listPayments = vi.fn();
 const insertPayment = vi.fn();
@@ -10,7 +9,6 @@ const findExisting = vi.fn();
 const removePayments = vi.fn();
 const db = {
     creditCard: { findFirst: findCard },
-    transaction: { findMany: findPurchases },
     expense: { findMany: findExpenses },
     invoicePayment: {
         findMany: listPayments,
@@ -24,15 +22,17 @@ describe('recording manual invoice payments', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         findCard.mockResolvedValue({ id: 'card-a', closingDay: 10, dueDay: 20 });
-        findPurchases.mockResolvedValue([
+        findExpenses.mockResolvedValue([
             {
                 id: 'charge-a',
                 description: 'Groceries',
                 amountInCents: BigInt(10000),
-                occurredAt: new Date('2026-11-08T00:00:00.000Z'),
+                installments: 1,
+                date: new Date('2026-11-08T00:00:00.000Z'),
+                createdAt: new Date('2026-11-08T00:00:00.000Z'),
+                source: 'IMPORTED',
             },
         ]);
-        findExpenses.mockResolvedValue([]);
         listPayments.mockResolvedValue([]);
         findExisting.mockResolvedValue(null);
         insertPayment.mockResolvedValue({

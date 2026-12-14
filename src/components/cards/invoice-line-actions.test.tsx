@@ -17,13 +17,13 @@ describe('invoice line actions', () => {
         const user = userEvent.setup();
         const fetchMock = vi.fn().mockResolvedValue({ ok: true } as Response);
         vi.stubGlobal('fetch', fetchMock);
-        render(<InvoiceLineActions transactionId="transaction-a" description="Netflix" />);
+        render(<InvoiceLineActions expenseId="transaction-a" description="Netflix" />);
 
         await user.click(screen.getByRole('button', { name: 'Ações de Netflix' }));
         await user.click(screen.getByRole('button', { name: 'Marcar como despesa fixa' }));
 
         expect(fetchMock).toHaveBeenCalledWith(
-            '/api/transactions/transaction-a/fixed',
+            '/api/expenses/transaction-a/fixed',
             expect.objectContaining({ method: 'POST', credentials: 'same-origin' }),
         );
         expect(await screen.findByText('Marcada como fixa.')).toBeTruthy();

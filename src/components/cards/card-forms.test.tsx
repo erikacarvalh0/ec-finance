@@ -3,8 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { chooseOption } from '@/test/select';
-import { CardSettingsForm, LinkImportedTransactionForm } from './card-forms';
+import { CardSettingsForm } from './card-forms';
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ refresh: vi.fn() }),
@@ -36,42 +35,6 @@ describe('credit-card controls', () => {
                         closingDay: 10,
                         dueDay: 20,
                     }),
-                }),
-            );
-        });
-    });
-
-    it('sends the exact selected transaction ID for explicit duplicate linking', async () => {
-        const user = userEvent.setup();
-        const fetchMock = vi.fn().mockResolvedValue({ ok: true });
-        vi.stubGlobal('fetch', fetchMock);
-
-        render(
-            <LinkImportedTransactionForm
-                expenseId="expense-a"
-                transactions={[
-                    {
-                        id: 'transaction-a',
-                        description: 'Spotify',
-                        amountInCents: '2990',
-                    },
-                ]}
-            />,
-        );
-
-        await chooseOption(
-            user,
-            screen.getByLabelText('Vincular à compra importada (se for a mesma transação)'),
-            /^Spotify/,
-        );
-        await user.click(screen.getByRole('button', { name: 'Vincular compra' }));
-
-        await waitFor(() => {
-            expect(fetchMock).toHaveBeenCalledWith(
-                '/api/expenses/expense-a/card-link',
-                expect.objectContaining({
-                    method: 'PATCH',
-                    body: JSON.stringify({ transactionId: 'transaction-a' }),
                 }),
             );
         });

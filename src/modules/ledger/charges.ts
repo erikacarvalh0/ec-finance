@@ -6,6 +6,8 @@ export interface ChargeSchedule {
     date: Date | null;
     createdAt: Date;
     endsOn?: Date | null;
+    /** An imported purchase is one real charge: even when fixed, the next month comes in the next invoice. */
+    source?: 'MANUAL' | 'IMPORTED';
 }
 
 export interface Charge {
@@ -41,7 +43,7 @@ export function chargeStart(expense: Pick<ChargeSchedule, 'date' | 'createdAt'>)
 /**
  * The `offset`-th charge of an expense (0 is the first), or null when it has none:
  * an installment plan charges its share for `installments` months, a fixed expense
- * every month, anything else once. Nothing charges after the month of `endsOn`.
+ * registered by hand every month, anything else (an imported purchase too) once. Nothing charges after the month of `endsOn`.
  */
 export function chargeAt(expense: ChargeSchedule, offset: number): Charge | null {
     if (!Number.isInteger(offset) || offset < 0) return null;
@@ -61,6 +63,7 @@ export function chargeAt(expense: ChargeSchedule, offset: number): Charge | null
         };
     }
 
-    if (expense.type !== 'FIXED' && offset > 0) return null;
+    const repeats = expense.type === 'FIXED' && expense.source !== 'IMPORTED';
+    if (!repeats && offset > 0) return null;
     return { amountInCents: expense.amountInCents, installmentNumber: 1, installmentCount: 1, scheduleMonth };
 }

@@ -6,7 +6,7 @@ import { expect, test as base } from '@playwright/test';
 const databaseUrl = 'postgresql://postgres:postgres@127.0.0.1:5432/ec_finance_test?schema=public';
 
 const test = base.extend<{
-    invoice: { cardId: string; expenseId: string; transactionId: string };
+    invoice: { cardId: string };
 }>({
     invoice: async ({ context }, use) => {
         const prisma = new PrismaClient({ datasourceUrl: databaseUrl });
@@ -45,48 +45,26 @@ const test = base.extend<{
                     creditLimitInCents: BigInt(20000),
                 },
             });
-            const transaction = await prisma.transaction.create({
-                data: {
-                    userId,
-                    cardId: card.id,
-                    providerTransactionId: 'purchase',
-                    description: 'Imported purchase on closing day',
-                    amountInCents: BigInt(10000),
-                    occurredAt: new Date('2020-01-10T12:00:00Z'),
-                },
+            // Imported purchases are expenses like any other.
+            const imported = (externalId: string, description: string, cents: number, at: string) => ({
+                userId,
+                cardId: card.id,
+                source: 'IMPORTED' as const,
+                externalId,
+                description,
+                amountInCents: BigInt(cents),
+                paymentMethod: 'CREDIT' as const,
+                type: 'VARIABLE' as const,
+                date: new Date(at),
             });
-            await prisma.transaction.createMany({
+            await prisma.expense.createMany({
                 data: [
-                    {
-                        userId,
-                        cardId: card.id,
-                        providerTransactionId: 'refund',
-                        description: 'Imported refund',
-                        amountInCents: BigInt(-2000),
-                        occurredAt: new Date('2020-01-10T13:00:00Z'),
-                    },
-                    {
-                        userId,
-                        cardId: card.id,
-                        providerTransactionId: 'next-cycle',
-                        description: 'Purchase after closing day',
-                        amountInCents: BigInt(3000),
-                        occurredAt: new Date('2020-01-11T12:00:00Z'),
-                    },
+                    imported('purchase', 'Imported purchase on closing day', 10000, '2020-01-10T12:00:00Z'),
+                    imported('refund', 'Imported refund', -2000, '2020-01-10T13:00:00Z'),
+                    imported('next-cycle', 'Purchase after closing day', 3000, '2020-01-11T12:00:00Z'),
                 ],
             });
-            const expense = await prisma.expense.create({
-                data: {
-                    userId,
-                    cardId: card.id,
-                    description: 'Manual copy of imported purchase',
-                    amountInCents: BigInt(10000),
-                    paymentMethod: 'CREDIT',
-                    type: 'VARIABLE',
-                    date: new Date('2020-01-10T00:00:00Z'),
-                },
-            });
-            await use({ cardId: card.id, expenseId: expense.id, transactionId: transaction.id });
+            await use({ cardId: card.id });
         } finally {
             // These relations restrict card deletion; remove only this test's records.
             await prisma.invoicePayment.deleteMany({ where: { userId } });
@@ -97,10 +75,7 @@ const test = base.extend<{
     },
 });
 
-test('reconciles an imported invoice and restores the limit after partial and full payments', async ({
-    page,
-    invoice,
-}) => {
+test('closes an imported invoice and restores the limit after partial and full payments', async ({ page, invoice }) => {
     test.setTimeout(60000);
     const invoiceUrl = `/cards/${invoice.cardId}/invoices/2020-01`;
     // The invoice summary shows each figure as an indicator card: title + value.
@@ -116,21 +91,12 @@ test('reconciles an imported invoice and restores the limit after partial and fu
     await expect(page.getByText('Status: Aberta', { exact: true })).toBeVisible();
     await page.goto(invoiceUrl);
     await expect(page.getByText('Status: Fechada', { exact: true })).toBeVisible();
-    await expect(balance('180,00')).toBeVisible();
-
-    // Explicit reconciliation, rather than description/amount heuristics, removes the duplicate.
-    const link = await page.request.patch(`/api/expenses/${invoice.expenseId}/card-link`, {
-        data: { transactionId: invoice.transactionId },
-    });
-    expect(link.status()).toBe(200);
-    await page.reload();
     await expect(balance('80,00')).toBeVisible();
     // Invoice composition: each figure is a term/value pair.
     const fact = (term: string) => page.locator('dl > div').filter({ has: page.getByText(term, { exact: true }) });
     await expect(fact('Compras e parcelas').locator('dd')).toHaveText(/^R\$\s100,00$/);
     await expect(fact('Créditos e estornos importados').locator('dd')).toHaveText(/^R\$\s20,00$/);
     await expect(page.getByText('Imported purchase on closing day', { exact: true })).toBeVisible();
-    await expect(page.getByText('Manual copy of imported purchase', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Purchase after closing day', { exact: true })).toHaveCount(0);
 
     await page.goto(`/cards/${invoice.cardId}/invoices/2020-02`);
