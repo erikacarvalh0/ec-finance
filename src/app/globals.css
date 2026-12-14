@@ -1,9 +1,17 @@
 :root {
     /* Semantic colors: name what a color is for, not its value. */
-    --finance-color-primary-strong: #007f82;
-    --finance-color-primary: #008b8e;
-    --finance-color-primary-muted: #198e99;
-    --finance-color-primary-soft: #21949f;
+    /* Teal text and fills: at least 4.5:1 on every surface of the app (white to #e0f0f2). */
+    --finance-color-primary-strong: #00686b;
+    --finance-color-primary: #00777a;
+    --finance-color-primary-hover: #00575a;
+    --finance-color-primary-muted: #00777a;
+    --finance-color-primary-soft: #00777a;
+    --finance-color-neutral-action: #5f6368;
+    --finance-color-danger-action: #b3214a;
+    --finance-color-danger-action-hover: #8f1838;
+    --finance-color-disabled-surface: #e6e8eb;
+    --finance-color-disabled-text: #55595f;
+    --finance-color-disabled-border: #c4c8cc;
     --finance-color-field-line: #50c8d6;
     --finance-color-text-muted: #626b85;
     --finance-color-danger-strong: #bd3847;
@@ -14,7 +22,7 @@
     --finance-color-surface-accent: #f0f7f8;
     --finance-color-page: #f4f7fa;
     --finance-color-surface: #fafbfd;
-    --finance-color-danger: #ff4141;
+    --finance-color-danger: #c62828;
 
     --finance-feedback-success-border: #b2dfd0;
     --finance-feedback-success-surface: #eaf8f5;
@@ -346,7 +354,6 @@ th {
 }
 .finance-ds-button:disabled {
     cursor: not-allowed;
-    opacity: 0.6;
 }
 .finance-ds-button-sm {
     font-size: 0.875rem;

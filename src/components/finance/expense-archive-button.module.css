@@ -38,7 +38,7 @@
         }
 
         & .expense-archive__cancel {
-            background: var(--finance-color-858585);
+            background: var(--finance-color-neutral-action);
             color: var(--finance-color-ffffff);
         }
     }

@@ -40,7 +40,7 @@
 
         &:disabled {
             background: transparent;
-            opacity: 0.4;
+            color: var(--finance-color-disabled-text);
             cursor: not-allowed;
         }
 
