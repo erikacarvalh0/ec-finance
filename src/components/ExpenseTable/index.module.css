@@ -3,6 +3,9 @@
     margin-top: var(--finance-space-24);
     width: 100%;
     container-type: inline-size;
+    /* Nine columns need about 840px: a narrower card scrolls the table sideways
+       instead of squeezing headers into each other (the row menu is portaled, so it is not clipped). */
+    overflow-x: auto;
 
     /* ExpenseTable owns pagination; hide the duplicate ECDS controls. */
     & > :global(.pagination) {
@@ -11,7 +14,7 @@
 
     & table {
         width: 100%;
-        max-width: 100%;
+        min-width: 840px;
         table-layout: fixed;
         border-collapse: collapse;
         & th {
@@ -41,46 +44,54 @@
         & :global(.table__cell) {
             min-width: 0;
         }
+        /* Nine columns: widths add up to 100% and fit each header at the 840px minimum. */
         & th:nth-child(1) {
-            width: 11%;
+            width: 11.5%;
         }
         & th:nth-child(2) {
-            width: 17%;
-        }
-        /* Dates and column names never break mid-word. */
-        & th,
-        & td:nth-child(1) {
-            overflow-wrap: normal;
-        }
-        & td:nth-child(1) {
-            white-space: nowrap;
+            width: 10.5%;
         }
         & th:nth-child(3) {
-            width: 15%;
+            width: 17%;
         }
         & th:nth-child(4) {
-            width: 15%;
+            width: 12%;
         }
         & th:nth-child(5) {
-            width: 9%;
+            width: 11%;
         }
         & th:nth-child(6) {
-            width: 14%;
+            width: 8.5%;
         }
         & th:nth-child(7) {
             width: 10%;
         }
         & th:nth-child(8) {
-            width: 9%;
+            width: 11%;
+        }
+        & th:nth-child(9) {
+            width: 8.5%;
             white-space: nowrap;
             overflow-wrap: normal;
         }
-        & th:nth-child(5),
-        & td:nth-child(5) {
-            text-align: center;
+        /* Dates and column names never break mid-word. */
+        & th,
+        & td:nth-child(1),
+        & td:nth-child(2) {
+            overflow-wrap: normal;
         }
+        & td:nth-child(1),
+        & td:nth-child(2) {
+            white-space: nowrap;
+        }
+        /* Parcelas */
         & th:nth-child(6),
         & td:nth-child(6) {
+            text-align: center;
+        }
+        /* Valor */
+        & th:nth-child(7),
+        & td:nth-child(7) {
             text-align: right;
             font-weight: 600;
             font-variant-numeric: tabular-nums;
@@ -145,15 +156,6 @@
         & th,
         & td {
             padding: 4px 2px;
-        }
-        & th:nth-child(8) {
-            width: 12%;
-        }
-        & th:nth-child(2) {
-            width: 15%;
-        }
-        & th:nth-child(4) {
-            width: 13%;
         }
         & td:last-child button {
             min-width: 0;
