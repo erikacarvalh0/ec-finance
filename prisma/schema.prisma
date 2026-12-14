@@ -21,6 +21,9 @@ model User {
   connections   BankConnection[]
   categories    Category[]
   categoriesInitializedAt DateTime?
+  /// Set when the first-steps checklist is done; the checklist is then hidden for good.
+  onboardedAt   DateTime?
+  onboarding    OnboardingProgress?
   expenses      Expense[]
   incomes       Income[]
   investments   Investment[]
@@ -386,6 +389,18 @@ enum PreferenceTheme {
     LIGHT
     DARK
     SYSTEM
+}
+
+/// First-steps checklist: the pages a new user has opened. The incomes and expenses
+/// steps are read from those lists. Deleted once every step is done.
+model OnboardingProgress {
+    userId           String    @id
+    categoriesSeenAt DateTime?
+    cardsSeenAt      DateTime?
+    overviewSeenAt   DateTime?
+    createdAt        DateTime  @default(now())
+    updatedAt        DateTime  @updatedAt
+    user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model UserPreferences {

@@ -1,0 +1,84 @@
+import { randomUUID } from 'node:crypto';
+import { PrismaClient } from '@prisma/client';
+import { expect, test as base } from '@playwright/test';
+
+// Keep fixture writes on the same disposable database as playwright.config.ts.
+const databaseUrl = 'postgresql://postgres:postgres@127.0.0.1:5432/ec_finance_test?schema=public';
+
+const test = base.extend<{ seed: { prisma: PrismaClient; userId: string } }>({
+    seed: async ({ context }, use) => {
+        const prisma = new PrismaClient({ datasourceUrl: databaseUrl });
+        const userId = randomUUID();
+        const sessionToken = randomUUID();
+
+        try {
+            await prisma.user.create({ data: { id: userId } });
+            await prisma.session.create({ data: { userId, sessionToken, expires: new Date(Date.now() + 3600000) } });
+            await context.addCookies([
+                {
+                    name: 'authjs.session-token',
+                    value: sessionToken,
+                    url: 'http://127.0.0.1:3100',
+                    httpOnly: true,
+                    sameSite: 'Lax',
+                },
+            ]);
+            await use({ prisma, userId });
+        } finally {
+            await prisma.user.deleteMany({ where: { id: userId } });
+            await prisma.$disconnect();
+        }
+    },
+});
+
+test('a new account follows the first steps until the checklist goes away', async ({ page, seed }) => {
+    const summary = (remaining: string) => page.getByText(`Você está a ${remaining} de organizar sua vida financeira`);
+
+    await page.goto('/expenses');
+    await expect(summary('5 passos')).toBeVisible();
+    await summary('5 passos').click();
+    await page.getByRole('link', { name: 'Cadastrar categorias' }).click();
+    await expect(page).toHaveURL(/\/settings/);
+    await expect(summary('4 passos')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Cadastrar cartão' }).click();
+    await expect(page).toHaveURL(/\/cards$/);
+    await expect(summary('3 passos')).toBeVisible();
+
+    // The overview does not count yet: incomes and expenses are still empty.
+    await page.getByRole('link', { name: 'Acompanhar seu saldo' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(summary('3 passos')).toBeVisible();
+
+    await seed.prisma.income.create({
+        data: {
+            userId: seed.userId,
+            description: 'Salário',
+            amountInCents: BigInt(500000),
+            type: 'OTHER',
+            date: new Date(),
+        },
+    });
+    await seed.prisma.expense.create({
+        data: {
+            userId: seed.userId,
+            description: 'Mercado',
+            amountInCents: BigInt(10000),
+            paymentMethod: 'PIX',
+            type: 'VARIABLE',
+            date: new Date(),
+        },
+    });
+    await page.getByRole('link', { name: 'Cadastrar despesas' }).click();
+    await expect(page).toHaveURL(/\/expenses$/);
+    await expect(summary('1 passo')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Acompanhar seu saldo' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByText(/de organizar sua vida financeira/)).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    await expect(page.getByText(/de organizar sua vida financeira/)).toHaveCount(0);
+    expect(await seed.prisma.onboardingProgress.findUnique({ where: { userId: seed.userId } })).toBeNull();
+});

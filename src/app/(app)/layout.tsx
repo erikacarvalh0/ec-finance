@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/layout/app-shell';
 import { requirePageUser } from '@/lib/auth/require-user';
+import { prisma } from '@/lib/prisma';
+import { getOnboarding } from '@/modules/onboarding/progress';
 
 /**
  * Shared shell for the signed-in pages. Living in a layout (instead of each
@@ -12,6 +14,6 @@ import { requirePageUser } from '@/lib/auth/require-user';
  * menu for a moment before the client-side redirect to /sign-in.
  */
 export default async function AppLayout({ children }: { children: ReactNode }) {
-    await requirePageUser();
-    return <AppShell>{children}</AppShell>;
+    const user = await requirePageUser();
+    return <AppShell onboarding={await getOnboarding(prisma, user.id)}>{children}</AppShell>;
 }
