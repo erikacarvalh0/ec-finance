@@ -1,4 +1,4 @@
-import { addMonthsClamped } from '@/modules/forecast/schedule';
+import { addMonthsClamped } from '@/modules/ledger/charges';
 import { ValidationError } from '@/lib/errors';
 import { chargeAt, chargeStart, periodIndex, type Charge, type ChargeSchedule } from '@/modules/ledger/charges';
 import { cycleForPeriod, invoicePeriodFor, type CycledCard, type PastCycle } from './cycles';

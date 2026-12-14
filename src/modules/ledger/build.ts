@@ -1,8 +1,15 @@
 import { cardChargeInPeriod, getInvoiceDueDate } from '@/modules/cards/invoice';
 import { cycleForPeriod, type PastCycle } from '@/modules/cards/cycles';
-import { addMonthsClamped } from '@/modules/forecast/schedule';
 import { incomeOccursIn, repeatsMonthly, type IncomeType } from '@/modules/income/recurrence';
-import { chargeAt, chargeStart, monthFromIndex, monthIndex, periodKey, type ChargeSchedule } from './charges';
+import {
+    chargeAt,
+    chargeStart,
+    monthFromIndex,
+    monthIndex,
+    periodKey,
+    type ChargeSchedule,
+    addMonthsClamped,
+} from './charges';
 
 /**
  * The month ledger: every income and expense of a month, on a cash basis.
@@ -126,6 +133,11 @@ type CycledLedgerCard = { closingDay: number; dueDay: number; cycleHistory?: rea
 
 function validDay(day: number | null): day is number {
     return day !== null && Number.isInteger(day) && day >= 1 && day <= 31;
+}
+
+/** Whether a card has billing days: then its purchases are paid through its invoices, not one by one. */
+export function hasBillingCycle(card: Pick<LedgerCard, 'closingDay' | 'dueDay'> | null | undefined) {
+    return Boolean(card && validDay(card.closingDay) && validDay(card.dueDay));
 }
 
 function cycled(card: LedgerCard | undefined): CycledLedgerCard | null {

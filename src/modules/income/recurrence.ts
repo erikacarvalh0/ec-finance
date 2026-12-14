@@ -13,7 +13,7 @@ const monthIndex = (date: Date) => date.getUTCFullYear() * 12 + date.getUTCMonth
 
 type Occurring = { type: IncomeType; date: Date | null; createdAt: Date; endsOn?: Date | null };
 
-/** Whether the income counts in the month that starts at `month` (the forecast's rule, see forecast/schedule). */
+/** Whether the income counts in the month that starts at `month` (the month ledger's rule). */
 export function incomeOccursIn(income: Occurring, month: Date) {
     const start = income.date ?? income.createdAt;
     const offset = monthIndex(month) - monthIndex(start);

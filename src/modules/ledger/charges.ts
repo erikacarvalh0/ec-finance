@@ -36,6 +36,20 @@ export function periodIndex(period: string): number {
     return year * 12 + month - 1;
 }
 
+/** The same day `offset` months later, clamped to that month's last day (Jan 31 + 1 → Feb 28). */
+export function addMonthsClamped(date: Date, offset: number): Date {
+    if (!Number.isInteger(offset) || Number.isNaN(date.getTime())) {
+        throw new Error('Invalid calendar date');
+    }
+
+    const year = date.getUTCFullYear();
+    const month = date.getUTCMonth();
+    const day = date.getUTCDate();
+    const endOfTarget = new Date(Date.UTC(year, month + offset + 1, 0)).getUTCDate();
+
+    return new Date(Date.UTC(year, month + offset, Math.min(day, endOfTarget)));
+}
+
 export function chargeStart(expense: Pick<ChargeSchedule, 'date' | 'createdAt'>): Date {
     return expense.date ?? expense.createdAt;
 }
