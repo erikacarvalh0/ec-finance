@@ -3,13 +3,18 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import type { OnboardingStep } from '@/modules/onboarding/steps';
+import { visitedPage, type OnboardingStep } from '@/modules/onboarding/steps';
 import styles from './index.module.css';
+
+/** Time on the categories or cards page before that step counts as done. */
+export const ONBOARDING_DWELL_MS = 2000;
 
 /**
  * First-steps checklist above every page of a new account. Each navigation
  * tells the server which page was opened, and the answer is the checklist as
  * it stands; null means every step is done, and the checklist goes away.
+ * Categories and cards are told only after 2s on the page, so passing through
+ * them does not count.
  */
 export function OnboardingChecklist({ initialSteps }: { initialSteps: OnboardingStep[] | null }) {
     const pathname = usePathname() ?? '';
@@ -19,27 +24,18 @@ export function OnboardingChecklist({ initialSteps }: { initialSteps: Onboarding
     useEffect(() => {
         if (!active) return;
         const controller = new AbortController();
-        fetch('/api/onboarding', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ pathname }),
-            signal: controller.signal,
-        })
-            .then((response) => (response.ok ? response.json() : null))
-            .then((body: { steps: OnboardingStep[] | null } | null) => {
-                if (body) setSteps(body.steps);
-            })
-            .catch(() => {
-                // Offline or aborted: keep the checklist as it was.
-            });
-        return () => controller.abort();
+        const page = visitedPage(pathname);
+        const dwell = page === 'categories' || page === 'cards' ? ONBOARDING_DWELL_MS : 0;
+        const timer = setTimeout(() => recordVisit(pathname, controller.signal, setSteps), dwell);
+        return () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
     }, [pathname, active]);
 
     if (!steps) return null;
     const remaining = steps.filter((step) => !step.done).length;
     if (remaining === 0) return null;
-    const othersDone = steps.slice(0, -1).every((step) => step.done);
 
     return (
         <details className={styles.onboarding}>
@@ -60,15 +56,28 @@ export function OnboardingChecklist({ initialSteps }: { initialSteps: Onboarding
                         <span>
                             <Link href={step.href}>{step.label}</Link>
                             {step.done ? <span className="visually-hidden"> (concluída)</span> : null}
-                            {step.id === 'overview' && !step.done && !othersDone ? (
-                                <span className={styles.hint}>
-                                    Conclua as etapas anteriores e depois abra a Visão geral.
-                                </span>
-                            ) : null}
                         </span>
                     </li>
                 ))}
             </ol>
         </details>
     );
+}
+
+/** Tells the server the page was opened; the answer is the checklist as it stands. */
+function recordVisit(pathname: string, signal: AbortSignal, setSteps: (steps: OnboardingStep[] | null) => void) {
+    fetch('/api/onboarding', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pathname }),
+        signal,
+    })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((body: { steps: OnboardingStep[] | null } | null) => {
+            if (body) setSteps(body.steps);
+        })
+        .catch(() => {
+            // Offline or aborted: keep the checklist as it was.
+        });
 }

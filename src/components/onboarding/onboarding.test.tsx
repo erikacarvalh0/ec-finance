@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { buildOnboardingSteps } from '@/modules/onboarding/steps';
-import { OnboardingChecklist } from '.';
+import { ONBOARDING_DWELL_MS, OnboardingChecklist } from '.';
 
 const pathname = vi.hoisted(() => ({ value: '/expenses' }));
 vi.mock('next/navigation', () => ({ usePathname: () => pathname.value }));
@@ -12,6 +12,8 @@ vi.mock('next/navigation', () => ({ usePathname: () => pathname.value }));
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.useRealTimers();
+    pathname.value = '/expenses';
 });
 
 const facts = { categoriesSeen: true, cardsSeen: false, overviewSeen: false, hasIncome: false, hasExpense: false };
@@ -28,7 +30,7 @@ describe('onboarding checklist', () => {
         expect(screen.getByRole('link', { name: 'Cadastrar cartão' }).getAttribute('href')).toBe('/cards');
         expect(screen.getByRole('link', { name: 'Acompanhar seu saldo' }).getAttribute('href')).toBe('/');
         expect(screen.getByText('(concluída)').previousSibling?.textContent).toBe('Cadastrar categorias');
-        expect(screen.getByText('Conclua as etapas anteriores e depois abra a Visão geral.')).toBeTruthy();
+        expect(screen.queryByText(/Conclua as etapas/)).toBeNull();
     });
 
     it('tells the server which page was opened, and goes away when the server says it is done', async () => {
@@ -36,9 +38,11 @@ describe('onboarding checklist', () => {
         vi.stubGlobal('fetch', fetchMock);
         render(<OnboardingChecklist initialSteps={buildOnboardingSteps(facts)} />);
 
-        expect(fetchMock).toHaveBeenCalledWith(
-            '/api/onboarding',
-            expect.objectContaining({ method: 'POST', body: JSON.stringify({ pathname: '/expenses' }) }),
+        await waitFor(() =>
+            expect(fetchMock).toHaveBeenCalledWith(
+                '/api/onboarding',
+                expect.objectContaining({ method: 'POST', body: JSON.stringify({ pathname: '/expenses' }) }),
+            ),
         );
         await waitFor(() => expect(screen.queryByRole('group')).toBeNull());
         expect(screen.queryByText(/de organizar sua vida financeira/)).toBeNull();
@@ -49,6 +53,36 @@ describe('onboarding checklist', () => {
         vi.stubGlobal('fetch', fetchMock);
         const { container } = render(<OnboardingChecklist initialSteps={null} />);
         expect(container.innerHTML).toBe('');
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('counts the categories and cards pages only after 2s there', async () => {
+        vi.useFakeTimers();
+        const fetchMock = respond(buildOnboardingSteps(facts));
+        vi.stubGlobal('fetch', fetchMock);
+        pathname.value = '/cards';
+        const { unmount } = render(<OnboardingChecklist initialSteps={buildOnboardingSteps(facts)} />);
+
+        await act(() => vi.advanceTimersByTimeAsync(ONBOARDING_DWELL_MS - 1));
+        expect(fetchMock).not.toHaveBeenCalled();
+        await act(() => vi.advanceTimersByTimeAsync(1));
+        expect(fetchMock).toHaveBeenCalledWith(
+            '/api/onboarding',
+            expect.objectContaining({ body: JSON.stringify({ pathname: '/cards' }) }),
+        );
+        unmount();
+    });
+
+    it('does not count the page when the user leaves before 2s', async () => {
+        vi.useFakeTimers();
+        const fetchMock = respond(buildOnboardingSteps(facts));
+        vi.stubGlobal('fetch', fetchMock);
+        pathname.value = '/settings';
+        const { unmount } = render(<OnboardingChecklist initialSteps={buildOnboardingSteps(facts)} />);
+
+        await act(() => vi.advanceTimersByTimeAsync(1000));
+        unmount();
+        await vi.advanceTimersByTimeAsync(ONBOARDING_DWELL_MS);
         expect(fetchMock).not.toHaveBeenCalled();
     });
 });

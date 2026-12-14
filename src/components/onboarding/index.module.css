@@ -92,12 +92,6 @@
     text-decoration: line-through;
 }
 
-.hint {
-    display: block;
-    color: var(--finance-color-text-muted);
-    font-size: var(--finance-font-14);
-}
-
 /* Pages laid out edge to edge (overview, settings) have no side padding of their own. */
 :global(main:has(> [data-full-bleed])) > .onboarding {
     margin: var(--finance-space-24) var(--finance-space-40) 0;
