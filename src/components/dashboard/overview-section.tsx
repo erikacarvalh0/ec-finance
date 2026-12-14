@@ -4,22 +4,20 @@ import {
     loadFixedExpenses,
     loadIndicators,
     loadRecentMonths,
-    loadRecordedMonth,
+    loadLedgerMonth,
     type DashboardScope,
 } from '@/modules/dashboard/queries';
 import { getOverdueExpenseTotals } from '@/modules/forecast/overdue';
-import { summarizeDashboardRecordedCashflow } from '@/modules/reports/dashboard-cashflow';
 import { currentMonthStart } from '@/lib/local-date';
 
 export async function OverviewSection({ userId, year, month }: DashboardScope) {
     const now = new Date();
     const thisMonth = currentMonthStart(now);
-    const [recordedMonths, fixed, recentMonths] = await Promise.all([
-        loadRecordedMonth(userId, year, month),
+    const [ledger, fixed, recentMonths] = await Promise.all([
+        loadLedgerMonth(userId, year, month),
         loadFixedExpenses(userId, year, month),
         loadRecentMonths(userId, thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() + 1),
     ]);
-    const recorded = summarizeDashboardRecordedCashflow(recordedMonths);
     const overdue = getOverdueExpenseTotals(
         recentMonths.flatMap((item) => item.expenses),
         now,
@@ -27,7 +25,7 @@ export async function OverviewSection({ userId, year, month }: DashboardScope) {
 
     return (
         <FinancialOverview
-            balance={Number(recorded.netInCents)}
+            balance={Number(ledger.balanceInCents)}
             fixed={Number(fixed.totalInCents)}
             overdue={Number(overdue.totalInCents)}
         />

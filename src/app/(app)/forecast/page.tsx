@@ -43,7 +43,12 @@ export default async function ForecastPage() {
                         received: month.settledIncomeInCents.toString(),
                         pendingIncome: month.pendingIncomeInCents.toString(),
                         expenses: month.expenses.map((item) => ({
+                            key: item.key,
                             sourceId: item.sourceId,
+                            invoice: item.invoice && {
+                                href: `/cards/${encodeURIComponent(item.invoice.cardId)}/invoices/${item.invoice.period}`,
+                                paid: item.status === 'SETTLED',
+                            },
                             description:
                                 item.description +
                                 (item.installmentCount > 1
@@ -54,6 +59,7 @@ export default async function ForecastPage() {
                             overdue: isOccurrenceOverdue(item.status, item.dueDate, today),
                         })),
                         incomes: month.incomes.map((item) => ({
+                            key: item.key,
                             sourceId: item.sourceId,
                             description: item.description,
                             planned: item.amountInCents.toString(),

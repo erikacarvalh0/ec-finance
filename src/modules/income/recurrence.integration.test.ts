@@ -5,7 +5,8 @@ import { getPagedIncomeHistory } from './paged-history';
 import { getIncomeSummary } from './summary';
 import { getIncomeCharts } from './charts';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
-import { getFinancialIndicators } from '@/modules/reports/financial-indicators';
+import { summarizeLedgerIndicators } from '@/modules/reports/financial-indicators';
+import { getUserLedger } from '@/modules/ledger/repository';
 
 if (!(process.env.DATABASE_URL ?? '').includes('ec_finance_test')) {
     throw new Error('Income recurrence integration tests require ec_finance_test.');
@@ -77,7 +78,8 @@ describe('PostgreSQL repeating incomes across months', () => {
         const report = await getUserMonthlyCashflowReport(prisma, userId, day('2026-09-01'), 4);
         expect(report.map((month) => Number(month.incomeInCents))).toEqual([30000, 537000, 530000, 502000]);
 
-        const indicators = await getFinancialIndicators(prisma, userId, day('2026-12-01'));
+        const [december] = await getUserLedger(prisma, userId, day('2026-12-01'), 1);
+        const indicators = summarizeLedgerIndicators(december, []);
         expect(indicators.income?.total).toBe(502000);
     });
 });

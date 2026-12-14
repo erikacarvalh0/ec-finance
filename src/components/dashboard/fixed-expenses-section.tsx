@@ -5,12 +5,10 @@ import dashboardStyles from '@/components/DashboardLayout/index.module.css';
 import overviewStyles from '@/components/dashboard/overview-details.module.css';
 import { formatCurrency } from '@/lib/money';
 import { loadFixedExpenses, periodKey, type DashboardScope } from '@/modules/dashboard/queries';
-import { previewFixedExpenses } from '@/modules/finance/dashboard-previews';
 import { EmptyState } from '@/components/empty-state';
 
 export async function FixedExpensesSection({ userId, year, month }: DashboardScope) {
-    const fixed = await loadFixedExpenses(userId, year, month);
-    const fixedPreview = previewFixedExpenses(fixed);
+    const fixedPreview = await loadFixedExpenses(userId, year, month);
     const monthKey = periodKey(year, month);
 
     return (
@@ -38,7 +36,7 @@ export async function FixedExpensesSection({ userId, year, month }: DashboardSco
                     <div className={overviewStyles['preview__summary']}>
                         <div>
                             <small>Total registrado no mês</small>
-                            <strong>{formatCurrency(fixed.totalInCents)}</strong>
+                            <strong>{formatCurrency(fixedPreview.totalInCents)}</strong>
                         </div>
                         <small>
                             {fixedPreview.count} {fixedPreview.count === 1 ? 'despesa' : 'despesas'}

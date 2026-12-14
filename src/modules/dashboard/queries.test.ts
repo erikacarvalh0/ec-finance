@@ -1,17 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const forecast = vi.fn(async () => []);
-const fixed = vi.fn(async () => ({ totalInCents: BigInt(0) }));
+const ledger = vi.fn(async () => [{ expenses: [], incomes: [] }]);
 const budget = vi.fn(async () => ({ categories: [] }));
 
-vi.mock('@/lib/prisma', () => ({ prisma: { tag: 'prisma' } }));
+vi.mock('@/lib/prisma', () => ({ prisma: { tag: 'prisma', creditCard: { findMany: vi.fn(async () => []) } } }));
 vi.mock('@/modules/forecast/repository', () => ({ getUserCashflowForecast: forecast }));
-vi.mock('@/modules/finance/monthly', () => ({ getMonthlyFixedExpenses: fixed }));
+vi.mock('@/modules/ledger/repository', () => ({ getUserLedger: ledger }));
 vi.mock('@/modules/budgets/service', () => ({ getCategoryBudgetReport: budget }));
 vi.mock('@/modules/categories/management', () => ({ listManagedCategories: vi.fn() }));
-vi.mock('@/modules/finance/dashboard-previews', () => ({ getDashboardCardPurchases: vi.fn() }));
-vi.mock('@/modules/reports/financial-indicators', () => ({ getFinancialIndicators: vi.fn() }));
-vi.mock('@/modules/reports/monthly', () => ({ getUserMonthlyCashflowReport: vi.fn() }));
 
 const queries = await import('./queries');
 
@@ -26,18 +23,33 @@ describe('dashboard queries', () => {
 
     it('loads a 6-month forecast starting at the selected month', async () => {
         await queries.loadForecast('user-a', 2026, 11);
-        expect(forecast).toHaveBeenCalledWith({ tag: 'prisma' }, 'user-a', new Date('2026-11-01T00:00:00Z'), 6);
+        expect(forecast).toHaveBeenCalledWith(
+            expect.objectContaining({ tag: 'prisma' }),
+            'user-a',
+            new Date('2026-11-01T00:00:00Z'),
+            6,
+        );
     });
 
     it('loads the 7 months up to today for overdue totals, across year boundaries', async () => {
         await queries.loadRecentMonths('user-a', 2026, 3);
-        expect(forecast).toHaveBeenCalledWith({ tag: 'prisma' }, 'user-a', new Date('2025-09-01T00:00:00Z'), 7);
+        expect(forecast).toHaveBeenCalledWith(
+            expect.objectContaining({ tag: 'prisma' }),
+            'user-a',
+            new Date('2025-09-01T00:00:00Z'),
+            7,
+        );
     });
 
-    it('passes the period key to the budget report and year/month to fixed expenses', async () => {
+    it('passes the period key to the budget report and builds fixed expenses from the month ledger', async () => {
         await queries.loadBudgetReport('user-a', 2026, 4);
-        await queries.loadFixedExpenses('user-a', 2026, 4);
-        expect(budget).toHaveBeenCalledWith({ tag: 'prisma' }, 'user-a', '2026-04');
-        expect(fixed).toHaveBeenCalledWith({ tag: 'prisma' }, 'user-a', 2026, 4);
+        expect(await queries.loadFixedExpenses('user-a', 2026, 4)).toMatchObject({ count: 0 });
+        expect(budget).toHaveBeenCalledWith(expect.objectContaining({ tag: 'prisma' }), 'user-a', '2026-04');
+        expect(ledger).toHaveBeenCalledWith(
+            expect.objectContaining({ tag: 'prisma' }),
+            'user-a',
+            new Date('2026-04-01T00:00:00Z'),
+            1,
+        );
     });
 });

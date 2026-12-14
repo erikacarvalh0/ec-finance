@@ -1,37 +1,90 @@
-import { expect, it } from 'vitest';
-import { mapExpenseTableRows } from './table-history';
+import { describe, expect, it } from 'vitest';
+import { fakeLedgerDatabase } from '@/modules/ledger/testing';
+import { listExpenseTableRecords, mapExpenseTableRow } from './table-history';
 
-const expense = {
-    id: 'a',
-    description: 'Compra',
+const d = (value: string) => new Date(value + 'T00:00:00.000Z');
+const manual = (id: string, overrides: Record<string, unknown> = {}) => ({
+    id,
+    description: 'Mercado ' + id,
     amountInCents: BigInt(1000),
-    date: new Date('2026-09-30T00:00:00Z'),
-    createdAt: new Date('2026-09-30T00:00:00Z'),
-    installments: 3,
-    type: 'VARIABLE' as const,
-    paymentMethod: 'CREDIT',
-    occurrences: [],
-};
-it('maps the actual due installment and implicit status', () => {
-    expect(mapExpenseTableRows(expense, '2026-11', 'PENDING', 'Mercado')[0]).toMatchObject({
-        id: 'a:2026-11',
-        installments: '3/3',
-        date: '30/11/2026',
-        status: 'Pendente',
-    });
-    expect(mapExpenseTableRows(expense, '2026-12', undefined, '')).toEqual([]);
+    paymentMethod: 'PIX',
+    type: 'VARIABLE',
+    date: d('2026-11-10'),
+    createdAt: d('2026-11-10'),
+    installments: 1,
+    endsOn: null,
+    cardId: null,
+    categoryId: null,
+    linkedTransactionId: null,
+    ...overrides,
 });
-it('uses settled amount and filters by selected occurrence status', () => {
-    const paid = {
-        ...expense,
-        occurrences: [
+
+function database() {
+    const db = fakeLedgerDatabase({
+        creditCard: [{ id: 'c1', closingDay: 5, dueDay: 15 }],
+        expense: [manual('pix'), manual('card', { paymentMethod: 'CREDIT', cardId: 'c1', date: d('2026-10-20') })],
+        transaction: [
             {
-                dueMonth: new Date('2026-11-01T00:00:00Z'),
-                status: 'SETTLED' as const,
-                actualAmountInCents: BigInt(400),
+                id: 't1',
+                description: 'FARMACIA',
+                amountInCents: BigInt(2500),
+                occurredAt: d('2026-10-21'),
+                cardId: 'c1',
+                categoryId: 'health',
+                isFixed: false,
             },
         ],
-    };
-    expect(mapExpenseTableRows(paid, '2026-11', 'PENDING', '')).toEqual([]);
-    expect(mapExpenseTableRows(paid, '2026-11', 'SETTLED', '')[0].amount).toContain('4,00');
+    });
+    return db;
+}
+
+describe('expense history table', () => {
+    it('lists the month’s ledger entries, imported card purchases included', async () => {
+        const db = database();
+        // The manual records are loaded for their actions (the same fake findMany returns them).
+        const records = await listExpenseTableRecords(db, 'owner', { month: '2026-11' });
+        expect(records.map((record) => record.entry.key).sort()).toEqual([
+            'expense:card:2026-11',
+            'expense:pix:2026-11',
+            'transaction:t1',
+        ]);
+        expect(records.find((record) => record.entry.source === 'IMPORTED')?.expense).toBeNull();
+    });
+
+    it('applies the page filters to every entry', async () => {
+        const db = database();
+        const credit = await listExpenseTableRecords(db, 'owner', { month: '2026-11', paymentMethod: 'CREDIT' });
+        expect(credit).toHaveLength(2);
+        const searched = await listExpenseTableRecords(db, 'owner', { month: '2026-11', search: 'farm' });
+        expect(searched.map((record) => record.entry.sourceId)).toEqual(['t1']);
+        const narrowed = await listExpenseTableRecords(db, 'owner', { month: '2026-11' }, { ids: ['pix'] });
+        expect(narrowed.map((record) => record.entry.sourceId)).toEqual(['pix']);
+    });
+
+    it('formats a row, with the settled amount once paid', () => {
+        const row = mapExpenseTableRow(
+            {
+                key: 'expense:e1:2026-11',
+                sourceId: 'e1',
+                description: 'Curso',
+                amountInCents: BigInt(500),
+                effectiveAmountInCents: BigInt(400),
+                status: 'SETTLED',
+                dueDate: d('2026-11-15'),
+                categoryId: null,
+                source: 'MANUAL',
+                paymentMethod: 'PIX',
+                fixed: false,
+                installmentNumber: 2,
+                installmentCount: 3,
+                cardId: null,
+                invoice: null,
+                occurrenceMonth: '2026-11',
+            },
+            '2026-11',
+            'Educação',
+        );
+        expect(row).toMatchObject({ date: '15/11/2026', installments: '2/3', status: 'Paga', category: 'Educação' });
+        expect(row.amount).toContain('4,00');
+    });
 });

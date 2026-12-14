@@ -64,7 +64,7 @@ describe('PostgreSQL expense table for one month', () => {
 
     it('lists exactly the expenses with an occurrence in the month', async () => {
         const rows = await listExpenseTableRecords(prisma, userId, { month: '2026-11' });
-        expect(rows.map((row) => row.description).sort()).toEqual([
+        expect(rows.map((row) => row.entry.description).sort()).toEqual([
             'fixed active',
             'fixed ending in month',
             'installments reaching month',
@@ -73,20 +73,24 @@ describe('PostgreSQL expense table for one month', () => {
         ]);
     });
 
-    it('does not load one-off expenses from earlier months', async () => {
-        let fetched = 0;
-        const counting = {
-            expense: {
-                findMany: async (args: Parameters<typeof prisma.expense.findMany>[0]) => {
-                    const result = await prisma.expense.findMany(args);
-                    fetched = result.length;
-                    return result;
-                },
+    it('does not load one-off expenses from long before the month', async () => {
+        const fetched: number[] = [];
+        const counting = new Proxy(prisma, {
+            get(target, property) {
+                if (property !== 'expense') return Reflect.get(target, property);
+                return {
+                    findMany: async (args: Parameters<typeof prisma.expense.findMany>[0]) => {
+                        const result = await prisma.expense.findMany(args);
+                        fetched.push(result.length);
+                        return result;
+                    },
+                };
             },
-        } as unknown as Pick<PrismaClient, 'expense'>;
+        });
         await listExpenseTableRecords(counting, userId, { month: '2026-11' });
-        // The 5 listed plus "installments over", whose plan ended in October:
-        // installment plans are only narrowed by the in-memory schedule.
-        expect(fetched).toBe(6);
+        // The ledger query: the 5 listed, "installments over" (plans are narrowed in memory), and what
+        // ended or happened in the 3 months before (a card purchase can be due up to two months later):
+        // the two October one-offs and "fixed ended before". Nothing older.
+        expect(fetched[0]).toBe(9);
     });
 });

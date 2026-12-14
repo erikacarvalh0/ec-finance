@@ -46,7 +46,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     const average = (monthlyReport.reduce((sum, item) => sum + item.expenseInCents, BigInt(0)) + BigInt(3)) / BigInt(6);
     const variation = previous === BigInt(0) ? null : Number(total - previous) / Number(previous);
 
-    const rows = buildExpenseRows(history, { month: selectedMonth, status, archived, cards, transactions, categories });
+    const rows = buildExpenseRows(history, { month: selectedMonth, archived, cards, transactions, categories });
 
     return (
         <>
@@ -92,11 +92,24 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                             <details className={styles['expenses-page__bulk']}>
                                 <summary>Reclassificar várias despesas</summary>
                                 <BulkCategoryForm
-                                    rows={history.map(({ id, description, categoryId }) => ({
-                                        id,
-                                        description,
-                                        categoryId,
-                                    }))}
+                                    rows={[
+                                        ...new Map(
+                                            history.flatMap(({ expense }) =>
+                                                expense
+                                                    ? [
+                                                          [
+                                                              expense.id,
+                                                              {
+                                                                  id: expense.id,
+                                                                  description: expense.description,
+                                                                  categoryId: expense.categoryId,
+                                                              },
+                                                          ] as const,
+                                                      ]
+                                                    : [],
+                                            ),
+                                        ).values(),
+                                    ]}
                                     categories={categories}
                                 />
                             </details>

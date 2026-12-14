@@ -101,6 +101,29 @@ describe('credit-card invoice calendar', () => {
         expect(invoice.totalInCents).toBe(BigInt(5000));
     });
 
+    it('charges a fixed card expense on every invoice until it ends', () => {
+        const streaming = {
+            id: 'expense-fixed',
+            description: 'Streaming',
+            amountInCents: BigInt(5000),
+            installments: 1,
+            type: 'FIXED' as const,
+            endsOn: new Date('2027-01-31T00:00:00.000Z'),
+            date: new Date('2026-10-01T00:00:00.000Z'),
+            createdAt: new Date('2026-10-01T00:00:00.000Z'),
+            linkedTransactionId: null,
+        };
+        const total = (period: string) => buildCardInvoice(card, period, [], [streaming]).totalInCents;
+
+        expect(['2026-10', '2026-11', '2026-12', '2027-01', '2027-02'].map(total)).toEqual([
+            BigInt(5000),
+            BigInt(5000),
+            BigInt(5000),
+            BigInt(5000),
+            BigInt(0),
+        ]);
+    });
+
     it('rejects unconfigured cards and invalid billing periods', () => {
         expect(() => buildCardInvoice({ ...card, closingDay: null }, '2026-11', [], [])).toThrow(
             'Card billing cycle is not configured',
