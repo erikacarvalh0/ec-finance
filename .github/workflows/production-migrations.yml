@@ -116,8 +116,9 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
-          output="$(npx prisma migrate status 2>&1)"
-          code=$?
+          # GitHub runs bash with -e: an assignment from a failing command would
+          # end the step right here, before the output is printed. `if` keeps it.
+          if output="$(npx prisma migrate status 2>&1)"; then code=0; else code=$?; fi
           echo "$output"
           # `migrate status` exits 1 when migrations are pending. That is the
           # answer this step reports, not a failure; any other error still fails.
