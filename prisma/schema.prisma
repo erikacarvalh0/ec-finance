@@ -30,6 +30,7 @@ model User {
   expenseOccurrences ExpenseOccurrence[]
   incomeOccurrences  IncomeOccurrence[]
   invoicePayments    InvoicePayment[]
+  cardCycles         CreditCardCycle[]
   categoryBudgets    CategoryBudget[]
   financialGoals     FinancialGoal[]
   financialGoalMovements FinancialGoalMovement[]
@@ -99,6 +100,7 @@ model CreditCard {
   archivedAt        DateTime?
   expenses          Expense[]
   invoicePayments   InvoicePayment[]
+  cycleHistory      CreditCardCycle[]
 
   @@unique([connectionId, externalAccountId])
   @@unique([id, userId])
@@ -313,6 +315,23 @@ model InvoicePayment {
 
     @@unique([userId, cardId, idempotencyKey])
     @@index([userId, cardId, period])
+}
+
+/// A card's earlier billing cycle: invoices up to `untilPeriod` (YYYY-MM) close on `closingDay` and are due on
+/// `dueDay`. The card's own closingDay/dueDay apply after the last one (see cards/cycles.ts).
+model CreditCardCycle {
+  id          String     @id @default(cuid())
+  userId      String
+  cardId      String
+  untilPeriod String
+  closingDay  Int
+  dueDay      Int
+  createdAt   DateTime   @default(now())
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card        CreditCard @relation(fields: [cardId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@unique([cardId, untilPeriod])
+  @@index([userId, cardId])
 }
 
 model CategoryBudget {

@@ -53,7 +53,12 @@ describe('recording manual invoice payments', () => {
 
         expect(findCard).toHaveBeenCalledWith({
             where: { id: 'card-a', userId: 'owner-a' },
-            select: { id: true, closingDay: true, dueDay: true },
+            select: {
+                id: true,
+                closingDay: true,
+                dueDay: true,
+                cycleHistory: { select: { untilPeriod: true, closingDay: true, dueDay: true } },
+            },
         });
         expect(insertPayment).toHaveBeenCalledWith({
             data: expect.objectContaining({

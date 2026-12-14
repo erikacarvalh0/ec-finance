@@ -77,7 +77,7 @@ export async function getInvoicePaymentSummary(
     return {
         invoice,
         payments,
-        summary: summarizeInvoicePayments(invoice, payments, now, invoiceClosingDate(period, card.closingDay)),
+        summary: summarizeInvoicePayments(invoice, payments, now, invoiceClosingDate(period, invoice.closingDay)),
     };
 }
 

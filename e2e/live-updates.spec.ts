@@ -13,7 +13,8 @@ function trackRequests(page: Page) {
             method: request.method(),
             url: url.pathname,
             action: 'next-action' in headers,
-            rsc: headers.rsc === '1' && !('next-action' in headers),
+            // Menu links prefetch their pages when the browser is idle: not a refresh of this one.
+            rsc: headers.rsc === '1' && !('next-action' in headers) && !('next-router-prefetch' in headers),
         });
     });
     return seen;

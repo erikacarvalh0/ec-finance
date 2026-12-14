@@ -246,8 +246,35 @@ function validateLimit(value: string) {
     if (cents === null || cents <= BigInt(0)) return 'Informe um limite maior que zero.';
 }
 
+const monthLabel = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** The invoice open today for a card that closes on `closingDay` (the month it closes in, see cards/invoice). */
+function openInvoicePeriod(closingDay: number, today = new Date()) {
+    const year = today.getFullYear(),
+        month = today.getMonth();
+    const closing = Math.min(closingDay, new Date(Date.UTC(year, month + 1, 0)).getUTCDate());
+    return new Date(Date.UTC(year, today.getDate() > closing ? month + 1 : month, 1));
+}
+
+/** Invoices a new cycle can start from: a year back (the bank may have changed it already) to a year ahead. */
+function invoiceOptions(closingDay: number) {
+    const open = openInvoicePeriod(closingDay);
+    return Array.from({ length: 25 }, (_, index) => {
+        const date = new Date(Date.UTC(open.getUTCFullYear(), open.getUTCMonth() - 12 + index, 1));
+        const value = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
+        const label = monthLabel.format(date);
+        return { value, label: index === 12 ? `${label} (fatura aberta)` : label };
+    });
+}
+
 function CardDialog({ card, close }: { card?: Card; close: () => void }) {
     const dirty = useRef(false);
+    // Editing the days of a card that has them: they apply from an invoice on (earlier ones keep theirs).
+    const [days, setDays] = useState({ closing: String(card?.closingDay ?? ''), due: String(card?.dueDay ?? '') });
+    const cycleChanged =
+        !!card?.closingDay &&
+        !!card.dueDay &&
+        (days.closing !== String(card.closingDay) || days.due !== String(card.dueDay));
     const saving = useRef(false);
     const [busy, setBusy] = useState(false),
         [error, setError] = useState('');
@@ -272,6 +299,7 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
                     closingDay: Number(text('closingDay')),
                     dueDay: Number(text('dueDay')),
                     creditLimitInCents: limit ? (parseReaisToCents(limit)?.toString() ?? null) : null,
+                    ...(cycleChanged && text('effectiveFrom') ? { effectiveFrom: text('effectiveFrom') } : {}),
                 }),
             });
             if (!res.ok) {
@@ -333,8 +361,9 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
                         defaultValue={card?.closingDay ? String(card.closingDay) : undefined}
                         placeholder="Selecione"
                         isRequired
-                        onValueChange={() => {
+                        onValueChange={(value) => {
                             dirty.current = true;
+                            setDays((current) => ({ ...current, closing: value }));
                         }}
                     />
                     <DsSelect
@@ -344,10 +373,31 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
                         defaultValue={card?.dueDay ? String(card.dueDay) : undefined}
                         placeholder="Selecione"
                         isRequired
-                        onValueChange={() => {
+                        onValueChange={(value) => {
                             dirty.current = true;
+                            setDays((current) => ({ ...current, due: value }));
                         }}
                     />
+                    {cycleChanged && card?.closingDay ? (
+                        <DsSelect
+                            name="effectiveFrom"
+                            label="Novas datas valem a partir da fatura de"
+                            options={invoiceOptions(card.closingDay)}
+                            defaultValue={invoiceOptions(card.closingDay)[12].value}
+                            isRequired
+                            customClass={kit.wide}
+                        />
+                    ) : (
+                        <></>
+                    )}
+                    {cycleChanged ? (
+                        <p className={[kit.hint, kit.wide].join(' ')}>
+                            As faturas anteriores continuam com o fechamento e o vencimento de antes. Compras feitas
+                            depois do último fechamento antigo entram nesta fatura.
+                        </p>
+                    ) : (
+                        <></>
+                    )}
                     <MoneyInput
                         name="limit"
                         label="Limite informado"

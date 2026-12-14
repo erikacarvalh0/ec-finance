@@ -93,7 +93,13 @@ export async function getCategoryBudgetReport(database: BudgetDatabase, userId: 
                 createdAt: true,
                 endsOn: true,
                 paymentMethod: true,
-                card: { select: { closingDay: true, dueDay: true } },
+                card: {
+                    select: {
+                        closingDay: true,
+                        dueDay: true,
+                        cycleHistory: { select: { untilPeriod: true, closingDay: true, dueDay: true } },
+                    },
+                },
             },
         }),
         database.transaction.findMany({
