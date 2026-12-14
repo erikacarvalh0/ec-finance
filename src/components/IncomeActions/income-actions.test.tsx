@@ -9,6 +9,9 @@ import { IncomeActions } from '.';
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 vi.mock('@/components/finance/income-form', () => ({ IncomeForm: () => <p>record-edit-form</p> }));
+vi.mock('@/components/finance/income-settle-form', () => ({
+    IncomeSettleForm: () => <p>settle-form</p>,
+}));
 vi.mock('@/components/finance/end-recurrence-form', () => ({
     EndRecurrenceForm: ({ currentDate }: { currentDate: string }) => <p>end-recurrence {currentDate}</p>,
 }));
@@ -64,6 +67,12 @@ describe('IncomeActions', () => {
         await user.click(screen.getByRole('button', { name: 'Ações de Salário' }));
         expect(screen.getByRole('button', { name: 'Editar entrada' })).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Encerrar recorrência' })).toBeNull();
+    });
+
+    it('records what was received in a month', async () => {
+        await setup().choose('Registrar recebimento');
+        expect(screen.getByRole('dialog', { name: 'Registrar recebimento: Salário' })).toBeTruthy();
+        expect(screen.getByText('settle-form')).toBeTruthy();
     });
 
     it('opens the edit and end-recurrence dialogs', async () => {

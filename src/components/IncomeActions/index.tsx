@@ -6,13 +6,14 @@ import { useRouter } from 'next/navigation';
 import { refreshServerData } from '@/components/server-render/watchdog';
 import { IncomeForm, type IncomeRecord } from '@/components/finance/income-form';
 import { EndRecurrenceForm } from '@/components/finance/end-recurrence-form';
+import { IncomeSettleForm } from '@/components/finance/income-settle-form';
 import { Button } from '@/components/ecds-v1/compat';
 import styles from './index.module.css';
 import { useUpdateLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 
 type Record = IncomeRecord;
-type Action = 'edit' | 'archive' | 'end';
+type Action = 'settle' | 'edit' | 'archive' | 'end';
 export function IncomeActions({
     record,
     categories,
@@ -70,6 +71,7 @@ export function IncomeActions({
                     handlers={{
                         ...(!archived
                             ? {
+                                  settle: () => setAction('settle'),
                                   edit: () => setAction('edit'),
                                   archive: () => setAction('archive'),
                                   ...(record.type !== 'OTHER' ? { end: () => setAction('end') } : {}),
@@ -88,11 +90,13 @@ export function IncomeActions({
                     title={
                         action === 'edit'
                             ? 'Editar entrada'
-                            : action === 'end'
-                              ? 'Encerrar recorrência'
-                              : archived
-                                ? 'Restaurar entrada?'
-                                : `Deseja arquivar ${record.description || 'entrada'}?`
+                            : action === 'settle'
+                              ? `Registrar recebimento: ${record.description || 'entrada'}`
+                              : action === 'end'
+                                ? 'Encerrar recorrência'
+                                : archived
+                                  ? 'Restaurar entrada?'
+                                  : `Deseja arquivar ${record.description || 'entrada'}?`
                     }
                     icon={
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -102,6 +106,7 @@ export function IncomeActions({
                     }
                 >
                     {action === 'edit' && <IncomeForm record={record} categories={categories} onSuccess={close} />}
+                    {action === 'settle' && <IncomeSettleForm record={record} onSuccess={close} />}
                     {action === 'end' && <EndRecurrenceForm kind="income" id={record.id} currentDate={record.endsOn} />}
                     {action === 'archive' && (
                         <>
