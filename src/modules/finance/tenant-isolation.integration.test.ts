@@ -12,7 +12,7 @@ import { endOwnedRecurrence } from '@/modules/finance/end-recurrence';
 import { updateOwnedExpense } from '@/modules/finance/edit-record';
 import { getUserCashflowForecast } from '@/modules/forecast/repository';
 import { getUserCardInvoice, createManualCard } from '@/modules/cards/service';
-import { markImportedExpenseFixed } from '@/modules/expenses/fixed';
+import { setImportedExpenseFixed } from '@/modules/expenses/fixed';
 import { importCardTransactions } from '@/modules/transactions/import';
 
 const databaseUrl = process.env.DATABASE_URL ?? '';
@@ -218,8 +218,8 @@ describe('PostgreSQL tenant isolation', () => {
         const purchase = await prisma.expense.findFirstOrThrow({
             where: { userId: ownerId, externalId: `owner-1-${runId}` },
         });
-        await expect(markImportedExpenseFixed(prisma, otherUserId, purchase.id)).rejects.toThrow();
-        await markImportedExpenseFixed(prisma, ownerId, purchase.id);
+        await expect(setImportedExpenseFixed(prisma, otherUserId, purchase.id, true)).rejects.toThrow();
+        await setImportedExpenseFixed(prisma, ownerId, purchase.id, true);
         await importCardTransactions(prisma, ownerId, ownerCardId, [
             {
                 providerTransactionId: `owner-1-${runId}`,

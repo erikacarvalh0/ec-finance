@@ -122,4 +122,10 @@ test('marks an imported card purchase as a fixed expense from the invoice', asyn
     await expect(row.getByRole('cell', { name: 'Sim', exact: true })).toBeVisible();
     const netflix = await seed.prisma.expense.findUniqueOrThrow({ where: { id: seed.importedId } });
     expect(netflix.type).toBe('FIXED');
+
+    // And back: the same menu takes the mark off.
+    await row.getByRole('button', { name: 'Ações de Netflix' }).click();
+    await page.getByRole('button', { name: 'Desmarcar como fixa' }).click();
+    await expect(row.getByRole('cell', { name: 'Não', exact: true })).toBeVisible();
+    expect((await seed.prisma.expense.findUniqueOrThrow({ where: { id: seed.importedId } })).type).toBe('VARIABLE');
 });

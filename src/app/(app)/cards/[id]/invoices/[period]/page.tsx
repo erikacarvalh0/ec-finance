@@ -163,8 +163,12 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                                 <td>{line.source === 'MANUAL' ? 'Manual' : 'Importada'}</td>
                                 <td>{line.fixed ? 'Sim' : 'Não'}</td>
                                 <td>
-                                    {line.source === 'IMPORTED' && !line.fixed ? (
-                                        <InvoiceLineActions expenseId={line.expenseId} description={line.description} />
+                                    {line.source === 'IMPORTED' ? (
+                                        <InvoiceLineActions
+                                            expenseId={line.expenseId}
+                                            description={line.description}
+                                            fixed={line.fixed}
+                                        />
                                     ) : (
                                         '—'
                                     )}
