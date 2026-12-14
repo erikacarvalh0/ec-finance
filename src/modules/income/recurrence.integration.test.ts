@@ -2,8 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '@prisma/client';
 import { getPagedIncomeHistory } from './paged-history';
-import { getIncomeSummary } from './summary';
-import { getIncomeCharts } from './charts';
+import { getIncomeOverview } from './overview';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
 import { summarizeLedgerIndicators } from '@/modules/reports/financial-indicators';
 import { getUserLedger } from '@/modules/ledger/repository';
@@ -66,11 +65,10 @@ describe('PostgreSQL repeating incomes across months', () => {
     });
 
     it('counts the same incomes in the totals, the charts, the report and the indicators', async () => {
-        const summary = await getIncomeSummary(prisma, userId, now);
+        const { summary, charts } = await getIncomeOverview(prisma, userId, now);
         expect(summary.total).toBe(BigInt(502000));
         expect(summary.count).toBe(2);
 
-        const charts = await getIncomeCharts(prisma, userId, now);
         // Jul..Dec: 0, 0, 30000 (Sep), 537000 (Oct), 530000 (Nov), 502000 (Dec).
         expect(charts.months.map((month) => Number(month.cents))).toEqual([0, 0, 30000, 537000, 530000, 502000]);
         expect(charts.types.map((type) => Number(type.cents))).toEqual([500000, 0, 2000]);
@@ -81,5 +79,23 @@ describe('PostgreSQL repeating incomes across months', () => {
         const [december] = await getUserLedger(prisma, userId, day('2026-12-01'), 1);
         const indicators = summarizeLedgerIndicators(december, []);
         expect(indicators.income?.total).toBe(502000);
+    });
+
+    it('counts a received income with the amount actually received, everywhere', async () => {
+        const salary = await prisma.income.findFirstOrThrow({ where: { userId, type: 'SALARY' } });
+        await prisma.incomeOccurrence.create({
+            data: {
+                userId,
+                incomeId: salary.id,
+                dueMonth: day('2026-12-01'),
+                status: 'SETTLED',
+                actualAmountInCents: BigInt(480000),
+            },
+        });
+        const { summary, charts } = await getIncomeOverview(prisma, userId, now);
+        expect(summary.total).toBe(BigInt(482000));
+        expect(charts.types.map((type) => Number(type.cents))).toEqual([480000, 0, 2000]);
+        const [december] = await getUserMonthlyCashflowReport(prisma, userId, day('2026-12-01'), 1);
+        expect(december.incomeInCents).toBe(summary.total);
     });
 });

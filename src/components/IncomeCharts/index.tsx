@@ -1,10 +1,10 @@
-import type { summarizeIncomeCharts } from '@/modules/income/charts';
+import type { IncomeOverview } from '@/modules/income/overview';
 import { DonutChart } from '@/components/DonutChart';
 import styles from './index.module.css';
 import { formatCurrency } from '@/lib/money';
 import { EmptyState } from '@/components/empty-state';
 
-type Data = ReturnType<typeof summarizeIncomeCharts>;
+type Data = IncomeOverview['charts'];
 const monthLabel = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' });
 const format = (cents: bigint) => formatCurrency(cents);
 

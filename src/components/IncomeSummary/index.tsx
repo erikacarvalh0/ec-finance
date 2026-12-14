@@ -1,9 +1,9 @@
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
-import type { summarizeIncomes } from '@/modules/income/summary';
+import type { IncomeOverview } from '@/modules/income/overview';
 import { formatCurrency } from '@/lib/money';
 import { formatPercent } from '@/lib/format';
 
-export function IncomeSummary({ summary }: { summary: ReturnType<typeof summarizeIncomes> }) {
+export function IncomeSummary({ summary }: { summary: IncomeOverview['summary'] }) {
     const { total, average, variation } = summary;
     return (
         <IndicatorGrid label="Indicadores de entradas">

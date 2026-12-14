@@ -40,14 +40,3 @@ export function incomesInRangeWhere(from: Date, to: Date): Prisma.IncomeWhereInp
         ],
     };
 }
-
-/** One entry per month of [from, from + count) in which each income occurs, dated on that month's first day. */
-export function spreadIncomes<T extends Occurring>(incomes: readonly T[], from: Date, count: number) {
-    const months = Array.from(
-        { length: count },
-        (_, offset) => new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + offset, 1)),
-    );
-    return incomes.flatMap((income) =>
-        months.filter((month) => incomeOccursIn(income, month)).map((month) => ({ income, month })),
-    );
-}
