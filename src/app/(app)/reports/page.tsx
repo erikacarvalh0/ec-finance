@@ -46,12 +46,13 @@ export default async function ReportsPage({
     const thisMonth = currentMonthStart(now);
     const period = `${thisMonth.getUTCFullYear()}-${String(thisMonth.getUTCMonth() + 1).padStart(2, '0')}`;
     const annualFrom = new Date(Date.UTC(thisMonth.getUTCFullYear() - 1, 0, 1));
-    const [months, annualMonths, categoryReport, currentMonth] = await Promise.all([
+    // The two calendar years up to this month; this month's totals come from there too.
+    const [months, annualMonths, categoryReport] = await Promise.all([
         getUserMonthlyCashflowReport(prisma, user.id, from, count, category),
         getUserMonthlyCashflowReport(prisma, user.id, annualFrom, 24),
         getCategoryBudgetReport(prisma, user.id, period),
-        getUserMonthlyCashflowReport(prisma, user.id, new Date(period + '-01T00:00:00Z'), 1),
     ]);
+    const currentMonth = annualMonths.find((month) => month.period === period)!;
     const breakdown = summarizeCategorySpending(categoryReport.categories);
     const annual = [thisMonth.getUTCFullYear() - 1, thisMonth.getUTCFullYear()].map((year) =>
         summarizeAnnualCashflow(
@@ -71,7 +72,7 @@ export default async function ReportsPage({
         income === BigInt(0)
             ? '—'
             : ((Number(net) / Number(income)) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
-    const difference = currentMonth[0].expenseInCents - breakdown.totalInCents;
+    const difference = currentMonth.expenseInCents - breakdown.totalInCents;
     const monthLabel = (p: string) => formatMonth(p, 'short');
     const firstPeriod = range.from.toISOString().slice(0, 7);
     const categoryLabel = category
@@ -274,7 +275,7 @@ export default async function ReportsPage({
                             </div>
                             <div>
                                 <dt>Despesas do mês</dt>
-                                <dd>{formatCurrency(currentMonth[0].expenseInCents)}</dd>
+                                <dd>{formatCurrency(currentMonth.expenseInCents)}</dd>
                             </div>
                         </dl>
                         <p className={styles.note}>

@@ -1,4 +1,4 @@
-import { buildInstallments } from '@/modules/forecast/schedule';
+import { addMonthsClamped, chargeAt } from '@/modules/ledger/charges';
 
 export type InstallmentOccurrence = {
     month: string;
@@ -18,13 +18,19 @@ export function getExpenseInstallments(
 ) {
     const byMonth = new Map(occurrences.map((item) => [item.month, item]));
 
-    return buildInstallments(
-        expense.id,
-        expense.description,
-        BigInt(expense.amountInCents),
-        new Date(expense.firstDueDate),
-        expense.installments,
-    ).map((item) => {
+    const start = new Date(expense.firstDueDate);
+    const schedule = {
+        amountInCents: BigInt(expense.amountInCents),
+        installments: expense.installments,
+        type: 'VARIABLE' as const,
+        date: start,
+        createdAt: start,
+    };
+    // The month ledger's installment rule (ledger/charges), so the list matches the totals.
+    return Array.from({ length: expense.installments }, (_, offset) => ({
+        ...chargeAt(schedule, offset)!,
+        dueDate: addMonthsClamped(start, offset),
+    })).map((item) => {
         const date = item.dueDate.toISOString().slice(0, 10);
         const occurrence = byMonth.get(date.slice(0, 7));
 
