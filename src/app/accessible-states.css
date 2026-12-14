@@ -1,0 +1,73 @@
+/*
+ * Readable states for ECDS buttons and links. The library's colors fall below
+ * WCAG AA (4.5:1 for text): white on #58c9d4 is 1.8:1 and a disabled CTA 1.1:1.
+ * Same selectors as the library and loaded right after it (layout.tsx), so a
+ * component module can still restyle its own buttons.
+ */
+/* The library sets its palette on body. */
+body {
+    --acquaDark: var(--finance-color-primary);
+    /* Hover fill behind teal text. */
+    --acquaLight: #e0f0f2;
+    --grey3: var(--finance-color-neutral-action);
+    --alert: var(--finance-color-danger-action);
+    --pinkDark: var(--finance-color-danger-action);
+}
+
+.button.neutral,
+.button.cta,
+.button.cancel {
+    color: #fff;
+}
+.button.cta {
+    background: var(--finance-color-primary);
+}
+.button.cta:hover {
+    background: var(--finance-color-primary-hover);
+}
+.button.neutral {
+    background: var(--finance-color-neutral-action);
+}
+.button.neutral:hover {
+    background: var(--finance-ink);
+}
+.button.cancel {
+    background: var(--finance-color-danger-action);
+}
+.button.cancel:hover {
+    background: var(--finance-color-danger-action-hover);
+}
+/* Disabled: grey with dark text, readable but clearly inactive. */
+.button.neutral:disabled,
+.button.cta:disabled,
+.button.cancel:disabled {
+    background: var(--finance-color-disabled-surface);
+    color: var(--finance-color-disabled-text);
+}
+
+.button.button--outline.neutral {
+    --button-outline-tone: var(--finance-color-neutral-action);
+}
+.button.button--outline.cta {
+    --button-outline-tone: var(--finance-color-primary);
+}
+.button.button--outline.cancel {
+    --button-outline-tone: var(--finance-color-danger-action);
+}
+.button.button--outline:disabled,
+.button.button--outline.neutral:disabled,
+.button.button--outline.cta:disabled,
+.button.button--outline.cancel:disabled {
+    background: transparent;
+    color: var(--finance-color-disabled-text);
+    border-color: var(--finance-color-disabled-border);
+}
+
+/* The select's chevron button. */
+.input__btn-select {
+    color: var(--finance-color-primary);
+}
+.input__btn-select:disabled {
+    color: var(--finance-color-disabled-text);
+    opacity: 1;
+}

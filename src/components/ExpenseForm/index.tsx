@@ -206,9 +206,7 @@ export function ExpenseForm({
                         defaultValue={record?.categoryId ?? ''}
                     />
                     {record?.imported ? (
-                        <p className={kit.wide}>
-                            Compra importada da fatura do cartão: cartão e forma de pagamento vêm da fatura.
-                        </p>
+                        <></>
                     ) : (
                         <Select
                             name="paymentMethod"
@@ -232,6 +230,13 @@ export function ExpenseForm({
                         <></>
                     )}
                     <DatePicker name="date" label="Data" type="date" defaultValue={record?.date || today} />
+                    {record?.imported ? (
+                        <p className={kit.wide}>
+                            Compra importada da fatura do cartão: cartão e forma de pagamento vêm da fatura.
+                        </p>
+                    ) : (
+                        <></>
+                    )}
                     {paymentMethod === 'CREDIT' && !record?.imported ? (
                         <Select
                             name="cardId"

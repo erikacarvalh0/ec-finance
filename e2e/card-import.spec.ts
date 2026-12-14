@@ -90,9 +90,9 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
         await page.goto('/expenses?month=2026-12');
         const padaria = page.getByRole('row', { name: /Padaria E2E/ });
         await expect(padaria).toContainText('Importada');
-        await expect(padaria).toContainText('10/12/2026');
-        // The due date leads; the purchase's own date sits below it, and a note explains why.
-        await expect(padaria).toContainText('Compra em');
+        // The due date leads; the purchase's own date has its own column, and a note explains why.
+        await expect(padaria.getByRole('cell').nth(0)).toHaveText('10/12/2026');
+        await expect(padaria.getByRole('cell').nth(1)).toHaveText('05/11/2026');
         await expect(page.getByRole('note')).toContainText('Compras no cartão contam no mês em que a fatura vence');
         await padaria.getByRole('button', { name: 'Ações de Padaria E2E' }).click();
         await expect(page.getByRole('button', { name: 'Editar despesa', exact: true })).toBeVisible();

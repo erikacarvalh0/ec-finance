@@ -95,8 +95,8 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                                 </p>
                                 <p>
                                     Exemplo: num cartão que fecha dia 25 e vence dia 5, uma compra de 20/10 entra na
-                                    fatura de outubro e aparece em novembro. Na tabela, a data é o vencimento da fatura;
-                                    a data da compra aparece logo abaixo.
+                                    fatura de outubro e aparece em novembro. Por isso a tabela mostra o vencimento da
+                                    fatura e, ao lado, a data da compra.
                                 </p>
                             </Notice>
                         )}

@@ -10,6 +10,8 @@ import './globals.css';
 // server-rendered HTML on first paint. Kept after globals.css to preserve the
 // cascade the runtime injection used to produce.
 import '@erikacarvalho/react/styles.css';
+// Readable button and link states over the library's defaults (must stay after it).
+import './accessible-states.css';
 
 export const metadata: Metadata = {
     title: 'EC Finance',

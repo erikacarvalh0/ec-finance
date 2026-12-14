@@ -45,6 +45,7 @@ const expense = {
 const row = {
     id: 'e1',
     date: '05/12/2026',
+    purchaseDate: '05/12/2026',
     description: 'Mercado',
     category: 'Alimentação',
     paymentMethod: 'PIX',

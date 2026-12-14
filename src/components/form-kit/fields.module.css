@@ -105,7 +105,8 @@
         font-weight: 600;
         cursor: pointer;
         &:disabled {
-            background: var(--finance-color-bdbdbd);
+            background: var(--finance-color-disabled-surface);
+            color: var(--finance-color-disabled-text);
             cursor: default;
         }
     }
