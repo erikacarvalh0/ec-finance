@@ -23,8 +23,8 @@ export function mapExpenseTableRow(entry: LedgerExpense, month: string, category
         month,
         state: entry.status,
         date: brDate(entry.dueDate),
-        // A card purchase counts on its invoice's due date; its own date is shown beside it.
-        ...(entry.invoice ? { purchaseDate: brDate(entry.invoice.purchasedOn) } : {}),
+        // A card purchase counts on its invoice's due date; anything else is bought and paid the same day.
+        purchaseDate: brDate(entry.invoice ? entry.invoice.purchasedOn : entry.dueDate),
         description: entry.description,
         category,
         paymentMethod: methods[entry.paymentMethod] ?? entry.paymentMethod,

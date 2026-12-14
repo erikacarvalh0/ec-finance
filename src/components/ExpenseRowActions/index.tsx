@@ -99,11 +99,14 @@ export function ExpenseRowActions({
                             <ExpenseDetails
                                 expense={{ ...row, type: expense.type === 'FIXED' ? 'Fixa' : 'Variável' }}
                                 footer={
-                                    <ExpenseArchiveButton id={expense.id} archived={archived} onSuccess={closeDialog} />
+                                    <ExpenseArchiveButton
+                                        id={expense.id}
+                                        archived={archived}
+                                        onSuccess={closeDialog}
+                                        leading={additionalActions}
+                                    />
                                 }
-                            >
-                                {additionalActions}
-                            </ExpenseDetails>
+                            />
                         </>
                     )}
                     {action === 'delete' && archived && (

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ecds-v1/compat';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { sendJson } from '@/lib/send-json';
@@ -13,11 +13,14 @@ export function ExpenseArchiveButton({
     archived,
     direct = false,
     onSuccess,
+    leading,
 }: {
     id: string;
     archived: boolean;
     direct?: boolean;
     onSuccess?: () => void;
+    /** Shown left of the button (a link such as "Ver fatura"). */
+    leading?: ReactNode;
 }) {
     const [confirming, setConfirming] = useState(direct);
     const submit = useSubmitAction();
@@ -51,6 +54,7 @@ export function ExpenseArchiveButton({
             {!direct && <hr className={styles['expense-archive__divider']} />}
             {!confirming ? (
                 <div className={styles['expense-archive__actions']}>
+                    {leading}
                     <Button
                         type="button"
                         variant="secondary"

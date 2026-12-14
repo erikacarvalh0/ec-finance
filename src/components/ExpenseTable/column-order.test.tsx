@@ -38,12 +38,14 @@ it('keeps cells aligned with headers regardless of input property order', () => 
                     category: 'Casa',
                     description: 'Compra',
                     date: '26/11/2026',
+                    purchaseDate: '20/11/2026',
                 },
             ]}
         />,
     );
     expect(screen.getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
         '26/11/2026',
+        '20/11/2026',
         'Compra',
         'Casa',
         'Pix',

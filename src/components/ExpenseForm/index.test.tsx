@@ -77,6 +77,7 @@ it('adds the new expense to the history table from the action result, with no pa
             {
                 id: 'expense-new:2026-11',
                 date: '30/11/2026',
+                purchaseDate: '30/11/2026',
                 description: 'Mercado ao vivo',
                 category: 'Sem categoria',
                 paymentMethod: 'Pix',
