@@ -13,6 +13,7 @@ import { FormFeedback } from '@/components/FormFeedback';
 import { PAGE_SIZE_OPTIONS } from '@/components/finance/select-options';
 import { formatCurrency } from '@/lib/money';
 import { PageHeader } from '@/components/page-header';
+import { DevelopmentNotice } from '@/components/notice';
 import { Pagination } from '@/components/pagination';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
@@ -51,6 +52,7 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
     const close = () => setDialog(null);
     return (
         <div className={`finance-page ${styles.page}`}>
+            <DevelopmentNotice area="Orçamentos" />
             <PageHeader
                 title="Orçamentos"
                 description="Acompanhe os gastos e configure os limites mensais por categoria."

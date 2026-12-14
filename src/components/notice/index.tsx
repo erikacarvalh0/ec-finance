@@ -34,3 +34,21 @@ export function Notice({ children, tone = 'warning' }: { children: ReactNode; to
         </aside>
     );
 }
+
+/**
+ * The warning on an area still in development: problems go by email, with the
+ * area's name in the subject ("Finance - Orçamentos").
+ */
+export function DevelopmentNotice({ area }: { area: string }) {
+    const subject = `Finance - ${area}`;
+
+    return (
+        <Notice>
+            Esta área ainda está em desenvolvimento. Se encontrar algum problema, mande um email para{' '}
+            <a href={`mailto:hello@erikacarvalho.dev?subject=${encodeURIComponent(subject)}`}>
+                hello@erikacarvalho.dev
+            </a>{' '}
+            com o assunto &quot;{subject}&quot;. Agradecemos a colaboração e paciência!
+        </Notice>
+    );
+}
