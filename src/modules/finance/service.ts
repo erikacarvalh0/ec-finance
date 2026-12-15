@@ -106,6 +106,7 @@ export async function createIncome(
             responsible: data.type === 'RECURRING' ? (data.responsible ?? null) : null,
             description: data.description ?? null,
             date: data.date ? toDate(data.date) : null,
+            endsOn: data.type === 'RECURRING' && data.endsOn ? toDate(data.endsOn) : null,
         },
     });
 }

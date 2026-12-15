@@ -45,6 +45,12 @@ describe('income validation', () => {
         expect(incomeInputSchema.safeParse({ ...base, type: 'SALARY' }).success).toBe(false);
     });
 
+    it('accepts an end date for a recurring income, not before its start', () => {
+        const recurring = { ...base, type: 'RECURRING', description: 'Aluguel', date: '2027-01-05' };
+        expect(incomeInputSchema.safeParse({ ...recurring, endsOn: '2027-12-31' }).success).toBe(true);
+        expect(incomeInputSchema.safeParse({ ...recurring, endsOn: '2026-12-31' }).success).toBe(false);
+    });
+
     it('requires responsible person, description and date for recurring income', () => {
         expect(incomeInputSchema.safeParse({ ...base, type: 'RECURRING' }).success).toBe(false);
         expect(

@@ -3,7 +3,7 @@
 import { RowActions } from '@/components/row-actions';
 
 export type ExpenseAction =
-    'details' | 'edit' | 'pay' | 'reopen' | 'settle' | 'installments' | 'archive' | 'restore' | 'delete' | 'end';
+    'details' | 'edit' | 'pay' | 'reopen' | 'settle' | 'installments' | 'archive' | 'restore' | 'delete';
 
 export function ExpenseActions({
     description,
@@ -25,9 +25,8 @@ export function ExpenseActions({
             ? archived
                 ? [['restore', 'Restaurar entrada']]
                 : [
-                      ['settle', 'Registrar recebimento'],
+                      ['settle', 'Editar recebimento'],
                       ['edit', 'Editar entrada'],
-                      ['end', 'Encerrar recorrência'],
                       ['archive', 'Arquivar entrada'],
                   ]
             : [
