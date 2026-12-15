@@ -146,61 +146,63 @@ export function BulkActionsBar({
         <>
             {count > 0 && (
                 <div role="region" aria-label="Ações em lote" className={styles.bar} aria-busy={busy}>
-                    <p className={styles.count}>
-                        {count === 1 ? '1 linha selecionada' : `${count} linhas selecionadas`}
-                    </p>
-                    <div className={styles.category}>
-                        <Select
-                            name="bulk-category"
-                            label="Categoria"
-                            value={categoryId}
-                            onValueChange={setCategoryId}
-                            placeholder="Escolha a categoria"
-                            options={[
-                                { value: 'none', label: 'Sem categoria' },
-                                ...categories.map((category) => ({ value: category.id, label: category.name })),
-                            ]}
-                        />
+                    <div className={styles.header}>
+                        <p className={styles.count}>
+                            {count === 1 ? '1 linha selecionada' : `${count} linhas selecionadas`}
+                        </p>
+                        <button type="button" className={styles.clear} disabled={busy} onClick={selection.clear}>
+                            Limpar seleção
+                        </button>
+                    </div>
+                    <div className={styles.actions}>
+                        <div className={styles.category}>
+                            <Select
+                                name="bulk-category"
+                                label="Categoria"
+                                value={categoryId}
+                                onValueChange={setCategoryId}
+                                placeholder="Escolha a categoria"
+                                options={[
+                                    { value: 'none', label: 'Sem categoria' },
+                                    ...categories.map((category) => ({ value: category.id, label: category.name })),
+                                ]}
+                            />
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                disabled={busy || !categoryId}
+                                onClick={() =>
+                                    run(
+                                        () =>
+                                            post(categoryUrl, {
+                                                ids: categoryIds,
+                                                categoryId: categoryId === 'none' ? null : categoryId,
+                                            }),
+                                        `Categoria alterada em ${plural(categoryIds.length)}.`,
+                                    )
+                                }
+                            >
+                                Alterar categoria
+                            </Button>
+                        </div>
                         <Button
                             type="button"
-                            variant="secondary"
-                            disabled={busy || !categoryId}
+                            disabled={busy || status.items.length === 0}
                             onClick={() =>
                                 run(
                                     () =>
-                                        post(categoryUrl, {
-                                            ids: categoryIds,
-                                            categoryId: categoryId === 'none' ? null : categoryId,
+                                        post('/api/forecast/bulk', {
+                                            kind: status.kind,
+                                            status: 'SETTLED',
+                                            items: status.items,
                                         }),
-                                    `Categoria alterada em ${plural(categoryIds.length)}.`,
+                                    `${plural(status.items.length)} ${status.kind === 'expense' ? (status.items.length === 1 ? 'marcada como paga' : 'marcadas como pagas') : status.items.length === 1 ? 'marcada como recebida' : 'marcadas como recebidas'}.`,
                                 )
                             }
                         >
-                            Alterar categoria
+                            {status.label}
                         </Button>
                     </div>
-                    <Button
-                        type="button"
-                        disabled={busy || status.items.length === 0}
-                        onClick={() =>
-                            run(
-                                () =>
-                                    post('/api/forecast/bulk', {
-                                        kind: status.kind,
-                                        status: 'SETTLED',
-                                        items: status.items,
-                                    }),
-                                `${plural(status.items.length)} ${status.kind === 'expense' ? (status.items.length === 1 ? 'marcada como paga' : 'marcadas como pagas') : status.items.length === 1 ? 'marcada como recebida' : 'marcadas como recebidas'}.`,
-                            )
-                        }
-                    >
-                        {status.label}
-                    </Button>
-                    <span className={styles.clear}>
-                        <Button type="button" variant="ghost" disabled={busy} onClick={selection.clear}>
-                            Limpar seleção
-                        </Button>
-                    </span>
                     {status.items.length === 0 && status.unavailable ? (
                         <p className={styles.note}>{status.unavailable}</p>
                     ) : null}
