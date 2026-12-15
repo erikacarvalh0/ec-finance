@@ -5,7 +5,6 @@ import { prisma } from '@/lib/prisma';
 import { listExpenseTableRecords } from '@/modules/expenses/table-history';
 import { ExpenseTable } from '@/components/ExpenseTable';
 import { Notice } from '@/components/notice';
-import { BulkCategoryForm } from '@/components/finance/bulk-category-form';
 import { LiveListGate } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { ExpenseHistoryHeader } from '@/components/ExpenseHistoryHeader';
@@ -102,33 +101,10 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                                 </p>
                             </Notice>
                         )}
-                        <ExpenseTable rows={rows} />
-                        {!archived && history.length > 1 && (
-                            <details className={styles['expenses-page__bulk']}>
-                                <summary>Reclassificar várias despesas</summary>
-                                <BulkCategoryForm
-                                    rows={[
-                                        ...new Map(
-                                            history.flatMap(({ expense }) =>
-                                                expense
-                                                    ? [
-                                                          [
-                                                              expense.id,
-                                                              {
-                                                                  id: expense.id,
-                                                                  description: expense.description,
-                                                                  categoryId: expense.categoryId,
-                                                              },
-                                                          ] as const,
-                                                      ]
-                                                    : [],
-                                            ),
-                                        ).values(),
-                                    ]}
-                                    categories={categories}
-                                />
-                            </details>
-                        )}
+                        <ExpenseTable
+                            rows={rows}
+                            categories={archived ? undefined : categories.map(({ id, name }) => ({ id, name }))}
+                        />
                     </Card>
                 </LiveListGate>
             </div>

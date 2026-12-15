@@ -1,0 +1,60 @@
+.checkbox {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--finance-color-primary);
+    cursor: pointer;
+}
+
+.bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--finance-space-12) var(--finance-space-16);
+    margin: var(--finance-space-16) 0;
+    padding: var(--finance-space-12) var(--finance-space-16);
+    border: 1px solid var(--finance-color-border);
+    border-radius: 8px;
+    background: var(--finance-color-surface-accent);
+}
+
+.count {
+    margin: 0;
+    align-self: center;
+    font-weight: 700;
+}
+
+/* "Limpar seleção" sits at the end of the row. */
+.clear {
+    margin-left: auto;
+}
+
+.category {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--finance-space-8);
+
+    & > :first-child {
+        flex: 0 1 200px;
+    }
+}
+
+.note,
+.error {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: var(--finance-font-12);
+}
+
+.note {
+    color: var(--finance-color-text-muted);
+}
+
+.error {
+    color: var(--finance-color-danger-strong);
+
+    &:empty {
+        display: none;
+    }
+}

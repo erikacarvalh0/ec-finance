@@ -11,6 +11,8 @@ import { Pagination } from '@/components/pagination';
 
 export type IncomeHistoryRow = {
     id: string;
+    /** The month "Marcar como recebidas" applies to (YYYY-MM). */
+    month?: string;
     date: string;
     description: string;
     type: string;
@@ -77,7 +79,10 @@ export function IncomeHistory({
                     <Input name="search" type="search" maxLength={100} defaultValue={filters.search ?? ''} />
                 </FormField>
             </FilterBar>
-            <IncomeHistoryTable rows={rows} />
+            <IncomeHistoryTable
+                rows={rows}
+                categories={filters.archived ? undefined : categories.map(({ id, name }) => ({ id, name }))}
+            />
             <Pagination label="Paginação de entradas" page={page} pages={pages} href={href} />
         </section>
     );

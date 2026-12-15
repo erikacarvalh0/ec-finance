@@ -32,7 +32,7 @@ async function incomeRows(
         prisma.income.findMany({ where: { AND: [incomeHistoryWhere(userId, { ...filters, archived }), { id }] } }),
         listCategories(prisma, userId, 'INCOME'),
     ]);
-    return incomes.map((income) => incomeRowData(income, categories));
+    return incomes.map((income) => incomeRowData(income, categories, filters.month));
 }
 
 async function newIncomeRows(userId: string, id: string, search: string): Promise<RowData<IncomeHistoryRow>[]> {

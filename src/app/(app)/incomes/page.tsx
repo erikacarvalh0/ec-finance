@@ -43,7 +43,7 @@ export default async function IncomesPage({ searchParams }: { searchParams: Prom
                     categories={categories}
                     page={page}
                     pages={pages}
-                    rows={buildIncomeRows(incomes, { categories, archived })}
+                    rows={buildIncomeRows(incomes, { categories, archived, month: filters.month })}
                 />
             </div>
         </>

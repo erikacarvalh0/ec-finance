@@ -7,41 +7,86 @@ import { DataTable } from '@/components/data-table';
 import styles from './index.module.css';
 import { EmptyState } from '@/components/empty-state';
 import { CategoryBadge } from '@/components/category-badge';
+import {
+    BulkActionsBar,
+    RowCheckbox,
+    RowSelectionProvider,
+    SelectAllCheckbox,
+    useRowSelection,
+} from '@/components/bulk-actions';
 
-/** History table, including incomes just added on this page (see live-list). */
-export function IncomeHistoryTable({ rows: serverRows }: { rows: IncomeHistoryRow[] }) {
+/**
+ * History table, including incomes just added on this page (see live-list).
+ * With `categories` (the active list), rows can be checked to change their
+ * category or mark them received at once.
+ */
+export function IncomeHistoryTable({
+    rows: serverRows,
+    categories,
+}: {
+    rows: IncomeHistoryRow[];
+    categories?: Array<{ id: string; name: string }>;
+}) {
     const rows = useLiveItems(LIVE_LISTS.incomes, serverRows);
+    const selection = useRowSelection(rows.map((row) => row.id));
     if (!rows.length) return <EmptyState message="Nenhuma entrada registrada." />;
+    const checked = rows.filter((row) => selection.isSelected(row.id));
     return (
-        <DataTable label="Histórico de entradas">
-            <thead>
-                <tr>
-                    <th scope="col">Data</th>
-                    <th scope="col">Descrição</th>
-                    <th scope="col">Tipo</th>
-                    <th scope="col">Categoria</th>
-                    <th scope="col" data-align="end">
-                        Valor
-                    </th>
-                    <th scope="col">Ações</th>
-                </tr>
-            </thead>
-            <tbody>
-                {rows.map((row) => (
-                    <tr key={row.id}>
-                        <td className={styles.nowrap}>{row.date}</td>
-                        <td>{row.description}</td>
-                        <td>{row.type}</td>
-                        <td>
-                            <CategoryBadge name={row.category} color={row.categoryColor} />
-                        </td>
-                        <td data-align="end" className={styles.amount}>
-                            {row.amount}
-                        </td>
-                        <td>{row.actions}</td>
+        <RowSelectionProvider selection={selection}>
+            {categories && (
+                <BulkActionsBar
+                    selection={selection}
+                    noun={['entrada', 'entradas']}
+                    categories={categories}
+                    categoryUrl="/api/incomes/bulk-category"
+                    categoryIds={checked.map((row) => row.id)}
+                    status={{
+                        label: 'Marcar como recebidas',
+                        kind: 'income',
+                        items: checked.flatMap((row) => (row.month ? [{ sourceId: row.id, month: row.month }] : [])),
+                    }}
+                />
+            )}
+            <DataTable label="Histórico de entradas">
+                <thead>
+                    <tr>
+                        {categories ? (
+                            <th scope="col" className={styles.select}>
+                                <SelectAllCheckbox />
+                            </th>
+                        ) : null}
+                        <th scope="col">Data</th>
+                        <th scope="col">Descrição</th>
+                        <th scope="col">Tipo</th>
+                        <th scope="col">Categoria</th>
+                        <th scope="col" data-align="end">
+                            Valor
+                        </th>
+                        <th scope="col">Ações</th>
                     </tr>
-                ))}
-            </tbody>
-        </DataTable>
+                </thead>
+                <tbody>
+                    {rows.map((row) => (
+                        <tr key={row.id}>
+                            {categories ? (
+                                <td className={styles.select}>
+                                    <RowCheckbox id={row.id} label={row.description} />
+                                </td>
+                            ) : null}
+                            <td className={styles.nowrap}>{row.date}</td>
+                            <td>{row.description}</td>
+                            <td>{row.type}</td>
+                            <td>
+                                <CategoryBadge name={row.category} color={row.categoryColor} />
+                            </td>
+                            <td data-align="end" className={styles.amount}>
+                                {row.amount}
+                            </td>
+                            <td>{row.actions}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </DataTable>
+        </RowSelectionProvider>
     );
 }
