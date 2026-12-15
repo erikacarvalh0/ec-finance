@@ -69,7 +69,7 @@ test('income: the new entry shows up in the history', async ({ page, context }) 
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Descrição').fill('Salário ao vivo');
     await dialog.getByLabel('Valor', { exact: true }).fill('3500,00');
-    await dialog.getByLabel('Data da entrada').fill(today());
+    await dialog.getByLabel('Data', { exact: true }).fill(today());
     await dialog.getByRole('combobox', { name: 'Tipo' }).click();
     await page.getByRole('option', { name: 'Recorrente' }).click();
     await dialog.getByRole('combobox', { name: 'Categoria' }).click();

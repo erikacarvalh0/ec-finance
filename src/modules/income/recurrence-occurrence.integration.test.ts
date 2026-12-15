@@ -36,7 +36,7 @@ describe('PostgreSQL recurring income settlement', () => {
         }
         await prisma.$disconnect();
     });
-    it('settles one recurring month and leaves adjacent months pending', async () => {
+    it('records the amount received in one month; the months around it count the registered amount', async () => {
         await updateForecastOccurrence(prisma, ownerId, 'income', incomeId, {
             month: '2027-08',
             status: 'SETTLED',
@@ -44,11 +44,12 @@ describe('PostgreSQL recurring income settlement', () => {
         });
         const forecast = await getUserCashflowForecast(prisma, ownerId, new Date('2027-07-01T00:00:00.000Z'), 3);
         expect(forecast.map((month) => month.incomes.find((row) => row.sourceId === incomeId)?.status)).toEqual([
-            'PENDING',
             'SETTLED',
-            'PENDING',
+            'SETTLED',
+            'SETTLED',
         ]);
         expect(forecast[1].settledIncomeInCents).toBe(BigInt(12500));
+        expect(forecast[0].settledIncomeInCents).not.toBe(BigInt(12500));
         expect(await prisma.incomeOccurrence.count({ where: { incomeId } })).toBe(1);
     });
     it('does not allow another owner to settle the recurring income', async () => {

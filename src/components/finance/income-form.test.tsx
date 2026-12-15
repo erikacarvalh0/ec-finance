@@ -43,7 +43,7 @@ const record: IncomeRecord = {
 async function fillIncome(user: ReturnType<typeof userEvent.setup>) {
     await user.type(screen.getByLabelText('Descrição'), 'Projeto');
     await user.type(screen.getByLabelText('Valor'), '50000');
-    const date = screen.getByLabelText('Data da entrada');
+    const date = screen.getByLabelText('Data');
     await user.clear(date);
     await user.type(date, '15/11/2026');
     await chooseOption(user, screen.getByRole('combobox', { name: 'Tipo' }), 'Eventual');
@@ -58,9 +58,13 @@ describe('IncomeForm', () => {
         expect(screen.queryByLabelText('Responsável')).toBeNull();
         await chooseOption(user, screen.getByRole('combobox', { name: 'Tipo' }), 'Recorrente');
         expect(screen.getByText(/Se repete todos os meses, como um salário/)).toBeTruthy();
-        expect(screen.queryByLabelText('Responsável')).toBeNull();
+        // A new recurring income has the same fields as when editing it.
+        expect(screen.getByLabelText('Responsável')).toBeTruthy();
+        expect(screen.getByLabelText('Encerrar recorrência em')).toBeTruthy();
         await chooseOption(user, screen.getByRole('combobox', { name: 'Tipo' }), 'Eventual');
         expect(screen.getByText('Acontece uma única vez.')).toBeTruthy();
+        expect(screen.queryByLabelText('Responsável')).toBeNull();
+        expect(screen.queryByLabelText('Encerrar recorrência em')).toBeNull();
 
         await user.type(screen.getByLabelText('Valor'), '123456');
         expect((screen.getByLabelText('Valor') as HTMLInputElement).value).toBe('R$ 1.234,56');
@@ -99,6 +103,32 @@ describe('IncomeForm', () => {
         );
         expect(onSuccess).toHaveBeenCalledTimes(1);
         expect(refresh).not.toHaveBeenCalled();
+    });
+
+    it('creates a recurring income with its end date, like when editing it', async () => {
+        const user = userEvent.setup();
+        createIncomeAction.mockResolvedValue({ ok: true, data: [] });
+        render(<IncomeForm categories={categories} />);
+        await user.type(screen.getByLabelText('Descrição'), 'Aluguel recebido');
+        await user.type(screen.getByLabelText('Valor'), '120000');
+        const date = screen.getByLabelText('Data');
+        await user.clear(date);
+        await user.type(date, '05/01/2027');
+        await chooseOption(user, screen.getByRole('combobox', { name: 'Tipo' }), 'Recorrente');
+        await chooseOption(user, screen.getByRole('combobox', { name: 'Categoria' }), 'Freelance');
+        await user.type(screen.getByLabelText('Responsável'), 'Inquilino');
+        await user.type(screen.getByLabelText('Encerrar recorrência em'), '31/12/2027');
+        await user.click(screen.getByRole('button', { name: 'Salvar entrada' }));
+        await waitFor(() => expect(createIncomeAction).toHaveBeenCalledTimes(1));
+        expect(createIncomeAction.mock.calls[0][0]).toEqual({
+            type: 'RECURRING',
+            categoryId: 'category-a',
+            amountInCents: '120000',
+            description: 'Aluguel recebido',
+            date: '2027-01-05',
+            responsible: 'Inquilino',
+            endsOn: '2027-12-31',
+        });
     });
 
     it('shows the action error and keeps the dialog open', async () => {

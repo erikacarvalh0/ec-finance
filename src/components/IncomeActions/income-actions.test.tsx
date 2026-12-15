@@ -12,9 +12,6 @@ vi.mock('@/components/finance/income-form', () => ({ IncomeForm: () => <p>record
 vi.mock('@/components/finance/income-settle-form', () => ({
     IncomeSettleForm: () => <p>settle-form</p>,
 }));
-vi.mock('@/components/finance/end-recurrence-form', () => ({
-    EndRecurrenceForm: ({ currentDate }: { currentDate: string }) => <p>end-recurrence {currentDate}</p>,
-}));
 
 beforeAll(() => {
     HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
@@ -69,22 +66,22 @@ describe('IncomeActions', () => {
         expect(screen.queryByRole('button', { name: 'Encerrar recorrência' })).toBeNull();
     });
 
-    it('records what was received in a month', async () => {
-        await setup().choose('Registrar recebimento');
-        expect(screen.getByRole('dialog', { name: 'Registrar recebimento: Salário' })).toBeTruthy();
+    it('edits what was received in a month (an income counts as received by default)', async () => {
+        await setup().choose('Editar recebimento');
+        expect(screen.getByRole('dialog', { name: 'Editar recebimento: Salário' })).toBeTruthy();
         expect(screen.getByText('settle-form')).toBeTruthy();
     });
 
-    it('opens the edit and end-recurrence dialogs', async () => {
-        const { choose } = setup();
+    it('opens the edit dialog, and has no separate end-recurrence dialog (it is a form field)', async () => {
+        const { user, choose } = setup();
         await choose('Editar entrada');
         expect(screen.getByRole('dialog', { name: 'Editar entrada' })).toBeTruthy();
         expect(screen.getByText('record-edit-form')).toBeTruthy();
         cleanup();
 
-        await setup().choose('Encerrar recorrência');
-        expect(screen.getByRole('dialog', { name: 'Encerrar recorrência' })).toBeTruthy();
-        expect(screen.getByText('end-recurrence 2027-06-30')).toBeTruthy();
+        setup();
+        await user.click(screen.getByRole('button', { name: 'Ações de Salário' }));
+        expect(screen.queryByRole('button', { name: 'Encerrar recorrência' })).toBeNull();
     });
 
     it('archives after confirmation and removes the income from the list', async () => {

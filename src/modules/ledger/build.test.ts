@@ -41,6 +41,33 @@ const card = { id: 'c1', closingDay: 5, dueDay: 15 };
 // March invoice, due Apr 5. Paid when due, that invoice counts in April.
 const lateCard = { id: 'c2', closingDay: 25, dueDay: 5, paymentMonth: 'DUE' as const };
 
+describe('buildLedger: incomes', () => {
+    it('counts an income as received unless a month is marked pending or not received', () => {
+        const months = ledger({
+            from: d('2026-03-01'),
+            count: 3,
+            incomes: [
+                {
+                    id: 'i1',
+                    description: 'Salário',
+                    amountInCents: cents(100000),
+                    type: 'RECURRING',
+                    date: d('2026-03-05'),
+                    createdAt: d('2026-03-05'),
+                    endsOn: null,
+                    categoryId: null,
+                },
+            ],
+            incomeAdjustments: [
+                { sourceId: 'i1', dueMonth: d('2026-04-01'), status: 'PENDING', actualAmountInCents: null },
+                { sourceId: 'i1', dueMonth: d('2026-05-01'), status: 'CANCELED', actualAmountInCents: null },
+            ],
+        });
+        expect(months.map((m) => m.incomes[0].status)).toEqual(['SETTLED', 'PENDING', 'CANCELED']);
+        expect(months.map((m) => m.incomeTotalInCents)).toEqual([cents(100000), cents(100000), cents(0)]);
+    });
+});
+
 describe('buildLedger: expenses outside a card', () => {
     it('counts a one-off in its month only', () => {
         const months = ledger({ from: d('2026-02-01'), count: 3, expenses: [expense()] });
@@ -270,6 +297,8 @@ describe('buildLedger: incomes and balance', () => {
         });
         expect(months[0]).toMatchObject({ incomeTotalInCents: cents(500000), balanceInCents: cents(490000) });
         expect(months[1]).toMatchObject({ settledIncomeInCents: cents(510000), balanceInCents: cents(510000) });
+        // Without a record of its own, an income counts as received.
+        expect(months[0]).toMatchObject({ settledIncomeInCents: cents(500000), pendingIncomeInCents: cents(0) });
         expect(months[0].incomes[0]).toMatchObject({ description: 'Entrada', dueDate: d('2026-03-05') });
     });
 

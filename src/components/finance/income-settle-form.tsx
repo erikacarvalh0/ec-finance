@@ -43,12 +43,13 @@ export function settleMonths(record: Pick<IncomeRecord, 'type' | 'date' | 'endsO
 }
 
 /**
- * Records what happened to an income in a month: received (with the amount
- * that came in, which can differ from the registered one), not received, or
- * still pending. The month totals use the received amount.
+ * Changes what happened to an income in a month. An income counts as received
+ * by default; here it can take the amount that actually came in, become "not
+ * received" (out of the totals) or "still pending". The month totals use the
+ * received amount.
  */
 export function IncomeSettleForm({ record, onSuccess }: { record: IncomeRecord; onSuccess?: () => void }) {
-    const feedback = useFeedback('Recebimento registrado.');
+    const feedback = useFeedback('Recebimento atualizado.');
     const months = settleMonths(record);
     const today = currentMonth();
     const [status, setStatus] = useState('SETTLED');
@@ -68,7 +69,7 @@ export function IncomeSettleForm({ record, onSuccess }: { record: IncomeRecord; 
                             status,
                             ...(status === 'SETTLED' ? { actualAmountInCents: toCents(text('amount')) } : {}),
                         },
-                        errorMessage: 'Não foi possível registrar o recebimento.',
+                        errorMessage: 'Não foi possível atualizar o recebimento.',
                         preferApiError: false,
                     });
                     onSuccess?.();
@@ -113,7 +114,7 @@ export function IncomeSettleForm({ record, onSuccess }: { record: IncomeRecord; 
                             ? 'Se o valor que caiu na conta for diferente do cadastrado, informe o valor real: os totais do mês usam ele.'
                             : status === 'CANCELED'
                               ? 'A entrada deixa de contar nos totais deste mês.'
-                              : 'A entrada volta a contar com o valor cadastrado.'}
+                              : 'A entrada continua contando com o valor cadastrado, marcada como pendente neste mês.'}
                     </p>
                 </Form>
             </fieldset>

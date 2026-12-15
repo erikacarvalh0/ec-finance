@@ -112,6 +112,10 @@ export function IncomeForm({
                                             amountInCents,
                                             description: text('description'),
                                             date: text('date'),
+                                            ...(type === 'RECURRING' && text('responsible')
+                                                ? { responsible: text('responsible') }
+                                                : {}),
+                                            ...(repeating && text('endsOn') ? { endsOn: text('endsOn') } : {}),
                                         },
                                         search,
                                     ),
@@ -187,22 +191,22 @@ export function IncomeForm({
                     />
                     <DatePicker
                         name="date"
-                        label={record ? 'Data' : 'Data da entrada'}
+                        label="Data"
                         type="date"
                         required={!record || type === 'RECURRING'}
                         defaultValue={record ? record.date : currentDate()}
                     />
-                    {record && type === 'RECURRING' ? (
-                        <Input name="responsible" label="Responsável" defaultValue={record.responsible} />
+                    {type === 'RECURRING' ? (
+                        <Input name="responsible" label="Responsável" defaultValue={record?.responsible ?? ''} />
                     ) : (
                         <></>
                     )}
-                    {record && repeating ? (
+                    {repeating ? (
                         <DatePicker
                             name="endsOn"
                             label="Encerrar recorrência em"
                             type="date"
-                            defaultValue={record.endsOn}
+                            defaultValue={record?.endsOn ?? ''}
                         />
                     ) : (
                         <></>

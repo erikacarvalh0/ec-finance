@@ -21,7 +21,7 @@ import {
  *   "Fatura de" month), or in the month it is due when the card says so (`paymentMonth`).
  * - A salary or recurring income counts in every month it repeats.
  * - Settling an occurrence records its actual amount; cancelling it removes it
- *   from the totals.
+ *   from the totals. An income counts as received unless marked otherwise.
  *
  * Every total of the app (overview, expenses, incomes, planning, reports) is
  * built from these entries, so they cannot disagree.
@@ -168,8 +168,9 @@ function invoiceDueDate(card: CycledLedgerCard, period: string) {
     return getInvoiceDueDate(period, cycle.closingDay, cycle.dueDay);
 }
 
-function effective(planned: bigint, adjustment: LedgerAdjustment | undefined) {
-    const status = adjustment?.status ?? 'PENDING';
+/** `byDefault`: an expense is pending until paid; an income counts as received unless marked otherwise. */
+function effective(planned: bigint, adjustment: LedgerAdjustment | undefined, byDefault: OccurrenceStatus = 'PENDING') {
+    const status = adjustment?.status ?? byDefault;
     if (status === 'CANCELED') return { status, effectiveAmountInCents: BigInt(0) };
     return { status, effectiveAmountInCents: adjustment?.actualAmountInCents ?? planned };
 }
@@ -309,7 +310,7 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
                 type: income.type,
                 categoryId: income.categoryId,
                 amountInCents: income.amountInCents,
-                ...effective(income.amountInCents, incomeAdjustments.get(adjustmentKey(income.id, start))),
+                ...effective(income.amountInCents, incomeAdjustments.get(adjustmentKey(income.id, start)), 'SETTLED'),
                 dueDate: repeatsMonthly(income.type) ? addMonthsClamped(firstDue, incomeOffset) : firstDue,
                 occurrenceMonth: period,
             });

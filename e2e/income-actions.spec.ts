@@ -108,8 +108,8 @@ test('registers a salary received with a different amount from the incomes page'
 
         const row = page.getByRole('row').filter({ hasText: 'Salário E2E' });
         await row.getByRole('button', { name: 'Ações de Salário E2E' }).click();
-        await page.getByRole('button', { name: 'Registrar recebimento', exact: true }).click();
-        const dialog = page.getByRole('dialog', { name: 'Registrar recebimento: Salário E2E' });
+        await page.getByRole('button', { name: 'Editar recebimento', exact: true }).click();
+        const dialog = page.getByRole('dialog', { name: 'Editar recebimento: Salário E2E' });
         const amount = dialog.getByLabel('Valor recebido');
         await amount.fill('');
         await amount.pressSequentially('482000');
