@@ -1,0 +1,26 @@
+.badge {
+    display: inline-block;
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    align-items: center;
+    min-height: 24px;
+    padding: 2px var(--finance-space-8);
+    border-radius: 12px;
+    font-size: var(--finance-font-12);
+    font-weight: 600;
+    background: var(--finance-color-surface-muted);
+    color: var(--finance-color-text-muted);
+}
+.paid {
+    background: var(--finance-color-ddf6eb);
+    color: var(--finance-color-08785c);
+}
+.pending {
+    background: var(--finance-color-fff2cd);
+    color: var(--finance-color-856000);
+}
+.imported {
+    background: var(--finance-color-e0f0ff);
+    color: var(--finance-color-245a9b);
+}

@@ -24,13 +24,6 @@
         color: var(--finance-ink);
     }
 }
-.legend {
-    display: flex;
-    align-items: center;
-    gap: var(--finance-space-8);
-    margin: 0;
-    font-size: var(--finance-font-14);
-}
 .note {
     margin: 0 0 var(--finance-space-16);
     color: var(--grey3);
@@ -80,66 +73,6 @@
         margin: 0;
         font-weight: 700;
     }
-}
-.scroll {
-    overflow-x: auto;
-}
-.chart {
-    display: flex;
-    gap: 16px;
-    min-width: 420px;
-    height: 300px;
-}
-.axis {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding-bottom: 28px;
-    font-size: 12px;
-}
-.groups {
-    display: flex;
-    flex: 1;
-    gap: 8px;
-    min-width: 0;
-}
-.group {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-width: 48px;
-    text-align: center;
-}
-.bars {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 4px;
-    flex: 1;
-    border-bottom: 1px solid var(--finance-color-border);
-}
-.group small {
-    height: 28px;
-    white-space: nowrap;
-}
-.income,
-.expense {
-    width: 32%;
-    max-width: 36px;
-}
-.income,
-.incomeKey {
-    background: var(--finance-color-19b8aa);
-}
-.expense,
-.expenseKey {
-    background: var(--finance-color-danger-strong);
-}
-.incomeKey,
-.expenseKey {
-    display: inline-block;
-    width: 12px;
-    height: 12px;
 }
 .category progress {
     width: 100%;

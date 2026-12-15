@@ -21,8 +21,8 @@ export function FinancialOverview({ balance, fixed, overdue }: FinancialOverview
                 value={formatCurrency(overdue)}
                 icon="calendar"
                 footer={
-                    <Link className={dashboardStyles.actionLink} href="/forecast">
-                        Revisar pagamentos →
+                    <Link className={dashboardStyles.actionLink} href="/expenses?status=PENDING">
+                        Ver despesas pendentes →
                     </Link>
                 }
             />

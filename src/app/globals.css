@@ -291,19 +291,6 @@ th {
     }
 }
 
-.occurrence-control {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--finance-space-8);
-    margin-top: var(--finance-space-8);
-}
-
-.occurrence-control select,
-.occurrence-control input {
-    max-width: 200px;
-}
-
 .overdue-label {
     color: var(--finance-color-b42318);
     font-weight: 700;
@@ -340,9 +327,7 @@ th {
     padding: var(--finance-space-8);
 }
 .finance-form input,
-.finance-form select,
-.occurrence-control input,
-.occurrence-control select {
+.finance-form select {
     font: inherit;
     padding: var(--finance-space-10);
     border: 1px solid var(--finance-color-aaa5ba);

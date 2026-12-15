@@ -16,6 +16,7 @@ import { formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
+import { CashflowChart } from '@/components/cashflow-chart';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,11 +61,6 @@ export default async function ReportsPage({
             annualMonths.filter((month) => month.period.startsWith(`${year}-`)),
         ),
     );
-    const maximum = months.reduce((max, item) => {
-        const value = item.incomeInCents > item.expenseInCents ? item.incomeInCents : item.expenseInCents;
-        return value > max ? value : max;
-    }, BigInt(1));
-
     const income = months.reduce((sum, m) => sum + m.incomeInCents, BigInt(0));
     const expense = months.reduce((sum, m) => sum + m.expenseInCents, BigInt(0));
     const net = income - expense;
@@ -125,57 +121,11 @@ export default async function ReportsPage({
                         detail={income === BigInt(0) ? 'Não calculada sem entradas.' : undefined}
                     />
                 </IndicatorGrid>
-                <Card padding="lg">
-                    <header className={styles.sectionHeader}>
-                        <h2>Evolução mensal — entradas e despesas</h2>
-                        <p className={styles.legend}>
-                            <span className={styles.incomeKey} /> Entradas <span className={styles.expenseKey} />{' '}
-                            Despesas
-                        </p>
-                    </header>
-                    <div className={styles.scroll}>
-                        <div
-                            className={styles.chart}
-                            role="img"
-                            aria-label="Barras agrupadas de entradas e despesas, escala comum a partir de zero. Dados na tabela seguinte."
-                        >
-                            <div className={styles.axis}>
-                                {[4, 3, 2, 1, 0].map((n) => (
-                                    <span key={n}>{formatCurrency((maximum * BigInt(n)) / BigInt(4))}</span>
-                                ))}
-                            </div>
-                            <div className={styles.groups}>
-                                {months.map((m) => (
-                                    <div key={m.period} className={styles.group}>
-                                        <div className={styles.bars}>
-                                            <div
-                                                className={styles.income}
-                                                title={'Entradas: ' + formatCurrency(m.incomeInCents)}
-                                                style={{
-                                                    height:
-                                                        Math.max(0, (Number(m.incomeInCents) / Number(maximum)) * 100) +
-                                                        '%',
-                                                }}
-                                            />
-                                            <div
-                                                className={styles.expense}
-                                                title={'Despesas: ' + formatCurrency(m.expenseInCents)}
-                                                style={{
-                                                    height:
-                                                        Math.max(
-                                                            0,
-                                                            (Number(m.expenseInCents) / Number(maximum)) * 100,
-                                                        ) + '%',
-                                                }}
-                                            />
-                                        </div>
-                                        <small>{monthLabel(m.period)}</small>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </Card>
+                <CashflowChart
+                    title="Evolução mensal — entradas e despesas"
+                    label="Barras agrupadas de entradas e despesas, escala comum a partir de zero. Dados na tabela seguinte."
+                    months={months}
+                />
                 <Card padding="lg">
                     <header className={styles.sectionHeader}>
                         <h2>Dados do período — {categoryLabel}</h2>
