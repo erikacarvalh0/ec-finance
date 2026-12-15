@@ -85,20 +85,24 @@ const test = base.extend<{
     },
 });
 
-test('reclassifies several expenses of the month at once', async ({ page, seed }) => {
+test('changes the category of several expenses and marks them paid from the table', async ({ page, seed }) => {
     await page.goto('/expenses?month=2020-01');
+    const table = page.getByRole('table');
+    // No bar until a row is checked.
+    await expect(page.getByRole('region', { name: 'Ações em lote' })).toHaveCount(0);
+    await table.getByRole('checkbox', { name: 'Selecionar Feira' }).check();
+    await table.getByRole('checkbox', { name: 'Selecionar Padaria' }).check();
+    const bar = page.getByRole('region', { name: 'Ações em lote' });
+    await expect(bar.getByText('2 linhas selecionadas')).toBeVisible();
 
-    await page.getByText('Reclassificar várias despesas').click();
-    const form = page.getByRole('region', { name: 'Reclassificação em massa' });
-    await form.getByLabel('Feira').check();
-    await form.getByLabel('Padaria').check();
     const scrollBefore = await page.evaluate(() => document.documentElement.scrollHeight);
-    await form.getByRole('combobox', { name: 'Nova categoria' }).click();
+    await bar.getByRole('combobox', { name: 'Categoria' }).click();
     // The list floats over the page: opening it does not make the page longer (sidebar stays put).
     expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(scrollBefore);
     await page.getByRole('option', { name: 'Mercado' }).click();
-    await form.getByRole('button', { name: 'Alterar 2 despesas' }).click();
-    await expect(page.getByText('2 despesas atualizadas.')).toBeVisible();
+    await bar.getByRole('button', { name: 'Alterar categoria' }).click();
+    await expect(page.getByText('Categoria alterada em 2 despesas.')).toBeVisible();
+    await expect(table.getByRole('row').filter({ hasText: 'Feira' })).toContainText('Mercado');
 
     const saved = await seed.prisma.expense.findMany({
         where: { userId: seed.userId, source: 'MANUAL' },
@@ -110,6 +114,21 @@ test('reclassifies several expenses of the month at once', async ({ page, seed }
         ['Feira', 'Mercado'],
         ['Padaria', 'Mercado'],
     ]);
+
+    // Header checkbox: every row of the table, then marked paid together. The card
+    // purchase (Netflix) is checked too, but is paid with its invoice: left as is.
+    await table.getByRole('checkbox', { name: 'Selecionar todas as linhas' }).check();
+    await expect(bar.getByText('4 linhas selecionadas')).toBeVisible();
+    await bar.getByRole('button', { name: 'Marcar como pagas' }).click();
+    await expect(page.getByText('3 despesas marcadas como pagas.')).toBeVisible();
+    await expect
+        .poll(() =>
+            seed.prisma.expenseOccurrence.count({
+                where: { expenseId: { in: seed.expenseIds }, status: 'SETTLED' },
+            }),
+        )
+        .toBe(3);
+    await expect(table.getByRole('row').filter({ hasText: 'Cinema' })).toContainText('Paga');
 });
 
 test('marks an imported card purchase as a fixed expense from the invoice', async ({ page, seed }) => {

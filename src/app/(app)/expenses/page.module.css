@@ -40,18 +40,6 @@
         }
     }
 
-    & .expenses-page__bulk {
-        margin-top: var(--finance-space-24);
-        border-top: 1px solid var(--finance-color-border-subtle);
-        padding-top: var(--finance-space-16);
-
-        & summary {
-            cursor: pointer;
-            color: var(--finance-color-primary);
-            font-weight: 600;
-        }
-    }
-
     @media (max-width: 720px) {
         padding: var(--finance-space-16);
         & > :global(.finance-ds-card) {

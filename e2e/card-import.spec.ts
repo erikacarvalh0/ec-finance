@@ -91,8 +91,9 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
         const padaria = page.getByRole('row', { name: /Padaria E2E/ });
         await expect(padaria).toContainText('Importada');
         // The due date leads; the purchase's own date has its own column, and a note explains why.
-        await expect(padaria.getByRole('cell').nth(0)).toHaveText('10/12/2026');
-        await expect(padaria.getByRole('cell').nth(1)).toHaveText('05/11/2026');
+        // Cell 0 is the selection checkbox.
+        await expect(padaria.getByRole('cell').nth(1)).toHaveText('10/12/2026');
+        await expect(padaria.getByRole('cell').nth(2)).toHaveText('05/11/2026');
         await expect(page.getByRole('note')).toContainText('Compras no cartão contam no mês da fatura');
         await padaria.getByRole('button', { name: 'Ações de Padaria E2E' }).click();
         await expect(page.getByRole('button', { name: 'Editar despesa', exact: true })).toBeVisible();
@@ -189,7 +190,7 @@ test('imports a Nubank PDF invoice with its refund, checked against the total', 
         // The November invoice (closes Nov 26, due Dec 3) counts in November's balance by default.
         await page.goto('/expenses?month=2026-11');
         const padaria = page.getByRole('row', { name: /Padaria PDF E2E/ });
-        await expect(padaria.getByRole('cell').nth(0)).toHaveText('03/12/2026');
+        await expect(padaria.getByRole('cell').nth(1)).toHaveText('03/12/2026');
         await page.goto('/expenses?month=2026-12');
         await expect(page.getByRole('row', { name: /Padaria PDF E2E/ })).toHaveCount(0);
     } finally {

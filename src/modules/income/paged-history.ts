@@ -46,7 +46,8 @@ export async function getPagedIncomeHistory(db: Pick<PrismaClient, 'income'>, us
     const page = Math.min(Math.max(1, pages), Number.isSafeInteger(requested) && requested > 0 ? requested : 1);
     const incomes = await db.income.findMany({
         where,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        // Oldest first, like the expenses table.
+        orderBy: [{ date: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }, { id: 'asc' }],
         skip: (page - 1) * incomePageSize,
         take: incomePageSize,
     });

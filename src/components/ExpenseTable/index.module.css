@@ -139,6 +139,80 @@
     }
 }
 
+/* With the checkbox column first (bulk actions): ten columns, every other column one place to the right. */
+.expense-table.expense-table--selectable table {
+    min-width: 840px;
+
+    & th:nth-child(1) {
+        width: 4%;
+    }
+    & th:nth-child(2) {
+        width: 11%;
+    }
+    & th:nth-child(3) {
+        width: 10%;
+    }
+    & th:nth-child(4) {
+        width: 16%;
+    }
+    & th:nth-child(5) {
+        width: 11.5%;
+    }
+    & th:nth-child(6) {
+        width: 10.5%;
+    }
+    & th:nth-child(7) {
+        width: 8%;
+    }
+    & th:nth-child(8) {
+        width: 10%;
+    }
+    & th:nth-child(9) {
+        width: 10.5%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    & th:nth-child(10) {
+        width: 8.5%;
+        white-space: nowrap;
+        overflow-wrap: normal;
+    }
+    & th:nth-child(1),
+    & td:nth-child(1) {
+        text-align: center;
+    }
+    /* Dates never break: Vencimento, Data da compra. */
+    & td:nth-child(1),
+    & td:nth-child(2),
+    & td:nth-child(3) {
+        white-space: nowrap;
+        overflow-wrap: normal;
+    }
+    /* Forma de pagamento */
+    & th:nth-child(6),
+    & td:nth-child(6) {
+        text-align: left;
+    }
+    /* Parcelas */
+    & th:nth-child(7),
+    & td:nth-child(7) {
+        text-align: center;
+    }
+    & td:nth-child(7) {
+        font-weight: 400;
+        font-variant-numeric: normal;
+    }
+    /* Valor */
+    & th:nth-child(8),
+    & td:nth-child(8) {
+        text-align: right;
+    }
+    & td:nth-child(8) {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
 @container (max-width: 600px) {
     .expense-table table {
         & th,
