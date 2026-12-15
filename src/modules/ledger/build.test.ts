@@ -37,8 +37,9 @@ function ledger(overrides: Partial<LedgerInput> & Pick<LedgerInput, 'from' | 'co
 
 // Closes on the 5th, due on the 15th: a purchase on Mar 10 is in the April invoice, due Apr 15.
 const card = { id: 'c1', closingDay: 5, dueDay: 15 };
-// Closes on the 25th, due on the 5th of the next month: a purchase on Mar 10 is due Apr 5.
-const lateCard = { id: 'c2', closingDay: 25, dueDay: 5 };
+// Closes on the 25th, due on the 5th of the next month: a purchase on Mar 10 is in the
+// March invoice, due Apr 5. Paid when due, that invoice counts in April.
+const lateCard = { id: 'c2', closingDay: 25, dueDay: 5, paymentMonth: 'DUE' as const };
 
 describe('buildLedger: expenses outside a card', () => {
     it('counts a one-off in its month only', () => {
@@ -106,6 +107,41 @@ describe('buildLedger: card purchases count when their invoice is due', () => {
         });
         expect(months.map((m) => m.expenseTotalInCents)).toEqual([cents(0), cents(10000)]);
         expect(months[1].expenses[0].dueDate).toEqual(d('2026-04-05'));
+    });
+
+    it('counts an invoice in the month it closes by default, keeping its due date', () => {
+        // Closes on the 26th, due on the 3rd, paid with that month's salary.
+        const months = ledger({
+            from: d('2026-11-01'),
+            count: 2,
+            cards: [{ id: 'c4', closingDay: 26, dueDay: 3 }],
+            expenses: [
+                expense({ id: 'before', paymentMethod: 'CREDIT', cardId: 'c4', date: d('2026-11-10') }),
+                // On the closing day: next invoice.
+                expense({ id: 'closing', paymentMethod: 'CREDIT', cardId: 'c4', date: d('2026-11-26') }),
+            ],
+            invoicePayments: [{ cardId: 'c4', period: '2026-11', amountInCents: cents(10000) }],
+        });
+        expect(months.map((m) => m.expenses.map((e) => e.sourceId))).toEqual([['before'], ['closing']]);
+        expect(months[0].expenses[0]).toMatchObject({
+            dueDate: d('2026-12-03'),
+            status: 'SETTLED',
+            invoice: { cardId: 'c4', period: '2026-11' },
+        });
+        expect(months[1].expenses[0]).toMatchObject({ dueDate: d('2027-01-03'), status: 'PENDING' });
+    });
+
+    it('counts every installment of a purchase in the month its invoice closes', () => {
+        const months = ledger({
+            from: d('2026-03-01'),
+            count: 3,
+            cards: [{ ...lateCard, paymentMonth: 'CLOSING' as const }],
+            expenses: [
+                expense({ paymentMethod: 'CREDIT', cardId: 'c2', amountInCents: cents(30000), installments: 3 }),
+            ],
+        });
+        expect(months.map((m) => m.expenseTotalInCents)).toEqual([cents(10000), cents(10000), cents(10000)]);
+        expect(months.map((m) => m.expenses[0].dueDate)).toEqual([d('2026-04-05'), d('2026-05-05'), d('2026-06-05')]);
     });
 
     it('puts each installment and each fixed repetition in the following invoices', () => {

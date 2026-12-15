@@ -69,6 +69,7 @@ describe('cards manager', () => {
             name: 'Inter',
             closingDay: 5,
             dueDay: 12,
+            paymentMonth: 'CLOSING',
             creditLimitInCents: '500000',
         });
         await waitFor(() => expect(screen.getByRole('row', { name: /Inter/ })).toBeTruthy());
@@ -89,6 +90,11 @@ describe('cards manager', () => {
         const open = new Date(today.getFullYear(), today.getMonth() + (today.getDate() > 3 ? 1 : 0), 1);
         const openInvoice = `${open.getFullYear()}-${String(open.getMonth() + 1).padStart(2, '0')}`;
         await chooseOption(user, within(dialog).getByRole('combobox', { name: 'Dia do fechamento' }), '26');
+        await chooseOption(
+            user,
+            within(dialog).getByRole('combobox', { name: 'Quando você paga a fatura?' }),
+            'No mês do vencimento',
+        );
         expect(within(dialog).getByRole('combobox', { name: 'Novas datas valem a partir da fatura de' })).toBeTruthy();
         expect(within(dialog).getByText(/As faturas anteriores continuam/)).toBeTruthy();
         await user.click(within(dialog).getByRole('button', { name: /salvar/i }));
@@ -96,6 +102,7 @@ describe('cards manager', () => {
         expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({
             closingDay: 26,
             dueDay: 10,
+            paymentMonth: 'DUE',
             effectiveFrom: openInvoice,
         });
     });

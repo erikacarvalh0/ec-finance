@@ -52,6 +52,7 @@ export async function getUserLedger(
                 id: true,
                 closingDay: true,
                 dueDay: true,
+                paymentMonth: true,
                 cycleHistory: { select: { untilPeriod: true, closingDay: true, dueDay: true } },
             },
         }),

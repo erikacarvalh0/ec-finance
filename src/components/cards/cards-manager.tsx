@@ -28,10 +28,17 @@ type Card = {
     name: string;
     closingDay: number | null;
     dueDay: number | null;
+    /** Which month's balance pays the invoices (see ledger/build). */
+    paymentMonth?: 'CLOSING' | 'DUE';
     creditLimitInCents: string | null;
     archivedAt: string | null;
     estimate?: { used: string; available: string } | null;
 };
+
+const PAYMENT_MONTH_OPTIONS = [
+    { value: 'CLOSING', label: 'No mês em que a fatura fecha' },
+    { value: 'DUE', label: 'No mês do vencimento' },
+];
 
 const DAY_OPTIONS = Array.from({ length: 31 }, (_, index) => ({
     value: String(index + 1),
@@ -298,6 +305,7 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
                     name: text('name'),
                     closingDay: Number(text('closingDay')),
                     dueDay: Number(text('dueDay')),
+                    paymentMonth: text('paymentMonth') === 'DUE' ? 'DUE' : 'CLOSING',
                     creditLimitInCents: limit ? (parseReaisToCents(limit)?.toString() ?? null) : null,
                     ...(cycleChanged && text('effectiveFrom') ? { effectiveFrom: text('effectiveFrom') } : {}),
                 }),
@@ -378,6 +386,22 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
                             setDays((current) => ({ ...current, due: value }));
                         }}
                     />
+                    <DsSelect
+                        name="paymentMonth"
+                        label="Quando você paga a fatura?"
+                        options={PAYMENT_MONTH_OPTIONS}
+                        defaultValue={card?.paymentMonth ?? 'CLOSING'}
+                        isRequired
+                        customClass={kit.wide}
+                        onValueChange={() => {
+                            dirty.current = true;
+                        }}
+                    />
+                    <p className={[kit.hint, kit.wide].join(' ')}>
+                        Define em que mês a fatura entra no saldo. Ex.: fecha no dia 26 e vence no dia 3. Se você paga
+                        antes do fim do mês, a fatura de novembro sai do saldo de novembro; se paga no vencimento, sai
+                        do saldo de dezembro. Mudar esta opção muda o mês de todas as faturas do cartão.
+                    </p>
                     {cycleChanged && card?.closingDay ? (
                         <DsSelect
                             name="effectiveFrom"

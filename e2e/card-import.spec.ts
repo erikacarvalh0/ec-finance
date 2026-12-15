@@ -84,7 +84,7 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
         await expect(dialog.getByRole('button', { name: 'Nada novo para importar' })).toBeDisabled();
         expect(await count()).toBe(3);
 
-        // On the expenses page they count in December, when the invoice is due, tagged as imported.
+        // On the expenses page they count in December, the invoice's month (it closes on Dec 3), tagged as imported.
         // They can be edited and categorized like any expense, but are paid with the invoice
         // (no "pay" action of their own).
         await page.goto('/expenses?month=2026-12');
@@ -93,7 +93,7 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
         // The due date leads; the purchase's own date has its own column, and a note explains why.
         await expect(padaria.getByRole('cell').nth(0)).toHaveText('10/12/2026');
         await expect(padaria.getByRole('cell').nth(1)).toHaveText('05/11/2026');
-        await expect(page.getByRole('note')).toContainText('Compras no cartão contam no mês em que a fatura vence');
+        await expect(page.getByRole('note')).toContainText('Compras no cartão contam no mês da fatura');
         await padaria.getByRole('button', { name: 'Ações de Padaria E2E' }).click();
         await expect(page.getByRole('button', { name: 'Editar despesa', exact: true })).toBeVisible();
         await expect(page.getByRole('button', { name: 'Marcar como paga', exact: true })).toHaveCount(0);
@@ -185,6 +185,13 @@ test('imports a Nubank PDF invoice with its refund, checked against the total', 
         await dialog.getByLabel('Arquivo da fatura (PDF ou CSV)').setInputFiles(pdfUpload);
         await expect(dialog.getByText('0 novo(s) · 3 já importado(s) · 0 ignorado(s)')).toBeVisible();
         expect(await count()).toBe(3);
+
+        // The November invoice (closes Nov 26, due Dec 3) counts in November's balance by default.
+        await page.goto('/expenses?month=2026-11');
+        const padaria = page.getByRole('row', { name: /Padaria PDF E2E/ });
+        await expect(padaria.getByRole('cell').nth(0)).toHaveText('03/12/2026');
+        await page.goto('/expenses?month=2026-12');
+        await expect(page.getByRole('row', { name: /Padaria PDF E2E/ })).toHaveCount(0);
     } finally {
         await cleanup();
     }
