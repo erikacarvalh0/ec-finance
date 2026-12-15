@@ -1,0 +1,95 @@
+.page {
+    display: grid;
+    gap: var(--finance-space-24);
+    min-width: 0;
+
+    @media (max-width: 600px) {
+        gap: var(--finance-space-16);
+    }
+}
+
+/* Section title with its actions on the right, like the other pages' cards. */
+.sectionHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--finance-space-16);
+    margin-bottom: var(--finance-space-16);
+
+    & h2 {
+        margin: 0;
+        font-size: var(--finance-font-20);
+        line-height: 28px;
+        font-weight: 700;
+        color: var(--finance-ink);
+    }
+}
+
+.table {
+    & .current {
+        background: var(--finance-color-surface-accent);
+    }
+}
+
+.month {
+    white-space: nowrap;
+}
+
+.actions {
+    width: 72px;
+}
+
+.negative {
+    color: var(--finance-color-danger-strong);
+    font-weight: 700;
+}
+
+/* The month dialog: totals on top, then one table per kind. */
+.monthSummary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--finance-space-16);
+    margin: 0 0 var(--finance-space-24);
+    padding: var(--finance-space-12) var(--finance-space-16);
+    border: 1px solid var(--finance-color-border);
+    border-radius: 12px;
+    background: var(--finance-color-page);
+
+    & dt {
+        text-transform: uppercase;
+        color: var(--acqua);
+        font-weight: bold;
+        font-size: var(--finance-font-12);
+    }
+
+    & dd {
+        margin: 0;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 600px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.entries {
+    margin-bottom: var(--finance-space-24);
+
+    & h3 {
+        margin: 0 0 var(--finance-space-8);
+        font-size: var(--finance-font-16);
+        line-height: 24px;
+        font-weight: 700;
+        color: var(--finance-ink);
+    }
+}
+
+.description {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--finance-space-8);
+    font-weight: 400;
+}

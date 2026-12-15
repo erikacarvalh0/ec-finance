@@ -1,0 +1,111 @@
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--finance-space-16);
+    margin-bottom: var(--finance-space-16);
+
+    & h2 {
+        margin: 0;
+        font-size: var(--finance-font-20);
+        line-height: 28px;
+        font-weight: 700;
+        color: var(--finance-ink);
+    }
+}
+.side {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--finance-space-16);
+}
+.legend {
+    display: flex;
+    align-items: center;
+    gap: var(--finance-space-8);
+    margin: 0;
+    font-size: var(--finance-font-14);
+}
+.scroll {
+    overflow-x: auto;
+}
+.chart {
+    display: flex;
+    gap: 16px;
+    min-width: 420px;
+    height: 300px;
+}
+.axis {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-bottom: 40px;
+    font-size: 12px;
+}
+.groups {
+    display: flex;
+    flex: 1;
+    gap: 8px;
+    min-width: 0;
+}
+.group {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 48px;
+    text-align: center;
+
+    & small {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        height: 40px;
+        white-space: nowrap;
+        line-height: 16px;
+    }
+}
+.bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 4px;
+    flex: 1;
+    border-bottom: 1px solid var(--finance-color-border);
+}
+.income,
+.expense {
+    width: 32%;
+    max-width: 36px;
+}
+.income,
+.incomeKey {
+    background: var(--finance-color-19b8aa);
+}
+.expense,
+.expenseKey {
+    background: var(--finance-color-danger-strong);
+}
+.incomeKey,
+.expenseKey,
+.projectedKey {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+}
+/* A projection: the same colors, lighter, with a dashed outline. */
+.projected .income,
+.projected .expense,
+.projectedKey {
+    opacity: 0.45;
+    outline: 1px dashed var(--finance-ink);
+    outline-offset: -1px;
+}
+.projectedKey {
+    background: var(--finance-color-566079);
+}
+/* A month whose expenses are above its incomes. */
+.negative {
+    color: var(--finance-color-danger-strong);
+    font-weight: 700;
+}

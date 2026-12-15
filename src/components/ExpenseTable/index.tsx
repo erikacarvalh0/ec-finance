@@ -9,6 +9,7 @@ import styles from './index.module.css';
 import { Pagination } from '@/components/pagination';
 import { EmptyState } from '@/components/empty-state';
 import { CategoryBadge } from '@/components/category-badge';
+import { StatusBadge, type StatusBadgeTone } from '@/components/status-badge';
 import {
     BulkActionsBar,
     RowCheckbox,
@@ -17,23 +18,12 @@ import {
     useRowSelection,
 } from '@/components/bulk-actions';
 
-const badgeVariants: Record<string, string> = {
-    Pago: 'paid',
-    Paga: 'paid',
-    Pendente: 'pending',
-};
-
-function badge(value: string, variant = badgeVariants[value]) {
-    return (
-        <span
-            className={[styles['expense-table__badge'], variant && styles['expense-table__badge--' + variant]]
-                .filter(Boolean)
-                .join(' ')}
-        >
-            {value}
-        </span>
-    );
-}
+// The class only carries the narrow-table padding; the look is StatusBadge's.
+const badge = (value: string, tone?: StatusBadgeTone) => (
+    <StatusBadge tone={tone} className={styles['expense-table__badge']}>
+        {value}
+    </StatusBadge>
+);
 
 export type ExpenseTableRow = {
     id: string;
