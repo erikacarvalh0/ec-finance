@@ -96,7 +96,7 @@ test('registers a salary received with a different amount from the incomes page'
         const income = await db.income.create({
             data: {
                 userId,
-                type: 'SALARY',
+                type: 'RECURRING',
                 amountInCents: BigInt(480000),
                 description: 'Salário E2E',
                 date: thisMonth,

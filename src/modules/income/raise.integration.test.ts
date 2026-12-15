@@ -96,11 +96,15 @@ describe('PostgreSQL recurring income change from a date', () => {
         ).rejects.toThrow('The recurrence ends before the change date');
     });
 
-    it('raises a salary from a date and keeps it a salary in its category; a salary can end too', async () => {
+    it('raises a salary (a recurring income) from a date, keeping its category; it can end too', async () => {
         // Its own user: the incomes above repeat into these months.
         const userId = (await prisma.user.create({ data: { email: `raise-salary-${id}@example.test` } })).id;
+        const category = await prisma.category.findFirstOrThrow({
+            where: { userId, type: 'INCOME', name: 'Salário' },
+        });
         const salary = await createIncome(prisma, userId, {
-            type: 'SALARY',
+            type: 'RECURRING',
+            categoryId: category.id,
             amountInCents: '400000',
             description: 'Salário',
             date: '2028-01-05',
@@ -109,14 +113,14 @@ describe('PostgreSQL recurring income change from a date', () => {
             prisma,
             userId,
             salary.id,
-            { type: 'SALARY', amountInCents: '450000', date: '2028-01-05' },
+            { type: 'RECURRING', amountInCents: '450000', date: '2028-01-05', description: 'Salário' },
             '2028-03-01',
         );
         const created = await prisma.income.findUniqueOrThrow({ where: { id: createdId! } });
         expect(created).toMatchObject({
-            type: 'SALARY',
+            type: 'RECURRING',
             amountInCents: BigInt(450000),
-            categoryId: salary.categoryId,
+            categoryId: category.id,
             description: 'Salário',
             responsible: null,
         });

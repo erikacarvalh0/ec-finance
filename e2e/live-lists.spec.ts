@@ -71,6 +71,8 @@ test('income: the new entry shows up in the history', async ({ page, context }) 
     await dialog.getByLabel('Valor', { exact: true }).fill('3500,00');
     await dialog.getByLabel('Data da entrada').fill(today());
     await dialog.getByRole('combobox', { name: 'Tipo' }).click();
+    await page.getByRole('option', { name: 'Recorrente' }).click();
+    await dialog.getByRole('combobox', { name: 'Categoria' }).click();
     await page.getByRole('option', { name: 'Salário' }).click();
     await dialog.getByRole('button', { name: 'Salvar entrada' }).click();
     await expect(page.getByRole('row').filter({ hasText: 'Salário ao vivo' })).toHaveCount(1);

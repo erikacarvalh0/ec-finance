@@ -257,7 +257,7 @@ describe('buildLedger: incomes and balance', () => {
                     id: 'i1',
                     description: null,
                     amountInCents: cents(500000),
-                    type: 'SALARY',
+                    type: 'RECURRING',
                     date: d('2026-01-05'),
                     createdAt: d('2026-01-05'),
                     endsOn: null,
@@ -270,7 +270,7 @@ describe('buildLedger: incomes and balance', () => {
         });
         expect(months[0]).toMatchObject({ incomeTotalInCents: cents(500000), balanceInCents: cents(490000) });
         expect(months[1]).toMatchObject({ settledIncomeInCents: cents(510000), balanceInCents: cents(510000) });
-        expect(months[0].incomes[0]).toMatchObject({ description: 'Salário', dueDate: d('2026-03-05') });
+        expect(months[0].incomes[0]).toMatchObject({ description: 'Entrada', dueDate: d('2026-03-05') });
     });
 
     it('rejects an invalid window', () => {

@@ -88,31 +88,6 @@ describe('finance records ownership', () => {
         ).rejects.toThrow('Category not found');
     });
 
-    it('assigns the owned salary category regardless of supplied category', async () => {
-        categoryUpsert.mockResolvedValue({ id: 'salary-cat' });
-        await createIncome(database, 'owner-a', {
-            type: 'SALARY',
-            amountInCents: '100',
-            categoryId: 'foreign',
-            description: 'Salary',
-            date: '2026-11-01',
-        });
-        expect(categoryUpsert).toHaveBeenCalledWith({
-            where: { userId_type_name: { userId: 'owner-a', type: 'INCOME', name: 'Salário' } },
-            create: { userId: 'owner-a', type: 'INCOME', name: 'Salário' },
-            update: {},
-            select: { id: true },
-        });
-        expect(incomeCreate).toHaveBeenCalledWith({
-            data: expect.objectContaining({
-                userId: 'owner-a',
-                categoryId: 'salary-cat',
-                description: 'Salary',
-                date: new Date('2026-11-01T00:00:00Z'),
-            }),
-        });
-    });
-
     it('persists recurring income fields', async () => {
         await createIncome(database, 'owner-a', {
             amountInCents: '125000',

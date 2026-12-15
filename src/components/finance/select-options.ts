@@ -14,7 +14,6 @@ export const EXPENSE_TYPE_OPTIONS: readonly SelectOption[] = [
 ];
 
 export const INCOME_TYPE_OPTIONS: readonly SelectOption[] = [
-    { value: 'SALARY', label: 'Salário' },
     { value: 'RECURRING', label: 'Recorrente' },
     { value: 'OTHER', label: 'Eventual' },
 ];

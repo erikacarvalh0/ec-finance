@@ -305,7 +305,7 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
             incomes.push({
                 key: `income:${income.id}:${period}`,
                 sourceId: income.id,
-                description: income.description ?? (income.type === 'SALARY' ? 'Salário' : 'Entrada'),
+                description: income.description ?? 'Entrada',
                 type: income.type,
                 categoryId: income.categoryId,
                 amountInCents: income.amountInCents,

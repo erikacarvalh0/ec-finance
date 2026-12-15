@@ -119,7 +119,7 @@ describe('editing owned finance records', () => {
             installments: 1,
         });
         await updateOwnedIncome(database, 'owner-a', 'income-a', {
-            type: 'SALARY',
+            type: 'OTHER',
             amountInCents: '25000',
         });
 

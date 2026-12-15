@@ -3,7 +3,7 @@ import { incomesInRangeWhere } from './recurrence';
 
 export const incomePageSize = 20;
 export type HistoryQuery = {
-    type?: 'SALARY' | 'RECURRING' | 'OTHER';
+    type?: 'RECURRING' | 'OTHER';
     search?: string;
     month?: string;
     categoryId?: string;
