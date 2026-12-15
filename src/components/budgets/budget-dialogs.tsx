@@ -18,7 +18,6 @@ export type BudgetRow = {
     name: string;
     spent: string;
     limit: string | null;
-    simulated: string | null;
 };
 
 type Saved = { onClose: () => void; onSaved: (message: string) => void };
@@ -60,7 +59,6 @@ export function NewCategoryDialog({ onClose, onSaved }: Saved) {
                     name: created.category.name,
                     spent: '0',
                     limit: null,
-                    simulated: null,
                 },
             ]);
         onSaved('Categoria criada.');
