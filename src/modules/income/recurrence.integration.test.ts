@@ -25,7 +25,7 @@ describe('PostgreSQL repeating incomes across months', () => {
             data: [
                 {
                     userId,
-                    type: 'SALARY',
+                    type: 'RECURRING',
                     amountInCents: BigInt(500000),
                     description: 'Salário',
                     date: day('2026-10-05'),
@@ -71,7 +71,7 @@ describe('PostgreSQL repeating incomes across months', () => {
 
         // Jul..Dec: 0, 0, 30000 (Sep), 537000 (Oct), 530000 (Nov), 502000 (Dec).
         expect(charts.months.map((month) => Number(month.cents))).toEqual([0, 0, 30000, 537000, 530000, 502000]);
-        expect(charts.types.map((type) => Number(type.cents))).toEqual([500000, 0, 2000]);
+        expect(charts.types.map((type) => Number(type.cents))).toEqual([500000, 2000]);
 
         const report = await getUserMonthlyCashflowReport(prisma, userId, day('2026-09-01'), 4);
         expect(report.map((month) => Number(month.incomeInCents))).toEqual([30000, 537000, 530000, 502000]);
@@ -82,7 +82,7 @@ describe('PostgreSQL repeating incomes across months', () => {
     });
 
     it('counts a received income with the amount actually received, everywhere', async () => {
-        const salary = await prisma.income.findFirstOrThrow({ where: { userId, type: 'SALARY' } });
+        const salary = await prisma.income.findFirstOrThrow({ where: { userId, description: 'Salário' } });
         await prisma.incomeOccurrence.create({
             data: {
                 userId,
@@ -94,7 +94,7 @@ describe('PostgreSQL repeating incomes across months', () => {
         });
         const { summary, charts } = await getIncomeOverview(prisma, userId, now);
         expect(summary.total).toBe(BigInt(482000));
-        expect(charts.types.map((type) => Number(type.cents))).toEqual([480000, 0, 2000]);
+        expect(charts.types.map((type) => Number(type.cents))).toEqual([480000, 2000]);
         const [december] = await getUserMonthlyCashflowReport(prisma, userId, day('2026-12-01'), 1);
         expect(december.incomeInCents).toBe(summary.total);
     });

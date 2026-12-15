@@ -10,7 +10,7 @@ export type IncomesSearchParams = {
     view?: string;
 };
 
-const TYPES = ['SALARY', 'RECURRING', 'OTHER'] as const;
+const TYPES = ['RECURRING', 'OTHER'] as const;
 
 /** The incomes history view described by the URL (shared by the page and the create action). */
 export function parseIncomesView(params: IncomesSearchParams) {

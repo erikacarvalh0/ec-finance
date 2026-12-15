@@ -66,8 +66,9 @@ describe('PostgreSQL month ledger', () => {
             },
         });
         await createIncome(prisma, userId, {
-            type: 'SALARY',
+            type: 'RECURRING',
             amountInCents: '500000',
+            description: 'Salário',
             date: '2026-08-05',
         } as Parameters<typeof createIncome>[2]);
     });

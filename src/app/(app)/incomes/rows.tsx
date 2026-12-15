@@ -12,9 +12,8 @@ export function incomeRowData(income: Income, categories: Category[]): RowData<I
     return {
         id: income.id,
         date: formatDate(income.date ?? income.createdAt),
-        description:
-            income.description ?? income.responsible ?? (income.type === 'SALARY' ? 'Salário' : 'Outra entrada'),
-        type: income.type === 'RECURRING' ? 'Recorrente' : income.type === 'SALARY' ? 'Salário' : 'Eventual',
+        description: income.description ?? income.responsible ?? 'Outra entrada',
+        type: income.type === 'RECURRING' ? 'Recorrente' : 'Eventual',
         category: categories.find((category) => category.id === income.categoryId)?.name ?? 'Sem categoria',
         amount: formatCurrency(income.amountInCents),
     };

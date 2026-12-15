@@ -78,15 +78,11 @@ test('category changes reach financial forms and dashboard', async ({ page, cont
             data: { type: 'OTHER', amountInCents: '10000', categoryId: expenseCategory.id },
         });
         expect(rejected.status()).toBe(404);
+        // A salary is a recurring income in the "Salário" category: there is no salary type.
         const salary = await page.request.post('/api/incomes', {
-            data: { type: 'SALARY', amountInCents: '10000', categoryId: expenseCategory.id, description: 'E2E Salary' },
+            data: { type: 'SALARY', amountInCents: '10000', description: 'E2E Salary' },
         });
-        expect(salary.status()).toBe(201);
-        const salaryRecord = await db.income.findFirstOrThrow({
-            where: { userId, description: 'E2E Salary' },
-            include: { category: true },
-        });
-        expect(salaryRecord.category).toMatchObject({ userId, type: 'INCOME', name: 'Salário' });
+        expect(salary.status()).toBe(400);
         await page.reload();
         await expect(page.getByRole('cell', { name: 'E2E Income', exact: true }).first()).toBeVisible();
         await db.expense.create({

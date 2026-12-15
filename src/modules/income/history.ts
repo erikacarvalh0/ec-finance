@@ -4,7 +4,7 @@ import { z } from 'zod';
 type Database = Pick<PrismaClient, 'income'>;
 
 const filtersSchema = z.object({
-    type: z.enum(['SALARY', 'RECURRING', 'OTHER']).optional(),
+    type: z.enum(['RECURRING', 'OTHER']).optional(),
     search: z.string().trim().max(100).optional(),
     archived: z.boolean().optional(),
     cursor: z.string().min(1).max(200).optional(),

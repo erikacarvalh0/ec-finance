@@ -37,12 +37,12 @@ describe('expense validation', () => {
 describe('income validation', () => {
     const base = {
         amountInCents: '150000',
-        type: 'SALARY',
+        type: 'OTHER',
     };
 
-    it('accepts salary and other income without recurring fields', () => {
+    it('accepts an eventual income without recurring fields, and no salary type', () => {
         expect(incomeInputSchema.safeParse(base).success).toBe(true);
-        expect(incomeInputSchema.safeParse({ ...base, type: 'OTHER' }).success).toBe(true);
+        expect(incomeInputSchema.safeParse({ ...base, type: 'SALARY' }).success).toBe(false);
     });
 
     it('requires responsible person, description and date for recurring income', () => {

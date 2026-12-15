@@ -89,7 +89,6 @@ export async function createIncome(
     const data = incomeInputSchema.parse(input);
 
     if (
-        data.type !== 'SALARY' &&
         data.categoryId &&
         !(await database.category.findFirst({
             where: { id: data.categoryId, userId, type: 'INCOME' },
@@ -98,25 +97,12 @@ export async function createIncome(
     )
         throw new NotFoundError('Category not found');
 
-    const salaryCategory =
-        data.type === 'SALARY'
-            ? await database.category.upsert({
-                  where: { userId_type_name: { userId, type: 'INCOME', name: 'Salário' } },
-                  create: { userId, type: 'INCOME', name: 'Salário' },
-                  update: {},
-                  select: { id: true },
-              })
-            : null;
     return database.income.create({
         data: {
             userId,
             type: data.type,
             amountInCents: parseCentsAmount(data.amountInCents),
-            ...(salaryCategory
-                ? { categoryId: salaryCategory.id }
-                : data.categoryId
-                  ? { categoryId: data.categoryId }
-                  : {}),
+            ...(data.categoryId ? { categoryId: data.categoryId } : {}),
             responsible: data.type === 'RECURRING' ? (data.responsible ?? null) : null,
             description: data.description ?? null,
             date: data.date ? toDate(data.date) : null,

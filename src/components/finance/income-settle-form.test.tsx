@@ -23,7 +23,7 @@ const salary: IncomeRecord = {
     kind: 'income',
     id: 'income/a',
     amountInCents: '480000',
-    type: 'SALARY',
+    type: 'RECURRING',
     responsible: '',
     description: 'Salário',
     date: '2026-10-05',

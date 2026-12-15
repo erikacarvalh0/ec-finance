@@ -57,7 +57,7 @@ describe('IncomeForm', () => {
 
         expect(screen.queryByLabelText('Responsável')).toBeNull();
         await chooseOption(user, screen.getByRole('combobox', { name: 'Tipo' }), 'Recorrente');
-        expect(screen.getByText('Se repete todos os meses.')).toBeTruthy();
+        expect(screen.getByText(/Se repete todos os meses, como um salário/)).toBeTruthy();
         expect(screen.queryByLabelText('Responsável')).toBeNull();
         await chooseOption(user, screen.getByRole('combobox', { name: 'Tipo' }), 'Eventual');
         expect(screen.getByText('Acontece uma única vez.')).toBeTruthy();
@@ -66,12 +66,14 @@ describe('IncomeForm', () => {
         expect((screen.getByLabelText('Valor') as HTMLInputElement).value).toBe('R$ 1.234,56');
     });
 
-    it('hides the category for a salary', async () => {
+    it('has no salary type: a salary is a recurring income with a category', async () => {
         const user = userEvent.setup();
         render(<IncomeForm categories={categories} />);
+        await user.click(screen.getByRole('combobox', { name: 'Tipo' }));
+        expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Recorrente', 'Eventual']);
+        await user.keyboard('{Escape}');
+        await chooseOption(user, screen.getByRole('combobox', { name: 'Tipo' }), 'Recorrente');
         expect(screen.getByRole('combobox', { name: 'Categoria' })).toBeTruthy();
-        await chooseOption(user, screen.getByRole('combobox', { name: 'Tipo' }), 'Salário');
-        expect(screen.queryByRole('combobox', { name: /Categoria/ })).toBeNull();
     });
 
     it('creates an income through the Server Action, without a separate refresh', async () => {
@@ -211,32 +213,6 @@ describe('IncomeForm', () => {
             type: 'RECURRING',
             amountInCents: '50000',
             date: '2020-01-05',
-            effectiveFrom: currentDate(),
-        });
-    });
-
-    it('lets a salary take a raise from a date and end, since it repeats every month', async () => {
-        const user = userEvent.setup();
-        updateIncomeAction.mockResolvedValue({ ok: true, data: null });
-        render(
-            <IncomeForm
-                record={{ ...record, type: 'SALARY', description: 'Salário', date: '2020-01-05' }}
-                categories={categories}
-            />,
-        );
-        expect(screen.getByLabelText('Novo valor vale a partir de')).toBeTruthy();
-        expect(screen.getByLabelText('Encerrar recorrência em')).toBeTruthy();
-        expect(screen.queryByLabelText('Responsável')).toBeNull();
-
-        const amount = screen.getByLabelText('Valor');
-        await user.clear(amount);
-        await user.type(amount, '50000');
-        await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
-        await waitFor(() => expect(updateIncomeAction).toHaveBeenCalledTimes(1));
-        expect(updateIncomeAction.mock.calls[0][1]).toMatchObject({
-            type: 'SALARY',
-            amountInCents: '50000',
-            endsOn: null,
             effectiveFrom: currentDate(),
         });
     });

@@ -34,9 +34,9 @@ function overview(incomes: LedgerIncomeSource[], incomeAdjustments: LedgerAdjust
 }
 
 describe('income overview', () => {
-    it('counts a salary or recurring income in every month since its start, until it ends (EN-03)', () => {
+    it('counts a recurring income (a salary too) in every month since its start, until it ends (EN-03)', () => {
         const { summary, charts } = overview([
-            income('salary', 500000, '2025-10-05', 'SALARY'),
+            income('salary', 500000, '2025-10-05', 'RECURRING'),
             income('rent', 20000, '2025-11-10', 'RECURRING', '2025-12-31'),
             income('sale', 10000, '2025-09-01', 'OTHER'),
         ]);
@@ -44,12 +44,12 @@ describe('income overview', () => {
         expect(charts.months[0].date).toEqual(d('2025-08-01'));
         expect(summary).toMatchObject({ total: BigInt(500000), count: 1, average: BigInt(341667) });
         expect(summary.variation).toBeCloseTo(-3.846, 2);
-        expect(charts.types.map((type) => Number(type.cents))).toEqual([500000, 0, 0]);
+        expect(charts.types.map((type) => Number(type.cents))).toEqual([500000, 0]);
     });
 
     it('counts what was actually received, and nothing for a cancelled month', () => {
         const { summary, charts } = overview(
-            [income('salary', 500000, '2025-10-05', 'SALARY'), income('bonus', 30000, '2026-01-10', 'OTHER')],
+            [income('salary', 500000, '2025-10-05', 'RECURRING'), income('bonus', 30000, '2026-01-10', 'OTHER')],
             [
                 {
                     sourceId: 'salary',
@@ -62,7 +62,7 @@ describe('income overview', () => {
         );
         expect(summary.total).toBe(BigInt(480000));
         expect(summary.count).toBe(1);
-        expect(charts.types.map((type) => Number(type.cents))).toEqual([480000, 0, 0]);
+        expect(charts.types.map((type) => Number(type.cents))).toEqual([480000, 0]);
     });
 
     it('has no variation without a previous month to compare', () => {

@@ -12,7 +12,7 @@ describe('monthly cashflow report', () => {
                     id: 'i1',
                     description: null,
                     amountInCents: BigInt(20000),
-                    type: 'SALARY',
+                    type: 'RECURRING',
                     date: d('2026-10-05'),
                     createdAt: d('2026-10-05'),
                     endsOn: null,
