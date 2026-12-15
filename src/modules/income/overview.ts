@@ -16,9 +16,10 @@ export function summarizeIncomeMonths(months: LedgerMonth[]) {
     const current = months[MONTHS - 1];
     const total = totals[MONTHS - 1];
     const previous = totals[MONTHS - 2];
+    // ECDS palette: primary teal and acqua (light vs dark, told apart without hue).
     const types = [
-        { type: 'RECURRING', name: 'Recorrente', color: '#7628EA', cents: BigInt(0) },
-        { type: 'OTHER', name: 'Eventual', color: '#3448EF', cents: BigInt(0) },
+        { type: 'RECURRING', name: 'Recorrente', color: '#00777A', cents: BigInt(0) },
+        { type: 'OTHER', name: 'Eventual', color: '#58C9D4', cents: BigInt(0) },
     ];
     for (const income of current.incomes) {
         const type = types.find((item) => item.type === income.type);
