@@ -24,7 +24,7 @@ afterEach(() => {
     vi.unstubAllGlobals();
 });
 
-const food: BudgetRow = { id: 'category-a', name: 'Alimentação', spent: '0', limit: null, simulated: null };
+const food: BudgetRow = { id: 'category-a', name: 'Alimentação', spent: '0', limit: null };
 
 describe('budget dialogs', () => {
     it('creates a category with a name supplied by the user', async () => {
