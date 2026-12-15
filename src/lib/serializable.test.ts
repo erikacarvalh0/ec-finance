@@ -19,10 +19,27 @@ describe('withSerializableRetry', () => {
         expect(run).toHaveBeenCalledTimes(3);
     });
 
-    it('tries five times by default', async () => {
+    it('tries eight times by default', async () => {
         const run = vi.fn().mockRejectedValue(conflict());
         await expect(withSerializableRetry(run, { baseDelayMs: 0 })).rejects.toMatchObject({ code: 'P2034' });
-        expect(run).toHaveBeenCalledTimes(5);
+        expect(run).toHaveBeenCalledTimes(8);
+    });
+
+    it('caps each wait', async () => {
+        vi.useFakeTimers();
+        const timeout = vi.spyOn(globalThis, 'setTimeout');
+        const run = vi.fn().mockRejectedValue(conflict());
+        const done = expect(withSerializableRetry(run, { baseDelayMs: 100, maxDelayMs: 150 })).rejects.toMatchObject({
+            code: 'P2034',
+        });
+        await vi.runAllTimersAsync();
+        await done;
+        const waits = timeout.mock.calls.map((call) => Number(call[1]));
+        expect(waits).toHaveLength(7);
+        // Doubling stops at the cap; the jitter adds up to the same amount again.
+        expect(Math.max(...waits)).toBeLessThanOrEqual(300);
+        timeout.mockRestore();
+        vi.useRealTimers();
     });
 
     it('does not retry other errors', async () => {
