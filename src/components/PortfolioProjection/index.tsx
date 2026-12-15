@@ -9,7 +9,7 @@ import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 import kit from '@/components/form-kit/fields.module.css';
 import { useState } from 'react';
 import { projectPortfolio } from '@/modules/investments/projection-engine';
-import { ProjectionEditor, type ProjectionItem } from './Editor';
+import { PROJECTION_SCENARIO, ProjectionEditor, type ProjectionItem } from './Editor';
 import fields from '@/components/InvestmentFilterFields/index.module.css';
 import styles from './index.module.css';
 import { formatCurrency } from '@/lib/money';
@@ -19,7 +19,6 @@ const money = (n: number) => formatCurrency(n);
 const day = (iso: string) => formatDate(new Date(iso + 'T00:00:00Z'));
 export function PortfolioProjection({ items, today }: { items: Item[]; today: string }) {
     const [data, setData] = useState(items),
-        [scenario, setScenario] = useState('BASE'),
         [scope, setScope] = useState('all'),
         [selected, setSelected] = useState<string[]>([]),
         [horizon, setHorizon] = useState('12'),
@@ -43,7 +42,7 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
     const chosen = data.filter((i) => scope === 'all' || selected.includes(i.id));
     const result = valid
         ? projectPortfolio(
-              chosen.map((i) => ({ id: i.id, assumptions: i.assumptions[scenario] })),
+              chosen.map((i) => ({ id: i.id, assumptions: i.assumptions[PROJECTION_SCENARIO] })),
               today,
               dates,
           )
@@ -56,7 +55,20 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
         y = (n: number) => 220 - ((n - min) * 190) / (max - min);
     return (
         <section className={styles.panel}>
-            <h2>Projeção de ganhos e perdas</h2>
+            <header className={styles.header}>
+                <h2>Projeção de ganhos e perdas</h2>
+                <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => {
+                        confirmation.clear();
+                        setEditor(true);
+                    }}
+                    disabled={!data.length}
+                >
+                    Editar premissas
+                </Button>
+            </header>
             <div className={`${styles.controls} ${fields.fields}`}>
                 <Select
                     name="projection-scope"
@@ -78,17 +90,6 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
                         { value: 'custom', label: 'Data personalizada' },
                     ]}
                 />
-                <Select
-                    name="projection-scenario"
-                    label="Cenário"
-                    value={scenario}
-                    onValueChange={setScenario}
-                    options={[
-                        { value: 'CONSERVATIVE', label: 'Conservador' },
-                        { value: 'BASE', label: 'Base' },
-                        { value: 'OPTIMISTIC', label: 'Otimista' },
-                    ]}
-                />
                 {horizon === 'custom' && (
                     <DatePicker
                         name="projection-end"
@@ -100,16 +101,6 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
                         onChange={(e) => setCustom(e.target.value)}
                     />
                 )}
-                <Button
-                    type="button"
-                    onClick={() => {
-                        confirmation.clear();
-                        setEditor(true);
-                    }}
-                    disabled={!data.length}
-                >
-                    Editar premissas
-                </Button>
             </div>
             {scope === 'selection' && (
                 <fieldset className={styles.selection}>
@@ -255,13 +246,14 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
             {editor && (
                 <ProjectionEditor
                     items={data}
-                    scenario={scenario}
                     today={today}
                     onClose={() => setEditor(false)}
                     onSaved={(id, value) => {
                         setData((old) =>
                             old.map((i) =>
-                                i.id === id ? { ...i, assumptions: { ...i.assumptions, [scenario]: value } } : i,
+                                i.id === id
+                                    ? { ...i, assumptions: { ...i.assumptions, [PROJECTION_SCENARIO]: value } }
+                                    : i,
                             ),
                         );
                         setEditor(false);

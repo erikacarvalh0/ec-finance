@@ -21,7 +21,8 @@ export type ProjectionItem = {
 };
 type Issue = { path: (string | number)[]; message: string; code?: string };
 
-const SCENARIOS: Record<string, string> = { BASE: 'Base', CONSERVATIVE: 'Conservador', OPTIMISTIC: 'Otimista' };
+/** The one scenario the page projects. The API still stores assumptions per scenario. */
+export const PROJECTION_SCENARIO = 'BASE';
 const FIELD_LABELS: Record<string, string> = {
     initialBalanceInCents: 'Saldo',
     referenceDate: 'Data de referência',
@@ -54,13 +55,11 @@ let nextFlowKey = 0;
 
 export function ProjectionEditor({
     items,
-    scenario,
     today,
     onClose,
     onSaved,
 }: {
     items: ProjectionItem[];
-    scenario: string;
     today: string;
     onClose: () => void;
     onSaved: (id: string, value: ProjectionAssumptions) => void;
@@ -71,7 +70,7 @@ export function ProjectionEditor({
     return (
         <AppDialog title="Editar premissas" size="lg" onClose={onClose} busy={busy}>
             <p className={kit.intro}>
-                Premissas do cenário {SCENARIOS[scenario] ?? scenario}, usadas para projetar o investimento.
+                A taxa esperada e o que mais afeta o investimento daqui em diante, usados para projetá-lo.
             </p>
             <div className={[kit.fields, kit.two, styles.editorPick].join(' ')}>
                 <Select
@@ -83,34 +82,23 @@ export function ProjectionEditor({
                     isDisabled={busy}
                 />
             </div>
-            {item && (
-                <Fields
-                    key={id + scenario}
-                    item={item}
-                    scenario={scenario}
-                    today={today}
-                    onBusy={setBusy}
-                    onSaved={onSaved}
-                />
-            )}
+            {item && <Fields key={id} item={item} today={today} onBusy={setBusy} onSaved={onSaved} />}
         </AppDialog>
     );
 }
 
 function Fields({
     item,
-    scenario,
     today,
     onBusy,
     onSaved,
 }: {
     item: ProjectionItem;
-    scenario: string;
     today: string;
     onBusy: (busy: boolean) => void;
     onSaved: (id: string, value: ProjectionAssumptions) => void;
 }) {
-    const a = item.assumptions[scenario] ?? null;
+    const a = item.assumptions[PROJECTION_SCENARIO] ?? null;
     const startingBalance = a?.initialBalanceInCents ?? item.latest?.amountInCents;
     const [kind, setKind] = useState<string>(a?.rateKind ?? 'FIXED'),
         [cost, setCost] = useState<string>(a?.costsAndTaxes ?? 'GROSS'),
@@ -175,7 +163,7 @@ function Fields({
                         {
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ scenario, assumptions: value }),
+                            body: JSON.stringify({ scenario: PROJECTION_SCENARIO, assumptions: value }),
                         },
                     );
                     const payload = await res.json().catch(() => null);
