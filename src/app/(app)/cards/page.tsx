@@ -149,7 +149,9 @@ export default async function CardsPage({
                             hint="Registre uma despesa no crédito para ela entrar na fatura do cartão."
                             action={
                                 <NewCardExpense
-                                    cards={cards.filter((c) => !c.archivedAt).map((c) => ({ id: c.id, name: c.name }))}
+                                    cards={cards
+                                        .filter((c) => !c.archivedAt)
+                                        .map((c) => ({ id: c.id, name: c.name, closingDay: c.closingDay }))}
                                     categories={categories.map((c) => ({ id: c.id, name: c.name }))}
                                     cardId={selected.length === 1 ? selected[0].id : undefined}
                                 />
