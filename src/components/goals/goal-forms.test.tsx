@@ -5,6 +5,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { GoalDialogButton } from './goal-dialogs';
 import { GoalContributionProjection } from './goal-contribution-projection';
+import { GoalsTable } from './live-lists';
 import { LiveListProvider, LiveRows } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { chooseOption } from '@/test/select';
@@ -40,6 +41,15 @@ async function openGoalDialog(user: ReturnType<typeof userEvent.setup>) {
     return screen.getByRole('dialog', { name: 'Nova meta' });
 }
 
+const existing = {
+    id: 'g0',
+    name: 'Reserva',
+    deadline: null,
+    savedInCents: '0',
+    targetInCents: '100000',
+    movements: [],
+};
+
 describe('goal dialogs', () => {
     it('creates a goal with masked amounts and shows it right away', async () => {
         createGoalAction.mockResolvedValue({
@@ -58,7 +68,7 @@ describe('goal dialogs', () => {
         render(
             <LiveListProvider>
                 <GoalDialogButton dialog="goal">Nova meta</GoalDialogButton>
-                <LiveRows liveKey={LIVE_LISTS.goals} rows={[]} />
+                <GoalsTable goals={[existing]} />
             </LiveListProvider>,
         );
 
@@ -75,7 +85,10 @@ describe('goal dialogs', () => {
             targetInCents: '150050',
             savedInCents: '20000',
         });
-        expect(await screen.findByRole('heading', { name: 'Viagem' })).toBeTruthy();
+        const table = screen.getByRole('region', { name: 'Metas' });
+        expect(await within(table).findByRole('rowheader', { name: 'Viagem' })).toBeTruthy();
+        expect(within(table).getByRole('rowheader', { name: 'Reserva' })).toBeTruthy();
+        expect(within(table).getByLabelText('Progresso da meta Viagem')).toHaveProperty('value', 13);
         expect(screen.queryByRole('dialog', { name: 'Nova meta' })).toBeNull();
         expect(screen.getByText('Meta cadastrada.')).toBeTruthy();
     });

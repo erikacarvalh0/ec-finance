@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { listFinancialGoals } from '@/modules/goals/service';
-import { GoalsGrid } from '@/components/goals/live-lists';
+import { GoalsTable } from '@/components/goals/live-lists';
 import { GoalDialogButton } from '@/components/goals/goal-dialogs';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { listGoalMovements } from '@/modules/goals/movements';
@@ -51,7 +51,7 @@ export default async function GoalsPage() {
                     />
                 </IndicatorGrid>
             )}
-            <GoalsGrid className={styles.goals} goals={goals.map((goal, index) => goalItem(goal, histories[index]))} />
+            <GoalsTable goals={goals.map((goal, index) => goalItem(goal, histories[index]))} />
         </div>
     );
 }

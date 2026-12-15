@@ -1,0 +1,80 @@
+/* Section title, like the other pages' cards. */
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--finance-space-16);
+    margin-bottom: var(--finance-space-16);
+
+    & h2 {
+        margin: 0;
+        font-size: var(--finance-font-20);
+        line-height: 28px;
+        font-weight: 700;
+        color: var(--finance-ink);
+    }
+}
+
+.name {
+    font-weight: 600;
+}
+
+.progress {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--finance-space-8);
+    white-space: nowrap;
+
+    & progress {
+        width: 120px;
+        height: 8px;
+        accent-color: var(--finance-color-primary-strong);
+    }
+}
+
+.actions {
+    width: 72px;
+    text-align: right;
+}
+
+/* The details dialog: totals on top (like the month and expense details), then the sections. */
+.summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--finance-space-16);
+    margin: 0 0 var(--finance-space-24);
+    padding: var(--finance-space-12) var(--finance-space-16);
+    border: 1px solid var(--finance-color-border);
+    border-radius: 12px;
+    background: var(--finance-color-page);
+
+    & dt {
+        text-transform: uppercase;
+        color: var(--acqua);
+        font-weight: bold;
+        font-size: var(--finance-font-12);
+    }
+
+    & dd {
+        margin: 0;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 600px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.section {
+    margin-bottom: var(--finance-space-24);
+
+    & h3 {
+        margin: 0 0 var(--finance-space-8);
+        font-size: var(--finance-font-16);
+        line-height: 24px;
+        font-weight: 700;
+        color: var(--finance-ink);
+    }
+}

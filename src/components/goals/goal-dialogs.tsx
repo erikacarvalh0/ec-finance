@@ -12,7 +12,7 @@ import kit from '@/components/form-kit/fields.module.css';
 import { usePushLiveItems, type LiveRow } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { addGoalMovementAction, createGoalAction } from '@/app/(app)/goals/actions';
-import { goalItem } from '@/app/(app)/goals/rows';
+import { goalItem, type GoalRow } from '@/app/(app)/goals/rows';
 import { goalMovementItem } from '@/app/(app)/goals/movement-item';
 import { parseReaisToCents } from '@/lib/money';
 
@@ -35,7 +35,7 @@ const cents = (values: FormValues, key: string) => parseReaisToCents(fieldText(v
 
 /** "Nova meta": name, target, what is already saved and an optional deadline. */
 export function GoalDialog({ onClose, onSaved }: { onClose: () => void; onSaved?: (message: string) => void }) {
-    const push = usePushLiveItems<LiveRow>(LIVE_LISTS.goals);
+    const push = usePushLiveItems<GoalRow>(LIVE_LISTS.goals);
 
     async function submit(values: FormValues) {
         const deadline = fieldText(values, 'deadline');
