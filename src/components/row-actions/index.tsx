@@ -80,8 +80,8 @@ export function RowActions({
                 createPortal(
                     <div ref={menuRef} className={styles.menu} style={position}>
                         {items.map((item) => (
-                            <Button
-                                variant="ghost"
+                            // A native button: the ECDS one animates its height on hover, which made the menu jump.
+                            <button
                                 className={styles.item}
                                 key={item.label}
                                 type="button"
@@ -92,7 +92,7 @@ export function RowActions({
                                 }}
                             >
                                 {item.label}
-                            </Button>
+                            </button>
                         ))}
                     </div>,
                     document.body,

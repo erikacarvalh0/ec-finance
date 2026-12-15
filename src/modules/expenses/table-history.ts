@@ -17,7 +17,12 @@ const methods: Record<string, string> = {
 /** One history table row: the ledger entry as plain, formatted data. */
 const brDate = (date: Date) => date.toISOString().slice(0, 10).split('-').reverse().join('/');
 
-export function mapExpenseTableRow(entry: LedgerExpense, month: string, category: string) {
+export function mapExpenseTableRow(
+    entry: LedgerExpense,
+    month: string,
+    category: string,
+    categoryColor?: string | null,
+) {
     return {
         id: entry.key,
         month,
@@ -27,6 +32,7 @@ export function mapExpenseTableRow(entry: LedgerExpense, month: string, category
         purchaseDate: brDate(entry.invoice ? entry.invoice.purchasedOn : entry.dueDate),
         description: entry.description,
         category,
+        categoryColor: categoryColor ?? null,
         paymentMethod: methods[entry.paymentMethod] ?? entry.paymentMethod,
         installments: entry.installmentNumber + '/' + entry.installmentCount,
         amount: formatCurrency(entry.status === 'SETTLED' ? entry.effectiveAmountInCents : entry.amountInCents),

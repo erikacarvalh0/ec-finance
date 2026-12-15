@@ -21,6 +21,7 @@ export async function listCategories(database: CategoryDatabase, userId: string,
         select: {
             id: true,
             name: true,
+            color: true,
         },
     });
 }

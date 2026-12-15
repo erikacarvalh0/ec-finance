@@ -37,14 +37,19 @@
         font-weight: 600;
         text-align: left;
         text-decoration: none;
+        min-height: 40px;
         padding: var(--finance-space-8) var(--finance-space-12);
+        border-radius: 6px;
+        /* Same look as the ECDS buttons it replaces (Nunito, 16px, lowercase), without their hover height. */
+        font-family: 'Nunito', sans-serif;
+        font-size: var(--gridSize2x, 16px);
+        line-height: 24px;
+        text-transform: lowercase;
         cursor: pointer;
         overflow-wrap: anywhere;
 
-        /* The ECDS button hover turns the text white and fixes the height. */
         &:hover,
         &:focus-visible {
-            height: auto;
             background: var(--finance-color-edf7f7);
             color: var(--finance-color-primary-strong);
         }
