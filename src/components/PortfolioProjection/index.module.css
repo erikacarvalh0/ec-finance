@@ -7,7 +7,7 @@
 }
 .controls {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
     gap: 16px;
     align-items: end;
     margin-block: 16px;
@@ -107,8 +107,15 @@
 .summary {
     font-size: var(--finance-font-14);
 }
-.controls > button {
-    justify-self: start;
-    min-height: 40px;
-    border-radius: 6px;
+/* Title with its action on the right, like the other pages' cards. */
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--finance-space-16);
+
+    & h2 {
+        margin: 0;
+    }
 }

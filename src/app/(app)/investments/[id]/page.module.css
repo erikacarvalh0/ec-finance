@@ -8,6 +8,23 @@
     }
 }
 
+/* "Ver detalhes da rentabilidade": the three measures behind the one on the card. */
+.returns {
+    margin-top: calc(-1 * var(--finance-space-8));
+
+    & summary {
+        width: fit-content;
+        cursor: pointer;
+        color: var(--acquaDark, var(--finance-color-primary));
+        font-size: var(--finance-font-14);
+        font-weight: 600;
+    }
+
+    &[open] summary {
+        margin-bottom: var(--finance-space-12);
+    }
+}
+
 .sectionHeader {
     display: flex;
     align-items: center;

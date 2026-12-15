@@ -36,6 +36,9 @@ export default async function InvestmentDetail({ params }: { params: Promise<{ i
     const percentageReturn = calculateInvestmentSimpleReturn(investment.snapshots, investment.cashflows);
     const twr = calculateTimeWeightedReturn(investment.snapshots, investment.cashflows);
     const mwr = calculateMoneyWeightedReturn(investment.snapshots, investment.cashflows);
+    // One figure for "how much did it yield": the simple return, or TWR once money went in or out.
+    const withFlows = percentageReturn.method === 'UNAVAILABLE_EXTERNAL_CASHFLOWS';
+    const rentability = withFlows ? twr.percentage : percentageReturn.percentage;
     const details = [investment.product, investment.institution, investment.type].filter(Boolean).join(' · ');
     const snapshots = [...investment.snapshots].reverse();
     const cashflows = [...investment.cashflows].reverse();
@@ -93,34 +96,52 @@ export default async function InvestmentDetail({ params }: { params: Promise<{ i
                     }
                 />
                 <IndicatorCard
-                    title="Rentabilidade percentual"
+                    title="Rentabilidade"
                     icon="percentage"
-                    value={percent(percentageReturn.percentage)}
+                    value={percent(rentability)}
                     detail={
-                        percentageReturn.method === 'UNAVAILABLE_EXTERNAL_CASHFLOWS'
-                            ? 'Há aportes ou resgates: veja TWR e MWR'
-                            : percentageReturn.percentage === null
-                              ? 'Indisponível'
-                              : 'Retorno simples entre saldos'
+                        rentability !== null
+                            ? withFlows
+                                ? 'Sem contar aportes e resgates'
+                                : 'Desde o primeiro saldo'
+                            : withFlows
+                              ? 'Registre o saldo nas datas dos aportes e resgates'
+                              : 'Informe saldos em ao menos duas datas diferentes'
                     }
                 />
-                <IndicatorCard
-                    title="Rentabilidade TWR"
-                    icon="percentage"
-                    value={percent(twr.percentage)}
-                    detail={twr.percentage === null ? 'Faltam saldos nas datas dos aportes e resgates' : 'Por período'}
-                />
-                <IndicatorCard
-                    title="Rentabilidade MWR/XIRR"
-                    icon="percentage"
-                    value={percent(mwr.percentage)}
-                    detail={mwr.percentage === null ? 'Datas ou valores sem solução válida' : 'Anualizada'}
-                />
             </IndicatorGrid>
-            <p className={kit.hint}>
-                TWR encadeia os retornos entre aportes e resgates; MWR considera as datas e os valores de cada um. Os
-                saldos são informados por você e não representam rentabilidade garantida.
-            </p>
+            <details className={styles.returns}>
+                <summary>Ver detalhes da rentabilidade</summary>
+                <DataTable label="Detalhes da rentabilidade">
+                    <thead>
+                        <tr>
+                            <th scope="col">Medida</th>
+                            <th scope="col" data-align="end">
+                                Valor
+                            </th>
+                            <th scope="col">O que mostra</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th scope="row">Retorno simples</th>
+                            <td data-align="end">{percent(percentageReturn.percentage)}</td>
+                            <td>Do primeiro ao último saldo. Só vale sem aportes nem resgates.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">TWR</th>
+                            <td data-align="end">{percent(twr.percentage)}</td>
+                            <td>O rendimento do período, sem o efeito dos aportes e resgates.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">MWR/XIRR</th>
+                            <td data-align="end">{percent(mwr.percentage)}</td>
+                            <td>Ao ano, considerando quando e quanto você aportou ou resgatou.</td>
+                        </tr>
+                    </tbody>
+                </DataTable>
+                <p className={kit.hint}>Os saldos são informados por você e não representam rentabilidade garantida.</p>
+            </details>
             <Card padding="lg">
                 <header className={styles.sectionHeader}>
                     <h2>Evolução do saldo</h2>
