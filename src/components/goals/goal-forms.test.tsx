@@ -10,15 +10,16 @@ import { LiveListProvider, LiveRows } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { chooseOption } from '@/test/select';
 
-const { createGoalAction, addGoalMovementAction } = vi.hoisted(() => ({
+const { createGoalAction, addGoalMovementAction, setGoalInvestmentsAction } = vi.hoisted(() => ({
     createGoalAction: vi.fn(),
     addGoalMovementAction: vi.fn(),
+    setGoalInvestmentsAction: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
 }));
-vi.mock('@/app/(app)/goals/actions', () => ({ createGoalAction, addGoalMovementAction }));
+vi.mock('@/app/(app)/goals/actions', () => ({ createGoalAction, addGoalMovementAction, setGoalInvestmentsAction }));
 
 beforeAll(() => {
     HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
@@ -47,6 +48,7 @@ const existing = {
     deadline: null,
     savedInCents: '0',
     targetInCents: '100000',
+    investments: [],
     movements: [],
 };
 
@@ -68,7 +70,7 @@ describe('goal dialogs', () => {
         render(
             <LiveListProvider>
                 <GoalDialogButton dialog="goal">Nova meta</GoalDialogButton>
-                <GoalsTable goals={[existing]} />
+                <GoalsTable goals={[existing]} investments={[]} />
             </LiveListProvider>,
         );
 
@@ -167,5 +169,55 @@ describe('goal contribution projection', () => {
     it('says when the goal is already reached', () => {
         render(<GoalContributionProjection targetInCents="100000" savedInCents="100000" />);
         expect(screen.getByText('Meta já atingida.')).toBeTruthy();
+    });
+
+    it('links investments from the row menu, and a linked goal takes no movements by hand', async () => {
+        setGoalInvestmentsAction.mockResolvedValue({ ok: true, data: ['cdb'] });
+        const user = userEvent.setup();
+        const linked = {
+            ...existing,
+            id: 'g1',
+            name: 'Viagem',
+            savedInCents: '50000',
+            investments: [
+                {
+                    id: 'lci',
+                    name: 'LCI',
+                    archived: false,
+                    balanceInCents: '100000',
+                    goalCount: 2,
+                    shareInCents: '50000',
+                },
+            ],
+        };
+        render(
+            <LiveListProvider>
+                <GoalsTable
+                    goals={[existing, linked]}
+                    investments={[
+                        { id: 'cdb', name: 'CDB', balanceInCents: '80000' },
+                        { id: 'lci', name: 'LCI', balanceInCents: '100000' },
+                    ]}
+                />
+            </LiveListProvider>,
+        );
+
+        await user.click(screen.getByRole('button', { name: 'Ações de Viagem' }));
+        expect(screen.queryByRole('button', { name: 'Registrar movimentação' })).toBeNull();
+        await user.click(screen.getByRole('button', { name: 'Ver detalhes' }));
+        const details = screen.getByRole('dialog', { name: 'Viagem' });
+        const shares = within(details).getByRole('region', { name: 'Investimentos da meta' });
+        expect(within(shares).getByRole('row', { name: /LCI/ }).textContent).toMatch(/1 outra meta/);
+        await user.click(within(details).getByRole('button', { name: 'Fechar' }));
+
+        await user.click(screen.getByRole('button', { name: 'Ações de Reserva' }));
+        await user.click(screen.getByRole('button', { name: 'Ligar investimentos' }));
+        const dialog = screen.getByRole('dialog', { name: 'Ligar investimentos' });
+        expect((within(dialog).getByRole('checkbox', { name: /LCI/ }) as HTMLInputElement).checked).toBe(false);
+        await user.click(within(dialog).getByRole('checkbox', { name: /CDB/ }));
+        await user.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+        await waitFor(() => expect(setGoalInvestmentsAction).toHaveBeenCalledWith('g0', ['cdb']));
+        expect(await screen.findByText('Investimentos ligados. O valor reservado segue os saldos deles.')).toBeTruthy();
     });
 });

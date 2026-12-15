@@ -36,6 +36,8 @@ export async function recordGoalMovement(
             where: {
                 id: goalId,
                 userId,
+                // A goal funded by investments follows their balances: no movements by hand.
+                investments: { none: {} },
                 ...(parsed.type === 'WITHDRAWAL'
                     ? { savedInCents: { gte: parsed.amountInCents } }
                     : { savedInCents: { lte: BigInt('9223372036854775807') - parsed.amountInCents } }),
@@ -48,7 +50,7 @@ export async function recordGoalMovement(
             },
         });
         if (changed.count !== 1) {
-            throw new ConflictError('Goal not found or insufficient balance');
+            throw new ConflictError('Goal not found, funded by investments or insufficient balance');
         }
         return transaction.financialGoalMovement.create({
             data: {

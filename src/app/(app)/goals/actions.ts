@@ -9,6 +9,7 @@ import { prisma } from '@/lib/prisma';
 import { runAction } from '@/lib/run-action';
 import { recordGoalMovement } from '@/modules/goals/movements';
 import { createFinancialGoal } from '@/modules/goals/service';
+import { setGoalInvestments } from '@/modules/goals/investments';
 
 /*
  * Creating a goal or a movement returns the new record as plain data; the
@@ -50,5 +51,25 @@ export async function addGoalMovementAction(goalId: string, input: unknown): Pro
             ];
         },
         { invalidMessage: 'Invalid goal movement' },
+    );
+}
+
+/**
+ * Chooses the investments that fund a goal. Changing one goal's links changes
+ * the split of the investments it shares with other goals, so the page reloads
+ * every goal from the server (revalidation) instead of answering one row.
+ */
+export async function setGoalInvestmentsAction(
+    goalId: string,
+    investmentIds: unknown,
+): Promise<ActionResult<string[]>> {
+    return runAction(
+        async () => {
+            const userId = await requireCurrentUserId();
+            const ids = await setGoalInvestments(prisma, userId, String(goalId), investmentIds);
+            revalidatePath('/goals');
+            return ids;
+        },
+        { invalidMessage: 'Invalid goal investments' },
     );
 }
