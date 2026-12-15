@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { LiveListProvider } from '@/components/live-list';
 import { ExpenseHeader } from '@/components/ExpenseHeader';
 import { lastClosedPeriod } from './expense-invoice-import';
+import { NewCardExpense } from './new-card-expense';
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -104,5 +105,35 @@ describe('Nova despesa: importar fatura', () => {
         await user.click(screen.getByRole('button', { name: 'Nova despesa' }));
         await user.click(screen.getByRole('switch', { name: 'Importar fatura' }));
         expect(screen.getByRole('link', { name: 'Cartões e faturas' }).getAttribute('href')).toBe('/cards');
+    });
+});
+
+describe('Nova despesa from the cards page', () => {
+    it('opens the same dialog on "Importar fatura", with the filtered card picked', async () => {
+        const user = userEvent.setup();
+        render(
+            <LiveListProvider>
+                <NewCardExpense
+                    categories={[]}
+                    cardId="card-b"
+                    cards={[
+                        { id: 'card-a', name: 'Nubank', closingDay: 26 },
+                        { id: 'card-b', name: 'Inter', closingDay: 5 },
+                    ]}
+                />
+            </LiveListProvider>,
+        );
+        await user.click(screen.getByRole('button', { name: 'Nova despesa' }));
+        const dialog = screen.getByRole('dialog', { name: 'Nova despesa' });
+        expect(within(dialog).getByRole('switch', { name: 'Importar fatura' }).getAttribute('aria-checked')).toBe(
+            'true',
+        );
+        expect((within(dialog).getByRole('combobox', { name: 'Cartão' }) as HTMLInputElement).value).toBe('Inter');
+
+        // Off, it is the expense form, starting on Crédito with that card.
+        await user.click(within(dialog).getByRole('switch', { name: 'Importar fatura' }));
+        expect(within(dialog).getByLabelText('Descrição')).toBeTruthy();
+        expect((within(dialog).getByLabelText('Forma de pagamento') as HTMLInputElement).value).toBe('Crédito');
+        expect((within(dialog).getByLabelText('Cartão (opcional)') as HTMLInputElement).value).toBe('Inter');
     });
 });
