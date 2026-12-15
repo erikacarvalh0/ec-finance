@@ -22,7 +22,10 @@ describe('PostgreSQL month ledger', () => {
     beforeAll(async () => {
         userId = (await prisma.user.create({ data: { email: `ledger-${randomUUID()}@example.test` } })).id;
         // Closes on the 25th, due on the 5th: a purchase on Oct 20 is in the October invoice, due Nov 5.
-        cardId = (await createManualCard(prisma, userId, { name: 'Nubank', closingDay: 25, dueDay: 5 })).id;
+        // Paid when due, that invoice counts in November.
+        cardId = (
+            await createManualCard(prisma, userId, { name: 'Nubank', closingDay: 25, dueDay: 5, paymentMonth: 'DUE' })
+        ).id;
         const expense = (description: string, fields: Record<string, unknown>) =>
             createExpense(prisma, userId, {
                 description,
@@ -108,5 +111,22 @@ describe('PostgreSQL month ledger', () => {
         const [november] = await getUserLedger(prisma, userId, day('2026-11-01'), 1);
         expect(november.settledExpenseInCents).toBe(BigInt(22500));
         expect(november.pendingExpenseInCents).toBe(BigInt(10000));
+    });
+
+    it('counts the same invoice in the month it closes when the card is paid then', async () => {
+        await prisma.creditCard.update({ where: { id: cardId }, data: { paymentMonth: 'CLOSING' } });
+        const [october, november] = await getUserLedger(prisma, userId, day('2026-10-01'), 2);
+        const card = october.expenses.filter((entry) => entry.invoice);
+        expect(card.map((entry) => entry.description).sort()).toEqual(['FARMACIA', 'Streaming', 'TV']);
+        expect(card.every((entry) => entry.invoice?.period === '2026-10' && entry.status === 'SETTLED')).toBe(true);
+        // Aluguel 100,00 + the October invoice 225,00 (paid).
+        expect(october.expenseTotalInCents).toBe(BigInt(32500));
+        // November has the November invoice: TV's second installment and Streaming.
+        expect(
+            november.expenses
+                .filter((entry) => entry.invoice)
+                .map((entry) => entry.description)
+                .sort(),
+        ).toEqual(['Streaming', 'TV']);
     });
 });

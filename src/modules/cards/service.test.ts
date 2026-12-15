@@ -42,6 +42,21 @@ describe('card ownership and invoice data', () => {
         });
     });
 
+    it('saves which month pays the invoices, and refuses any other value', async () => {
+        await configureCardCycle(database, 'owner-a', 'card-a', { closingDay: 10, dueDay: 20, paymentMonth: 'DUE' });
+        expect(cardUpdate).toHaveBeenCalledWith({
+            where: { id: 'card-a', userId: 'owner-a' },
+            data: { closingDay: 10, dueDay: 20, paymentMonth: 'DUE' },
+        });
+        await expect(
+            configureCardCycle(database, 'owner-a', 'card-a', {
+                closingDay: 10,
+                dueDay: 20,
+                paymentMonth: 'PAYDAY' as 'DUE',
+            }),
+        ).rejects.toThrow();
+    });
+
     it('changes the days of a card with purchases only from an invoice on, keeping the old days before it', async () => {
         cardFind.mockResolvedValue({ id: 'card-a', closingDay: 10, dueDay: 20, cycleHistory: [] });
         expenseCount.mockResolvedValue(3);

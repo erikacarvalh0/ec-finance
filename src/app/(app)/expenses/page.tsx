@@ -90,13 +90,15 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                         {history.some(({ entry }) => entry.invoice) && (
                             <Notice tone="info">
                                 <p>
-                                    <strong>Compras no cartão contam no mês em que a fatura vence</strong>, que é quando
-                                    o dinheiro sai da sua conta (regime de caixa).
+                                    <strong>Compras no cartão contam no mês da fatura</strong>: o mês em que ela fecha
+                                    ou, se você configurou assim no cartão, o mês do vencimento. É quando o dinheiro sai
+                                    da sua conta (regime de caixa).
                                 </p>
                                 <p>
-                                    Exemplo: num cartão que fecha dia 25 e vence dia 5, uma compra de 20/10 entra na
-                                    fatura de outubro e aparece em novembro. Por isso a tabela mostra o vencimento da
-                                    fatura e, ao lado, a data da compra.
+                                    Exemplo: num cartão que fecha dia 26 e vence dia 3, uma compra de 20/11 entra na
+                                    fatura de novembro e aparece em novembro (ou em dezembro, se você paga no
+                                    vencimento). Por isso a tabela mostra o vencimento da fatura e, ao lado, a data da
+                                    compra.
                                 </p>
                             </Notice>
                         )}

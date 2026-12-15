@@ -32,7 +32,15 @@ export default async function CardsPage({
             : currentMonth();
     const cards = await prisma.creditCard.findMany({
         where: { userId },
-        select: { id: true, name: true, closingDay: true, dueDay: true, creditLimitInCents: true, archivedAt: true },
+        select: {
+            id: true,
+            name: true,
+            closingDay: true,
+            dueDay: true,
+            paymentMonth: true,
+            creditLimitInCents: true,
+            archivedAt: true,
+        },
         orderBy: [{ name: 'asc' }, { id: 'asc' }],
     });
     const estimates = await Promise.all(

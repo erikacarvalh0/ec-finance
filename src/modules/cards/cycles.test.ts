@@ -87,6 +87,7 @@ describe('card billing cycles over time', () => {
             id: 'card',
             closingDay: 5,
             dueDay: 15,
+            paymentMonth: 'DUE' as const,
             cycleHistory: [{ untilPeriod: '2027-01', closingDay: 25, dueDay: 5 }],
         };
         const expense = (id: string, date: string) => ({
@@ -118,5 +119,43 @@ describe('card billing cycles over time', () => {
             ['february', '2027-02-15'],
         ]);
         expect(months[1].expenses).toEqual([]);
+    });
+
+    it('puts a purchase in the month its invoice closes, with that invoice cycle', () => {
+        const card = {
+            id: 'card',
+            closingDay: 5,
+            dueDay: 15,
+            cycleHistory: [{ untilPeriod: '2027-01', closingDay: 25, dueDay: 5 }],
+        };
+        const expense = (id: string, date: string) => ({
+            id,
+            description: id,
+            amountInCents: BigInt(9000),
+            installments: 1,
+            type: 'VARIABLE' as const,
+            paymentMethod: 'CREDIT' as const,
+            date: day(date),
+            createdAt: day(date),
+            cardId: 'card',
+            categoryId: null,
+            source: 'MANUAL' as const,
+        });
+        // January invoice (old days) closes on Jan 25; February's (new days) on Feb 5.
+        const months = buildLedger({
+            from: day('2027-01-01'),
+            count: 2,
+            cards: [card],
+            expenses: [expense('january', '2027-01-20'), expense('february', '2027-01-28')],
+            incomes: [],
+            expenseAdjustments: [],
+            incomeAdjustments: [],
+            invoicePayments: [],
+        });
+        expect(
+            months.map((month) =>
+                month.expenses.map((entry) => [entry.sourceId, entry.dueDate.toISOString().slice(0, 10)]),
+            ),
+        ).toEqual([[['january', '2027-02-05']], [['february', '2027-02-15']]]);
     });
 });

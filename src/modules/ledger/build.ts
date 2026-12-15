@@ -16,8 +16,9 @@ import {
  *
  * - An expense paid outside a card counts in the month it is due: an installment
  *   plan in each of its months, a fixed expense every month until it ends.
- * - A card purchase (registered by hand or imported) counts in the month its invoice is due,
- *   and is paid through that invoice: it is settled once the invoice is paid.
+ * - A card purchase (registered by hand or imported) is paid through its invoice and
+ *   settled once the invoice is paid. The invoice counts in the month it closes (its
+ *   "Fatura de" month), or in the month it is due when the card says so (`paymentMonth`).
  * - A salary or recurring income counts in every month it repeats.
  * - Settling an occurrence records its actual amount; cancelling it removes it
  *   from the totals.
@@ -33,8 +34,12 @@ export interface LedgerCard {
     id: string;
     closingDay: number | null;
     dueDay: number | null;
+    /** Which month's balance pays its invoices (default CLOSING). */
+    paymentMonth?: InvoicePaymentMonth;
     cycleHistory?: readonly PastCycle[];
 }
+
+export type InvoicePaymentMonth = 'CLOSING' | 'DUE';
 
 export interface LedgerExpenseSource extends ChargeSchedule {
     id: string;
@@ -92,7 +97,7 @@ export interface LedgerExpense extends EntryBase {
     cardId: string | null;
     /**
      * The invoice that pays it (card purchases), or null when it is settled on its own.
-     * `purchasedOn` is the purchase's own date: the entry counts on the invoice's due date.
+     * `purchasedOn` is the purchase's own date; the entry's `dueDate` is the invoice's due date.
      */
     invoice: { cardId: string; period: string; purchasedOn: Date } | null;
     /** YYYY-MM month of its own occurrence record (settled on its own only). */
@@ -132,7 +137,12 @@ export interface LedgerInput {
 
 export const MAX_LEDGER_MONTHS = 36;
 
-type CycledLedgerCard = { closingDay: number; dueDay: number; cycleHistory?: readonly PastCycle[] };
+type CycledLedgerCard = {
+    closingDay: number;
+    dueDay: number;
+    paymentMonth: InvoicePaymentMonth;
+    cycleHistory?: readonly PastCycle[];
+};
 
 function validDay(day: number | null): day is number {
     return day !== null && Number.isInteger(day) && day >= 1 && day <= 31;
@@ -145,7 +155,12 @@ export function hasBillingCycle(card: Pick<LedgerCard, 'closingDay' | 'dueDay'> 
 
 function cycled(card: LedgerCard | undefined): CycledLedgerCard | null {
     if (!card || !validDay(card.closingDay) || !validDay(card.dueDay)) return null;
-    return { closingDay: card.closingDay, dueDay: card.dueDay, cycleHistory: card.cycleHistory };
+    return {
+        closingDay: card.closingDay,
+        dueDay: card.dueDay,
+        paymentMonth: card.paymentMonth ?? 'CLOSING',
+        cycleHistory: card.cycleHistory,
+    };
 }
 
 function invoiceDueDate(card: CycledLedgerCard, period: string) {
@@ -224,12 +239,14 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
                 expense.paymentMethod === 'CREDIT' && expense.cardId ? cycled(cards.get(expense.cardId)) : null;
 
             if (card && expense.cardId) {
-                // An invoice is due in its own month or the next: only these two can be due now.
-                for (const invoicePeriod of [periodKey(monthFromIndex(index - 1)), period]) {
+                // Paid in the closing month, this month's invoice counts now. Paid when due, an
+                // invoice is due in its own month or the next: only these two can be due now.
+                const periods = card.paymentMonth === 'DUE' ? [periodKey(monthFromIndex(index - 1)), period] : [period];
+                for (const invoicePeriod of periods) {
                     const charge = cardChargeInPeriod(card, expense, invoicePeriod);
                     if (!charge) continue;
                     const dueDate = invoiceDueDate(card, invoicePeriod);
-                    if (monthIndex(dueDate) !== index) continue;
+                    if (card.paymentMonth === 'DUE' && monthIndex(dueDate) !== index) continue;
                     expenses.push({
                         ...base,
                         key: `expense:${expense.id}:${invoicePeriod}`,

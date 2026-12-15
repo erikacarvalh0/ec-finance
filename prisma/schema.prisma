@@ -95,6 +95,8 @@ model CreditCard {
   connection        BankConnection @relation(fields: [connectionId, userId], references: [id, userId], onDelete: Cascade)
   closingDay        Int?
   dueDay            Int?
+  /// Which month's balance pays its invoices: the month the invoice closes (its "Fatura de" month) or the month it is due.
+  paymentMonth      InvoicePaymentMonth @default(CLOSING)
   creditLimitInCents BigInt?
   archivedAt        DateTime?
   expenses          Expense[]
@@ -104,6 +106,11 @@ model CreditCard {
   @@unique([connectionId, externalAccountId])
   @@unique([id, userId])
   @@index([userId])
+}
+
+enum InvoicePaymentMonth {
+  CLOSING
+  DUE
 }
 
 enum CategoryType {

@@ -57,16 +57,18 @@ describe('PostgreSQL card due-month category spending', () => {
         }
         await prisma.$disconnect();
     });
-    it('allocates installments to invoice due months without leaking to other owners', async () => {
+    // Closes on the 20th: a purchase on Jan 21 is in the February invoice, and each
+    // installment counts in the month its invoice closes (the card's default).
+    it('allocates installments to their invoice months without leaking to other owners', async () => {
         const spent = async (period: string) =>
             (await getCategoryBudgetReport(prisma, ownerId, period)).categories.find(
                 (row) => row.categoryId === categoryId,
             )!.spentInCents;
         expect(await spent('2027-01')).toBe(BigInt(0));
-        expect(await spent('2027-02')).toBe(BigInt(0));
+        expect(await spent('2027-02')).toBe(BigInt(3334));
         expect(await spent('2027-03')).toBe(BigInt(3334));
-        expect(await spent('2027-04')).toBe(BigInt(3334));
-        expect(await spent('2027-05')).toBe(BigInt(3333));
+        expect(await spent('2027-04')).toBe(BigInt(3333));
+        expect(await spent('2027-05')).toBe(BigInt(0));
         const otherCategories = (await getCategoryBudgetReport(prisma, otherId, '2027-03')).categories;
         expect(otherCategories).toHaveLength(5);
         expect(otherCategories.every((row) => row.categoryId !== categoryId && row.spentInCents === BigInt(0))).toBe(
