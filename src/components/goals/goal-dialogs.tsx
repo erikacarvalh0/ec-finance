@@ -11,8 +11,11 @@ import { FormDialog, fieldText, type FormValues } from '@/components/form-kit/fo
 import kit from '@/components/form-kit/fields.module.css';
 import { usePushLiveItems, type LiveRow } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
-import { addGoalMovementAction, createGoalAction } from '@/app/(app)/goals/actions';
-import { goalItem, type GoalRow } from '@/app/(app)/goals/rows';
+import { addGoalMovementAction, createGoalAction, setGoalInvestmentsAction } from '@/app/(app)/goals/actions';
+import { goalItem, type GoalInvestmentOption, type GoalRow } from '@/app/(app)/goals/rows';
+import { expectServerRender } from '@/components/server-render/watchdog';
+import { formatCurrency } from '@/lib/money';
+import styles from './goals-table.module.css';
 import { goalMovementItem } from '@/app/(app)/goals/movement-item';
 import { parseReaisToCents } from '@/lib/money';
 
@@ -109,6 +112,89 @@ export function GoalMovementDialog({
                 required
             />
             <MoneyInput name="amount" label="Valor" validate={validatePositive} />
+        </FormDialog>
+    );
+}
+
+/**
+ * "Ligar investimentos": the investments whose latest balances make up the
+ * goal's saved amount. None checked keeps (or makes) the goal manual again.
+ */
+export function GoalInvestmentsDialog({
+    goal,
+    investments,
+    onClose,
+    onSaved,
+}: {
+    goal: GoalRow;
+    investments: GoalInvestmentOption[];
+    onClose: () => void;
+    onSaved?: (message: string) => void;
+}) {
+    const [selected, setSelected] = useState(() => goal.investments.map((investment) => investment.id));
+    // An archived investment already linked stays in the list, so saving does not drop it silently.
+    const options = [
+        ...investments,
+        ...goal.investments
+            .filter((linked) => linked.archived)
+            .map((linked) => ({ id: linked.id, name: `${linked.name} (arquivado)`, balanceInCents: null })),
+    ];
+
+    async function submit() {
+        const result = await setGoalInvestmentsAction(goal.id, selected);
+        if (!result.ok) throw new Error('Não foi possível ligar os investimentos.');
+        // Other goals sharing these investments change too: the page reloads every goal.
+        expectServerRender();
+        onSaved?.(
+            selected.length
+                ? 'Investimentos ligados. O valor reservado segue os saldos deles.'
+                : 'A meta voltou a ser registrada à mão.',
+        );
+    }
+
+    return (
+        <FormDialog
+            title="Ligar investimentos"
+            intro={`O saldo dos marcados passa a ser o valor reservado de ${goal.name}.`}
+            submitLabel="Salvar"
+            columns="one"
+            onClose={onClose}
+            onSubmit={submit}
+        >
+            {options.length ? (
+                <fieldset className={styles.choices}>
+                    <legend>Investimentos</legend>
+                    {options.map((investment) => (
+                        <label key={investment.id}>
+                            <input
+                                type="checkbox"
+                                checked={selected.includes(investment.id)}
+                                onChange={(event) =>
+                                    setSelected((current) =>
+                                        event.target.checked
+                                            ? [...current, investment.id]
+                                            : current.filter((id) => id !== investment.id),
+                                    )
+                                }
+                            />
+                            <span>{investment.name}</span>
+                            <span className={styles.choiceValue}>
+                                {investment.balanceInCents === null
+                                    ? 'Sem saldo'
+                                    : formatCurrency(BigInt(investment.balanceInCents))}
+                            </span>
+                        </label>
+                    ))}
+                </fieldset>
+            ) : (
+                <p className={kit.hint}>Nenhum investimento ativo. Cadastre um em Investimentos para ligá-lo à meta.</p>
+            )}
+            <p className={kit.hint}>
+                Um investimento em mais de uma meta é dividido igualmente entre elas.{' '}
+                {goal.investments.length
+                    ? 'Desmarque todos para voltar a registrar o valor à mão.'
+                    : 'Com investimentos ligados, a meta não aceita movimentações à mão; desligando todos, o valor registrado volta.'}
+            </p>
         </FormDialog>
     );
 }

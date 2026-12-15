@@ -10,12 +10,12 @@ import { EmptyState } from '@/components/empty-state';
 import { FormFeedback } from '@/components/FormFeedback';
 import kit from '@/components/form-kit/fields.module.css';
 import { RowActions } from '@/components/row-actions';
-import type { GoalRow } from '@/app/(app)/goals/rows';
+import type { GoalInvestmentOption, GoalRow } from '@/app/(app)/goals/rows';
 import { formatDate } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
 import { calculateGoalProgress } from '@/modules/goals/progress';
 import { GoalContributionProjection } from './goal-contribution-projection';
-import { GoalDialogButton, GoalMovementDialog } from './goal-dialogs';
+import { GoalDialogButton, GoalInvestmentsDialog, GoalMovementDialog } from './goal-dialogs';
 import styles from './goals-table.module.css';
 
 // Client lists of the goals page, so goals and movements just added show up
@@ -28,10 +28,26 @@ function progressOf(goal: GoalRow) {
     return calculateGoalProgress(BigInt(goal.savedInCents), BigInt(goal.targetInCents));
 }
 
-/** One row per goal: how much is saved toward it. Movements and details open from the row menu. */
-export function GoalsTable({ goals: serverGoals }: { goals: GoalRow[] }) {
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/**
+ * One row per goal: how much is saved toward it. Movements, the linked
+ * investments and the details open from the row menu.
+ */
+export function GoalsTable({
+    goals: serverGoals,
+    investments,
+}: {
+    goals: GoalRow[];
+    /** The unarchived investments a goal can be linked to. */
+    investments: GoalInvestmentOption[];
+}) {
     const goals = useLiveItems(LIVE_LISTS.goals, serverGoals);
-    const [dialog, setDialog] = useState<{ kind: 'movement' | 'details'; id: string } | null>(null);
+    const [dialog, setDialog] = useState<{ kind: 'movement' | 'details' | 'investments'; id: string } | null>(null);
+    const show = (kind: 'movement' | 'investments', id: string) => {
+        setMessage('');
+        setDialog({ kind, id });
+    };
     const [message, setMessage] = useState('');
     // Looked up on every render, so an open dialog shows the totals after a refresh.
     const open = dialog && goals.find((goal) => goal.id === dialog.id);
@@ -78,7 +94,14 @@ export function GoalsTable({ goals: serverGoals }: { goals: GoalRow[] }) {
                                         {goal.name}
                                     </th>
                                     <td>{deadlineLabel(goal.deadline)}</td>
-                                    <td data-align="end">{formatCurrency(BigInt(goal.savedInCents))}</td>
+                                    <td data-align="end">
+                                        {formatCurrency(BigInt(goal.savedInCents))}
+                                        {goal.investments.length > 0 && (
+                                            <span className={styles.source}>
+                                                {plural(goal.investments.length, 'investimento', 'investimentos')}
+                                            </span>
+                                        )}
+                                    </td>
                                     <td data-align="end">{formatCurrency(BigInt(goal.targetInCents))}</td>
                                     <td>
                                         <span className={styles.progress}>
@@ -94,12 +117,18 @@ export function GoalsTable({ goals: serverGoals }: { goals: GoalRow[] }) {
                                         <RowActions
                                             label={`Ações de ${goal.name}`}
                                             items={[
+                                                // A goal funded by investments follows their balances.
+                                                ...(goal.investments.length
+                                                    ? []
+                                                    : [
+                                                          {
+                                                              label: 'Registrar movimentação',
+                                                              onSelect: () => show('movement', goal.id),
+                                                          },
+                                                      ]),
                                                 {
-                                                    label: 'Registrar movimentação',
-                                                    onSelect: () => {
-                                                        setMessage('');
-                                                        setDialog({ kind: 'movement', id: goal.id });
-                                                    },
+                                                    label: 'Ligar investimentos',
+                                                    onSelect: () => show('investments', goal.id),
                                                 },
                                                 {
                                                     label: 'Ver detalhes',
@@ -121,30 +150,42 @@ export function GoalsTable({ goals: serverGoals }: { goals: GoalRow[] }) {
                     onSaved={setMessage}
                 />
             )}
+            {open && dialog.kind === 'investments' && (
+                <GoalInvestmentsDialog
+                    goal={open}
+                    investments={investments}
+                    onClose={() => setDialog(null)}
+                    onSaved={setMessage}
+                />
+            )}
             {open && dialog.kind === 'details' && (
                 <GoalDetailsDialog
                     goal={open}
                     onClose={() => setDialog(null)}
-                    onRegister={() => {
-                        setMessage('');
-                        setDialog({ kind: 'movement', id: open.id });
-                    }}
+                    onRegister={() => show('movement', open.id)}
+                    onLink={() => show('investments', open.id)}
                 />
             )}
         </>
     );
 }
 
-/** "Ver detalhes": the goal's totals, the monthly contribution calculator and its history. */
+/**
+ * "Ver detalhes": the goal's totals, the monthly contribution calculator, and
+ * where the saved amount comes from (its investments, or its movements).
+ */
 function GoalDetailsDialog({
     goal,
     onClose,
     onRegister,
+    onLink,
 }: {
     goal: GoalRow;
     onClose: () => void;
     onRegister: () => void;
+    onLink: () => void;
 }) {
+    const linked = goal.investments.length > 0;
     const progress = progressOf(goal);
     return (
         <AppDialog title={goal.name} size="lg" onClose={onClose}>
@@ -169,16 +210,73 @@ function GoalDetailsDialog({
             <div className={styles.section}>
                 <GoalContributionProjection targetInCents={goal.targetInCents} savedInCents={goal.savedInCents} />
             </div>
-            <section className={styles.section} aria-label={`Últimas movimentações de ${goal.name}`}>
-                <h3>Últimas movimentações</h3>
-                <GoalMovementHistory goalId={goal.id} movements={goal.movements} />
-            </section>
+            {linked ? (
+                <section className={styles.section} aria-label={`Investimentos de ${goal.name}`}>
+                    <h3>Investimentos ligados</h3>
+                    <GoalInvestmentShares goal={goal} />
+                    <p className={kit.hint}>
+                        O valor reservado segue o saldo mais recente de cada investimento. Um investimento ligado a mais
+                        de uma meta é dividido igualmente entre elas.
+                    </p>
+                </section>
+            ) : (
+                <section className={styles.section} aria-label={`Últimas movimentações de ${goal.name}`}>
+                    <h3>Últimas movimentações</h3>
+                    <GoalMovementHistory goalId={goal.id} movements={goal.movements} />
+                </section>
+            )}
             <div className={kit.actions}>
-                <Button type="button" onClick={onRegister}>
-                    Registrar movimentação
+                <Button type="button" variant={linked ? 'primary' : 'secondary'} onClick={onLink}>
+                    Ligar investimentos
                 </Button>
+                {!linked && (
+                    <Button type="button" onClick={onRegister}>
+                        Registrar movimentação
+                    </Button>
+                )}
             </div>
         </AppDialog>
+    );
+}
+
+/** Each linked investment's balance and the part of it that counts for the goal. */
+function GoalInvestmentShares({ goal }: { goal: GoalRow }) {
+    return (
+        <DataTable label="Investimentos da meta">
+            <thead>
+                <tr>
+                    <th scope="col">Investimento</th>
+                    <th scope="col" data-align="end">
+                        Saldo
+                    </th>
+                    <th scope="col">Dividido com</th>
+                    <th scope="col" data-align="end">
+                        Nesta meta
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {goal.investments.map((investment) => (
+                    <tr key={investment.id}>
+                        <td>
+                            {investment.name}
+                            {investment.archived && <span className={styles.source}>Arquivado, não conta</span>}
+                        </td>
+                        <td data-align="end">
+                            {investment.balanceInCents === null
+                                ? 'Sem saldo'
+                                : formatCurrency(BigInt(investment.balanceInCents))}
+                        </td>
+                        <td>
+                            {investment.goalCount === 1
+                                ? 'Só esta meta'
+                                : plural(investment.goalCount - 1, 'outra meta', 'outras metas')}
+                        </td>
+                        <td data-align="end">{formatCurrency(BigInt(investment.shareInCents))}</td>
+                    </tr>
+                ))}
+            </tbody>
+        </DataTable>
     );
 }
 

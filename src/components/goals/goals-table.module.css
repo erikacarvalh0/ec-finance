@@ -20,6 +20,15 @@
     font-weight: 600;
 }
 
+/* A second, muted line in a cell: where the saved amount comes from. */
+.source {
+    display: block;
+    margin-top: 2px;
+    font-size: var(--finance-font-12);
+    font-weight: 400;
+    color: var(--finance-color-text-muted);
+}
+
 .progress {
     display: inline-flex;
     align-items: center;
@@ -77,4 +86,41 @@
         font-weight: 700;
         color: var(--finance-ink);
     }
+}
+
+/* The link dialog's investments: one per line, the balance on the right. */
+.choices {
+    display: grid;
+    gap: var(--finance-space-12);
+    margin: 0;
+    padding: var(--finance-space-16);
+    border: 1px solid var(--finance-color-border);
+    border-radius: var(--finance-space-8);
+
+    & legend {
+        padding: 0 var(--finance-space-8);
+        font-size: var(--finance-font-12);
+        font-weight: 600;
+        text-transform: uppercase;
+        color: var(--finance-color-field-line);
+    }
+    & label {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: var(--finance-space-8);
+        font-size: var(--finance-font-14);
+        cursor: pointer;
+    }
+    & input {
+        width: 18px;
+        height: 18px;
+        margin: 0;
+        accent-color: var(--finance-color-primary);
+    }
+}
+
+.choiceValue {
+    color: var(--finance-color-text-muted);
+    font-variant-numeric: tabular-nums;
 }

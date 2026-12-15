@@ -31,7 +31,12 @@ describe('financial goal movements', () => {
         });
 
         expect(updateMany).toHaveBeenCalledWith({
-            where: { id: 'goal-1', userId: 'owner-1', savedInCents: { lte: BigInt('9223372036854775557') } },
+            where: {
+                id: 'goal-1',
+                userId: 'owner-1',
+                investments: { none: {} },
+                savedInCents: { lte: BigInt('9223372036854775557') },
+            },
             data: { savedInCents: { increment: BigInt(250) } },
         });
         expect(create).toHaveBeenCalledWith({
@@ -58,7 +63,7 @@ describe('financial goal movements', () => {
                 type: 'WITHDRAWAL',
                 amountInCents: '100',
             }),
-        ).rejects.toThrow('Goal not found or insufficient balance');
+        ).rejects.toThrow('Goal not found, funded by investments or insufficient balance');
         expect(create).not.toHaveBeenCalled();
     });
 

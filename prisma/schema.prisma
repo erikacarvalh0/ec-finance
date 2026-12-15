@@ -35,6 +35,7 @@ model User {
   categoryBudgets    CategoryBudget[]
   financialGoals     FinancialGoal[]
   financialGoalMovements FinancialGoalMovement[]
+  financialGoalInvestments FinancialGoalInvestment[]
 }
 
 model Account {
@@ -224,6 +225,7 @@ model Investment {
     snapshots InvestmentSnapshot[]
     cashflows InvestmentCashflow[]
     projectionAssumptions InvestmentProjectionAssumption[]
+    goals     FinancialGoalInvestment[]
 
     @@unique([id, userId])
     @@index([userId])
@@ -353,6 +355,8 @@ model InvestmentCashflow {
 
 model FinancialGoal {
     movements       FinancialGoalMovement[]
+    /// With investments, the saved amount follows their latest balances (see goals/linked).
+    investments     FinancialGoalInvestment[]
     id              String   @id @default(cuid())
     userId          String
     name            String
@@ -365,6 +369,22 @@ model FinancialGoal {
 
     @@unique([id, userId])
     @@index([userId, createdAt])
+}
+
+/// An investment that funds a goal. An investment in several goals is split
+/// equally between them. Goal and investment must belong to the same user.
+model FinancialGoalInvestment {
+    goalId       String
+    investmentId String
+    userId       String
+    createdAt    DateTime      @default(now())
+    user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+    goal         FinancialGoal @relation(fields: [goalId, userId], references: [id, userId], onDelete: Cascade)
+    investment   Investment    @relation(fields: [investmentId, userId], references: [id, userId], onDelete: Cascade)
+
+    @@id([goalId, investmentId])
+    @@index([investmentId])
+    @@index([userId])
 }
 
 enum FinancialGoalMovementType {
