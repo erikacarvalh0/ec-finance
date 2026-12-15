@@ -19,3 +19,37 @@ export function summarizeCategorySpending(rows: CategorySpending[]) {
         })),
     };
 }
+
+/**
+ * Spending per category over the ledger months given, and the months' total
+ * expenses. Both come from the same entries, so the categorized total is never
+ * above the expenses; the difference is what has no category.
+ */
+export function sumCategorySpending(
+    months: Array<{
+        expenseTotalInCents: bigint;
+        expenses: Array<{ categoryId: string | null; effectiveAmountInCents: bigint }>;
+    }>,
+    categories: Array<{ id: string; name: string }>,
+) {
+    const spent = new Map<string, bigint>();
+    let expenseInCents = BigInt(0);
+    for (const month of months) {
+        expenseInCents += month.expenseTotalInCents;
+        for (const expense of month.expenses) {
+            if (!expense.categoryId) continue;
+            spent.set(
+                expense.categoryId,
+                (spent.get(expense.categoryId) ?? BigInt(0)) + expense.effectiveAmountInCents,
+            );
+        }
+    }
+    return {
+        expenseInCents,
+        categories: categories.map((category) => ({
+            categoryId: category.id,
+            name: category.name,
+            spentInCents: spent.get(category.id) ?? BigInt(0),
+        })),
+    };
+}
