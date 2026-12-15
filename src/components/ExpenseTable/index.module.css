@@ -119,18 +119,6 @@
         background: var(--finance-color-surface-muted);
         color: var(--finance-color-text-muted);
     }
-    & .expense-table__badge--food {
-        background: var(--finance-color-d9f5ec);
-        color: var(--finance-color-087d68);
-    }
-    & .expense-table__badge--home {
-        background: var(--finance-color-e0f0ff);
-        color: var(--finance-color-245a9b);
-    }
-    & .expense-table__badge--transport {
-        background: var(--finance-color-ede4fc);
-        color: var(--finance-color-7040ab);
-    }
     & .expense-table__badge--paid {
         background: var(--finance-color-ddf6eb);
         color: var(--finance-color-08785c);

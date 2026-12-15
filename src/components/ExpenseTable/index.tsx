@@ -8,11 +8,9 @@ import { LIVE_LISTS } from '@/components/live-list/keys';
 import styles from './index.module.css';
 import { Pagination } from '@/components/pagination';
 import { EmptyState } from '@/components/empty-state';
+import { CategoryBadge } from '@/components/category-badge';
 
 const badgeVariants: Record<string, string> = {
-    Alimentação: 'food',
-    Moradia: 'home',
-    Transporte: 'transport',
     Pago: 'paid',
     Paga: 'paid',
     Pendente: 'pending',
@@ -35,6 +33,8 @@ export type ExpenseTableRow = {
     date: string;
     description: string;
     category: string;
+    /** The category's own color (see CategoryBadge); null without a category. */
+    categoryColor?: string | null;
     paymentMethod: string;
     installments: string;
     amount: string;
@@ -73,7 +73,7 @@ export function ExpenseTable({ rows: serverRows }: { rows: ExpenseTableRow[] }) 
                     ) : (
                         row.description
                     ),
-                    category: badge(row.category),
+                    category: <CategoryBadge name={row.category} color={row.categoryColor} />,
                     paymentMethod: row.paymentMethod,
                     installments: row.installments,
                     amount: row.amount,

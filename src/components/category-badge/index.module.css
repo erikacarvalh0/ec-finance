@@ -1,0 +1,13 @@
+.badge {
+    display: inline-block;
+    box-sizing: border-box;
+    max-width: 100%;
+    min-height: 24px;
+    padding: 2px var(--finance-space-8);
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+    font-size: var(--finance-font-12);
+    font-weight: 600;
+    background: var(--finance-color-surface-muted);
+    color: var(--finance-color-text-muted);
+}

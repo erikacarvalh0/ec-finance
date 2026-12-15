@@ -5,7 +5,7 @@ import type { RowData } from '@/components/live-list';
 import { formatCurrency } from '@/lib/money';
 import { formatDate } from '@/lib/format';
 
-type Category = { id: string; name: string };
+type Category = { id: string; name: string; color?: string };
 
 /** An incomes history row as plain data: shared by the page and the create action. */
 export function incomeRowData(income: Income, categories: Category[]): RowData<IncomeHistoryRow> {
@@ -15,6 +15,7 @@ export function incomeRowData(income: Income, categories: Category[]): RowData<I
         description: income.description ?? income.responsible ?? 'Outra entrada',
         type: income.type === 'RECURRING' ? 'Recorrente' : 'Eventual',
         category: categories.find((category) => category.id === income.categoryId)?.name ?? 'Sem categoria',
+        categoryColor: categories.find((category) => category.id === income.categoryId)?.color ?? null,
         amount: formatCurrency(income.amountInCents),
     };
 }

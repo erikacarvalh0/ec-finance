@@ -6,6 +6,7 @@ import type { IncomeHistoryRow } from './index';
 import { DataTable } from '@/components/data-table';
 import styles from './index.module.css';
 import { EmptyState } from '@/components/empty-state';
+import { CategoryBadge } from '@/components/category-badge';
 
 /** History table, including incomes just added on this page (see live-list). */
 export function IncomeHistoryTable({ rows: serverRows }: { rows: IncomeHistoryRow[] }) {
@@ -31,7 +32,9 @@ export function IncomeHistoryTable({ rows: serverRows }: { rows: IncomeHistoryRo
                         <td className={styles.nowrap}>{row.date}</td>
                         <td>{row.description}</td>
                         <td>{row.type}</td>
-                        <td>{row.category}</td>
+                        <td>
+                            <CategoryBadge name={row.category} color={row.categoryColor} />
+                        </td>
                         <td data-align="end" className={styles.amount}>
                             {row.amount}
                         </td>

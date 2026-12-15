@@ -15,6 +15,8 @@ export type IncomeHistoryRow = {
     description: string;
     type: string;
     category: string;
+    /** The category's own color (see CategoryBadge); null without a category. */
+    categoryColor?: string | null;
     amount: string;
     actions: ReactNode;
 };
