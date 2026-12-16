@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { findImported, reconcileImportedTransactions } from './reconciliation';
+import { createMissingCategories, loadCategorizer } from './categorize';
 import { isKnownFixed } from '@/modules/expenses/fixed';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
@@ -14,6 +15,8 @@ const itemSchema = z
             .regex(/^-?[1-9][0-9]*$/)
             .max(20),
         occurredAt: z.iso.datetime({ offset: true }),
+        /** The category printed in the file, if any (see categorize.ts). */
+        category: z.string().trim().max(100).optional(),
     })
     .strict();
 
@@ -38,6 +41,7 @@ export async function importCardTransactions(
             description: item.description,
             amountInCents,
             occurredAt: new Date(item.occurredAt),
+            category: item.category,
         };
     });
 
@@ -64,9 +68,12 @@ export async function importCardTransactions(
             where: { userId, cardId, source: 'IMPORTED', archivedAt: null },
             select: { description: true, amountInCents: true, type: true, date: true, createdAt: true },
         });
+        const categorize = await loadCategorizer(transaction, userId);
+        const suggestions = preview.toImport.map(categorize);
+        const createdCategories = await createMissingCategories(transaction, userId, suggestions);
         // Imported purchases are expenses like any other, paid with the card's invoice.
         const created = await transaction.expense.createMany({
-            data: preview.toImport.map((item) => ({
+            data: preview.toImport.map((item, index) => ({
                 userId,
                 cardId,
                 source: 'IMPORTED' as const,
@@ -76,6 +83,7 @@ export async function importCardTransactions(
                 paymentMethod: 'CREDIT' as const,
                 type: isKnownFixed(item, history) ? ('FIXED' as const) : ('VARIABLE' as const),
                 installments: 1,
+                categoryId: suggestions[index]?.id ?? createdCategories.get(suggestions[index]?.name ?? '') ?? null,
                 date: item.occurredAt,
                 createdAt: item.occurredAt,
             })),

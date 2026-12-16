@@ -19,6 +19,7 @@ function database(existing: { externalId: string; cardId: string }[] = []) {
         callback({
             creditCard: { findFirst: findCard },
             expense: { findMany, createMany },
+            category: { findMany: vi.fn().mockResolvedValue([]) },
         }),
     );
     return {
@@ -48,6 +49,7 @@ describe('atomic card import', () => {
                     paymentMethod: 'CREDIT',
                     type: 'VARIABLE',
                     installments: 1,
+                    categoryId: null,
                     date: new Date('2026-11-15T12:00:00.000Z'),
                     createdAt: new Date('2026-11-15T12:00:00.000Z'),
                 },

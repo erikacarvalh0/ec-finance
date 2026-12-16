@@ -83,6 +83,7 @@ describe('parseNubankInvoiceCsv', () => {
         expect(parseNubankInvoiceCsv(old, card).rows[0]).toMatchObject({
             description: 'Bistrô',
             amountInCents: '123456',
+            category: 'restaurante',
         });
         const br = 'data;descrição;valor\n08/11/2026;Bistrô;R$ 45,00';
         expect(parseNubankInvoiceCsv(br, card).rows[0]).toMatchObject({ date: '2026-11-08', amountInCents: '4500' });

@@ -14,6 +14,11 @@
     }
 }
 
+.note {
+    color: var(--finance-color-text-muted);
+    font-size: 14px;
+}
+
 .summary {
     font-weight: 600;
 }
@@ -31,4 +36,9 @@
 .table {
     max-height: 360px;
     overflow: auto;
+}
+
+/* A category tag is never cut in the middle of a word; the table scrolls sideways. */
+.table td.category {
+    white-space: nowrap;
 }

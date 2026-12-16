@@ -6,6 +6,7 @@ const COLUMNS = {
     date: ['date', 'data'],
     title: ['title', 'titulo', 'título', 'descricao', 'descrição', 'lancamento', 'lançamento'],
     amount: ['amount', 'valor'],
+    category: ['category', 'categoria'],
 };
 
 /** Minimal RFC 4180 reader: quoted fields, doubled quotes, CRLF, `,` or `;` separators. */
@@ -70,6 +71,7 @@ export function parseNubankInvoiceCsv(
     const names = header.map((name) => name.trim().toLowerCase());
     const index = (aliases: string[]) => names.findIndex((name) => aliases.includes(name));
     const [dateAt, titleAt, amountAt] = [index(COLUMNS.date), index(COLUMNS.title), index(COLUMNS.amount)];
+    const categoryAt = index(COLUMNS.category);
     if (dateAt < 0 || titleAt < 0 || amountAt < 0)
         throw new InvoiceFileError(
             'Não reconheci as colunas. O CSV do Nubank tem as colunas date, title e amount na primeira linha.',
@@ -89,7 +91,7 @@ export function parseNubankInvoiceCsv(
             collector.skip(line, description, 'Linha inválida: data, descrição ou valor.');
             return;
         }
-        collector.add(line, date, description, cents);
+        collector.add(line, date, description, cents, cells[categoryAt]?.trim());
     });
     return collector.result();
 }
