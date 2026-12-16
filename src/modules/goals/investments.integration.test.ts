@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '@prisma/client';
-import { loadGoalFunding, setGoalInvestments } from './investments';
+import { createGoalWithInvestments, loadGoalFunding, setGoalInvestments } from './investments';
 import { recordGoalMovement } from './movements';
 
 if (!(process.env.DATABASE_URL ?? '').includes('ec_finance_test')) {
@@ -84,6 +84,24 @@ describe('goals funded by investments', () => {
         const { funding, options } = await loadGoalFunding(prisma, otherId);
         expect(funding.size).toBe(0);
         expect(options.map((option) => option.id)).toEqual([theirs]);
+    });
+
+    it('creates a goal with its investments, or no goal at all', async () => {
+        const input = { name: 'Carro', targetInCents: '500000', savedInCents: '0' };
+        for (const refused of [theirs, archived])
+            await expect(createGoalWithInvestments(prisma, ownerId, input, [refused])).rejects.toThrow(
+                'Invalid goal investments',
+            );
+        expect(await prisma.financialGoal.count({ where: { userId: ownerId, name: 'Carro' } })).toBe(0);
+
+        // The CDB already funds the house: the new goal gets half of it.
+        const goal = await createGoalWithInvestments(prisma, ownerId, input, [cdb]);
+        expect('funding' in goal && goal.funding?.savedInCents).toBe(BigInt(50000));
+        await prisma.financialGoal.delete({ where: { id: goal.id } });
+
+        const manual = await createGoalWithInvestments(prisma, ownerId, { ...input, savedInCents: '300' }, []);
+        expect(manual.savedInCents).toBe(BigInt(300));
+        expect('funding' in manual).toBe(false);
     });
 
     it('rejects a link across users at the database level', async () => {

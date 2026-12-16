@@ -8,8 +8,8 @@ import { requireCurrentUserId } from '@/lib/auth/require-user';
 import { prisma } from '@/lib/prisma';
 import { runAction } from '@/lib/run-action';
 import { recordGoalMovement } from '@/modules/goals/movements';
-import { createFinancialGoal } from '@/modules/goals/service';
-import { setGoalInvestments } from '@/modules/goals/investments';
+import { createGoalWithInvestments, setGoalInvestments } from '@/modules/goals/investments';
+import type { GoalFunding } from '@/modules/goals/linked';
 
 /*
  * Creating a goal or a movement returns the new record as plain data; the
@@ -18,11 +18,19 @@ import { setGoalInvestments } from '@/modules/goals/investments';
  * from the client: the services re-validate them with zod.
  */
 
-export async function createGoalAction(input: unknown): Promise<ActionResult<FinancialGoal[]>> {
+export async function createGoalAction(
+    input: unknown,
+    investmentIds: unknown = [],
+): Promise<ActionResult<(FinancialGoal & { funding?: GoalFunding })[]>> {
     return runAction(
         async () => {
             const userId = await requireCurrentUserId();
-            const goal = await createFinancialGoal(prisma, userId, input as Parameters<typeof createFinancialGoal>[2]);
+            const goal = await createGoalWithInvestments(
+                prisma,
+                userId,
+                input as Parameters<typeof createGoalWithInvestments>[2],
+                investmentIds,
+            );
             revalidatePath('/goals');
             return [goal];
         },

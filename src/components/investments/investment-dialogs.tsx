@@ -71,12 +71,18 @@ export function InvestmentDialog({
     institutions = [],
     onClose,
     onSaved,
+    onCreated,
     returnFocusTo,
 }: {
     investment?: InvestmentSummary;
     institutions?: string[];
     onClose: () => void;
     onSaved?: (message: string) => void;
+    /**
+     * Gets the new investment when it is created from another form ("Nova meta"). That
+     * page is then not refreshed, since a reload would lose what was typed there.
+     */
+    onCreated?: (created: { id: string; name: string; balanceInCents: string | null }) => void;
     returnFocusTo?: RefObject<HTMLElement | null>;
 }) {
     const router = useRouter();
@@ -102,6 +108,7 @@ export function InvestmentDialog({
             if (!fields.type) throw new Error('Selecione o tipo.');
             if (!applied) throw new Error('Informe a data de aplicação.');
             if (maturityAt && maturityAt < applied) throw new Error('O vencimento não pode ser anterior à aplicação.');
+            const payloadAmount = parseReaisToCents(text(values, 'amount'))?.toString();
             const payload = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== ''));
             // The action revalidates the page and returns the new row, shown right away (see live-list).
             const result = await createInvestmentAction(
@@ -109,13 +116,19 @@ export function InvestmentDialog({
                     ...payload,
                     appliedAt: applied,
                     ...(maturityAt ? { maturityAt } : {}),
-                    amountInCents: parseReaisToCents(text(values, 'amount'))?.toString(),
+                    amountInCents: payloadAmount,
                 },
-                searchParams?.toString() ?? '',
+                // The query string filters the portfolio page only.
+                onCreated ? '' : (searchParams?.toString() ?? ''),
             );
             if (!result.ok) throw new Error('Não foi possível salvar o investimento.');
             pushRows(result.data.map(investmentRow));
             onSaved?.('Investimento cadastrado.');
+            const [created] = result.data;
+            if (onCreated && created) {
+                onCreated({ id: created.id, name: fields.name, balanceInCents: payloadAmount ?? null });
+                return;
+            }
         }
         refreshServerData(router);
     }

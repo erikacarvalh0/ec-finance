@@ -67,3 +67,56 @@ test('a goal linked to an investment follows its balance, split between goals', 
         await db.$disconnect();
     }
 });
+
+test('a new goal registers its first investment and starts linked to it', async ({ page, context }) => {
+    const db = new PrismaClient({ datasourceUrl: databaseUrl });
+    const userId = randomUUID();
+    const sessionToken = randomUUID();
+    await db.user.create({ data: { id: userId, name: 'E2E New goal', onboardedAt: new Date() } });
+    await db.session.create({ data: { userId, sessionToken, expires: new Date(Date.now() + 3600000) } });
+    await context.addCookies([
+        {
+            name: 'authjs.session-token',
+            value: sessionToken,
+            url: 'http://127.0.0.1:3100',
+            httpOnly: true,
+            sameSite: 'Lax',
+        },
+    ]);
+    try {
+        await page.goto('/goals');
+        const goal = page.getByRole('dialog', { name: 'Nova meta' });
+        // A click before hydration is lost; retry until the dialog opens.
+        await expect(async () => {
+            await page.getByRole('button', { name: 'Nova meta' }).first().click();
+            await expect(goal).toBeVisible({ timeout: 1000 });
+        }).toPass();
+        await goal.getByLabel('Nome da meta').fill('Viagem nova');
+        await goal.getByLabel('Valor-alvo').pressSequentially('2000000');
+
+        await goal.getByRole('button', { name: 'Cadastrar investimento' }).click();
+        const investment = page.getByRole('dialog', { name: 'Novo investimento' });
+        await investment.getByLabel('Descrição').fill('CDB da viagem');
+        await investment.getByLabel('Valor aplicado').pressSequentially('500000');
+        await investment.getByRole('combobox', { name: /Tipo/ }).click();
+        await page.getByRole('option').first().click();
+        await investment.getByRole('button', { name: 'Cadastrar investimento' }).click();
+        await expect(investment).toHaveCount(0);
+
+        // Back to the goal as it was, with the new investment already checked.
+        await expect(goal.getByRole('checkbox', { name: /CDB da viagem/ })).toBeChecked();
+        await expect(goal.getByLabel('Nome da meta')).toHaveValue('Viagem nova');
+        await expect(goal.getByLabel('Valor já reservado')).toHaveCount(0);
+        await goal.getByRole('button', { name: 'Criar meta' }).click();
+        await expect(goal).toHaveCount(0);
+
+        const row = page.getByRole('region', { name: 'Metas' }).getByRole('row').filter({ hasText: 'Viagem nova' });
+        await expect(row).toContainText(/R\$\s5\.000,00/);
+        await expect(row).toContainText('1 investimento');
+        await expect(row).toContainText('25%');
+        expect(await db.financialGoalInvestment.count({ where: { userId } })).toBe(1);
+    } finally {
+        await db.user.delete({ where: { id: userId } });
+        await db.$disconnect();
+    }
+});

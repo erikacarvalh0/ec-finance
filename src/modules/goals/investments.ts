@@ -1,7 +1,8 @@
-import type { PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { fundGoalsFromInvestments, type LinkedInvestment } from './linked';
+import { createFinancialGoal } from './service';
 
 type Database = Pick<PrismaClient, 'financialGoalInvestment' | 'investment'>;
 
@@ -67,27 +68,48 @@ export async function setGoalInvestments(
     input: unknown,
 ) {
     if (!userId.trim() || !goalId.trim()) throw new Error('Authenticated user and goal are required');
-    const ids = [...new Set(idsSchema.parse(input))];
+    return database.$transaction((transaction) => replaceLinks(transaction, userId, goalId, input));
+}
+
+/**
+ * Creates a goal already linked to investments, or neither: a refused link
+ * leaves no goal behind. Returns the goal and, when linked, its funding.
+ */
+export async function createGoalWithInvestments(
+    database: Pick<PrismaClient, '$transaction'>,
+    userId: string,
+    input: Parameters<typeof createFinancialGoal>[2],
+    investmentIds: unknown,
+) {
     return database.$transaction(async (transaction) => {
-        const goal = await transaction.financialGoal.findFirst({ where: { id: goalId, userId }, select: { id: true } });
-        if (!goal) throw new NotFoundError('Goal not found');
-        const current = await transaction.financialGoalInvestment.findMany({
-            where: { goalId, userId },
-            select: { investmentId: true },
-        });
-        const kept = new Set(current.map((link) => link.investmentId));
-        const added = ids.filter((id) => !kept.has(id));
-        const valid = await transaction.investment.count({
-            where: { userId, archivedAt: null, id: { in: added } },
-        });
-        if (valid !== added.length) throw new ValidationError('Invalid goal investments');
-        await transaction.financialGoalInvestment.deleteMany({
-            where: { goalId, userId, investmentId: { notIn: ids } },
-        });
-        if (added.length)
-            await transaction.financialGoalInvestment.createMany({
-                data: added.map((investmentId) => ({ goalId, investmentId, userId })),
-            });
-        return ids;
+        const goal = await createFinancialGoal(transaction, userId, input);
+        const ids = await replaceLinks(transaction, userId, goal.id, investmentIds);
+        if (!ids.length) return goal;
+        const { funding } = await loadGoalFunding(transaction, userId);
+        return { ...goal, funding: funding.get(goal.id) };
     });
+}
+
+async function replaceLinks(transaction: Prisma.TransactionClient, userId: string, goalId: string, input: unknown) {
+    const ids = [...new Set(idsSchema.parse(input))];
+    const goal = await transaction.financialGoal.findFirst({ where: { id: goalId, userId }, select: { id: true } });
+    if (!goal) throw new NotFoundError('Goal not found');
+    const current = await transaction.financialGoalInvestment.findMany({
+        where: { goalId, userId },
+        select: { investmentId: true },
+    });
+    const kept = new Set(current.map((link) => link.investmentId));
+    const added = ids.filter((id) => !kept.has(id));
+    const valid = await transaction.investment.count({
+        where: { userId, archivedAt: null, id: { in: added } },
+    });
+    if (valid !== added.length) throw new ValidationError('Invalid goal investments');
+    await transaction.financialGoalInvestment.deleteMany({
+        where: { goalId, userId, investmentId: { notIn: ids } },
+    });
+    if (added.length)
+        await transaction.financialGoalInvestment.createMany({
+            data: added.map((investmentId) => ({ goalId, investmentId, userId })),
+        });
+    return ids;
 }
