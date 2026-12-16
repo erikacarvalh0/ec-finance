@@ -23,6 +23,7 @@ import {
 import { cashflowItem, snapshotItem } from '@/app/(app)/investments/[id]/rows';
 import { investmentRow } from '@/app/(app)/investments/row-view';
 import { currentDate } from '@/lib/local-date';
+import { errorText } from '@/lib/error-text';
 import { parseReaisToCents } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
 import { INVESTMENT_TYPE_OPTIONS } from './investment-options';
@@ -356,9 +357,14 @@ export function ArchiveInvestmentDialog({
             onSaved?.(restoring ? 'Investimento restaurado.' : 'Investimento arquivado.');
             refreshServerData(router);
             onClose();
-        } catch {
+        } catch (failure) {
             setError(
-                restoring ? 'Não foi possível restaurar o investimento.' : 'Não foi possível arquivar o investimento.',
+                errorText(
+                    failure,
+                    restoring
+                        ? 'Não foi possível restaurar o investimento.'
+                        : 'Não foi possível arquivar o investimento.',
+                ),
             );
         } finally {
             setBusy(false);

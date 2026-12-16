@@ -3,6 +3,7 @@
 import { useRef, useState, type ComponentProps, type RefObject } from 'react';
 import { Form } from '@erikacarvalho/react/Form';
 import { AppDialog } from '@/components/app-dialog';
+import { errorText } from '@/lib/error-text';
 import kit from './fields.module.css';
 
 type Submit = NonNullable<ComponentProps<typeof Form>['handleSubmit']>;
@@ -51,7 +52,7 @@ export function FormDialog({
             dirty.current = false;
             onClose();
         } catch (failure) {
-            setError(failure instanceof Error && failure.message ? failure.message : 'Não foi possível salvar.');
+            setError(errorText(failure, 'Não foi possível salvar.'));
         } finally {
             saving.current = false;
             setBusy(false);
