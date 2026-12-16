@@ -132,6 +132,43 @@ describe('PostgreSQL atomic transaction import', () => {
         expect(await prisma.expense.count({ where: { userId: ownerId, cardId } })).toBe(1);
     });
 
+    it('imports a purchase already marked as fixed, until the latest one is unmarked', async () => {
+        const netflix = (month: string) => ({
+            providerTransactionId: `netflix-${month}-${runId}`,
+            description: 'Netflix.com',
+            amountInCents: '4490',
+            occurredAt: `2027-${month}-10T12:00:00.000Z`,
+        });
+        const typeOf = async (month: string) =>
+            (
+                await prisma.expense.findFirstOrThrow({
+                    where: { userId: ownerId, cardId, externalId: netflix(month).providerTransactionId },
+                })
+            ).type;
+        const mark = (month: string, type: 'FIXED' | 'VARIABLE') =>
+            prisma.expense.updateMany({
+                where: { userId: ownerId, cardId, externalId: netflix(month).providerTransactionId },
+                data: { type },
+            });
+
+        await importCardTransactions(prisma, ownerId, cardId, [netflix('01')]);
+        expect(await typeOf('01')).toBe('VARIABLE');
+        await mark('01', 'FIXED');
+        await importCardTransactions(prisma, ownerId, cardId, [netflix('02')]);
+        expect(await typeOf('02')).toBe('FIXED');
+        // Only on the owner's card.
+        await importCardTransactions(prisma, otherId, otherCardId, [netflix('02')]);
+        const theirs = await prisma.expense.findFirstOrThrow({
+            where: { userId: otherId, externalId: netflix('02').providerTransactionId },
+        });
+        expect(theirs.type).toBe('VARIABLE');
+
+        await mark('02', 'VARIABLE');
+        await importCardTransactions(prisma, ownerId, cardId, [netflix('03')]);
+        expect(await typeOf('03')).toBe('VARIABLE');
+        await prisma.expense.deleteMany({ where: { description: 'Netflix.com', userId: { in: [ownerId, otherId] } } });
+    });
+
     it('imports refunds as negative credits', async () => {
         const refund = {
             providerTransactionId: `refund-${runId}`,

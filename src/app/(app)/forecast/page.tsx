@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { getUserCashflowForecast } from '@/modules/forecast/repository';
+import { getUserLedger } from '@/modules/ledger/repository';
 import { PlanningView, type PlanningMonth } from '@/components/finance/planning-view';
 import { currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
@@ -14,8 +14,9 @@ export default async function ForecastPage() {
 
     const thisMonth = currentMonthStart(new Date());
     const start = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() - PAST_MONTHS, 1));
-    // The same month ledger as Visão geral, Despesas, Entradas and Relatórios: the totals match.
-    const ledger = await getUserCashflowForecast(prisma, user.id, start, 24);
+    // The same month ledger as Visão geral, Despesas, Entradas and Relatórios, plus the fixed
+    // purchases expected in the card invoices not imported yet.
+    const ledger = await getUserLedger(prisma, user.id, start, 24, { expectFixedFrom: thisMonth });
 
     const months: PlanningMonth[] = ledger.map((month, index) => ({
         period: month.period,
@@ -36,10 +37,12 @@ export default async function ForecastPage() {
                 (item.installmentCount > 1 ? ` (${item.installmentNumber}/${item.installmentCount})` : ''),
             amountInCents: item.effectiveAmountInCents.toString(),
             status: item.status,
-            imported: item.source === 'IMPORTED',
-            invoiceHref: item.invoice
-                ? `/cards/${encodeURIComponent(item.invoice.cardId)}/invoices/${item.invoice.period}`
-                : undefined,
+            imported: item.source === 'IMPORTED' && !item.expected,
+            expected: item.expected,
+            invoiceHref:
+                item.invoice && !item.expected
+                    ? `/cards/${encodeURIComponent(item.invoice.cardId)}/invoices/${item.invoice.period}`
+                    : undefined,
         })),
     }));
 

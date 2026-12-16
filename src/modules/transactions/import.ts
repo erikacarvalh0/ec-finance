@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { findImported, reconcileImportedTransactions } from './reconciliation';
+import { isKnownFixed } from '@/modules/expenses/fixed';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
 const itemSchema = z
@@ -58,6 +59,11 @@ export async function importCardTransactions(
         if (preview.toImport.length === 0) {
             return { importedCount: 0, duplicateCount: preview.duplicates.length };
         }
+        // A purchase the user marked as fixed in another invoice comes already marked.
+        const history = await transaction.expense.findMany({
+            where: { userId, cardId, source: 'IMPORTED', archivedAt: null },
+            select: { description: true, amountInCents: true, type: true, date: true, createdAt: true },
+        });
         // Imported purchases are expenses like any other, paid with the card's invoice.
         const created = await transaction.expense.createMany({
             data: preview.toImport.map((item) => ({
@@ -68,7 +74,7 @@ export async function importCardTransactions(
                 description: item.description,
                 amountInCents: item.amountInCents,
                 paymentMethod: 'CREDIT' as const,
-                type: 'VARIABLE' as const,
+                type: isKnownFixed(item, history) ? ('FIXED' as const) : ('VARIABLE' as const),
                 installments: 1,
                 date: item.occurredAt,
                 createdAt: item.occurredAt,

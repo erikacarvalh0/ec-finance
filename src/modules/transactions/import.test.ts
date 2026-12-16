@@ -12,7 +12,8 @@ const input = [
 
 function database(existing: { externalId: string; cardId: string }[] = []) {
     const findCard = vi.fn().mockResolvedValue({ id: 'card-1' });
-    const findMany = vi.fn().mockResolvedValue(existing);
+    // First the identifiers already imported, then the card's history.
+    const findMany = vi.fn().mockResolvedValueOnce(existing).mockResolvedValue([]);
     const createMany = vi.fn().mockResolvedValue({ count: 1 });
     const transaction = vi.fn(async (callback) =>
         callback({

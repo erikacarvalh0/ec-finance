@@ -19,6 +19,8 @@ export type PlanningEntry = {
     amountInCents: string;
     status: OccurrenceStatus;
     imported?: boolean;
+    /** A fixed card purchase expected again: its invoice was not imported yet. */
+    expected?: boolean;
     /** A card purchase: it is paid through this invoice. */
     invoiceHref?: string;
 };
@@ -94,7 +96,9 @@ function Entries({ title, kind, entries }: { title: string; kind: OccurrenceKind
                                     </span>
                                 </th>
                                 <td>
-                                    {entry.invoiceHref ? (
+                                    {entry.expected ? (
+                                        <StatusBadge>Prevista</StatusBadge>
+                                    ) : entry.invoiceHref ? (
                                         <Link href={entry.invoiceHref}>
                                             {entry.status === 'SETTLED' ? 'Paga na fatura' : 'Na fatura'}
                                         </Link>
