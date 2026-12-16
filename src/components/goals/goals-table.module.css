@@ -120,6 +120,24 @@
     }
 }
 
+/* Wraps at the fields' width, so the text does not resize the dialog when it changes. */
+.fitText {
+    width: 0;
+    min-width: 100%;
+}
+
+/* "Nova meta" without any investment: why to register one, and the button to do it. */
+.noInvestments {
+    grid-column: 1 / -1;
+    display: grid;
+    justify-items: start;
+    gap: var(--finance-space-8);
+
+    & p {
+        margin: 0;
+    }
+}
+
 .choiceValue {
     color: var(--finance-color-text-muted);
     font-variant-numeric: tabular-nums;

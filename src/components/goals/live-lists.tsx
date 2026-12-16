@@ -57,7 +57,11 @@ export function GoalsTable({
             <EmptyState
                 message="Nenhuma meta cadastrada."
                 hint="Crie uma meta para acompanhar quanto já reservou e quanto falta."
-                action={<GoalDialogButton dialog="goal">Nova meta</GoalDialogButton>}
+                action={
+                    <GoalDialogButton dialog="goal" investments={investments}>
+                        Nova meta
+                    </GoalDialogButton>
+                }
             />
         );
 

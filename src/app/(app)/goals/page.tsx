@@ -22,6 +22,11 @@ export default async function GoalsPage() {
         loadGoalFunding(prisma, user.id),
     ]);
     const rows = goals.map((goal, index) => goalItem(goal, histories[index], funding.get(goal.id)));
+    const investments = options.map((option) => ({
+        id: option.id,
+        name: option.name,
+        balanceInCents: option.balanceInCents === null ? null : option.balanceInCents.toString(),
+    }));
     const saved = rows.reduce((sum, goal) => sum + BigInt(goal.savedInCents), BigInt(0));
     const target = rows.reduce((sum, goal) => sum + BigInt(goal.targetInCents), BigInt(0));
     const reached = rows.filter((goal) => BigInt(goal.savedInCents) >= BigInt(goal.targetInCents)).length;
@@ -31,7 +36,11 @@ export default async function GoalsPage() {
             <PageHeader
                 title="Metas financeiras"
                 description="Acompanhe quanto já reservou para cada meta: registrando à mão ou pelos saldos dos investimentos ligados a ela."
-                actions={<GoalDialogButton dialog="goal">Nova meta</GoalDialogButton>}
+                actions={
+                    <GoalDialogButton dialog="goal" investments={investments}>
+                        Nova meta
+                    </GoalDialogButton>
+                }
             />
             {goals.length > 0 && (
                 <IndicatorGrid label="Indicadores de metas">
@@ -56,14 +65,7 @@ export default async function GoalsPage() {
                     />
                 </IndicatorGrid>
             )}
-            <GoalsTable
-                goals={rows}
-                investments={options.map((option) => ({
-                    id: option.id,
-                    name: option.name,
-                    balanceInCents: option.balanceInCents === null ? null : option.balanceInCents.toString(),
-                }))}
-            />
+            <GoalsTable goals={rows} investments={investments} />
         </div>
     );
 }

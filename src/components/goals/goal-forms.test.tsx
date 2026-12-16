@@ -10,14 +10,25 @@ import { LiveListProvider, LiveRows } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { chooseOption } from '@/test/select';
 
-const { createGoalAction, addGoalMovementAction, setGoalInvestmentsAction } = vi.hoisted(() => ({
-    createGoalAction: vi.fn(),
-    addGoalMovementAction: vi.fn(),
-    setGoalInvestmentsAction: vi.fn(),
-}));
+const { createGoalAction, addGoalMovementAction, setGoalInvestmentsAction, createInvestmentAction } = vi.hoisted(
+    () => ({
+        createInvestmentAction: vi.fn(),
+        createGoalAction: vi.fn(),
+        addGoalMovementAction: vi.fn(),
+        setGoalInvestmentsAction: vi.fn(),
+    }),
+);
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+    useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock('@/app/(app)/investments/actions', () => ({ createInvestmentAction }));
+vi.mock('@/app/(app)/investments/[id]/actions', () => ({
+    updateInvestmentAction: vi.fn(),
+    addInvestmentSnapshotAction: vi.fn(),
+    addInvestmentCashflowAction: vi.fn(),
+    setInvestmentArchivedAction: vi.fn(),
 }));
 vi.mock('@/app/(app)/goals/actions', () => ({ createGoalAction, addGoalMovementAction, setGoalInvestmentsAction }));
 
@@ -93,6 +104,49 @@ describe('goal dialogs', () => {
         expect(within(table).getByLabelText('Progresso da meta Viagem')).toHaveProperty('value', 13);
         expect(screen.queryByRole('dialog', { name: 'Nova meta' })).toBeNull();
         expect(screen.getByText('Meta cadastrada.')).toBeTruthy();
+    });
+
+    it('links investments to the new goal, in place of the amount typed by hand', async () => {
+        createGoalAction.mockResolvedValue({ ok: false });
+        const user = userEvent.setup();
+        render(
+            <GoalDialogButton
+                dialog="goal"
+                investments={[
+                    { id: 'cdb', name: 'CDB', balanceInCents: '80000' },
+                    { id: 'lci', name: 'LCI', balanceInCents: null },
+                ]}
+            >
+                Nova meta
+            </GoalDialogButton>,
+        );
+        const dialog = await openGoalDialog(user);
+        expect(within(dialog).queryByRole('button', { name: 'Cadastrar investimento' })).toBeNull();
+        await user.type(within(dialog).getByLabelText('Nome da meta'), 'Viagem');
+        await user.type(within(dialog).getByLabelText('Valor-alvo'), '150050');
+        await user.type(within(dialog).getByLabelText('Valor já reservado'), '20000');
+        await user.click(within(dialog).getByRole('checkbox', { name: /CDB/ }));
+        expect(within(dialog).queryByLabelText('Valor já reservado')).toBeNull();
+        await user.click(within(dialog).getByRole('button', { name: 'Criar meta' }));
+        await waitFor(() =>
+            expect(createGoalAction).toHaveBeenCalledWith(
+                { name: 'Viagem', targetInCents: '150050', savedInCents: '0' },
+                ['cdb'],
+            ),
+        );
+    });
+
+    it('offers to register an investment when there is none', async () => {
+        const user = userEvent.setup();
+        render(<GoalDialogButton dialog="goal">Nova meta</GoalDialogButton>);
+        const dialog = await openGoalDialog(user);
+        expect(within(dialog).queryByRole('checkbox')).toBeNull();
+        await user.type(within(dialog).getByLabelText('Nome da meta'), 'Viagem');
+        await user.click(within(dialog).getByRole('button', { name: 'Cadastrar investimento' }));
+        const investment = screen.getByRole('dialog', { name: 'Novo investimento' });
+        await user.click(within(investment).getByRole('button', { name: 'Fechar' }));
+        expect(screen.queryByRole('dialog', { name: 'Novo investimento' })).toBeNull();
+        expect((within(dialog).getByLabelText('Nome da meta') as HTMLInputElement).value).toBe('Viagem');
     });
 
     it('keeps the dialog open when the target is zero', async () => {
