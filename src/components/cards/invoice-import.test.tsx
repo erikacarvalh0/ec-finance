@@ -51,7 +51,12 @@ describe('InvoiceImport', () => {
             .fn()
             .mockResolvedValueOnce(
                 ok({
-                    toImport: [{ providerTransactionId: livraria }],
+                    toImport: [
+                        {
+                            providerTransactionId: livraria,
+                            suggestedCategory: { id: null, name: 'Compras', color: '#FF7043' },
+                        },
+                    ],
                     duplicates: [{ providerTransactionId: padaria }],
                     conflicts: [],
                 }),
@@ -74,9 +79,10 @@ describe('InvoiceImport', () => {
 
         const rows = within(within(dialog).getByRole('table')).getAllByRole('row').slice(1);
         expect(rows.map((r) => r.textContent?.replace(/\s+/g, ' '))).toEqual([
-            expect.stringMatching(/05\/11\/2026PadariaR\$ 18,90Já importado/),
-            expect.stringMatching(/10\/11\/2026LivrariaR\$ 120,00Novo/),
+            expect.stringMatching(/05\/11\/2026Padaria—R\$ 18,90Já importado/),
+            expect.stringMatching(/10\/11\/2026LivrariaComprasR\$ 120,00Novo/),
         ]);
+        expect(within(dialog).getByText(/Serão criadas: Compras\./)).toBeTruthy();
         await user.click(within(dialog).getByText('Linhas ignoradas (1)'));
         expect(within(dialog).getByText(/Linha 4: Pagamento recebido/)).toBeTruthy();
 

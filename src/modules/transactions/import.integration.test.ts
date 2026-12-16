@@ -169,6 +169,53 @@ describe('PostgreSQL atomic transaction import', () => {
         await prisma.expense.deleteMany({ where: { description: 'Netflix.com', userId: { in: [ownerId, otherId] } } });
     });
 
+    it('categorizes purchases, creates what is missing and learns from the user', async () => {
+        const buy = (id: string, description: string) => ({
+            providerTransactionId: `${id}-${runId}`,
+            description,
+            amountInCents: '1000',
+            occurredAt: '2027-05-10T12:00:00.000Z',
+        });
+        const categoryOf = async (id: string) =>
+            (
+                await prisma.expense.findFirstOrThrow({
+                    where: { userId: ownerId, cardId, externalId: `${id}-${runId}` },
+                    select: { category: { select: { name: true } } },
+                })
+            ).category?.name ?? null;
+        const count = () => prisma.category.count({ where: { userId: ownerId, type: 'EXPENSE' } });
+
+        // Left by the Netflix purchases above.
+        await prisma.category.deleteMany({ where: { userId: ownerId, name: 'Streaming' } });
+        const before = await count();
+        await importCardTransactions(prisma, ownerId, cardId, [
+            buy('food', 'Ifood *Pizza'),
+            buy('stream', 'Dm*Spotify'),
+            buy('unknown', 'Zxy Comercio'),
+        ]);
+        expect(await categoryOf('food')).toBe('Alimentação');
+        expect(await categoryOf('stream')).toBe('Streaming');
+        expect(await categoryOf('unknown')).toBeNull();
+        expect(await count()).toBe(before + 1);
+
+        const health = await prisma.category.findFirstOrThrow({ where: { userId: ownerId, name: 'Saúde' } });
+        await prisma.expense.updateMany({
+            where: { userId: ownerId, externalId: `unknown-${runId}` },
+            data: { categoryId: health.id },
+        });
+        await importCardTransactions(prisma, ownerId, cardId, [buy('unknown2', 'ZXY Comércio')]);
+        expect(await categoryOf('unknown2')).toBe('Saúde');
+        // Another user learns nothing from it.
+        await importCardTransactions(prisma, otherId, otherCardId, [buy('theirs', 'Zxy Comercio')]);
+        const theirs = await prisma.expense.findFirstOrThrow({
+            where: { userId: otherId, externalId: `theirs-${runId}` },
+        });
+        expect(theirs.categoryId).toBeNull();
+        await prisma.expense.deleteMany({
+            where: { externalId: { endsWith: runId }, userId: { in: [ownerId, otherId] } },
+        });
+    });
+
     it('imports refunds as negative credits', async () => {
         const refund = {
             providerTransactionId: `refund-${runId}`,

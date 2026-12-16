@@ -67,6 +67,9 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
         await dialog.getByLabel('Arquivo da fatura (PDF ou CSV)').setInputFiles(upload);
         await expect(dialog.getByText('3 novo(s) · 0 já importado(s) · 1 ignorado(s)')).toBeVisible();
         await expect(dialog.getByRole('row', { name: /Livraria, Café E2E/ })).toContainText('R$ 120,00');
+        // Suggested categories: one the user has, and one the import creates.
+        await expect(dialog.getByRole('row', { name: /Padaria E2E/ })).toContainText('Alimentação');
+        await expect(dialog.getByText(/Serão criadas: Compras\./)).toBeVisible();
         await dialog.getByRole('button', { name: 'Importar 3 lançamentos' }).click();
         await expect(dialog.getByText('3 lançamentos importados.')).toBeVisible();
         await dialog.getByRole('button', { name: 'Fechar' }).click();
@@ -90,6 +93,7 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
         await page.goto('/expenses?month=2026-12');
         const padaria = page.getByRole('row', { name: /Padaria E2E/ });
         await expect(padaria).toContainText('Importada');
+        await expect(padaria).toContainText('Alimentação');
         // The due date leads; the purchase's own date has its own column, and a note explains why.
         // Cell 0 is the selection checkbox.
         await expect(padaria.getByRole('cell').nth(1)).toHaveText('10/12/2026');

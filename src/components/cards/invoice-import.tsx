@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AppDialog } from '@/components/app-dialog';
+import { CategoryBadge } from '@/components/category-badge';
 import { DataTable } from '@/components/data-table';
 import { Button } from '@/components/ecds-v1/compat';
 import { FormFeedback } from '@/components/FormFeedback';
@@ -16,15 +17,17 @@ import styles from './invoice-import.module.css';
 
 type Status = 'NEW' | 'DUPLICATE' | 'CONFLICT';
 type Parsed = Omit<ParsedNubankPdf, 'statement'> & { statement?: ParsedNubankPdf['statement'] };
-type Preview = Parsed & { status: Map<string, Status> };
+type Category = { id: string | null; name: string; color: string };
+type Preview = Parsed & { status: Map<string, Status>; categories: Map<string, Category> };
 const STATUS_LABELS: Record<Status, string> = { NEW: 'Novo', DUPLICATE: 'Já importado', CONFLICT: 'Conflito' };
 const MAX_FILE_BYTES = 1024 * 1024;
 
-const toPayload = ({ providerTransactionId, description, amountInCents, occurredAt }: ImportRow) => ({
+const toPayload = ({ providerTransactionId, description, amountInCents, occurredAt, category }: ImportRow) => ({
     providerTransactionId,
     description,
     amountInCents,
     occurredAt,
+    ...(category ? { category } : {}),
 });
 const day = (date: string) => formatDate(new Date(date + 'T00:00:00Z'));
 // File.text() is missing in older browsers (and jsdom); FileReader works everywhere.
@@ -122,7 +125,7 @@ export function InvoiceImportPanel({
             async () => {
                 const parsed = await readInvoice(file, period, closingDay);
                 if (parsed.rows.length === 0) {
-                    setPreview({ ...parsed, status: new Map() });
+                    setPreview({ ...parsed, status: new Map(), categories: new Map() });
                     return;
                 }
                 const response = await sendJson('/api/transactions/import-preview', {
@@ -131,7 +134,7 @@ export function InvoiceImportPanel({
                     preferApiError: false,
                 });
                 const result = (await response.json()) as {
-                    toImport: { providerTransactionId: string }[];
+                    toImport: { providerTransactionId: string; suggestedCategory?: Category | null }[];
                     duplicates: { providerTransactionId: string }[];
                     conflicts: { candidate: { providerTransactionId: string } }[];
                 };
@@ -139,7 +142,12 @@ export function InvoiceImportPanel({
                 result.toImport.forEach((r) => status.set(r.providerTransactionId, 'NEW'));
                 result.duplicates.forEach((r) => status.set(r.providerTransactionId, 'DUPLICATE'));
                 result.conflicts.forEach((r) => status.set(r.candidate.providerTransactionId, 'CONFLICT'));
-                setPreview({ ...parsed, status });
+                const categories = new Map(
+                    result.toImport.flatMap((r) =>
+                        r.suggestedCategory ? [[r.providerTransactionId, r.suggestedCategory] as const] : [],
+                    ),
+                );
+                setPreview({ ...parsed, status, categories });
             },
             { refresh: false },
         );
@@ -149,6 +157,8 @@ export function InvoiceImportPanel({
     const count = (status: Status) =>
         preview?.rows.filter((r) => preview.status.get(r.providerTransactionId) === status).length ?? 0;
     const outside = fresh.filter((r) => r.outsidePeriod).length;
+    const suggested = [...(preview?.categories.values() ?? [])];
+    const newCategories = [...new Set(suggested.filter((c) => c.id === null).map((c) => c.name))];
     const statement = preview?.statement;
     // The PDF prints the cycle's last day; the card closes the day after, when purchases start the next invoice.
     const pdfClosingDay = statement?.cycle
@@ -218,6 +228,13 @@ export function InvoiceImportPanel({
                             aparecer em outra fatura deste cartão.
                         </p>
                     )}
+                    {fresh.length > 0 && (
+                        <p className={styles.note}>
+                            As categorias são sugestões, pelas suas despesas anteriores e pelo nome da loja. Você pode
+                            mudá-las depois em Despesas, e a próxima fatura segue a sua escolha.
+                            {newCategories.length > 0 && ` Serão criadas: ${newCategories.join(', ')}.`}
+                        </p>
+                    )}
                     {preview.rows.length > 0 && (
                         <div className={styles.table}>
                             <DataTable label="Lançamentos encontrados no arquivo">
@@ -225,21 +242,33 @@ export function InvoiceImportPanel({
                                     <tr>
                                         <th>Data</th>
                                         <th>Descrição</th>
+                                        <th>Categoria</th>
                                         <th data-align="end">Valor</th>
                                         <th>Situação</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {preview.rows.map((row) => (
-                                        <tr key={row.providerTransactionId}>
-                                            <td>{day(row.date)}</td>
-                                            <td>{row.description}</td>
-                                            <td data-align="end">{formatCurrency(BigInt(row.amountInCents))}</td>
-                                            <td>
-                                                {STATUS_LABELS[preview.status.get(row.providerTransactionId) ?? 'NEW']}
-                                            </td>
-                                        </tr>
-                                    ))}
+                                    {preview.rows.map((row) => {
+                                        const category = preview.categories.get(row.providerTransactionId);
+                                        const status = preview.status.get(row.providerTransactionId) ?? 'NEW';
+                                        return (
+                                            <tr key={row.providerTransactionId}>
+                                                <td>{day(row.date)}</td>
+                                                <td>{row.description}</td>
+                                                <td className={styles.category}>
+                                                    {category ? (
+                                                        <CategoryBadge name={category.name} color={category.color} />
+                                                    ) : status === 'NEW' ? (
+                                                        'Sem categoria'
+                                                    ) : (
+                                                        '—'
+                                                    )}
+                                                </td>
+                                                <td data-align="end">{formatCurrency(BigInt(row.amountInCents))}</td>
+                                                <td>{STATUS_LABELS[status]}</td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </DataTable>
                         </div>

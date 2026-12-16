@@ -10,6 +10,8 @@ export type ImportRow = {
     date: string;
     /** The charge does not fall in the invoice being imported. */
     outsidePeriod: boolean;
+    /** The category printed in the file, if any. */
+    category?: string;
 };
 export type SkippedRow = { line: number; description: string; reason: string };
 export type ParsedInvoice = { rows: ImportRow[]; skipped: SkippedRow[] };
@@ -66,7 +68,7 @@ export function createRowCollector({ period, closingDay }: { period: string; clo
         skip(line: number, description: string, reason: string) {
             skipped.push({ line, description: description || '—', reason });
         },
-        add(line: number, date: string, rawDescription: string, cents: bigint) {
+        add(line: number, date: string, rawDescription: string, cents: bigint, category?: string) {
             const description = rawDescription.trim().replace(/\s+/g, ' ');
             if (cents === BigInt(0)) {
                 this.skip(line, description, 'Valor zero.');
@@ -92,6 +94,7 @@ export function createRowCollector({ period, closingDay }: { period: string; clo
                 occurredAt: `${occurred}T12:00:00-03:00`,
                 date,
                 outsidePeriod: periodOf(occurred, closingDay) !== period,
+                ...(category ? { category: category.slice(0, 100) } : {}),
             });
         },
         result(): ParsedInvoice {
