@@ -130,8 +130,8 @@ export function PlanningView({ months }: { months: PlanningMonth[] }) {
             </IndicatorGrid>
             <Notice tone="info">
                 <p>
-                    Os totais são os mesmos de Visão geral, Despesas e Entradas. Compras no cartão contam no mês da
-                    fatura, por isso uma compra pode aparecer no mês seguinte ao da data da compra.
+                    Compras no cartão contam no mês da fatura. As que você importou e marcou como fixas entram aqui como
+                    previstas nos próximos meses, e só aparecem em Despesas quando a fatura é importada.
                 </p>
             </Notice>
             <CashflowChart
@@ -205,8 +205,8 @@ export function PlanningView({ months }: { months: PlanningMonth[] }) {
                 </DataTable>
             </Card>
             <p className={kit.hint}>
-                A sobra é a soma dos saldos dos meses, sem o saldo da sua conta. A previsão usa recorrências, parcelas e
-                faturas já cadastradas; não é um pagamento ou recebimento confirmado.
+                A sobra é a soma dos saldos dos meses, sem o saldo da sua conta. A previsão usa recorrências, parcelas,
+                faturas e despesas fixas já cadastradas; não é um pagamento ou recebimento confirmado.
             </p>
             {simulating && (
                 <PlanningSimulationDialog

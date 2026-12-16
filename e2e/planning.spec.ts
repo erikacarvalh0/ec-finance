@@ -116,3 +116,73 @@ test('shows the coming months without input, matches Despesas and Entradas, and 
     await page.goto('/incomes');
     await expect(page.getByRole('region', { name: 'Indicadores de entradas' })).toContainText('R$ 5.000,00');
 });
+
+test('expects an imported purchase marked as fixed in the coming months', async ({ page, context }) => {
+    const ownerId = randomUUID();
+    const sessionToken = randomUUID();
+    await db.user.create({ data: { id: ownerId, name: 'Planejamento fixas', onboardedAt: new Date() } });
+    try {
+        await db.session.create({
+            data: { userId: ownerId, sessionToken, expires: new Date(Date.now() + 3600000) },
+        });
+        await context.addCookies([
+            {
+                name: 'authjs.session-token',
+                value: sessionToken,
+                url: 'http://127.0.0.1:3100',
+                httpOnly: true,
+                sameSite: 'Lax',
+            },
+        ]);
+        const connection = await db.bankConnection.create({
+            data: { userId: ownerId, provider: 'test', externalItemId: randomUUID() },
+        });
+        const card = await db.creditCard.create({
+            data: {
+                userId: ownerId,
+                connectionId: connection.id,
+                externalAccountId: randomUUID(),
+                name: 'Cartão fixas',
+                closingDay: 25,
+                dueDay: 5,
+            },
+        });
+        const bought = new Date(period() + '-01T00:00:00Z');
+        const purchase = {
+            userId: ownerId,
+            cardId: card.id,
+            source: 'IMPORTED' as const,
+            paymentMethod: 'CREDIT' as const,
+            date: bought,
+        };
+        await db.expense.createMany({
+            data: [
+                { ...purchase, description: 'Streaming', amountInCents: BigInt(4990), type: 'FIXED', externalId: 'a' },
+                {
+                    ...purchase,
+                    description: 'Mercado',
+                    amountInCents: BigInt(10000),
+                    type: 'VARIABLE',
+                    externalId: 'b',
+                },
+            ],
+        });
+
+        await page.goto('/forecast');
+        const table = page.getByRole('region', { name: 'Saldo mês a mês' });
+        await expect(table.getByRole('row').filter({ hasText: monthName(period()) })).toContainText('R$ 149,90');
+        const next = table.getByRole('row').filter({ hasText: monthName(period(1)) });
+        await expect(next).toContainText('R$ 49,90');
+        await next.getByRole('button', { name: `Ações de ${monthName(period(1))}` }).click();
+        await page.getByRole('button', { name: 'Ver lançamentos' }).click();
+        const entry = page.getByRole('dialog').getByRole('row').filter({ hasText: 'Streaming' });
+        await expect(entry).toContainText('Prevista');
+
+        // Only a forecast: Despesas keeps the real charges.
+        await page.goto(`/expenses?month=${period(1)}`);
+        await expect(page.getByRole('region', { name: 'Indicadores de despesas' })).toBeVisible();
+        await expect(page.getByText('Streaming')).toHaveCount(0);
+    } finally {
+        await db.user.delete({ where: { id: ownerId } });
+    }
+});

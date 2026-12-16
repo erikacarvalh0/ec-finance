@@ -15,6 +15,8 @@ export interface LedgerOptions {
     cardId?: string;
     /** Archived expenses instead of active ones (no incomes). */
     archived?: boolean;
+    /** The current month, to also expect the imported fixed purchases from it on (planning only). */
+    expectFixedFrom?: Date;
 }
 
 /**
@@ -126,6 +128,7 @@ export async function getUserLedger(
         expenseAdjustments: expenseAdjustments.map(({ expenseId, ...rest }) => ({ sourceId: expenseId, ...rest })),
         incomeAdjustments: incomeAdjustments.map(({ incomeId, ...rest }) => ({ sourceId: incomeId, ...rest })),
         invoicePayments,
+        expectFixedFrom: options.expectFixedFrom,
     });
 
     const { categoryId, cardId } = options;

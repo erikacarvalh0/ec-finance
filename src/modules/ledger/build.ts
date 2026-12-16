@@ -1,5 +1,5 @@
 import { cardChargeInPeriod, getInvoiceDueDate } from '@/modules/cards/invoice';
-import { cycleForPeriod, type PastCycle } from '@/modules/cards/cycles';
+import { cycleForPeriod, invoicePeriodFor, type PastCycle } from '@/modules/cards/cycles';
 import { incomeOccursIn, repeatsMonthly, type IncomeType } from '@/modules/income/recurrence';
 import {
     chargeAt,
@@ -10,6 +10,7 @@ import {
     type ChargeSchedule,
     addMonthsClamped,
 } from './charges';
+import { expectImportedFixed } from './projection';
 
 /**
  * The month ledger: every income and expense of a month, on a cash basis.
@@ -102,6 +103,8 @@ export interface LedgerExpense extends EntryBase {
     invoice: { cardId: string; period: string; purchasedOn: Date } | null;
     /** YYYY-MM month of its own occurrence record (settled on its own only). */
     occurrenceMonth: string | null;
+    /** An imported fixed purchase expected again, not yet on an imported invoice (see projection.ts). */
+    expected?: boolean;
 }
 
 export interface LedgerIncome extends EntryBase {
@@ -133,6 +136,11 @@ export interface LedgerInput {
     expenseAdjustments: LedgerAdjustment[];
     incomeAdjustments: LedgerAdjustment[];
     invoicePayments: LedgerInvoicePayment[];
+    /**
+     * The current month: also expects the imported fixed purchases from it on (see
+     * projection.ts). Only for planning; elsewhere the ledger has real charges only.
+     */
+    expectFixedFrom?: Date;
 }
 
 export const MAX_LEDGER_MONTHS = 36;
@@ -220,6 +228,27 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
 
     const first = monthIndex(from);
 
+    const cycleOf = (expense: LedgerExpenseSource) =>
+        expense.paymentMethod === 'CREDIT' && expense.cardId ? cycled(cards.get(expense.cardId)) : null;
+    const { expectFixedFrom } = input;
+    const expectedIn = expectFixedFrom
+        ? expectImportedFixed(
+              input.expenses.flatMap((expense) => {
+                  if (expense.source !== 'IMPORTED' || !expense.cardId) return [];
+                  const card = cycleOf(expense);
+                  const start = chargeStart(expense);
+                  const period = card ? invoicePeriodFor(card, start) : periodKey(start);
+                  return [{ ...expense, cardId: expense.cardId, period }];
+              }),
+              expectFixedFrom,
+          )
+        : null;
+    /** The expense repeating, when it is expected again in `period` as seen from the ledger month `index`. */
+    const asExpected = (expense: LedgerExpenseSource, period: string, index: number) =>
+        expectFixedFrom && index >= monthIndex(expectFixedFrom) && expectedIn?.(expense.id, period)
+            ? { ...expense, source: 'MANUAL' as const }
+            : null;
+
     return Array.from({ length: count }, (_, offset) => {
         const index = first + offset;
         const start = monthFromIndex(index);
@@ -236,15 +265,18 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
                 categoryId: expense.categoryId,
                 cardId: expense.cardId,
             };
-            const card =
-                expense.paymentMethod === 'CREDIT' && expense.cardId ? cycled(cards.get(expense.cardId)) : null;
+            const card = cycleOf(expense);
 
             if (card && expense.cardId) {
                 // Paid in the closing month, this month's invoice counts now. Paid when due, an
                 // invoice is due in its own month or the next: only these two can be due now.
                 const periods = card.paymentMonth === 'DUE' ? [periodKey(monthFromIndex(index - 1)), period] : [period];
                 for (const invoicePeriod of periods) {
-                    const charge = cardChargeInPeriod(card, expense, invoicePeriod);
+                    // An invoice with a payment is already known: nothing else is expected in it.
+                    const expected = paid.has(expense.cardId + ':' + invoicePeriod)
+                        ? null
+                        : asExpected(expense, invoicePeriod, index);
+                    const charge = cardChargeInPeriod(card, expected ?? expense, invoicePeriod);
                     if (!charge) continue;
                     const dueDate = invoiceDueDate(card, invoicePeriod);
                     if (card.paymentMonth === 'DUE' && monthIndex(dueDate) !== index) continue;
@@ -259,6 +291,7 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
                         installmentCount: charge.installmentCount,
                         invoice: { cardId: expense.cardId, period: invoicePeriod, purchasedOn: chargeStart(expense) },
                         occurrenceMonth: null,
+                        ...(expected ? { expected: true } : {}),
                     });
                 }
                 continue;
@@ -266,7 +299,8 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
 
             const firstDue = chargeStart(expense);
             const chargeOffset = index - monthIndex(firstDue);
-            const charge = chargeAt(expense, chargeOffset);
+            const expected = asExpected(expense, period, index);
+            const charge = chargeAt(expected ?? expense, chargeOffset);
             if (!charge) continue;
             const adjustment = expenseAdjustments.get(adjustmentKey(expense.id, charge.scheduleMonth));
             expenses.push({
@@ -279,6 +313,7 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
                 installmentCount: charge.installmentCount,
                 invoice: null,
                 occurrenceMonth: period,
+                ...(expected ? { expected: true } : {}),
             });
         }
 
