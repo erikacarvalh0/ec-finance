@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { expectServerRender } from '@/components/server-render/watchdog';
+import { errorText } from '@/lib/error-text';
 
 type RunOptions = {
     /**
@@ -61,7 +62,7 @@ export function useSubmitAction() {
                 expectServerRender();
             }
         } catch (caught) {
-            setError(caught instanceof Error ? caught.message : 'Erro inesperado.');
+            setError(errorText(caught, 'Erro inesperado.'));
         } finally {
             inFlight.current = false;
             setRunning(false);
