@@ -12,6 +12,7 @@ import { projectPortfolio } from '@/modules/investments/projection-engine';
 import { PROJECTION_SCENARIO, ProjectionEditor, type ProjectionItem } from './Editor';
 import fields from '@/components/InvestmentFilterFields/index.module.css';
 import styles from './index.module.css';
+import { useChartFrame } from '@/components/chart-frame';
 import { formatCurrency } from '@/lib/money';
 import { formatDate, formatMonth } from '@/lib/format';
 type Item = ProjectionItem;
@@ -57,7 +58,8 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
         last = points.at(-1);
     const min = Math.min(0, ...points.flatMap((p) => [p.projected, p.baseline])),
         max = Math.max(min + 1, ...points.flatMap((p) => [p.projected, p.baseline]));
-    const x = (i: number) => 90 + (i * 620) / Math.max(1, points.length - 1),
+    const { ref, width, left, right, axis, hasLabel } = useChartFrame(points.length);
+    const x = (i: number) => left + (i * (right - left)) / Math.max(1, points.length - 1),
         y = (n: number) => 220 - ((n - min) * 190) / (max - min);
     return (
         <section className={styles.panel}>
@@ -170,22 +172,23 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
                         />
                     </IndicatorGrid>
                     <svg
-                        viewBox="0 0 740 260"
+                        ref={ref}
+                        viewBox={`0 0 ${width} 260`}
                         role="img"
                         aria-label="Comparação entre patrimônio projetado e base sem rendimento"
                     >
                         {[0, 1, 2, 3, 4].map((i) => (
                             <g key={i}>
                                 <line
-                                    x1="90"
-                                    x2="710"
+                                    x1={left}
+                                    x2={right}
                                     y1={y(min + ((max - min) * i) / 4)}
                                     y2={y(min + ((max - min) * i) / 4)}
                                     stroke="currentColor"
                                     opacity=".15"
                                 />
-                                <text x="84" y={y(min + ((max - min) * i) / 4) + 4} textAnchor="end">
-                                    {money(min + ((max - min) * i) / 4)}
+                                <text x={left - 8} y={y(min + ((max - min) * i) / 4) + 4} textAnchor="end">
+                                    {axis(min + ((max - min) * i) / 4)}
                                 </text>
                             </g>
                         ))}
@@ -199,7 +202,7 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
                         />
                         {points.map((p, i) => (
                             <g key={p.date}>
-                                {(i === 0 || i === points.length - 1 || i % Math.ceil(points.length / 6) === 0) && (
+                                {hasLabel(i) && (
                                     <text x={x(i)} y="245" textAnchor="middle">
                                         {formatMonth(p.date, 'short')}
                                     </text>

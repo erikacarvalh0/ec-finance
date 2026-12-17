@@ -27,4 +27,8 @@
             border-bottom: 3px solid var(--field-focus, var(--finance-color-primary));
         }
     }
+
+    & :global(.input-container .label) {
+        font-size: var(--finance-font-12);
+    }
 }

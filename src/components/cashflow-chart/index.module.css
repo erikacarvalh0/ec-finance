@@ -33,7 +33,8 @@
 .chart {
     display: flex;
     gap: 16px;
-    min-width: 420px;
+    width: max-content;
+    min-width: 100%;
     height: 300px;
 }
 .axis {
@@ -42,12 +43,18 @@
     justify-content: space-between;
     padding-bottom: 40px;
     font-size: 12px;
+    white-space: nowrap;
+    /* The amounts stay in sight while the months scroll. */
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--scroll-surface, #fff);
 }
 .groups {
     display: flex;
     flex: 1;
     gap: 8px;
-    min-width: 0;
+    min-width: max-content;
 }
 .group {
     display: flex;
@@ -108,4 +115,33 @@
 .negative {
     color: var(--finance-color-danger-strong);
     font-weight: 700;
+}
+
+.compact {
+    display: none;
+}
+/* Phones: short amounts and narrower months. */
+@media (max-width: 600px) {
+    .full {
+        display: none;
+    }
+    .compact {
+        display: inline;
+    }
+    .chart {
+        gap: 8px;
+    }
+    .axis {
+        padding-right: 4px;
+    }
+    .groups {
+        gap: 4px;
+    }
+    .group {
+        min-width: 32px;
+
+        & small {
+            font-size: var(--finance-font-12);
+        }
+    }
 }

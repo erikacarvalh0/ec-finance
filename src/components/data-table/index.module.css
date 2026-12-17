@@ -63,6 +63,10 @@
 
 /* Each row as a card (see `cards` in DataTable), with the same look as ExpenseTable's. */
 @media (max-width: 900px) {
+    .scroll.cardsScroll {
+        background: none;
+    }
+
     .table.cards {
         &,
         & thead,
@@ -105,7 +109,7 @@
             }
         }
 
-        & tbody td {
+        & tbody :is(td, th) {
             order: 2;
             width: auto;
             min-width: 0;
@@ -122,6 +126,7 @@
             display: block;
             color: var(--finance-color-text-muted);
             font-size: var(--finance-font-12);
+            font-weight: 400;
             line-height: 16px;
         }
 
@@ -141,7 +146,7 @@
                 min-width: 44px;
                 min-height: 44px;
                 /* A large target without making the first line taller. */
-                margin: -10px -8px -10px 0;
+                margin: -14px -8px -6px 0;
             }
         }
         & [data-card='amount'] {
@@ -164,8 +169,34 @@
         & [data-card='end'] {
             grid-column: side / end;
         }
+        & [data-card='wide'] {
+            grid-column: main / end;
+        }
+        & [data-card='link'] {
+            order: 3;
+            grid-column: main / end;
+
+            & a {
+                display: inline-flex;
+                align-items: center;
+                min-height: 44px;
+            }
+        }
         & [data-card='hidden'] {
             display: none;
         }
+    }
+}
+
+/* Wide tables of numbers keep the first column in sight while they scroll. */
+@media (max-width: 900px) {
+    .numbers :is(td, th):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        white-space: nowrap;
+    }
+    .numbers tbody :is(td, th):first-child {
+        background: var(--scroll-surface, #fff);
     }
 }

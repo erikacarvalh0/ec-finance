@@ -9,7 +9,8 @@ import styles from './index.module.css';
  *
  * With `cards`, each row is a card on phones and tablets. Every cell says its
  * place with `data-card`: "select", "title", "actions", "amount", "status",
- * "tags", "start" or "end" (two per line, in order) or "hidden". `data-label`
+ * "tags", "start" or "end" (two per line, in order), "wide", "link" or
+ * "hidden". `data-label`
  * shows a name above the value.
  */
 export function DataTable({
@@ -27,7 +28,12 @@ export function DataTable({
     children: ReactNode;
 }) {
     return (
-        <div className={styles.scroll} role="region" aria-label={label} tabIndex={0}>
+        <div
+            className={cards ? `${styles.scroll} ${styles.cardsScroll} scroll-cue` : `${styles.scroll} scroll-cue`}
+            role="region"
+            aria-label={label}
+            tabIndex={0}
+        >
             <table
                 className={[styles.table, numbers === 'after-first' && styles.numbers, cards && styles.cards, className]
                     .filter(Boolean)

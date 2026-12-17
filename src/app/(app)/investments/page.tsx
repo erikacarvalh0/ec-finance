@@ -139,7 +139,7 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
                         institutions={institutions}
                         size={size}
                     />
-                    <DataTable label="Carteira de investimentos">
+                    <DataTable label="Carteira de investimentos" cards>
                         <thead>
                             <tr>
                                 {[

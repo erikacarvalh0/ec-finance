@@ -164,7 +164,7 @@ export function CardsManager({
                             message={cards.length ? 'Nenhum cartão encontrado.' : 'Nenhum cartão cadastrado.'}
                         />
                     ) : (
-                        <DataTable label="Meus cartões">
+                        <DataTable label="Meus cartões" cards>
                             <thead>
                                 <tr>
                                     <th>Cartão</th>
@@ -177,10 +177,14 @@ export function CardsManager({
                             <tbody>
                                 {paging.visible.map((c) => (
                                     <tr key={c.id}>
-                                        <td>{c.name}</td>
-                                        <td>{c.closingDay ? `Dia ${c.closingDay}` : 'Não informado'}</td>
-                                        <td>{c.dueDay ? `Dia ${c.dueDay}` : 'Não informado'}</td>
-                                        <td data-align="end">
+                                        <td data-card="title">{c.name}</td>
+                                        <td data-card="start" data-label="Fechamento">
+                                            {c.closingDay ? `Dia ${c.closingDay}` : 'Não informado'}
+                                        </td>
+                                        <td data-card="end" data-label="Vencimento">
+                                            {c.dueDay ? `Dia ${c.dueDay}` : 'Não informado'}
+                                        </td>
+                                        <td data-card="wide" data-label="Limite informado" data-align="end">
                                             {c.creditLimitInCents === null
                                                 ? 'Não informado'
                                                 : formatCurrency(Number(c.creditLimitInCents))}
@@ -196,7 +200,7 @@ export function CardsManager({
                                                 </>
                                             )}
                                         </td>
-                                        <td>
+                                        <td data-card="actions">
                                             <RowActions
                                                 label={'Ações de ' + c.name}
                                                 items={[

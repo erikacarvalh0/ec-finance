@@ -3,6 +3,10 @@
     flex-direction: column;
     min-width: 0;
 
+    & :global(.input-container .label) {
+        font-size: var(--finance-font-12);
+    }
+
     & .profile-settings__fields {
         border: 0;
         padding: 0;

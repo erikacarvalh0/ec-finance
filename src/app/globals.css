@@ -195,6 +195,19 @@ a {
     min-height: 100vh;
 }
 
+/*
+ * A shadow on the side where a sideways scroll has more to show. The card's
+ * color covers it at the ends: white, or the card's own `--scroll-surface`.
+ */
+.scroll-cue {
+    --cue: var(--scroll-surface, #fff);
+    background:
+        linear-gradient(to right, var(--cue) 40%, transparent) left / 32px 100% local no-repeat,
+        linear-gradient(to left, var(--cue) 40%, transparent) right / 32px 100% local no-repeat,
+        linear-gradient(to right, rgb(16 17 39 / 12%), transparent) left / 12px 100% scroll no-repeat,
+        linear-gradient(to left, rgb(16 17 39 / 12%), transparent) right / 12px 100% scroll no-repeat;
+}
+
 .table-scroll {
     overflow-x: auto;
 }
@@ -483,7 +496,16 @@ body dialog .dialog__title {
  * text. Put it under the label, starting after the icon.
  */
 .header__menu-link::after {
-    bottom: -4px;
+    /* 4px under a 22px line, however tall the link is. */
+    bottom: calc(50% - 15px);
+}
+
+/* Finger-sized menu links, in the same places. */
+@media (max-width: 900px) {
+    .header .header__menu-link {
+        min-height: 44px;
+        margin-block: -11px;
+    }
 }
 
 .header__menu-link:has(.header__item-icon)::after {

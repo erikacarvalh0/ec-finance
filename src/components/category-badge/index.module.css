@@ -5,7 +5,7 @@
     min-height: 24px;
     padding: 2px var(--finance-space-8);
     border-radius: 12px;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     font-size: var(--finance-font-12);
     font-weight: 600;
     background: var(--finance-color-surface-muted);

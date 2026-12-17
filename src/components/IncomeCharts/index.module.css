@@ -31,8 +31,9 @@
     }
 
     & .income-charts__bars {
+        display: block;
         width: 100%;
-        height: auto;
+        height: 240px;
 
         & text {
             font-size: 12px;
