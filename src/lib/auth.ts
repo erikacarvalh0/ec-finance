@@ -26,9 +26,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             );
         },
         session({ session, user }) {
-            session.user.id = user.id;
-
-            return session;
+            // Built field by field: this is also the body of /api/auth/session, and with database
+            // sessions `session` is the whole row, including fields the browser must not read.
+            return {
+                user: { id: user.id, name: user.name, email: user.email, image: user.image },
+                expires: session.expires,
+            };
         },
     },
 });

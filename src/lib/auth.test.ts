@@ -6,7 +6,10 @@ vi.mock('next-auth/providers/google', () => ({ default: {} }));
 vi.mock('@auth/prisma-adapter', () => ({ PrismaAdapter: vi.fn() }));
 vi.mock('@/lib/prisma', () => ({ prisma: {} }));
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+    vi.restoreAllMocks();
+    vi.resetModules();
+});
 
 it('replaces the Auth.js error logger without forwarding sensitive error details', async () => {
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -26,4 +29,17 @@ it('replaces the Auth.js error logger without forwarding sensitive error details
         event: 'auth.failure',
         correlationId: expect.stringMatching(/^[0-9a-f-]{36}$/),
     });
+});
+
+it('returns only the user and the expiry as the session', async () => {
+    await import('./auth');
+    const config = mocks.nextAuth.mock.calls[0][0] as {
+        callbacks: { session: (input: { session: unknown; user: unknown }) => unknown };
+    };
+    const user = { id: 'u1', name: 'Ana', email: 'ana@example.test', image: null, emailVerified: new Date() };
+    const expires = '2027-01-16T00:00:00.000Z';
+
+    expect(
+        config.callbacks.session({ session: { id: 's1', sessionToken: 'secret', userId: 'u1', expires, user }, user }),
+    ).toEqual({ user: { id: 'u1', name: 'Ana', email: 'ana@example.test', image: null }, expires });
 });
