@@ -16,6 +16,9 @@ import './accessible-states.css';
 export const metadata: Metadata = {
     title: 'Finance',
     description: 'Gestão de finanças',
+    // For shared links. A page that sets its own `openGraph` loses these and opengraph-image.png; titles and
+    // descriptions already come from each page.
+    openGraph: { siteName: 'Finance', locale: 'pt_BR' },
 };
 
 export default function RootLayout({

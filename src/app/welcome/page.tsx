@@ -5,11 +5,11 @@ import { Logo } from '@/components/logo';
 import { formatCurrency } from '@/lib/money';
 import styles from './page.module.css';
 
-const title = 'Finance | Saiba quanto sobra no mês';
-const description =
-    'Um app gratuito que junta entradas, despesas, faturas e metas e mostra quanto sobra agora e nos próximos meses.';
-
-export const metadata: Metadata = { title, description, openGraph: { title, description, locale: 'pt_BR' } };
+export const metadata: Metadata = {
+    title: 'Finance | Saiba quanto sobra no mês',
+    description:
+        'Um app gratuito que junta entradas, despesas, faturas e metas e mostra quanto sobra agora e nos próximos meses.',
+};
 
 /** Sample amounts, in cents. January's leftover is its income minus its expenses. */
 const income = 520000;
