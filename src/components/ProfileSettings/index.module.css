@@ -80,7 +80,7 @@
         & .profile-settings__form:global(.form) {
             grid-template-columns: minmax(0, 1fr) auto auto;
 
-            & > :global(.input-container) {
+            & > :global(.input-container):not(.profile-settings__email) {
                 grid-column: 1 / -1;
             }
 
