@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Table } from '@erikacarvalho/react/Table';
 import { useLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 
 import styles from './index.module.css';
-import { Pagination } from '@/components/pagination';
+import { TableFooter, usePaging } from '@/components/table-footer';
 import { EmptyState } from '@/components/empty-state';
 import { CategoryBadge } from '@/components/category-badge';
 import { StatusBadge, type StatusBadgeTone } from '@/components/status-badge';
@@ -70,11 +70,7 @@ export function ExpenseTable({
                 .map((row) => [row.sourceId + ':' + row.month, { sourceId: row.sourceId!, month: row.month! }]),
         ).values(),
     ];
-    const pageSize = 20;
-    const [requestedPage, setPage] = useState(1);
-    const pageCount = Math.ceil(rows.length / pageSize);
-    const page = Math.min(requestedPage, Math.max(1, pageCount));
-    const visibleRows = rows.slice((page - 1) * pageSize, page * pageSize);
+    const paging = usePaging(rows, 25);
 
     if (!rows.length) {
         return <EmptyState message="Nenhuma despesa registrada." />;
@@ -104,8 +100,8 @@ export function ExpenseTable({
                     .join(' ')}
             >
                 <Table
-                    paginationConfig={{ itemsPerPage: pageSize, maxPagesNums: 0 }}
-                    data={visibleRows.map((row) => ({
+                    paginationConfig={{ itemsPerPage: paging.footer.size, maxPagesNums: 0 }}
+                    data={paging.visible.map((row) => ({
                         ...(categories ? { select: <RowCheckbox id={row.id} label={row.description} /> } : {}),
                         date: row.date,
                         purchaseDate: row.purchaseDate,
@@ -139,7 +135,7 @@ export function ExpenseTable({
                     <th scope="col">Status</th>
                     <th scope="col">Ações</th>
                 </Table>
-                <Pagination label="Paginação de despesas" page={page} pages={pageCount} onPageChange={setPage} />
+                <TableFooter label="Paginação de despesas" noun="despesas" {...paging.footer} />
             </div>
         </RowSelectionProvider>
     );

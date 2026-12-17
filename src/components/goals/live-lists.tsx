@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/empty-state';
 import { FormFeedback } from '@/components/FormFeedback';
 import kit from '@/components/form-kit/fields.module.css';
 import { RowActions } from '@/components/row-actions';
+import { TableFooter, usePaging } from '@/components/table-footer';
 import type { GoalInvestmentOption, GoalRow } from '@/app/(app)/goals/rows';
 import { formatDate } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
@@ -43,6 +44,7 @@ export function GoalsTable({
     investments: GoalInvestmentOption[];
 }) {
     const goals = useLiveItems(LIVE_LISTS.goals, serverGoals);
+    const paging = usePaging(goals);
     const [dialog, setDialog] = useState<{ kind: 'movement' | 'details' | 'investments'; id: string } | null>(null);
     const show = (kind: 'movement' | 'investments', id: string) => {
         setMessage('');
@@ -90,7 +92,7 @@ export function GoalsTable({
                         </tr>
                     </thead>
                     <tbody>
-                        {goals.map((goal) => {
+                        {paging.visible.map((goal) => {
                             const progress = progressOf(goal);
                             return (
                                 <tr key={goal.id}>
@@ -146,6 +148,7 @@ export function GoalsTable({
                         })}
                     </tbody>
                 </DataTable>
+                <TableFooter label="Paginação das metas" noun="metas" {...paging.footer} />
             </Card>
             {open && dialog.kind === 'movement' && (
                 <GoalMovementDialog

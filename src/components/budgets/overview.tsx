@@ -1,7 +1,7 @@
 'use client';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { useState } from 'react';
-import { Button, Card, Input, Select } from '@/components/ecds-v1/compat';
+import { Button, Card, Input } from '@/components/ecds-v1/compat';
 import { BudgetLimitDialog, BulkBudgetDialog, NewCategoryDialog, type BudgetRow } from './budget-dialogs';
 import { CopyPreviousMonthBudgets } from './copy-previous';
 import { useLiveItems } from '@/components/live-list';
@@ -11,11 +11,10 @@ import kit from '@/components/form-kit/fields.module.css';
 import { FilterBar, FormField } from '@/components/form-field';
 import { MonthField } from '@/components/form-field/month-field';
 import { FormFeedback } from '@/components/FormFeedback';
-import { PAGE_SIZE_OPTIONS } from '@/components/finance/select-options';
 import { formatCurrency } from '@/lib/money';
 import { PageHeader } from '@/components/page-header';
 import { DevelopmentNotice } from '@/components/notice';
-import { Pagination } from '@/components/pagination';
+import { TableFooter, usePaging } from '@/components/table-footer';
 import { CategoryBadge } from '@/components/category-badge';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
@@ -36,8 +35,6 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
     // Includes categories just created in the dialog, before the page re-renders (see live-list).
     const rows = useLiveItems(LIVE_LISTS.budgetCategories, serverRows);
     const [search, setSearch] = useState(''),
-        [page, setPage] = useState(1),
-        [size, setSize] = useState(10),
         [dialog, setDialog] = useState<BudgetRow | 'category' | 'all' | null>(null),
         [message, setMessage] = useState(''),
         [error, setError] = useState('');
@@ -45,9 +42,8 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
         defined = rows.filter((r) => r.limit !== null),
         limit = defined.reduce((n, r) => n + BigInt(r.limit!), BigInt(0)),
         covered = defined.reduce((n, r) => n + BigInt(r.spent), BigInt(0));
-    const filtered = rows.filter((r) => r.name.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR'))),
-        pages = Math.max(1, Math.ceil(filtered.length / size)),
-        current = Math.min(page, pages);
+    const filtered = rows.filter((r) => r.name.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
+    const paging = usePaging(filtered);
     const open = (next: typeof dialog) => {
         setMessage('');
         setError('');
@@ -113,20 +109,10 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                             value={search}
                             onChange={(e) => {
                                 setSearch(e.target.value);
-                                setPage(1);
+                                paging.reset();
                             }}
                         />
                     </FormField>
-                    <Select
-                        name="size"
-                        label="Itens por página"
-                        value={String(size)}
-                        onValueChange={(value) => {
-                            setSize(Number(value));
-                            setPage(1);
-                        }}
-                        options={PAGE_SIZE_OPTIONS}
-                    />
                 </div>
                 {filtered.length > 0 ? (
                     <DataTable label="Orçamento por categoria">
@@ -147,7 +133,7 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                             </tr>
                         </thead>
                         <tbody>
-                            {filtered.slice((current - 1) * size, current * size).map((r) => {
+                            {paging.visible.map((r) => {
                                 const s = BigInt(r.spent),
                                     l = r.limit === null ? null : BigInt(r.limit),
                                     p = l === null ? null : pct(s, l);
@@ -199,7 +185,7 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                         }
                     />
                 )}
-                <Pagination label="Paginação das categorias" page={current} pages={pages} onPageChange={setPage} />
+                <TableFooter label="Paginação das categorias" noun="categorias" {...paging.footer} />
             </Card>
             {dialog === 'category' && <NewCategoryDialog onClose={close} onSaved={setMessage} />}
             {dialog === 'all' && <BulkBudgetDialog rows={rows} period={period} onClose={close} onSaved={setMessage} />}
