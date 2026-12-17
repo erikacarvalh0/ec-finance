@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { ContactLine, LegalPage } from '@/components/legal/legal-page';
 
-export const metadata: Metadata = { title: 'Política de privacidade | EC Finance' };
+export const metadata: Metadata = { title: 'Política de privacidade | Finance' };
 
 export default async function PrivacyPage() {
     // Rendered per request: the CSP (src/proxy.ts) needs a fresh nonce on the page's scripts.
@@ -12,7 +12,7 @@ export default async function PrivacyPage() {
     return (
         <LegalPage title="Política de privacidade" updatedOn="16 de dezembro de 2026">
             <p>
-                O EC Finance é um projeto de Erika Carvalho para organizar finanças pessoais. Esta página explica quais
+                O Finance é um projeto de Erika Carvalho para organizar finanças pessoais. Esta página explica quais
                 dados guardamos, para quê e como você pode apagá-los, de acordo com a Lei Geral de Proteção de Dados
                 (LGPD, Lei nº 13.709/2018).
             </p>

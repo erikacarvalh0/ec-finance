@@ -7,7 +7,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
             <body>
                 <main role="alert" style={{ fontFamily: 'sans-serif', padding: 24 }}>
                     <h1>Algo deu errado</h1>
-                    <p>Não foi possível carregar o EC Finance. Tente de novo em instantes.</p>
+                    <p>Não foi possível carregar o Finance. Tente de novo em instantes.</p>
                     {error.digest && <p>Código do erro: {error.digest}</p>}
                     <button type="button" onClick={reset}>
                         Tentar de novo

@@ -66,7 +66,7 @@ export function AppShell({
         <div className="layout">
             <Header
                 isFixed
-                title="EC Finance"
+                title="Finance"
                 logo={<Logo negative />}
                 logoHref="/"
                 links={items}

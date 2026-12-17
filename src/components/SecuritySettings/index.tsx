@@ -27,7 +27,7 @@ export function SecuritySettings({ googleConnected }: { googleConnected: boolean
                     </h3>
                     <p>
                         {googleConnected
-                            ? 'O EC Finance não armazena sua senha do Google. Para alterá-la, revisar dispositivos ou configurar a verificação em duas etapas, acesse as configurações de segurança da sua conta Google.'
+                            ? 'O Finance não armazena sua senha do Google. Para alterá-la, revisar dispositivos ou configurar a verificação em duas etapas, acesse as configurações de segurança da sua conta Google.'
                             : 'Não encontramos uma conta Google vinculada a este perfil. A alteração de senha local não está disponível. Entre em contato com o suporte se precisar de ajuda com o acesso.'}
                     </p>
                 </div>

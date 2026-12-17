@@ -10,7 +10,7 @@ export function Logo({ negative = false }: { negative?: boolean }) {
             className={negative ? `${styles.logo} ${styles.negative}` : styles.logo}
             viewBox="11 4 409 88"
             role="img"
-            aria-label="EC Finance"
+            aria-label="Finance"
         >
             <g fill="none" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round">
                 <path className={styles.accentStroke} d="M19.81 58.26L76.19 37.74" />
