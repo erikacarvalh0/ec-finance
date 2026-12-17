@@ -33,7 +33,7 @@ On confirm, the dialog records them through the endpoint above, with an id made 
 
 ### An invoice paid but not imported
 
-With `NO_INVOICE`, the payments are kept in `ImportedInvoicePayment` (`src/modules/cards/payment-notices.ts`) and a notice appears on that month in the overview, in the cards page and in the invoice. It offers to:
+With `NO_INVOICE`, the payments are kept in `ImportedInvoicePayment` (`src/modules/cards/payment-notices.ts`) and the same notice (`PaymentNotices`) appears on the invoice's month in the overview, the expenses, the cards page and the invoice. It offers to:
 
 - **Import the invoice.** The notice then offers to mark it as paid, with the same rules as the table above.
 - **Record only the total** ("Registrar só o total"): one expense without category (`Expense.invoiceTotalFor`) plus the payments. It is never created on its own, since it would count twice with the purchases and it hides the categories. Importing the invoice later replaces it; its payments stay.

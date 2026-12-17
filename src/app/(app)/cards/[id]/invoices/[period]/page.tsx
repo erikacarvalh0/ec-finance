@@ -78,7 +78,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                 title={`${card.name} · ${formatMonth(date)}`}
                 actions={<InvoiceImport cardId={id} period={period} closingDay={invoice.closingDay} />}
             />
-            <PaymentNotices userId={user.id} period={period} cardIds={[id]} onInvoicePage />
+            <PaymentNotices userId={user.id} period={period} cardIds={[id]} />
             {summary.overpaidInCents > BigInt(0) && (
                 <Notice>
                     Os pagamentos registrados passam do total desta fatura em {formatCurrency(summary.overpaidInCents)}.

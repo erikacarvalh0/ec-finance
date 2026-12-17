@@ -18,6 +18,8 @@ export type PaymentNotice = {
     cardId: string;
     cardName: string;
     period: string;
+    /** The invoice's own closing day, to import it. */
+    closingDay: number;
     status: Exclude<PaymentMatchStatus, 'RECORDED'>;
     /** What the payments add up to. */
     amountInCents: bigint;
@@ -110,13 +112,14 @@ export async function listPaymentNotices(
     });
     const notices = await Promise.all(
         cards.map(async (card) => {
-            const { status, payments, balanceInCents } = await matchKept(database, userId, card.id, period);
+            const { invoice, status, payments, balanceInCents } = await matchKept(database, userId, card.id, period);
             if (status === 'RECORDED') return [];
             return [
                 {
                     cardId: card.id,
                     cardName: card.name,
                     period,
+                    closingDay: invoice.closingDay,
                     status,
                     amountInCents: payments.reduce((sum, payment) => sum + payment.amountInCents, BigInt(0)),
                     paidAt: payments.map((payment) => payment.paidAt),
