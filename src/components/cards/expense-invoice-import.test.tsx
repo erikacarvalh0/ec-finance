@@ -7,6 +7,7 @@ import { LiveListProvider } from '@/components/live-list';
 import { ExpenseHeader } from '@/components/ExpenseHeader';
 import { NewCardExpense } from './new-card-expense';
 import { render } from '@/test/render';
+import { withFileReader } from '@/test/import-file';
 
 const { refresh } = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock('next/navigation', () => ({
@@ -53,7 +54,7 @@ describe('Nova despesa: importar fatura', () => {
                 }),
             )
             .mockResolvedValueOnce(ok({ importedCount: 1, duplicateCount: 0 }));
-        vi.stubGlobal('fetch', fetchMock);
+        vi.stubGlobal('fetch', withFileReader(fetchMock));
         renderHeader();
 
         await user.click(screen.getByRole('button', { name: 'Nova despesa' }));
@@ -65,7 +66,7 @@ describe('Nova despesa: importar fatura', () => {
         expect(within(dialog).getByText(/Este cartão fecha no dia 26/)).toBeTruthy();
 
         await user.upload(
-            within(dialog).getByLabelText('Arquivo da fatura (PDF, CSV ou XLSX)'),
+            within(dialog).getByLabelText('Arquivo da fatura (PDF, XLSX, CSV ou OFX)'),
             new File([csv], 'nubank.csv', { type: 'text/csv' }),
         );
         const preview = JSON.parse((await waitFor(() => fetchMock.mock.calls[0]))[1].body);

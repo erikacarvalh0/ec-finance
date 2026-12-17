@@ -1,17 +1,18 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Input } from '@erikacarvalho/react/Input';
 import { AppDialog } from '@/components/app-dialog';
 import { CategoryBadge } from '@/components/category-badge';
 import { DataTable } from '@/components/data-table';
 import { Button } from '@/components/ecds-v1/compat';
+import { anyText } from '@/components/form-kit/any-text';
 import { FileInput } from '@/components/form-kit/file-input';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { formatDate, formatMonth } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
-import { InvoiceFileError, parseNubankInvoiceCsv, type ImportRow } from '@/modules/transactions/nubank-csv';
-import type { InvoiceStatement, ParsedInvoice } from '@/modules/transactions/invoice-rows';
+import type { ImportRow, InvoiceStatement, ParsedInvoice } from '@/modules/transactions/invoice-rows';
 import {
     fetchPaymentMatch,
     keepForLater,
@@ -31,7 +32,6 @@ type Preview = Parsed & {
     payment: PaymentMatch | null;
 };
 const STATUS_LABELS: Record<Status, string> = { NEW: 'Novo', DUPLICATE: 'Já importado', CONFLICT: 'Conflito' };
-const MAX_FILE_BYTES = 1024 * 1024;
 
 const toPayload = ({ providerTransactionId, description, amountInCents, occurredAt, category }: ImportRow) => ({
     providerTransactionId,
@@ -41,45 +41,34 @@ const toPayload = ({ providerTransactionId, description, amountInCents, occurred
     ...(category ? { category } : {}),
 });
 const day = (date: string) => formatDate(new Date(date + 'T00:00:00Z'));
-// File.text() is missing in older browsers (and jsdom); FileReader works everywhere.
-const readText = (file: File) =>
-    typeof file.text === 'function'
-        ? file.text()
-        : new Promise<string>((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(String(reader.result));
-              reader.onerror = () => reject(reader.error);
-              reader.readAsText(file);
-          });
 
-const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const isReadOnServer = (file: File) =>
-    [XLSX, 'application/pdf'].includes(file.type) || /\.(pdf|xlsx)$/i.test(file.name);
+const ACCEPT = [
+    '.pdf,application/pdf',
+    '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    '.csv,text/csv',
+    '.ofx',
+].join(',');
 
-/** A PDF or a spreadsheet is read on the server (in memory, not stored); a CSV is read here. */
-async function readInvoice(file: File, period: string, closingDay: number): Promise<Parsed> {
-    if (isReadOnServer(file)) {
-        const form = new FormData();
-        form.set('file', file);
-        form.set('period', period);
-        form.set('closingDay', String(closingDay));
-        const response = await fetch('/api/transactions/import-file', {
-            method: 'POST',
-            body: form,
-            credentials: 'same-origin',
-        });
-        const body = (await response.json().catch(() => null)) as (Parsed & { error?: string }) | null;
-        if (!response.ok || !body)
-            throw new Error(response.status === 422 && body?.error ? body.error : 'Não foi possível ler o arquivo.');
-        return body;
-    }
-    if (file.size > MAX_FILE_BYTES) throw new Error('O arquivo passa de 1 MB.');
-    try {
-        return parseNubankInvoiceCsv(await readText(file), { period, closingDay });
-    } catch (error) {
-        if (error instanceof InvoiceFileError) throw error;
-        throw new Error('Não foi possível ler o arquivo.');
-    }
+/** A protected PDF: the panel asks for its password. */
+class PasswordNeeded extends Error {}
+
+/** The server reads the file, in memory: the format and the bank are found there, and nothing is stored. */
+async function readInvoice(file: File, password: string, period: string, closingDay: number): Promise<Parsed> {
+    const form = new FormData();
+    form.set('file', file);
+    form.set('period', period);
+    form.set('closingDay', String(closingDay));
+    if (password) form.set('password', password);
+    const response = await fetch('/api/transactions/import-file', {
+        method: 'POST',
+        body: form,
+        credentials: 'same-origin',
+    });
+    const body = (await response.json().catch(() => null)) as
+        (Parsed & { error?: string; needsPassword?: boolean }) | null;
+    if (response.ok && body) return body;
+    const message = response.status === 422 && body?.error ? body.error : 'Não foi possível ler o arquivo.';
+    throw body?.needsPassword ? new PasswordNeeded(message) : new Error(message);
 }
 
 /** The invoice page's "Importar fatura" button and its dialog. */
@@ -102,7 +91,7 @@ export function InvoiceImport({ cardId, period, closingDay }: { cardId: string; 
 }
 
 /**
- * Imports an invoice (Nubank's PDF or CSV, Porto Seguro's spreadsheet) into one card's invoice.
+ * Imports an invoice, from any bank and in any of the formats they export, into one card's invoice.
  * Only the parsed lines are sent, first to the preview (nothing saved), then,
  * after the user confirms, to the import. Used in the invoice page's dialog and
  * in the "Nova despesa" dialog.
@@ -124,20 +113,31 @@ export function InvoiceImportPanel({
 }) {
     const [preview, setPreview] = useState<Preview | null>(null);
     const [payPrevious, setPayPrevious] = useState(false);
+    /** The protected PDF waiting for its password. */
+    const [locked, setLocked] = useState<File | null>(null);
+    const [password, setPassword] = useState('');
     const reading = useSubmitAction();
     const saving = useSubmitAction();
     const busy = reading.pending || saving.pending;
     // The dialog may close once the import is saved, even while the page refreshes behind it.
-    const locked = reading.pending || saving.running;
-    useEffect(() => onBusy?.(locked), [locked, onBusy]);
+    const busyDialog = reading.pending || saving.running;
+    useEffect(() => onBusy?.(busyDialog), [busyDialog, onBusy]);
 
-    async function readFile(file: File | undefined) {
+    async function readFile(file: File | undefined, filePassword = '') {
         setPreview(null);
+        if (!filePassword) {
+            setLocked(null);
+            setPassword('');
+        }
         saving.clear();
         if (!file) return;
         await reading.run(
             async () => {
-                const parsed = await readInvoice(file, period, closingDay);
+                const parsed = await readInvoice(file, filePassword, period, closingDay).catch((error) => {
+                    if (error instanceof PasswordNeeded) setLocked(file);
+                    throw error;
+                });
+                setLocked(null);
                 // Mostly purchases of another invoice: the wrong month was picked, so "previous" would be wrong too.
                 const otherMonth = parsed.rows.filter((r) => r.outsidePeriod).length * 2 > parsed.rows.length;
                 const payment =
@@ -225,17 +225,44 @@ export function InvoiceImportPanel({
     return (
         <div className={styles.import}>
             <p>
-                Escolha o PDF ou o CSV da fatura do Nubank, ou a planilha (XLSX) da fatura do Porto Seguro. O arquivo só
-                é lido para montar a prévia e não fica guardado; nada é salvo antes de você confirmar.
+                Escolha a fatura do cartão, de qualquer banco: o PDF que chega por e-mail ou é baixado no app, ou o
+                arquivo em Excel (XLSX), CSV ou OFX. Ele só é lido para montar a prévia e não fica guardado; nada é
+                salvo antes de você confirmar.
             </p>
             <FileInput
-                label="Arquivo da fatura (PDF, CSV ou XLSX)"
-                accept={`.pdf,application/pdf,.csv,text/csv,.xlsx,${XLSX}`}
+                label="Arquivo da fatura (PDF, XLSX, CSV ou OFX)"
+                accept={ACCEPT}
                 disabled={busy}
                 onFile={(file) => void readFile(file)}
             />
             {reading.pending && <p role="status">Lendo o arquivo…</p>}
             <p role="alert">{reading.error || saving.error}</p>
+            {locked && (
+                <div
+                    className={styles.password}
+                    onKeyDown={(event) => {
+                        if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement)) return;
+                        event.preventDefault();
+                        if (password && !busy) void readFile(locked, password);
+                    }}
+                >
+                    <Input
+                        name="pdfPassword"
+                        label="Senha do PDF"
+                        type="password"
+                        validate={anyText}
+                        onValueChange={setPassword}
+                    />
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={busy || !password}
+                        onClick={() => void readFile(locked, password)}
+                    >
+                        Abrir fatura
+                    </Button>
+                </div>
+            )}
             {preview && (
                 <>
                     <p className={styles.summary}>
@@ -256,6 +283,13 @@ export function InvoiceImportPanel({
                                 importar.
                             </p>
                         ))}
+                    {statement && !statement.totalInCents && (
+                        <p className={styles.warning}>
+                            Não encontrei o total da fatura no arquivo. Os lançamentos lidos somam{' '}
+                            {formatCurrency(BigInt(statement.readTotalInCents))}: compare com a sua fatura antes de
+                            importar.
+                        </p>
+                    )}
                     {outside > 0 && (
                         <p className={styles.warning}>
                             {outside} lançamento(s) novo(s) não cai(em) na fatura de {formatMonth(period)} e vai(ão)

@@ -3,18 +3,17 @@ import { prisma } from '@/lib/prisma';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { toErrorResponse } from '@/lib/error-response';
 import { InvoiceFileError } from '@/modules/transactions/invoice-rows';
-import { parseNubankInvoicePdf } from '@/modules/transactions/nubank-pdf';
-import { extractPdfText, MAX_PDF_BYTES } from '@/modules/transactions/pdf-text';
-import { parsePortoInvoice } from '@/modules/transactions/porto-xlsx';
-import { isZip, readXlsx } from '@/modules/transactions/xlsx';
+import { InvoicePasswordError } from '@/modules/transactions/pdf-text';
+import { MAX_INVOICE_BYTES, readInvoice } from '@/modules/transactions/read-invoice';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * Reads an invoice (Nubank's PDF or Porto Seguro's spreadsheet) into import rows for the preview. The file is
- * parsed in memory and discarded: nothing is stored, and the rows still go
- * through `/api/transactions/import-preview` and `/api/transactions/import`.
+ * Reads an invoice from any bank (PDF, Excel, CSV or OFX) into import rows for
+ * the preview. The file and the password of a protected PDF are used in memory
+ * and discarded: neither is stored or logged, and the rows still go through
+ * `/api/transactions/import-preview` and `/api/transactions/import`.
  */
 export async function POST(request: Request) {
     try {
@@ -32,15 +31,18 @@ export async function POST(request: Request) {
         ) {
             return Response.json({ error: 'Envie o arquivo da fatura.' }, { status: 400 });
         }
-        if (file.size > MAX_PDF_BYTES) return Response.json({ error: 'O arquivo passa de 2 MB.' }, { status: 422 });
+        if (file.size > MAX_INVOICE_BYTES) return Response.json({ error: 'O arquivo passa de 2 MB.' }, { status: 422 });
 
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const target = { period, closingDay };
-        const invoice = isZip(bytes)
-            ? parsePortoInvoice(readXlsx(bytes), target, file.name)
-            : parseNubankInvoicePdf(await extractPdfText(bytes), target);
+        const password = form?.get('password');
+        const invoice = await readInvoice(
+            new Uint8Array(await file.arrayBuffer()),
+            { period, closingDay },
+            { fileName: file.name, password: typeof password === 'string' ? password.slice(0, 128) : '' },
+        );
         return Response.json(invoice, { headers: { 'Cache-Control': 'no-store' } });
     } catch (error) {
+        if (error instanceof InvoicePasswordError)
+            return Response.json({ error: error.message, needsPassword: true }, { status: 422 });
         if (error instanceof InvoiceFileError) return Response.json({ error: error.message }, { status: 422 });
         return toErrorResponse(error);
     }

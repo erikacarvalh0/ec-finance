@@ -57,7 +57,7 @@ export function NewExpenseDialog({
         >
             <p className={styles.intro}>
                 {importing
-                    ? 'Importe as compras de uma fatura do Nubank (PDF ou CSV) ou do Porto Seguro (XLSX) para um cartão.'
+                    ? 'Importe as compras de uma fatura, de qualquer banco (PDF, Excel, CSV ou OFX), para um cartão.'
                     : 'Registre uma nova despesa no seu controle financeiro.'}
             </p>
             <div className={styles.mode}>

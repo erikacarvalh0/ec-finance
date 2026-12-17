@@ -44,23 +44,30 @@ export const MAX_IMPORT_ROWS = 500;
 
 /** The payment of an earlier invoice, listed among the purchases: not a purchase of this one. */
 export const isInvoicePayment = (description: string, cents: bigint) =>
-    cents < BigInt(0) && /^pagamento\b/i.test(description.trim());
+    cents < BigInt(0) &&
+    /^(pagamento|pagto|pgto|pag (boleto|fatura)|inclus[aã]o de pagamento|d[eé]bito autom[aá]tico)(?![a-zà-ú])/i.test(
+        description.trim(),
+    ) &&
+    // Points pay part of this invoice, not the previous one.
+    !/pontos/i.test(description);
 
-/** "123.45", "-1234.5", "1.234,56", "R$ 12,00" or "−R$ 12,00" → signed cents. */
+/** "123.45", "-1234.5", "1.234,56", "R$ 12,00", "−R$ 12,00", "R$ -12,00", "12,00-" or "(12,00)" → signed cents. */
 export function parseAmount(value: string): bigint | null {
-    let text = value.trim().replace(/−/g, '-');
-    const negative = /^-/.test(text) || /^\(.*\)$/.test(text);
-    text = text
-        .replace(/^[-(]|\)$/g, '')
-        .trim()
-        .replace(/^R\$\s*/, '');
-    if (/,\d{1,2}$/.test(text)) text = text.replace(/\./g, '').replace(',', '.');
-    else text = text.replace(/,/g, '');
+    const parts = /^(\(?)([-+]?)(?:R\$)?([-+]?)([\d.,]+)(-?)\)?$/.exec(value.replace(/[−–]/g, '-').replace(/\s+/g, ''));
+    if (!parts) return null;
+    const negative = [parts[1] === '(', parts[2] === '-', parts[3] === '-', parts[5] === '-'].some(Boolean);
+    const text = /,\d{1,2}$/.test(parts[4])
+        ? parts[4].replace(/\./g, '').replace(',', '.')
+        : parts[4].replace(/,/g, '');
     const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(text);
     if (!match) return null;
     const cents = BigInt(match[1]) * BigInt(100) + BigInt((match[2] ?? '').padEnd(2, '0'));
     return negative ? -cents : cents;
 }
+
+/** How many months `to` is after `from` (both YYYY-MM). */
+export const monthOffset = (from: string, to: string) =>
+    (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7));
 
 export function shiftMonths(date: string, months: number): string {
     const [year, month, day] = date.split('-').map(Number);
@@ -79,7 +86,7 @@ const periodOf = (date: string, closingDay: number) => getInvoicePeriod(new Date
  * - Invoice payments ("Pagamento…" with a negative amount) are not purchases:
  *   they come apart, in `payments`. Zero amounts are skipped and listed.
  * - "Parcela n/m" (or "Parcela n") lines dated on the original purchase are moved n−1 months when
- *   that puts them in the invoice being imported.
+ *   that puts them in the invoice being imported, or closer to it.
  * - Invoice files have no ids, so each row gets a deterministic one from its
  *   date, amount and description (plus a counter for identical rows): importing
  *   the same invoice twice is recognized as duplicates.
@@ -92,7 +99,7 @@ export function createRowCollector({
     period: string;
     closingDay: number;
     /** Who issued the file; part of the ids. */
-    source?: 'nubank' | 'porto';
+    source?: 'nubank' | 'fatura';
 }) {
     const rows: ImportRow[] = [];
     const skipped: SkippedRow[] = [];
@@ -127,7 +134,8 @@ export function createRowCollector({
             const installment = /parcela\s+(\d+)/i.exec(description);
             if (installment && periodOf(date, closingDay) !== period) {
                 const shifted = shiftMonths(date, Number(installment[1]) - 1);
-                if (periodOf(shifted, closingDay) === period) occurred = shifted;
+                const away = (day: string) => Math.abs(monthOffset(periodOf(day, closingDay), period));
+                if (away(shifted) < away(date)) occurred = shifted;
             }
             rows.push({
                 providerTransactionId: uniqueId(`${source}:${date}:${cents}:${description.toLowerCase()}`).slice(
@@ -150,4 +158,31 @@ export function createRowCollector({
             return { rows, skipped, payments };
         },
     };
+}
+
+type Charge = Parameters<ReturnType<typeof createRowCollector>['add']>;
+
+/** Charges minus credits, as the invoice total counts them. */
+export const sumRows = (rows: readonly ImportRow[]) =>
+    rows.reduce((sum, row) => sum + BigInt(row.amountInCents), BigInt(0)).toString();
+
+/**
+ * Banks move the closing date a day or two from month to month, so a card day
+ * that differs from the printed one is not wrong by itself: what matters is
+ * whether the purchases fall in the invoice. Another day is suggested (one of
+ * `days`, taken from the dates printed in the file) only when it fixes most of
+ * those that do not.
+ */
+export function suggestClosingDay(
+    charges: readonly Charge[],
+    target: { period: string; closingDay: number },
+    days: readonly number[],
+) {
+    const outsideWith = (closingDay: number) => {
+        const collector = createRowCollector({ period: target.period, closingDay });
+        charges.forEach((charge) => collector.add(...charge));
+        return collector.result().rows.filter((row) => row.outsidePeriod).length;
+    };
+    const [best] = days.map((day) => ({ day, outside: outsideWith(day) })).sort((a, b) => a.outside - b.outside);
+    return best && best.outside * 2 < outsideWith(target.closingDay) ? best.day : null;
 }

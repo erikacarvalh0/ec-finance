@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildTextPdf } from '@/test/pdf';
 import { InvoiceFileError } from './invoice-rows';
-import { extractPdfText } from './pdf-text';
+import { extractPdfText, InvoicePasswordError } from './pdf-text';
 
 describe('extractPdfText', () => {
     it('returns the positioned text of every page', async () => {
@@ -26,6 +26,23 @@ describe('extractPdfText', () => {
         );
         await expect(extractPdfText(new TextEncoder().encode('%PDF-1.4 broken'))).rejects.toThrow(InvoiceFileError);
         await expect(extractPdfText(buildTextPdf([]))).rejects.toThrow('não tem texto');
-        await expect(extractPdfText(new Uint8Array(2 * 1024 * 1024 + 1))).rejects.toThrow('2 MB');
+    });
+
+    it('opens a protected PDF only with its password', async () => {
+        const items = [{ page: 1, x: 50, y: 700, text: 'Fatura' }];
+        const open = (password?: string) => extractPdfText(buildTextPdf(items, '12345'), password);
+        await expect(open()).rejects.toThrow(InvoicePasswordError);
+        await expect(open('99999')).rejects.toThrow('A senha não abre este PDF');
+        expect((await open('12345')).map((item) => item.text)).toEqual(['Fatura']);
+    });
+
+    it('refuses a PDF with far more text than an invoice', async () => {
+        const items = Array.from({ length: 50_001 }, (_, index) => ({
+            page: 1,
+            x: index % 500,
+            y: index % 700,
+            text: 'a',
+        }));
+        await expect(extractPdfText(buildTextPdf(items))).rejects.toThrow('texto demais');
     });
 });

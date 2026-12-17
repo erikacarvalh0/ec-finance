@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import { expect, test, type BrowserContext } from '@playwright/test';
+import { PDF_INVOICES } from '../src/test/invoices';
 import { buildTextPdf } from '../src/test/pdf';
 import { portoInvoice } from '../src/test/xlsx';
 
@@ -78,7 +79,7 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
             await expect(dialog).toBeVisible({ timeout: 1000 });
         }).toPass();
 
-        await dialog.getByLabel('Arquivo da fatura (PDF, CSV ou XLSX)').setInputFiles(upload);
+        await dialog.getByLabel('Arquivo da fatura (PDF, XLSX, CSV ou OFX)').setInputFiles(upload);
         await expect(dialog.getByText('3 novo(s) · 0 já importado(s) · 0 ignorado(s)')).toBeVisible();
         // The payment in the file is of November's invoice, which has no purchases here.
         await expect(dialog.getByText(/A fatura de novembro de 2026 foi paga/)).toBeVisible();
@@ -98,7 +99,7 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
 
         // The same file again: everything is recognized as already imported.
         await page.getByRole('button', { name: 'Importar fatura' }).click();
-        await dialog.getByLabel('Arquivo da fatura (PDF, CSV ou XLSX)').setInputFiles(upload);
+        await dialog.getByLabel('Arquivo da fatura (PDF, XLSX, CSV ou OFX)').setInputFiles(upload);
         await expect(dialog.getByText('0 novo(s) · 3 já importado(s) · 0 ignorado(s)')).toBeVisible();
         await dialog.getByRole('checkbox', { name: /Avisar nas despesas desse mês/ }).uncheck();
         await expect(dialog.getByRole('button', { name: 'Nada novo para importar' })).toBeDisabled();
@@ -130,7 +131,7 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
             await page.getByRole('button', { name: 'Importar fatura' }).click();
             await expect(dialog).toBeVisible({ timeout: 1000 });
         }).toPass();
-        await dialog.getByLabel('Arquivo da fatura (PDF, CSV ou XLSX)').setInputFiles(upload);
+        await dialog.getByLabel('Arquivo da fatura (PDF, XLSX, CSV ou OFX)').setInputFiles(upload);
         await expect(dialog.getByText('0 novo(s) · 3 já importado(s) · 0 ignorado(s)')).toBeVisible();
         await dialog.getByRole('button', { name: 'Fechar' }).click();
         await expect(lines.getByRole('row', { name: /Padaria do bairro E2E/ })).toBeVisible();
@@ -188,7 +189,7 @@ test('imports a Nubank PDF invoice with its refund, checked against the total', 
             await expect(dialog).toBeVisible({ timeout: 1000 });
         }).toPass();
 
-        await dialog.getByLabel('Arquivo da fatura (PDF, CSV ou XLSX)').setInputFiles(pdfUpload);
+        await dialog.getByLabel('Arquivo da fatura (PDF, XLSX, CSV ou OFX)').setInputFiles(pdfUpload);
         await expect(dialog.getByText('Conferido: os lançamentos somam R$ 233,40, o total da fatura.')).toBeVisible();
         await expect(dialog.getByText('3 novo(s) · 0 já importado(s) · 0 ignorado(s)')).toBeVisible();
         await dialog.getByRole('button', { name: 'Importar 3 lançamentos' }).click();
@@ -204,7 +205,7 @@ test('imports a Nubank PDF invoice with its refund, checked against the total', 
         expect(await count()).toBe(3);
 
         await page.getByRole('button', { name: 'Importar fatura' }).click();
-        await dialog.getByLabel('Arquivo da fatura (PDF, CSV ou XLSX)').setInputFiles(pdfUpload);
+        await dialog.getByLabel('Arquivo da fatura (PDF, XLSX, CSV ou OFX)').setInputFiles(pdfUpload);
         await expect(dialog.getByText('0 novo(s) · 3 já importado(s) · 0 ignorado(s)')).toBeVisible();
         expect(await count()).toBe(3);
 
@@ -231,7 +232,7 @@ test('imports an invoice from the "Nova despesa" dialog', async ({ page, context
 
         await dialog.getByRole('switch', { name: 'Importar fatura' }).click();
         await expect(dialog.getByLabel('Descrição')).toBeHidden();
-        await dialog.getByLabel('Arquivo da fatura (PDF, CSV ou XLSX)').setInputFiles(upload);
+        await dialog.getByLabel('Arquivo da fatura (PDF, XLSX, CSV ou OFX)').setInputFiles(upload);
         await expect(dialog.getByText(/^3 novo\(s\)/)).toBeVisible();
         await dialog.getByRole('button', { name: 'Importar 3 lançamentos' }).click();
 
@@ -254,7 +255,7 @@ test('imports a Porto Seguro spreadsheet, checked against the total, once', asyn
         const dialog = page.getByRole('dialog', { name: 'Importar fatura' });
         await page.goto(`/cards/${cardId}/invoices/2026-09`);
         await page.getByRole('button', { name: 'Importar fatura' }).click();
-        await dialog.getByLabel('Arquivo da fatura (PDF, CSV ou XLSX)').setInputFiles(file);
+        await dialog.getByLabel('Arquivo da fatura (PDF, XLSX, CSV ou OFX)').setInputFiles(file);
         await expect(dialog.getByText(/Conferido: os lançamentos somam R\$\s1\.038,80/)).toBeVisible();
         await expect(dialog.getByRole('row', { name: /SEGURO TESTE - Parcela 4/ })).toContainText('10/06/2026');
         await dialog.getByRole('button', { name: 'Importar 3 lançamentos' }).click();
@@ -262,8 +263,30 @@ test('imports a Porto Seguro spreadsheet, checked against the total, once', asyn
 
         await page.goto(`/cards/${cardId}/invoices/2026-09`);
         await page.getByRole('button', { name: 'Importar fatura' }).click();
-        await dialog.getByLabel('Arquivo da fatura (PDF, CSV ou XLSX)').setInputFiles(file);
+        await dialog.getByLabel('Arquivo da fatura (PDF, XLSX, CSV ou OFX)').setInputFiles(file);
         await expect(dialog.getByText(/0 novo\(s\) · 3 já importado\(s\)/)).toBeVisible();
+    } finally {
+        await cleanup();
+    }
+});
+
+test('imports the protected PDF of another bank with its password', async ({ page, context }) => {
+    const { cardId, count, cleanup } = await signedInWithCard(context, 3, 10);
+    try {
+        const dialog = page.getByRole('dialog', { name: 'Importar fatura' });
+        await page.goto(`/cards/${cardId}/invoices/2026-10`);
+        await page.getByRole('button', { name: 'Importar fatura' }).click();
+        await dialog.getByLabel('Arquivo da fatura (PDF, XLSX, CSV ou OFX)').setInputFiles({
+            name: 'fatura.pdf',
+            mimeType: 'application/pdf',
+            buffer: Buffer.from(PDF_INVOICES.Itaú('12345')),
+        });
+        await expect(dialog.getByText(/Este PDF tem senha/)).toBeVisible();
+        await dialog.getByLabel('Senha do PDF', { exact: true }).fill('12345');
+        await dialog.getByRole('button', { name: 'Abrir fatura' }).click();
+        await expect(dialog.getByText(/Conferido: os lançamentos somam R\$\s1\.205,40/)).toBeVisible();
+        await dialog.getByRole('button', { name: 'Importar 6 lançamentos' }).click();
+        await expect.poll(count).toBe(6);
     } finally {
         await cleanup();
     }
@@ -279,7 +302,7 @@ test('marks the previous invoice as paid from the payment printed in the next on
             await page.getByRole('button', { name: 'Importar fatura' }).click();
             await expect(dialog).toBeVisible({ timeout: 1000 });
         }).toPass();
-        await dialog.getByLabel('Arquivo da fatura (PDF, CSV ou XLSX)').setInputFiles(upload);
+        await dialog.getByLabel('Arquivo da fatura (PDF, XLSX, CSV ou OFX)').setInputFiles(upload);
         await expect(dialog.getByRole('checkbox', { name: /Marcar a fatura de novembro de 2026/ })).toBeChecked();
         await dialog.getByRole('button', { name: 'Importar 3 lançamentos' }).click();
         await expect(page.getByText(/Fatura de novembro de 2026 marcada como paga\./)).toBeVisible();
@@ -300,7 +323,7 @@ test('records only the total of a paid invoice that was not imported', async ({ 
             await page.getByRole('button', { name: 'Importar fatura' }).click();
             await expect(dialog).toBeVisible({ timeout: 1000 });
         }).toPass();
-        await dialog.getByLabel('Arquivo da fatura (PDF, CSV ou XLSX)').setInputFiles(upload);
+        await dialog.getByLabel('Arquivo da fatura (PDF, XLSX, CSV ou OFX)').setInputFiles(upload);
         await dialog.getByRole('button', { name: 'Importar 3 lançamentos' }).click();
         await expect(page.getByText(/O aviso aparece em Despesas e em Cartões, em novembro de 2026\./)).toBeVisible();
 

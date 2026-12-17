@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { InvoiceFileError, parseCsv, parseNubankInvoiceCsv } from './nubank-csv';
+import { InvoiceFileError } from './invoice-rows';
+import { hasInvoiceHeader, parseCsv, parseInvoiceTable } from './invoice-table';
+
+const parse = (text: string, card: { period: string; closingDay: number }) =>
+    parseInvoiceTable(
+        [[',', ';'].map((separator) => parseCsv(text, separator)).find(hasInvoiceHeader) ?? parseCsv(text, ',')],
+        card,
+    );
 
 // Invented data in the shape of a Nubank invoice export. Closing day 3: the
 // 2026-12 invoice covers purchases from 2026-11-04 to 2026-12-03.
@@ -18,19 +25,19 @@ const csv = [
 
 describe('parseCsv', () => {
     it('reads quoted fields, doubled quotes, CRLF and semicolons', () => {
-        expect(parseCsv('a,b\r\n"x, y","say ""hi"""\r\n')).toEqual([
+        expect(parseCsv('a,b\r\n"x, y","say ""hi"""\r\n', ',')).toEqual([
             ['a', 'b'],
             ['x, y', 'say "hi"'],
         ]);
-        expect(parseCsv('﻿data;valor\n01/12/2026;12,50\n\n')).toEqual([
+        expect(parseCsv('﻿data;valor\n01/12/2026;12,50\n\n', ';')).toEqual([
             ['data', 'valor'],
             ['01/12/2026', '12,50'],
         ]);
     });
 });
 
-describe('parseNubankInvoiceCsv', () => {
-    const { rows, skipped, payments } = parseNubankInvoiceCsv(csv, card);
+describe('parseInvoiceTable, with the Nubank CSV', () => {
+    const { rows, skipped, payments } = parse(csv, card);
 
     it('turns charges into import rows in cents, dated at noon in São Paulo', () => {
         expect(rows.map((r) => [r.description, r.amountInCents, r.occurredAt])).toEqual([
@@ -50,9 +57,7 @@ describe('parseNubankInvoiceCsv', () => {
         expect(payments).toEqual([
             { id: 'nubank-payment:2026-11-20:150000', paidAt: '2026-11-20', amountInCents: '150000' },
         ]);
-        expect(parseNubankInvoiceCsv('date,title,amount\n2026-11-10,Ajuste,0.00', card).skipped[0].reason).toBe(
-            'Valor zero.',
-        );
+        expect(parse('date,title,amount\n2026-11-10,Ajuste,0.00', card).skipped[0].reason).toBe('Valor zero.');
     });
 
     it('moves an installment dated on the purchase into the imported invoice', () => {
@@ -62,7 +67,7 @@ describe('parseNubankInvoiceCsv', () => {
     });
 
     it('keeps an installment already dated inside the invoice', () => {
-        const [row] = parseNubankInvoiceCsv('date,title,amount\n2026-11-20,Curso - Parcela 2/6,99.00', card).rows;
+        const [row] = parse('date,title,amount\n2026-11-20,Curso - Parcela 2/6,99.00', card).rows;
         expect(row.occurredAt.slice(0, 10)).toBe('2026-11-20');
         expect(row.outsidePeriod).toBe(false);
     });
@@ -72,38 +77,35 @@ describe('parseNubankInvoiceCsv', () => {
         expect(new Set(ids).size).toBe(ids.length);
         expect(ids[2]).toBe('nubank:2026-11-10:1890:padaria pão quente');
         expect(ids[3]).toBe('nubank:2026-11-10:1890:padaria pão quente#2');
-        expect(parseNubankInvoiceCsv(csv, card).rows.map((r) => r.providerTransactionId)).toEqual(ids);
+        expect(parse(csv, card).rows.map((r) => r.providerTransactionId)).toEqual(ids);
     });
 
     it('accepts the older export with a category column and Brazilian formats', () => {
         const old = 'date,category,title,amount\n2026-11-08,restaurante,Bistrô,"1.234,56"';
-        expect(parseNubankInvoiceCsv(old, card).rows[0]).toMatchObject({
+        expect(parse(old, card).rows[0]).toMatchObject({
             description: 'Bistrô',
             amountInCents: '123456',
             category: 'restaurante',
         });
         const br = 'data;descrição;valor\n08/11/2026;Bistrô;R$ 45,00';
-        expect(parseNubankInvoiceCsv(br, card).rows[0]).toMatchObject({ date: '2026-11-08', amountInCents: '4500' });
+        expect(parse(br, card).rows[0]).toMatchObject({ date: '2026-11-08', amountInCents: '4500' });
     });
 
     it('flags charges that belong to another invoice', () => {
-        const [row] = parseNubankInvoiceCsv('date,title,amount\n2026-12-10,Cinema,40.00', card).rows;
+        const [row] = parse('date,title,amount\n2026-12-10,Cinema,40.00', card).rows;
         expect(row.outsidePeriod).toBe(true);
     });
 
     it('lists invalid lines instead of failing the whole file', () => {
-        const result = parseNubankInvoiceCsv(
-            'date,title,amount\n2026-02-30,X,1.00\n2026-11-10,,2.00\n2026-11-10,Y,abc',
-            card,
-        );
+        const result = parse('date,title,amount\n2026-02-30,X,1.00\n2026-11-10,,2.00\n2026-11-10,Y,abc', card);
         expect(result.rows).toEqual([]);
         expect(result.skipped.map((s) => s.line)).toEqual([2, 3, 4]);
     });
 
     it('rejects files it cannot read', () => {
-        expect(() => parseNubankInvoiceCsv('', card)).toThrow(InvoiceFileError);
-        expect(() => parseNubankInvoiceCsv('foo,bar\n1,2', card)).toThrow('Não reconheci as colunas');
+        expect(() => parse('', card)).toThrow(InvoiceFileError);
+        expect(() => parse('foo,bar\n1,2', card)).toThrow('Não reconheci as colunas');
         const big = 'date,title,amount\n' + Array.from({ length: 501 }, () => '2026-11-10,X,1.00').join('\n');
-        expect(() => parseNubankInvoiceCsv(big, card)).toThrow('limite é 500');
+        expect(() => parse(big, card)).toThrow('limite é 500');
     });
 });

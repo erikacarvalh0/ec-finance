@@ -14,6 +14,14 @@
     }
 }
 
+.password {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) auto;
+    align-items: end;
+    justify-content: start;
+    gap: var(--finance-space-16);
+}
+
 .note {
     color: var(--finance-color-text-muted);
     font-size: 14px;

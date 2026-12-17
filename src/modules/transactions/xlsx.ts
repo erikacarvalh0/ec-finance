@@ -5,9 +5,7 @@ export const MAX_XLSX_BYTES = 2 * 1024 * 1024;
 /** Limits on what the file unpacks to: a small zip can hold gigabytes. */
 const MAX_PART_BYTES = 4 * 1024 * 1024;
 const MAX_SHEETS = 10;
-
-/** A row's text by column letter; empty cells are left out. */
-export type SheetRow = { line: number; cells: Record<string, string> };
+const MAX_COLUMNS = 50;
 
 /** .xlsx files are zips. */
 export const isZip = (bytes: Uint8Array) =>
@@ -68,29 +66,44 @@ function readSharedStrings(xml: string) {
     return strings;
 }
 
+/** "A" → 0, "AB" → 27; -1 past the columns an invoice can have. */
+function columnIndex(letters: string) {
+    const index = [...letters].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0) - 1;
+    return index < MAX_COLUMNS ? index : -1;
+}
+
+/** Numbers are stored with rounding noise (39.869999999999997). */
+const numeric = (text: string) => (/^-?[\d.]+(E-?\d+)?$/i.test(text) ? String(Number(Number(text).toFixed(2))) : text);
+
 function readSheet(xml: string, shared: string[]) {
-    const rows: SheetRow[] = [];
-    let column = '';
+    const rows: string[][] = [];
+    let column = -1;
     let type = '';
     walk(xml, (tag, attributes, text) => {
-        if (tag === 'row') rows.push({ line: rows.length + 1, cells: {} });
+        if (tag === 'row') rows.push([]);
         else if (tag === 'c') {
-            column = /\sr="([A-Z]{1,3})\d/.exec(attributes)?.[1] ?? '';
+            column = columnIndex(/\sr="([A-Z]{1,3})\d/.exec(attributes)?.[1] ?? '');
             type = /\st="(\w{1,10})"/.exec(attributes)?.[1] ?? '';
-        } else if ((tag === 'v' || tag === 't') && column && rows.length) {
-            const value = tag === 'v' && type === 's' ? (shared[Number(text)] ?? '') : text;
-            const { cells } = rows[rows.length - 1];
-            if (value.trim()) cells[column] = (cells[column] ?? '') + value;
+        } else if ((tag === 'v' || tag === 't') && column >= 0 && rows.length) {
+            const value =
+                tag === 't' || (type && type !== 'n' && type !== 's')
+                    ? text
+                    : type === 's'
+                      ? (shared[Number(text)] ?? '')
+                      : numeric(text);
+            const cells = rows[rows.length - 1];
+            while (cells.length <= column) cells.push('');
+            cells[column] += value;
         }
     });
     return rows;
 }
 
 /**
- * Reads the text of every sheet of an .xlsx in memory (nothing is written to
+ * Reads the text of every sheet of an .xlsx (rows of cells) in memory (nothing is written to
  * disk). Formulas, macros and links are never evaluated: only stored values.
  */
-export function readXlsx(bytes: Uint8Array): SheetRow[][] {
+export function readXlsx(bytes: Uint8Array): string[][][] {
     if (bytes.byteLength > MAX_XLSX_BYTES) throw new InvoiceFileError('O arquivo passa de 2 MB.');
     try {
         const files = openZip(bytes);
