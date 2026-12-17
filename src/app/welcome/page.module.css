@@ -1,0 +1,289 @@
+.column {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding-inline: var(--finance-space-24);
+}
+
+.hero {
+    background: var(--finance-color-primary-strong);
+    color: var(--finance-color-ffffff);
+}
+
+.top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--finance-space-16);
+    padding-block: var(--finance-space-20);
+}
+
+.signIn,
+.start {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    border-radius: var(--finance-button-radius);
+    font-size: var(--finance-font-16);
+    font-weight: 700;
+    text-decoration: none;
+
+    &:focus-visible {
+        outline: 2px solid var(--finance-color-ffffff);
+        outline-offset: 3px;
+    }
+}
+
+.signIn {
+    margin-right: calc(-1 * var(--finance-space-12));
+    padding-inline: var(--finance-space-12);
+    color: var(--finance-color-ffffff);
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.start {
+    padding: var(--finance-space-4) var(--finance-space-28);
+    background: var(--finance-color-ffffff);
+    color: var(--finance-color-primary-strong);
+
+    &:hover {
+        background: var(--finance-color-surface-highlight);
+    }
+}
+
+.intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 64px;
+    padding-block: 64px 96px;
+}
+
+.pitch {
+    display: grid;
+    justify-items: start;
+    gap: var(--finance-space-24);
+}
+
+/* The app's h1 is a small uppercase page title, set with !important in globals.css. */
+.pitch h1.title {
+    margin: 0;
+    color: inherit;
+    font-size: clamp(36px, 5.2vw, 58px) !important;
+    line-height: 1.08 !important;
+    text-transform: none;
+    text-wrap: balance;
+}
+
+.pitch .lead {
+    max-width: 46ch;
+    margin: 0;
+    color: inherit;
+    font-size: var(--finance-font-18);
+    line-height: 1.55;
+}
+
+.pitch .note {
+    margin: 0;
+    color: inherit;
+    font-size: var(--finance-font-14);
+}
+
+.example {
+    margin: 0;
+    padding: var(--finance-space-32);
+    border-radius: var(--finance-card-radius);
+    background: var(--finance-color-ffffff);
+    color: var(--finance-ink);
+
+    & figcaption {
+        margin-top: var(--finance-space-20);
+        color: var(--finance-color-566079);
+        font-size: var(--finance-font-13);
+    }
+}
+
+.exampleLabel {
+    margin: 0;
+    color: var(--finance-ink);
+    font-size: var(--finance-font-16);
+    font-weight: 700;
+}
+
+.example .exampleTotal {
+    margin: var(--finance-space-4) 0 var(--finance-space-20);
+    color: var(--finance-color-primary-strong);
+    font-size: var(--finance-font-40);
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.amounts {
+    display: grid;
+    gap: var(--finance-space-8);
+    margin: 0;
+    padding-bottom: var(--finance-space-20);
+    border-bottom: 1px solid var(--finance-card-border);
+    font-size: var(--finance-font-15);
+
+    & div {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--finance-space-16);
+    }
+
+    & dd {
+        margin: 0;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.months {
+    display: grid;
+    gap: var(--finance-space-12);
+    margin: var(--finance-space-20) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--finance-font-14);
+
+    & li {
+        display: grid;
+        grid-template-columns: 76px minmax(0, 1fr) 92px;
+        align-items: center;
+        gap: var(--finance-space-12);
+    }
+}
+
+.track > span {
+    display: block;
+    height: 10px;
+    border-radius: 5px;
+    background: var(--finance-color-field-line);
+}
+
+.amount {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.main {
+    max-width: none;
+    padding: 0;
+
+    & h2 {
+        margin: 0;
+        font-size: clamp(26px, 3.4vw, 36px);
+        font-weight: 700;
+        line-height: 1.2;
+        text-wrap: balance;
+    }
+}
+
+.section {
+    padding-block: 80px;
+}
+
+.features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--finance-space-40) 64px;
+    margin: var(--finance-space-40) 0 0;
+    padding: 0;
+    list-style: none;
+
+    & h3 {
+        margin: 0 0 var(--finance-space-8);
+        color: var(--finance-color-primary-strong);
+        font-family: var(--fontPrimary);
+        font-size: var(--finance-font-20);
+        font-weight: 700;
+    }
+
+    & p {
+        max-width: 48ch;
+        margin: 0;
+        color: var(--finance-ink);
+        font-size: var(--finance-font-16);
+        line-height: 1.6;
+    }
+}
+
+.privacy {
+    background: var(--finance-color-surface-highlight);
+}
+
+.split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--finance-space-32) 64px;
+}
+
+.promises {
+    display: grid;
+    justify-items: start;
+    gap: var(--finance-space-12);
+    font-size: var(--finance-font-16);
+
+    & p {
+        margin: 0;
+        color: var(--finance-ink);
+        font-size: inherit;
+        line-height: 1.6;
+    }
+
+    & a {
+        margin-top: var(--finance-space-8);
+        color: var(--finance-color-primary-strong);
+        font-weight: 700;
+        text-decoration: underline;
+    }
+}
+
+.footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--finance-space-20);
+    padding-block: var(--finance-space-40);
+
+    & nav {
+        display: flex;
+        gap: var(--finance-space-24);
+    }
+
+    & a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        color: var(--finance-color-primary-strong);
+        font-size: var(--finance-font-14);
+        text-decoration: underline;
+    }
+}
+
+@media (max-width: 860px) {
+    .intro,
+    .split,
+    .features {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .intro {
+        gap: var(--finance-space-40);
+        padding-block: var(--finance-space-32) 56px;
+    }
+
+    .section {
+        padding-block: 56px;
+    }
+
+    .example {
+        padding: var(--finance-space-24);
+    }
+}

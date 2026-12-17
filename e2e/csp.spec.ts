@@ -77,6 +77,7 @@ test('every page loads and hydrates under the enforced CSP', async ({ page, cont
             '/goals',
             '/reports',
             '/settings',
+            '/welcome',
             '/privacy',
             '/terms',
             '/pagina-que-nao-existe',
