@@ -43,23 +43,29 @@ describe('previewFixedExpenses', () => {
 });
 
 describe('previewGoals', () => {
-    const goal = (id: string, saved: number) => ({
+    const goal = (id: string, saved: number, deadline?: string) => ({
         id,
         name: id,
         savedInCents: BigInt(saved),
         targetInCents: BigInt(1000),
+        deadline: deadline ? new Date(deadline) : null,
     });
 
-    it('totals every goal, uses the linked investments and shows the first three', () => {
+    it('totals every goal, uses the linked investments and shows the three closest to completion', () => {
         const result = previewGoals(
             [goal('a', 250), goal('b', 999), goal('c', 0), goal('d', 100)],
             new Map([['b', { savedInCents: BigInt(500) }]]),
         );
         expect(result).toMatchObject({ count: 4, savedInCents: BigInt(850) });
         expect(result.rows.map((row) => [row.id, row.percentage])).toEqual([
-            ['a', 25],
             ['b', 50],
-            ['c', 0],
+            ['a', 25],
+            ['d', 10],
         ]);
+    });
+
+    it('orders goals with the same percentage by deadline, those without one last', () => {
+        const goals = [goal('none', 301), goal('late', 309, '2028-01-01'), goal('soon', 300, '2027-01-01')];
+        expect(previewGoals(goals, new Map()).rows.map((row) => row.id)).toEqual(['soon', 'late', 'none']);
     });
 });

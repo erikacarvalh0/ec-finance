@@ -22,24 +22,33 @@ export function previewFixedExpenses(expenses: readonly LedgerExpense[]) {
     };
 }
 
-/** The goals' total saved, count and the first three, with the amount of the linked investments when there are any. */
+/** Far enough to sort last, and finite, so two goals without a deadline compare as equal. */
+const deadlineTime = (deadline: Date | null) => deadline?.getTime() ?? Number.MAX_SAFE_INTEGER;
+
+/**
+ * The goals' total saved, count and the three closest to completion, with the amount of the linked investments when
+ * there are any. Goals with the same percentage go by deadline, those without one last.
+ */
 export function previewGoals(
-    goals: readonly { id: string; name: string; savedInCents: bigint; targetInCents: bigint }[],
+    goals: readonly { id: string; name: string; savedInCents: bigint; targetInCents: bigint; deadline: Date | null }[],
     funding: ReadonlyMap<string, { savedInCents: bigint }>,
 ) {
-    const rows = goals.map(({ id, name, savedInCents, targetInCents }) => {
+    const rows = goals.map(({ id, name, savedInCents, targetInCents, deadline }) => {
         const saved = funding.get(id)?.savedInCents ?? savedInCents;
         return {
             id,
             name,
             savedInCents: saved,
             targetInCents,
+            deadline,
             percentage: calculateGoalProgress(saved, targetInCents).percentage,
         };
     });
     return {
         count: rows.length,
         savedInCents: rows.reduce((total, row) => total + row.savedInCents, BigInt(0)),
-        rows: rows.slice(0, 3),
+        rows: rows
+            .sort((a, b) => b.percentage - a.percentage || deadlineTime(a.deadline) - deadlineTime(b.deadline))
+            .slice(0, 3),
     };
 }
