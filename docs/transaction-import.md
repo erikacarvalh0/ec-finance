@@ -9,3 +9,7 @@ This endpoint accepts user-submitted records, not trusted bank-sourced records. 
 Each new purchase gets a suggested category (`src/modules/transactions/categorize.ts`), shown in the preview before anything is saved: the category of the user's most recent expense with the same description, then the one printed in the file (`category`, optional, only in older Nubank CSVs), then a built-in list of known stores and words. A suggested category the user does not have yet ("Streaming", "Lazer") is created on import. Unknown stores stay without a category. Nothing is sent to an external service.
 
 A purchase also comes marked as fixed when the card's most recent purchase with the same description is (`isKnownFixed`, `src/modules/expenses/fixed.ts`).
+
+## Checks on the PDF preview
+
+The sum of the lines read is compared with the printed total. A payment of the previous invoice listed among the purchases is skipped and left out of that sum. Nubank moves the closing date a day or two each month, so a printed cycle that differs from the card's closing day is not reported by itself: only when purchases fall outside the invoice and another closing day fixes most of them.

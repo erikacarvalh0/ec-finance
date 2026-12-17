@@ -110,7 +110,7 @@ describe('InvoiceImport', () => {
             .mockResolvedValueOnce(
                 ok({
                     rows: [
-                        row(padaria, 'Padaria', '2026-11-05', '1890'),
+                        { ...row(padaria, 'Padaria', '2026-11-05', '1890'), outsidePeriod: true },
                         row(estorno, 'Estorno de loja', '2026-11-20', '-500'),
                     ],
                     skipped: [],
@@ -119,6 +119,7 @@ describe('InvoiceImport', () => {
                         cycle: { from: '2026-10-27', to: '2026-11-26' },
                         totalInCents: '1390',
                         readTotalInCents: '1390',
+                        suggestedClosingDay: 27,
                     },
                 }),
             )
@@ -142,7 +143,7 @@ describe('InvoiceImport', () => {
 
         expect(await within(dialog).findByText(/Conferido: os lançamentos somam R\$ 13,90/)).toBeTruthy();
         expect(
-            within(dialog).getByText(/A fatura do PDF fecha no dia 27, mas este cartão está com fechamento no dia 3/),
+            within(dialog).getByText(/não cai.*O cartão está com fechamento no dia 3, mas esta fatura segue o dia 27/),
         ).toBeTruthy();
         expect(fetchMock.mock.calls[0][0]).toBe('/api/transactions/import-file');
         const form = fetchMock.mock.calls[0][1].body as FormData;

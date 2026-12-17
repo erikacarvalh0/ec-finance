@@ -22,6 +22,10 @@ export class InvoiceFileError extends Error {}
 export const MAX_IMPORT_ROWS = 500;
 export const PAYMENT_REASON = 'Pagamento da fatura: registre em “Pagamentos registrados manualmente”.';
 
+/** The payment of an earlier invoice, listed among the purchases: not a purchase of this one. */
+export const isInvoicePayment = (description: string, cents: bigint) =>
+    cents < BigInt(0) && /^pagamento\b/i.test(description.trim());
+
 /** "123.45", "-1234.5", "1.234,56", "R$ 12,00" or "−R$ 12,00" → signed cents. */
 export function parseAmount(value: string): bigint | null {
     let text = value.trim().replace(/−/g, '-');
@@ -74,7 +78,7 @@ export function createRowCollector({ period, closingDay }: { period: string; clo
                 this.skip(line, description, 'Valor zero.');
                 return;
             }
-            if (cents < BigInt(0) && /^pagamento\b/i.test(description)) {
+            if (isInvoicePayment(description, cents)) {
                 this.skip(line, description, PAYMENT_REASON);
                 return;
             }

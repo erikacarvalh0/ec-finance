@@ -160,10 +160,6 @@ export function InvoiceImportPanel({
     const suggested = [...(preview?.categories.values() ?? [])];
     const newCategories = [...new Set(suggested.filter((c) => c.id === null).map((c) => c.name))];
     const statement = preview?.statement;
-    // The PDF prints the cycle's last day; the card closes the day after, when purchases start the next invoice.
-    const pdfClosingDay = statement?.cycle
-        ? new Date(Date.parse(statement.cycle.to + 'T12:00:00Z') + 86_400_000).getUTCDate()
-        : null;
 
     async function confirm() {
         await saving.run(async () => {
@@ -216,16 +212,12 @@ export function InvoiceImportPanel({
                                 importar.
                             </p>
                         ))}
-                    {pdfClosingDay !== null && pdfClosingDay !== closingDay && (
-                        <p className={styles.warning}>
-                            A fatura do PDF fecha no dia {pdfClosingDay}, mas este cartão está com fechamento no dia{' '}
-                            {closingDay}. Ajuste o cartão para os lançamentos caírem na fatura certa.
-                        </p>
-                    )}
                     {outside > 0 && (
                         <p className={styles.warning}>
                             {outside} lançamento(s) novo(s) não cai(em) na fatura de {formatMonth(period)} e vai(ão)
                             aparecer em outra fatura deste cartão.
+                            {statement?.suggestedClosingDay &&
+                                ` O cartão está com fechamento no dia ${closingDay}, mas esta fatura segue o dia ${statement.suggestedClosingDay}: ajuste o cartão antes de importar.`}
                         </p>
                     )}
                     {fresh.length > 0 && (
