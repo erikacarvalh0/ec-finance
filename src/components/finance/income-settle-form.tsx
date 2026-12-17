@@ -3,7 +3,6 @@
 import { useRef, useState, type ComponentProps } from 'react';
 import { Form } from '@erikacarvalho/react/Form';
 import { Select } from '@erikacarvalho/react/Select';
-import { FormFeedback } from '@/components/FormFeedback';
 import { MoneyInput } from '@/components/form-kit/money-input';
 import kit from '@/components/form-kit/fields.module.css';
 import { formatMonth } from '@/lib/format';
@@ -121,7 +120,6 @@ export function IncomeSettleForm({ record, onSuccess }: { record: IncomeRecord; 
             <p className={kit.feedback} role="status">
                 {feedback.error}
             </p>
-            <FormFeedback message={feedback.success} />
         </div>
     );
 }

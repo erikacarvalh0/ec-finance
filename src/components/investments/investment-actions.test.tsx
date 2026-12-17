@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { chooseOption } from '@/test/select';
 import { LiveListProvider } from '@/components/live-list';
@@ -11,6 +11,7 @@ import {
     NewInvestmentButton,
     SnapshotRowActions,
 } from './investment-actions';
+import { render } from '@/test/render';
 
 const actions = vi.hoisted(() => ({
     createInvestmentAction: vi.fn(),

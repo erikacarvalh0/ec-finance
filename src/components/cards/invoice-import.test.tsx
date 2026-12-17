@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { InvoiceImport } from './invoice-import';
+import { render } from '@/test/render';
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ refresh: vi.fn() }),
@@ -103,7 +104,7 @@ describe('InvoiceImport', () => {
 
         await user.click(within(dialog).getByRole('button', { name: 'Importar 1 lançamento' }));
         expect(
-            await within(dialog).findByText(
+            await screen.findByText(
                 '1 lançamento importado. 1 veio marcado como fixo. Fatura de novembro de 2026 marcada como paga.',
             ),
         ).toBeTruthy();
@@ -181,7 +182,7 @@ describe('InvoiceImport', () => {
         expect(within(dialog).getByRole('row', { name: /Estorno de loja/ }).textContent).toMatch(/-R\$\s?5,00/);
 
         await user.click(within(dialog).getByRole('button', { name: 'Importar 2 lançamentos' }));
-        expect(await within(dialog).findByText('2 lançamentos importados.')).toBeTruthy();
+        expect(await screen.findByText('2 lançamentos importados.')).toBeTruthy();
         expect(
             JSON.parse(fetchMock.mock.calls[2][1].body).transactions.map(
                 (t: { amountInCents: string }) => t.amountInCents,
@@ -250,7 +251,7 @@ describe('InvoiceImport', () => {
         vi.stubGlobal('fetch', fetchMock);
         const { user, dialog } = await openAndUpload(onlyPayment);
         await user.click(await within(dialog).findByRole('button', { name: 'Registrar pagamento' }));
-        expect(await within(dialog).findByText('Fatura de novembro de 2026 marcada como paga.')).toBeTruthy();
+        expect(await screen.findByText('Fatura de novembro de 2026 marcada como paga.')).toBeTruthy();
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
@@ -289,9 +290,7 @@ describe('InvoiceImport', () => {
             'date,title,amount\n2026-11-05,Padaria,18.90\n2026-11-20,Pagamento recebido,-500.00',
         );
         await user.click(await within(dialog).findByRole('button', { name: 'Importar 1 lançamento' }));
-        expect(
-            await within(dialog).findByText(/1 lançamento importado\. Não foi possível registrar o pagamento/),
-        ).toBeTruthy();
+        expect(await screen.findByText(/1 lançamento importado\. Não foi possível registrar o pagamento/)).toBeTruthy();
     });
 
     it('keeps the payment of an invoice that is not here, for a notice on its month', async () => {
@@ -306,9 +305,7 @@ describe('InvoiceImport', () => {
         })) as HTMLInputElement;
         expect(keep.checked).toBe(true);
         await user.click(within(dialog).getByRole('button', { name: 'Salvar aviso' }));
-        expect(
-            await within(dialog).findByText('O aviso aparece em Despesas e em Cartões, em novembro de 2026.'),
-        ).toBeTruthy();
+        expect(await screen.findByText('O aviso aparece em Despesas e em Cartões, em novembro de 2026.')).toBeTruthy();
         expect(fetchMock.mock.calls[1][0]).toBe('/api/cards/card-a/invoices/2026-12/imported-payments');
         expect(fetchMock.mock.calls[1][1].method).toBe('PUT');
     });

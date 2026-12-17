@@ -58,7 +58,7 @@ test('projects an investment from assumptions saved against an earlier balance',
     await dialog.getByRole('button', { name: 'Salvar premissas' }).click();
     // Saving closes the dialog and redraws the projection with the new rate (IV-05).
     await expect(dialog).toBeHidden();
-    await expect(panel.getByText('Premissas salvas. A projeção foi atualizada.')).toBeVisible();
+    await expect(page.getByText('Premissas salvas. A projeção foi atualizada.')).toBeVisible();
     await expect(panel.getByText('Projeção de 1 de 1 investimentos.', { exact: false })).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'Patrimônio projetado' })).toBeVisible();
     const projected = panel.getByRole('region', { name: 'Indicadores da projeção' });

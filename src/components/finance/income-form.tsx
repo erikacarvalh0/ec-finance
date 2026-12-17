@@ -6,7 +6,6 @@ import { Form } from '@erikacarvalho/react/Form';
 import { Input } from '@erikacarvalho/react/Input';
 import { Select } from '@erikacarvalho/react/Select';
 import { DatePicker } from '@/components/DatePicker';
-import { FormFeedback } from '@/components/FormFeedback';
 import { MoneyInput } from '@/components/form-kit/money-input';
 import kit from '@/components/form-kit/fields.module.css';
 import { createIncomeAction, updateIncomeAction } from '@/app/(app)/incomes/actions';
@@ -236,7 +235,6 @@ export function IncomeForm({
             <p className={kit.feedback} role="status">
                 {feedback.error}
             </p>
-            <FormFeedback message={feedback.success} />
         </div>
     );
 }

@@ -1,6 +1,5 @@
 'use client';
 import { currentDate } from '@/lib/local-date';
-import { FormFeedback } from '@/components/FormFeedback';
 import { DatePicker } from '@/components/DatePicker';
 
 import { useRef, useState, type ComponentProps } from 'react';
@@ -265,7 +264,6 @@ export function ExpenseForm({
             <p className={kit.feedback} role="status">
                 {feedback.error}
             </p>
-            <FormFeedback message={feedback.success} />
         </div>
     );
 
