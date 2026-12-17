@@ -68,7 +68,7 @@ export function InvoicePayments({
     return (
         <>
             <header className={styles.header}>
-                <h2>Pagamentos registrados manualmente</h2>
+                <h2>Pagamentos registrados</h2>
                 {BigInt(balanceInCents) > BigInt(0) && (
                     <Button
                         type="button"
@@ -117,7 +117,7 @@ export function InvoicePayments({
                     </tbody>
                 </DataTable>
             )}
-            <p className={kit.hint}>Esses pagamentos são declarações manuais, não confirmações bancárias.</p>
+            <p className={kit.hint}>Registrados por você, aqui ou ao importar a fatura seguinte. Não são confirmações bancárias.</p>
             <p className={kit.feedback} role="alert">
                 {error}
             </p>
