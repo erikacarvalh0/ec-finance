@@ -1,9 +1,11 @@
 'use client';
 
 import { type ReactNode } from 'react';
+import Link from 'next/link';
 import { Table } from '@erikacarvalho/react/Table';
 import { useLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
+import { formatMonth } from '@/lib/format';
 
 import styles from './index.module.css';
 import { TableFooter, usePaging } from '@/components/table-footer';
@@ -45,6 +47,8 @@ export type ExpenseTableRow = {
     month?: string;
     state?: string;
     settleable?: boolean;
+    /** The card invoice that pays it, if any. */
+    invoice?: { cardId: string; period: string } | null;
     actions: ReactNode;
 };
 
@@ -55,9 +59,12 @@ export type ExpenseTableRow = {
 export function ExpenseTable({
     rows: serverRows,
     categories,
+    cards = [],
 }: {
     rows: ExpenseTableRow[];
     categories?: Array<{ id: string; name: string }>;
+    /** To name the invoices of the checked card purchases. */
+    cards?: Array<{ id: string; name: string }>;
 }) {
     // Includes expenses just added on this page (see live-list).
     const rows = useLiveItems(LIVE_LISTS.expenses, serverRows);
@@ -68,6 +75,14 @@ export function ExpenseTable({
             checked
                 .filter((row) => row.settleable && row.state === 'PENDING' && row.sourceId && row.month)
                 .map((row) => [row.sourceId + ':' + row.month, { sourceId: row.sourceId!, month: row.month! }]),
+        ).values(),
+    ];
+    // The invoices that pay the checked card purchases still pending.
+    const invoices = [
+        ...new Map(
+            checked.flatMap(({ invoice, state }) =>
+                invoice && state === 'PENDING' ? [[invoice.cardId + ':' + invoice.period, invoice] as const] : [],
+            ),
         ).values(),
     ];
     const paging = usePaging(rows, 25);
@@ -89,8 +104,22 @@ export function ExpenseTable({
                         label: 'Marcar como pagas',
                         kind: 'expense',
                         items: payable,
-                        unavailable:
-                            'Nenhuma pendente para pagar aqui: compras no cartão são pagas pela fatura, e as já pagas ficam como estão.',
+                        unavailable: invoices.length ? undefined : 'Nenhuma das linhas selecionadas está pendente.',
+                        note: invoices.length > 0 && (
+                            <>
+                                Compras no cartão são pagas pela fatura. Registre o pagamento em{' '}
+                                {invoices.map(({ cardId, period }, index) => (
+                                    <span key={cardId + period}>
+                                        {index > 0 && ', '}
+                                        <Link href={`/cards/${encodeURIComponent(cardId)}/invoices/${period}`}>
+                                            {cards.find((card) => card.id === cardId)?.name ?? 'Cartão'} ·{' '}
+                                            {formatMonth(period)}
+                                        </Link>
+                                    </span>
+                                ))}
+                                .
+                            </>
+                        ),
                     }}
                 />
             )}

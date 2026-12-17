@@ -87,11 +87,17 @@
 .note,
 .error {
     margin: 0;
-    font-size: var(--finance-font-12);
+    font-size: var(--finance-font-14);
 }
 
 .note {
     color: var(--finance-color-text-muted);
+
+    & a {
+        color: var(--finance-color-primary-strong);
+        font-weight: 700;
+        text-decoration: underline;
+    }
 }
 
 .error {
