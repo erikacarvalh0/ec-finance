@@ -1,6 +1,7 @@
 'use client';
 
 import { useFloatingSelectOptions } from '@/components/select-placement';
+import { Confirmations } from '@/components/FormFeedback';
 import { OnboardingChecklist } from '@/components/onboarding';
 import type { OnboardingStep } from '@/modules/onboarding/steps';
 import { useEffect, type ReactNode } from 'react';
@@ -91,6 +92,7 @@ export function AppShell({
                 <OnboardingChecklist initialSteps={onboarding} />
                 {children}
             </main>
+            <Confirmations />
         </div>
     );
 }

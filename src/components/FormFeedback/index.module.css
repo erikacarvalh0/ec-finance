@@ -1,37 +1,36 @@
-.form-feedback {
-    grid-column: 1 / -1;
-    width: 100%;
-    min-width: 0;
+/* Floating, at the bottom of the window and above everything (it is a popover). */
+.banner {
+    position: fixed;
+    inset: auto 0 var(--finance-space-24);
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: min(560px, calc(100vw - 2 * var(--finance-space-16)));
+    min-height: 44px;
+    margin: 0 auto;
+    padding: 12px 16px;
+    border: 1px solid var(--finance-feedback-success-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+    background: var(--finance-feedback-success-surface);
+    color: var(--finance-feedback-success-content);
+    font-family: Inter, var(--fontPrimary, sans-serif);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    pointer-events: none;
 
-    &:empty {
-        height: 0;
-        margin: 0;
-    }
-
-    & .form-feedback__banner {
-        box-sizing: border-box;
+    /* Only while open: a closed popover must stay hidden. */
+    &:popover-open {
         display: flex;
         align-items: flex-start;
         gap: 12px;
-        width: 100%;
-        min-height: 44px;
-        margin-top: 12px;
-        padding: 12px 16px;
-        border-radius: 8px;
-        box-shadow: inset 0 0 0 1px var(--finance-feedback-success-border);
-        background: var(--finance-feedback-success-surface);
-        color: var(--finance-feedback-success-content);
-        font-family: Inter, var(--fontPrimary, sans-serif);
-        font-size: 14px;
-        line-height: 20px;
-        font-weight: 600;
+    }
 
-        & svg {
-            flex: 0 0 20px;
-        }
-        & span {
-            min-width: 0;
-            overflow-wrap: anywhere;
-        }
+    & svg {
+        flex: 0 0 20px;
+    }
+    & span {
+        min-width: 0;
+        overflow-wrap: anywhere;
     }
 }

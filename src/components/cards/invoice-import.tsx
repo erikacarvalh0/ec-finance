@@ -5,7 +5,6 @@ import { AppDialog } from '@/components/app-dialog';
 import { CategoryBadge } from '@/components/category-badge';
 import { DataTable } from '@/components/data-table';
 import { Button } from '@/components/ecds-v1/compat';
-import { FormFeedback } from '@/components/FormFeedback';
 import { FileInput } from '@/components/form-kit/file-input';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { formatDate, formatMonth } from '@/lib/format';
@@ -235,7 +234,6 @@ export function InvoiceImportPanel({
             />
             {reading.pending && <p role="status">Lendo o arquivo…</p>}
             <p role="alert">{reading.error || saving.error}</p>
-            <FormFeedback message={saving.success} />
             {preview && (
                 <>
                     <p className={styles.summary}>

@@ -86,7 +86,7 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
         await expect(dialog.getByRole('row', { name: /Padaria E2E/ })).toContainText('Alimentação');
         await expect(dialog.getByText(/Serão criadas: Compras\./)).toBeVisible();
         await dialog.getByRole('button', { name: 'Importar 3 lançamentos' }).click();
-        await expect(dialog.getByText('3 lançamentos importados.')).toBeVisible();
+        await expect(page.getByText('3 lançamentos importados.')).toBeVisible();
         await dialog.getByRole('button', { name: 'Fechar' }).click();
 
         const lines = page.getByRole('region', { name: 'Compras e parcelas da fatura' });
@@ -191,7 +191,7 @@ test('imports a Nubank PDF invoice with its refund, checked against the total', 
         await expect(dialog.getByText('Conferido: os lançamentos somam R$ 233,40, o total da fatura.')).toBeVisible();
         await expect(dialog.getByText('3 novo(s) · 0 já importado(s) · 0 ignorado(s)')).toBeVisible();
         await dialog.getByRole('button', { name: 'Importar 3 lançamentos' }).click();
-        await expect(dialog.getByText('3 lançamentos importados.')).toBeVisible();
+        await expect(page.getByText('3 lançamentos importados.')).toBeVisible();
         await dialog.getByRole('button', { name: 'Fechar' }).click();
 
         const credits = page
@@ -255,7 +255,7 @@ test('marks the previous invoice as paid from the payment printed in the next on
         await dialog.getByLabel('Arquivo da fatura (PDF ou CSV)').setInputFiles(upload);
         await expect(dialog.getByRole('checkbox', { name: /Marcar a fatura de novembro de 2026/ })).toBeChecked();
         await dialog.getByRole('button', { name: 'Importar 3 lançamentos' }).click();
-        await expect(dialog.getByText(/Fatura de novembro de 2026 marcada como paga\./)).toBeVisible();
+        await expect(page.getByText(/Fatura de novembro de 2026 marcada como paga\./)).toBeVisible();
 
         await page.goto(`/cards/${cardId}/invoices/2026-11`);
         await expect(page.getByText('Status: Quitada')).toBeVisible();
@@ -275,7 +275,7 @@ test('records only the total of a paid invoice that was not imported', async ({ 
         }).toPass();
         await dialog.getByLabel('Arquivo da fatura (PDF ou CSV)').setInputFiles(upload);
         await dialog.getByRole('button', { name: 'Importar 3 lançamentos' }).click();
-        await expect(dialog.getByText(/O aviso aparece em Despesas e em Cartões, em novembro de 2026\./)).toBeVisible();
+        await expect(page.getByText(/O aviso aparece em Despesas e em Cartões, em novembro de 2026\./)).toBeVisible();
 
         const notice = page.getByRole('note').filter({ hasText: 'Vimos que a fatura de novembro de 2026' });
         await page.goto('/?month=2026-11');

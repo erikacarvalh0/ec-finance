@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { expectServerRender } from '@/components/server-render/watchdog';
+import { confirmSaved } from '@/components/FormFeedback';
 import { errorText } from '@/lib/error-text';
 
 type RunOptions = {
@@ -20,8 +21,8 @@ type RunOptions = {
  * Pending + feedback state shared by the app's mutation forms and buttons.
  *
  * `run` clears the previous feedback, marks the action as pending, and stores
- * either the success message returned by the action (`success`, shown with
- * `FormFeedback`) or the thrown error's message (`error`). Request details
+ * either the success message returned by the action (`success`, also shown as
+ * the floating confirmation) or the thrown error's message (`error`). Request details
  * and messages stay in each component.
  *
  * The refresh runs inside a transition, so `pending` stays true until the
@@ -53,6 +54,8 @@ export function useSubmitAction() {
 
             if (message) {
                 setSuccess(message);
+                // Here, not in the form: the dialog around it may have closed by now.
+                confirmSaved(message);
             }
 
             if (refresh === 'action') {
