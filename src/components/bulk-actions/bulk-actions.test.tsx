@@ -19,7 +19,7 @@ const rows = [
     { id: 'r2', label: 'Fatura', sourceId: 'e2', payable: false },
 ];
 
-function Harness() {
+function Harness({ unavailable }: { unavailable?: string }) {
     const selection = useRowSelection(rows.map((row) => row.id));
     const checked = rows.filter((row) => selection.isSelected(row.id));
     return (
@@ -36,7 +36,7 @@ function Harness() {
                     items: checked
                         .filter((row) => row.payable)
                         .map((row) => ({ sourceId: row.sourceId, month: '2026-12' })),
-                    unavailable: 'Compras no cartão são pagas pela fatura.',
+                    unavailable,
                 }}
             />
             <RowSelectionProvider selection={selection}>
@@ -52,7 +52,7 @@ function Harness() {
 describe('bulk actions', () => {
     it('shows the bar only while rows are checked, and selects all from the header', async () => {
         const user = userEvent.setup();
-        render(<Harness />);
+        render(<Harness unavailable="Compras no cartão são pagas pela fatura." />);
         expect(screen.queryByRole('region', { name: 'Ações em lote' })).toBeNull();
         await user.click(screen.getByRole('checkbox', { name: 'Selecionar Mercado' }));
         const all = screen.getByRole('checkbox', { name: 'Selecionar todas as linhas' }) as HTMLInputElement;
@@ -68,7 +68,7 @@ describe('bulk actions', () => {
         const user = userEvent.setup();
         const fetchMock = vi.fn().mockResolvedValue({ ok: true });
         vi.stubGlobal('fetch', fetchMock);
-        render(<Harness />);
+        render(<Harness unavailable="Compras no cartão são pagas pela fatura." />);
         await user.click(screen.getByRole('checkbox', { name: 'Selecionar Fatura' }));
         const bar = screen.getByRole('region', { name: 'Ações em lote' });
         expect((within(bar).getByRole('button', { name: 'Marcar como pagas' }) as HTMLButtonElement).disabled).toBe(
@@ -90,10 +90,20 @@ describe('bulk actions', () => {
         expect(refresh).toHaveBeenCalled();
     });
 
+    it('leaves the status button out when there is nothing to mark and no reason to give', async () => {
+        const user = userEvent.setup();
+        render(<Harness />);
+        await user.click(screen.getByRole('checkbox', { name: 'Selecionar Fatura' }));
+        expect(screen.getByRole('button', { name: 'Alterar categoria' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Marcar como pagas' })).toBeNull();
+        await user.click(screen.getByRole('checkbox', { name: 'Selecionar Mercado' }));
+        expect(screen.getByRole('button', { name: 'Marcar como pagas' })).toBeTruthy();
+    });
+
     it('keeps the selection and explains a failure', async () => {
         const user = userEvent.setup();
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
-        render(<Harness />);
+        render(<Harness unavailable="Compras no cartão são pagas pela fatura." />);
         await user.click(screen.getByRole('checkbox', { name: 'Selecionar Mercado' }));
         await user.click(screen.getByRole('button', { name: 'Marcar como pagas' }));
         expect(await screen.findByText(/Não foi possível atualizar as linhas selecionadas/)).toBeTruthy();

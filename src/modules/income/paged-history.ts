@@ -41,6 +41,13 @@ export function incomeHistoryWhere(userId: string, filters: HistoryQuery): Prism
     };
 }
 
+/** What the history reads of each income besides its own fields: what was recorded for its months. */
+export const incomeHistoryInclude = {
+    occurrences: { select: { dueMonth: true, status: true } },
+} satisfies Prisma.IncomeInclude;
+
+export type IncomeHistoryRecord = Prisma.IncomeGetPayload<{ include: typeof incomeHistoryInclude }>;
+
 export async function getPagedIncomeHistory(db: Pick<PrismaClient, 'income'>, userId: string, filters: HistoryQuery) {
     const where = incomeHistoryWhere(userId, filters);
     const size = PAGE_SIZES.find((option) => String(option) === filters.size) ?? DEFAULT_PAGE_SIZE;
@@ -50,6 +57,7 @@ export async function getPagedIncomeHistory(db: Pick<PrismaClient, 'income'>, us
     const page = Math.min(Math.max(1, pages), Number.isSafeInteger(requested) && requested > 0 ? requested : 1);
     const incomes = await db.income.findMany({
         where,
+        include: incomeHistoryInclude,
         // Oldest first, like the expenses table.
         orderBy: [{ date: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }, { id: 'asc' }],
         skip: (page - 1) * size,

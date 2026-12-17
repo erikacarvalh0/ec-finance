@@ -5,14 +5,16 @@ import type { ReactNode } from 'react';
 import type { HistoryQuery } from '@/modules/income/paged-history';
 import styles from './index.module.css';
 import { IncomeHistoryTable } from './table';
+import type { OccurrenceStatus } from '@/components/finance/occurrence-status';
 import { categoryOptions, INCOME_TYPE_OPTIONS } from '@/components/finance/select-options';
 import { FilterBar, FormField } from '@/components/form-field';
 import { TableFooter } from '@/components/table-footer';
 
 export type IncomeHistoryRow = {
     id: string;
-    /** The month "Marcar como recebidas" applies to (YYYY-MM). */
-    month?: string;
+    /** The month `status` is about, and the one "Marcar como recebidas" applies to (YYYY-MM). */
+    month: string;
+    status: OccurrenceStatus;
     date: string;
     description: string;
     type: string;
