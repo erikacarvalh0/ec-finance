@@ -60,7 +60,7 @@ describe('AppShell', () => {
         );
         expect(screen.getAllByRole('navigation')).toHaveLength(1);
         expect(screen.getByRole('navigation').getAttribute('data-fixed')).toBe('true');
-        expect(screen.getByText('ec finance.')).toBeTruthy();
+        expect(screen.getByRole('img', { name: 'Finance' })).toBeTruthy();
         expect(within(screen.getByRole('navigation')).getByTitle('Sair')).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Despesas' }).getAttribute('aria-current')).toBe('page');
         expect(within(screen.getByRole('main')).getByRole('heading', { name: 'Despesas' })).toBeTruthy();

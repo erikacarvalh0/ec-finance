@@ -2,6 +2,7 @@
 
 import { useFloatingSelectOptions } from '@/components/select-placement';
 import { Confirmations } from '@/components/FormFeedback';
+import { Logo } from '@/components/logo';
 import { OnboardingChecklist } from '@/components/onboarding';
 import type { OnboardingStep } from '@/modules/onboarding/steps';
 import { useEffect, type ReactNode } from 'react';
@@ -65,8 +66,8 @@ export function AppShell({
         <div className="layout">
             <Header
                 isFixed
-                title="EC Finance"
-                logo={<span>ec finance.</span>}
+                title="Finance"
+                logo={<Logo negative />}
                 logoHref="/"
                 links={items}
                 routerContext={(href: string) => router.push(href)}

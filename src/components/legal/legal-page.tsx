@@ -8,12 +8,12 @@ export function LegalPage({ title, updatedOn, children }: { title: string; updat
     return (
         <main className={styles.page}>
             <Card className={styles.card} padding="lg">
-                <p className="eyebrow">EC FINANCE</p>
+                <p className="eyebrow">FINANCE</p>
                 <h1>{title}</h1>
                 <p>Atualizado em {updatedOn}.</p>
                 {children}
                 <p className={styles.back}>
-                    <Link href="/">Voltar para o EC Finance</Link>
+                    <Link href="/">Voltar para o Finance</Link>
                 </p>
             </Card>
         </main>

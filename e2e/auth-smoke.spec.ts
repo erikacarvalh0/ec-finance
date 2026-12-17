@@ -22,7 +22,21 @@ test.describe('anonymous authentication boundary', () => {
         await expect(page.getByRole('heading', { name: 'Acesse sua conta' })).toBeVisible();
     });
 
-    test('redirects unauthenticated users away from the dashboard', async ({ page }) => {
+    test('shows the landing page at the root and leads to the sign-in page', async ({ page }) => {
+        const response = await page.goto('/');
+        expect(response?.headers()['content-security-policy']).toContain("'nonce-");
+        await expect(page).toHaveURL(/:3100\/$/);
+        await expect(page.getByRole('heading', { level: 1, name: /Saiba quanto sobra no mês/ })).toBeVisible();
+        await expect(page.locator('.header__menu-link')).toHaveCount(0);
+        await page.getByRole('link', { name: 'Começar grátis' }).click();
+        await expect(page).toHaveURL(/\/sign-in$/);
+        await expect(page.getByRole('heading', { name: 'Acesse sua conta' })).toBeVisible();
+    });
+
+    test('sends an ended session from the dashboard to the sign-in page', async ({ context, page }) => {
+        await context.addCookies([
+            { name: 'authjs.session-token', value: 'ended-session', url: 'http://127.0.0.1:3100', httpOnly: true },
+        ]);
         await page.goto('/');
         await expect(page).toHaveURL(/\/sign-in(?:\?|$)/);
         await expect(page.getByRole('heading', { name: 'Acesse sua conta' })).toBeVisible();

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { ContactLine, LegalPage } from '@/components/legal/legal-page';
 
-export const metadata: Metadata = { title: 'Termos de uso | EC Finance' };
+export const metadata: Metadata = { title: 'Termos de uso | Finance' };
 
 export default async function TermsPage() {
     // Rendered per request: the CSP (src/proxy.ts) needs a fresh nonce on the page's scripts.
@@ -11,9 +11,9 @@ export default async function TermsPage() {
 
     return (
         <LegalPage title="Termos de uso" updatedOn="16 de dezembro de 2026">
-            <p>Ao entrar no EC Finance, você concorda com estes termos. Se não concordar, não use o app.</p>
+            <p>Ao entrar no Finance, você concorda com estes termos. Se não concordar, não use o app.</p>
 
-            <h2>O que é o EC Finance</h2>
+            <h2>O que é o Finance</h2>
             <p>
                 Um app gratuito para registrar e acompanhar as suas finanças pessoais. Ele não é um banco, não movimenta
                 dinheiro e não tem vínculo com o Nubank nem com outras instituições citadas.
