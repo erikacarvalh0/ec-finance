@@ -48,6 +48,12 @@
     &:focus-visible {
         text-decoration: underline;
     }
+
+    /* Finger-sized, in the same place. */
+    @media (max-width: 900px) {
+        min-height: 44px;
+        margin-block: -12px -4px;
+    }
 }
 
 .actions {

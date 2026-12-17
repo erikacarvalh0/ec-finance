@@ -74,7 +74,7 @@ export function GoalsTable({
                 <header className={styles.header}>
                     <h2>Suas metas</h2>
                 </header>
-                <DataTable label="Metas">
+                <DataTable label="Metas" cards>
                     <thead>
                         <tr>
                             <th scope="col">Meta</th>
@@ -96,11 +96,13 @@ export function GoalsTable({
                             const progress = progressOf(goal);
                             return (
                                 <tr key={goal.id}>
-                                    <th scope="row" className={styles.name}>
+                                    <th scope="row" data-card="title" className={styles.name}>
                                         {goal.name}
                                     </th>
-                                    <td>{deadlineLabel(goal.deadline)}</td>
-                                    <td data-align="end">
+                                    <td data-card="start" data-label="Prazo">
+                                        {deadlineLabel(goal.deadline)}
+                                    </td>
+                                    <td data-card="amount" data-label="Reservado" data-align="end">
                                         {formatCurrency(BigInt(goal.savedInCents))}
                                         {goal.investments.length > 0 && (
                                             <span className={styles.source}>
@@ -108,8 +110,10 @@ export function GoalsTable({
                                             </span>
                                         )}
                                     </td>
-                                    <td data-align="end">{formatCurrency(BigInt(goal.targetInCents))}</td>
-                                    <td>
+                                    <td data-card="end" data-label="Objetivo" data-align="end">
+                                        {formatCurrency(BigInt(goal.targetInCents))}
+                                    </td>
+                                    <td data-card="wide" data-label="Progresso">
                                         <span className={styles.progress}>
                                             <progress
                                                 value={progress.percentage}
@@ -119,7 +123,7 @@ export function GoalsTable({
                                             <span>{progress.percentage}%</span>
                                         </span>
                                     </td>
-                                    <td className={styles.actions}>
+                                    <td data-card="actions" className={styles.actions}>
                                         <RowActions
                                             label={`Ações de ${goal.name}`}
                                             items={[

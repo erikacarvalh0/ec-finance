@@ -34,7 +34,7 @@
             left: 0;
             transform: translate(8px, 1px);
             font-weight: 700;
-            font-size: var(--gridSizeDefault, 8px);
+            font-size: var(--finance-font-12);
             color: var(--finance-color-58c9d4);
             text-transform: uppercase;
             pointer-events: none;

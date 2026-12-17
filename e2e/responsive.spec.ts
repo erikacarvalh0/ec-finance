@@ -93,17 +93,17 @@ async function signedInWithData(context: BrowserContext) {
             data: {
                 userId,
                 name: 'Tesouro IPCA+ 2045 com juros semestrais',
-                type: 'FIXED_INCOME',
+                type: 'Renda fixa',
                 institution: 'Corretora de Valores Mobiliários',
-                appliedAt: new Date('2026-01-05T00:00:00Z'),
+                appliedAt: new Date(Date.UTC(today.getUTCFullYear() - 1, 0, 5)),
             },
         });
         await db.investmentSnapshot.createMany({
-            data: ['2026-01-05', '2026-06-05', '2026-11-05'].map((date, index) => ({
+            data: [4, 2, 0].map((monthsAgo, index) => ({
                 userId,
                 investmentId: investment.id,
                 amountInCents: BigInt(1000000000 + index * 50000000),
-                recordedAt: new Date(`${date}T00:00:00Z`),
+                recordedAt: new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - monthsAgo, 1)),
             })),
         });
         return { cardId: card.id, investmentId: investment.id, cleanup };
@@ -169,6 +169,33 @@ const overlaps = (card: Locator) =>
         );
     });
 
+/** Text under 11px and buttons under 40px: hard to read, hard to hit with a finger. */
+const tooSmall = (page: Page, root = 'body') =>
+    page.evaluate((root) => {
+        const all = [...document.querySelectorAll(`${root} *`)].filter(
+            (element) =>
+                element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+                element.getBoundingClientRect().width > 1,
+        );
+        const name = (element: Element) => (element.getAttribute('aria-label') || element.textContent || '').trim();
+        const text = all.flatMap((element) => {
+            if (![...element.childNodes].some((node) => node.nodeType === 3 && node.textContent?.trim())) return [];
+            // A chart's text is as large as its viewBox is drawn.
+            const scale = (element as SVGElement).ownerSVGElement?.getScreenCTM()?.a ?? 1;
+            const size = parseFloat(getComputedStyle(element).fontSize) * scale;
+            return size < 10.9 ? [`${size.toFixed(1)}px text: ${name(element).slice(0, 30)}`] : [];
+        });
+        const buttons = all.flatMap((element) => {
+            // The arrow of a select is decoration: its whole field opens the list.
+            if (!element.matches('button') || element.matches('.input__btn-select')) return [];
+            const { width, height } = element.getBoundingClientRect();
+            return Math.min(width, height) < 39.5
+                ? [`${Math.round(width)}x${Math.round(height)} button: ${name(element).slice(0, 30)}`]
+                : [];
+        });
+        return [...new Set([...text, ...buttons])];
+    }, root);
+
 for (const path of ['/welcome', '/sign-in', '/privacy', '/terms'])
     test(`${path} fits the screen`, async ({ page }) => {
         await page.goto(path);
@@ -199,6 +226,8 @@ test('every signed-in page fits the screen', async ({ page, context }) => {
                 await page.goto(path);
                 await expect(page.getByRole('heading').first()).toBeVisible();
                 await expect.soft.poll(() => overflow(page), { message: path, timeout: 4000 }).toEqual(FITS);
+                if (test.info().project.name !== 'laptop')
+                    await expect.soft.poll(() => tooSmall(page), { message: path, timeout: 4000 }).toEqual([]);
             });
     } finally {
         await cleanup();
@@ -329,6 +358,107 @@ test('filters wait behind a button on phones, which names the ones in use', asyn
         // A new visit starts closed.
         await page.reload();
         await expect(button).toHaveAttribute('aria-expanded', 'false');
+    } finally {
+        await cleanup();
+    }
+});
+
+test('the other lists are cards on small screens', async ({ page, context }) => {
+    test.skip(test.info().project.name === 'laptop', 'Laptops have the table.');
+    const { cleanup } = await signedInWithData(context);
+    try {
+        for (const [path, list] of [
+            ['/investments', 'Carteira de investimentos'],
+            ['/cards', 'Meus cartões'],
+            ['/cards', 'Faturas'],
+            ['/budgets', 'Orçamento por categoria'],
+            ['/goals', 'Metas'],
+            ['/forecast', 'Saldo mês a mês'],
+        ]) {
+            await page.goto(path);
+            const region = page.getByRole('region', { name: list, exact: true });
+            const card = region.locator('tbody tr').first();
+            // The list is drawn again while the page finishes loading.
+            await expect(() => card.scrollIntoViewIfNeeded({ timeout: 1000 })).toPass();
+            await expect
+                .poll(() => region.evaluate((element) => element.scrollWidth - element.clientWidth), { message: list })
+                .toBeLessThanOrEqual(0);
+            expect(await overlaps(card), list).toEqual([]);
+        }
+    } finally {
+        await cleanup();
+    }
+});
+
+test('the monthly chart starts at the current month', async ({ page, context }) => {
+    const { cleanup } = await signedInWithData(context);
+    try {
+        await page.goto('/forecast');
+        const chart = page.getByRole('region', { name: 'Entradas e despesas por mês (gráfico)' });
+        await chart.scrollIntoViewIfNeeded();
+        await expect(chart.locator(`[data-period="${month}"]`)).toBeInViewport({ ratio: 0.95 });
+        // Next to its amounts.
+        await expect(chart.getByText('R$ 0').filter({ visible: true })).toBeInViewport();
+    } finally {
+        await cleanup();
+    }
+});
+
+test('dialogs fit phones and tablets, down to the save button', async ({ page, context }) => {
+    test.skip(test.info().project.name === 'laptop', 'Covered by the desktop suite.');
+    test.slow();
+    const { cleanup } = await signedInWithData(context);
+    try {
+        for (const [path, name] of [
+            ['/expenses', 'Nova despesa'],
+            ['/incomes', 'Nova entrada'],
+            ['/cards', 'Novo cartão'],
+            ['/budgets', 'Definir orçamento'],
+            ['/goals', 'Nova meta'],
+            ['/investments', 'Novo investimento'],
+            ['/forecast', 'Simular cenário'],
+        ]) {
+            await page.goto(path);
+            await page.getByRole('main').getByRole('button', { name, exact: true }).first().tap();
+            const dialog = page.locator('dialog[open]');
+            await expect(dialog).toBeVisible();
+            await expect.poll(() => tooSmall(page, 'dialog[open]'), { message: name }).toEqual([]);
+            await expect
+                .poll(
+                    () =>
+                        dialog.evaluate((element) => {
+                            const box = element.getBoundingClientRect();
+                            return (
+                                box.left >= 0 &&
+                                box.top >= 0 &&
+                                box.right <= window.innerWidth &&
+                                box.bottom <= window.innerHeight &&
+                                element.scrollWidth <= element.clientWidth
+                            );
+                        }),
+                    { message: name },
+                )
+                .toBe(true);
+            const save = dialog.locator('button[type=submit]').last();
+            await save.scrollIntoViewIfNeeded();
+            await expect(save).toBeInViewport({ ratio: 1 });
+            await dialog.getByRole('button', { name: 'Fechar' }).tap();
+            await expect(dialog).toBeHidden();
+        }
+    } finally {
+        await cleanup();
+    }
+});
+
+test('a one-word tag stays on one line', async ({ page, context }) => {
+    const { cleanup } = await signedInWithData(context);
+    try {
+        await page.goto(`/incomes?month=${month}`);
+        const list = page.getByRole('region', { name: 'Histórico de entradas' });
+        for (const tag of ['Recorrente', 'Recebido']) {
+            const height = async () => (await list.getByText(tag, { exact: true }).first().boundingBox())?.height ?? 99;
+            await expect.poll(height, { message: tag }).toBeLessThan(30);
+        }
     } finally {
         await cleanup();
     }

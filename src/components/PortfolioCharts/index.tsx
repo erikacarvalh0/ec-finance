@@ -8,6 +8,7 @@ import { distributionColor } from '@/modules/investments/types';
 import type { portfolioCharts } from '@/modules/investments/portfolio-charts';
 import fields from '@/components/InvestmentFilterFields/index.module.css';
 import styles from './index.module.css';
+import { useChartFrame } from '@/components/chart-frame';
 import { formatCurrency } from '@/lib/money';
 import { formatMonth } from '@/lib/format';
 const money = (v: string) => formatCurrency(Number(v));
@@ -18,7 +19,8 @@ export function PortfolioCharts({ data }: { data: ReturnType<typeof portfolioCha
     const [active, setActive] = useState<number | null>(null);
     const rows = period === 'all' ? data.history : data.history.slice(-Number(period));
     const max = Math.max(1, ...rows.map((r) => Number(r.total)));
-    const x = (i: number) => 80 + (i * 520) / Math.max(1, rows.length - 1);
+    const { ref, width, left, right, axis, hasLabel } = useChartFrame(rows.length);
+    const x = (i: number) => left + (i * (right - left)) / Math.max(1, rows.length - 1);
     const y = (v: string) => 220 - (190 * Number(v)) / max;
     const evaluatedMonths = rows.filter((r) => r.known > 0 && r.known > r.carried).length;
     const sufficient = evaluatedMonths >= 2;
@@ -45,18 +47,23 @@ export function PortfolioCharts({ data }: { data: ReturnType<typeof portfolioCha
                 </header>
                 {sufficient ? (
                     <>
-                        <svg viewBox="0 0 640 260" role="group" aria-label="Evolução patrimonial estimada">
+                        <svg
+                            ref={ref}
+                            viewBox={`0 0 ${width} 260`}
+                            role="group"
+                            aria-label="Evolução patrimonial estimada"
+                        >
                             {[0, 1, 2, 3, 4].map((i) => (
                                 <g key={i}>
                                     <line
-                                        x1="80"
-                                        x2="600"
+                                        x1={left}
+                                        x2={right}
                                         y1={220 - i * 47.5}
                                         y2={220 - i * 47.5}
                                         className={styles.gridline}
                                     />
-                                    <text x="72" y={224 - i * 47.5} textAnchor="end">
-                                        {money(String((max * i) / 4))}
+                                    <text x={left - 8} y={224 - i * 47.5} textAnchor="end">
+                                        {axis((max * i) / 4)}
                                     </text>
                                 </g>
                             ))}
@@ -75,7 +82,7 @@ export function PortfolioCharts({ data }: { data: ReturnType<typeof portfolioCha
                             )}
                             {rows.map((r, i) => (
                                 <g key={r.period}>
-                                    {(i === 0 || i === rows.length - 1 || i % Math.ceil(rows.length / 6) === 0) && (
+                                    {hasLabel(i) && (
                                         <text x={x(i)} y="245" textAnchor="middle">
                                             {label(r.period)}
                                         </text>

@@ -194,6 +194,13 @@
     align-items: end;
     gap: var(--finance-space-16) var(--finance-space-20);
     margin-block: var(--finance-space-24);
+
+    /* A long value ("Dezembro de 2026") is cut inside its column, not pushed out of it. */
+    & > *,
+    & [data-month-field] button {
+        min-width: 0;
+        max-width: 100%;
+    }
 }
 
 /* "Filtros" and the filters in use: only on phones, where the fields wait behind it. */

@@ -125,3 +125,15 @@
     padding: 0;
     cursor: pointer;
 }
+
+@media (max-width: 900px) {
+    /* Finger-sized, ending where the field ends. */
+    .trigger > button {
+        width: 44px;
+        height: 40px;
+        margin-right: -12px;
+    }
+    .calendar button {
+        min-height: 40px;
+    }
+}

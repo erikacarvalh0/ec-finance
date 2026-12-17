@@ -53,6 +53,7 @@
     }
 
     & .dashboard-overview__table-scroll {
+        --scroll-surface: var(--finance-color-surface);
         overflow-x: auto;
         max-width: 100%;
     }
@@ -293,6 +294,33 @@
 
     & .dashboard-overview__outline-action:hover {
         background: var(--overview-accent-soft);
+    }
+
+    @media (max-width: 900px) {
+        /* The month stays in sight while the amounts scroll. */
+        & .dashboard-overview__table :is(td, th):first-child {
+            position: sticky;
+            left: 0;
+            z-index: 1;
+            background: var(--scroll-surface);
+        }
+        & .dashboard-overview__table th:first-child {
+            background: var(--finance-color-f0f3f6);
+        }
+        & .dashboard-overview__row--current td:first-child {
+            background: var(--finance-color-eaf6f2);
+        }
+
+        /* Finger-sized links, in the same place. */
+        & .dashboard-overview__link {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            margin-block: -12px;
+        }
+        & .dashboard-overview__footer-link {
+            padding-block: var(--finance-space-12);
+        }
     }
 
     @media (max-width: 800px) {

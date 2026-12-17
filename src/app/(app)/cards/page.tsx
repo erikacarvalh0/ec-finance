@@ -176,6 +176,7 @@ export default async function CardsPage({
                         <PagedTable
                             key={month + ids.join()}
                             label="Faturas"
+                            cards
                             noun="faturas"
                             head={
                                 <thead>
@@ -194,17 +195,19 @@ export default async function CardsPage({
                                 id: row.id,
                                 node: (
                                     <tr key={row.id}>
-                                        <td>{row.name}</td>
-                                        <td>{label(month)}</td>
-                                        <td>{row.due ?? 'Não disponível'}</td>
-                                        <td data-align="end">
+                                        <td data-card="title">{row.name}</td>
+                                        <td data-card="hidden">{label(month)}</td>
+                                        <td data-card="start" data-label="Vencimento">
+                                            {row.due ?? 'Não disponível'}
+                                        </td>
+                                        <td data-card="amount" data-label="Total" data-align="end">
                                             {row.total === null ? 'A consultar' : formatCurrency(row.total)}
                                         </td>
-                                        <td data-align="end">
+                                        <td data-card="end" data-label="Em aberto" data-align="end">
                                             {row.balance === null ? '—' : formatCurrency(row.balance)}
                                         </td>
-                                        <td>{row.status}</td>
-                                        <td>
+                                        <td data-card="status">{row.status}</td>
+                                        <td data-card="link">
                                             <Link
                                                 className={styles.rowLink}
                                                 href={`/cards/${row.id}/invoices/${month}`}
