@@ -3,26 +3,18 @@ import {
     InvoiceFileError,
     isInvoicePayment,
     parseAmount,
+    type InvoiceStatement,
     type ParsedInvoice,
 } from './invoice-rows';
 
 /** A piece of text on a PDF page; `y` grows upwards (PDF user space). */
 export type PdfTextItem = { page: number; x: number; y: number; text: string };
 
-export type NubankStatement = {
+export type NubankStatement = InvoiceStatement & {
     /** Due date printed on the invoice (YYYY-MM-DD). */
     dueDate: string;
     /** Billing cycle printed on the invoice, e.g. { from: '2026-10-27', to: '2026-11-26' }. */
     cycle: { from: string; to: string } | null;
-    /** "Total a pagar" printed on the invoice, in cents. */
-    totalInCents: string | null;
-    /**
-     * Charges minus credits found in the transactions, without payments of the
-     * previous invoice; equals the total when every line was read.
-     */
-    readTotalInCents: string;
-    /** A closing day that fits these purchases in the invoice when the card's own does not; null if it does. */
-    suggestedClosingDay: number | null;
 };
 export type ParsedNubankPdf = ParsedInvoice & { statement: NubankStatement };
 

@@ -65,7 +65,7 @@ describe('Nova despesa: importar fatura', () => {
         expect(within(dialog).getByText(/Este cartão fecha no dia 26/)).toBeTruthy();
 
         await user.upload(
-            within(dialog).getByLabelText('Arquivo da fatura (PDF ou CSV)'),
+            within(dialog).getByLabelText('Arquivo da fatura (PDF, CSV ou XLSX)'),
             new File([csv], 'nubank.csv', { type: 'text/csv' }),
         );
         const preview = JSON.parse((await waitFor(() => fetchMock.mock.calls[0]))[1].body);

@@ -53,7 +53,7 @@ describe('PaymentNotice', () => {
         };
         show('NO_INVOICE');
         await userEvent.click(screen.getByRole('button', { name: 'Importar fatura' }));
-        expect(screen.getByRole('dialog', { name: 'Importar fatura do Nubank' })).toBeTruthy();
+        expect(screen.getByRole('dialog', { name: 'Importar fatura' })).toBeTruthy();
     });
 
     it('marks the invoice as paid once its purchases are there', async () => {

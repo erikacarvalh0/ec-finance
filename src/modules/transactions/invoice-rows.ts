@@ -23,6 +23,18 @@ export type ImportedPayment = {
     /** Positive. */
     amountInCents: string;
 };
+/** How the lines read compare with what the file prints. */
+export type InvoiceStatement = {
+    /** The invoice total printed in the file, in cents. */
+    totalInCents: string | null;
+    /**
+     * Charges minus credits found in the transactions, without payments of the
+     * previous invoice; equals the total when every line was read.
+     */
+    readTotalInCents: string;
+    /** A closing day that fits these purchases in the invoice when the card's own does not; null if it does. */
+    suggestedClosingDay: number | null;
+};
 export type ParsedInvoice = { rows: ImportRow[]; skipped: SkippedRow[]; payments: ImportedPayment[] };
 
 /** A file the readers cannot use; the message is shown to the user. */
@@ -50,7 +62,7 @@ export function parseAmount(value: string): bigint | null {
     return negative ? -cents : cents;
 }
 
-function shiftMonths(date: string, months: number): string {
+export function shiftMonths(date: string, months: number): string {
     const [year, month, day] = date.split('-').map(Number);
     const target = new Date(Date.UTC(year, month - 1 + months, 1));
     const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
@@ -66,13 +78,22 @@ const periodOf = (date: string, closingDay: number) => getInvoicePeriod(new Date
  * - Refunds and other credits keep their negative amount (see cards/adjustments.ts).
  * - Invoice payments ("Pagamento…" with a negative amount) are not purchases:
  *   they come apart, in `payments`. Zero amounts are skipped and listed.
- * - "Parcela n/m" lines dated on the original purchase are moved n−1 months when
+ * - "Parcela n/m" (or "Parcela n") lines dated on the original purchase are moved n−1 months when
  *   that puts them in the invoice being imported.
  * - Invoice files have no ids, so each row gets a deterministic one from its
  *   date, amount and description (plus a counter for identical rows): importing
  *   the same invoice twice is recognized as duplicates.
  */
-export function createRowCollector({ period, closingDay }: { period: string; closingDay: number }) {
+export function createRowCollector({
+    period,
+    closingDay,
+    source = 'nubank',
+}: {
+    period: string;
+    closingDay: number;
+    /** Who issued the file; part of the ids. */
+    source?: 'nubank' | 'porto';
+}) {
     const rows: ImportRow[] = [];
     const skipped: SkippedRow[] = [];
     const payments: ImportedPayment[] = [];
@@ -95,17 +116,24 @@ export function createRowCollector({ period, closingDay }: { period: string; clo
             }
             if (isInvoicePayment(description, cents)) {
                 const amountInCents = (-cents).toString();
-                payments.push({ id: uniqueId(`nubank-payment:${date}:${amountInCents}`), paidAt: date, amountInCents });
+                payments.push({
+                    id: uniqueId(`${source}-payment:${date}:${amountInCents}`),
+                    paidAt: date,
+                    amountInCents,
+                });
                 return;
             }
             let occurred = date;
-            const installment = /parcela\s+(\d+)\s*\/\s*(\d+)/i.exec(description);
+            const installment = /parcela\s+(\d+)/i.exec(description);
             if (installment && periodOf(date, closingDay) !== period) {
                 const shifted = shiftMonths(date, Number(installment[1]) - 1);
                 if (periodOf(shifted, closingDay) === period) occurred = shifted;
             }
             rows.push({
-                providerTransactionId: uniqueId(`nubank:${date}:${cents}:${description.toLowerCase()}`).slice(0, 255),
+                providerTransactionId: uniqueId(`${source}:${date}:${cents}:${description.toLowerCase()}`).slice(
+                    0,
+                    255,
+                ),
                 description: description.slice(0, 255),
                 amountInCents: cents.toString(),
                 occurredAt: `${occurred}T12:00:00-03:00`,
