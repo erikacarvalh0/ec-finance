@@ -124,6 +124,7 @@ describe('readInvoice', () => {
             text: '05/09 a',
         }));
         await readInvoice(buildTextPdf(crowded), target).catch(() => null);
-        expect(Date.now() - started).toBeLessThan(4000);
-    });
+        // Half a second on a laptop, and several on a busy CI machine. A reader that slows down with the square of the size takes minutes.
+        expect(Date.now() - started).toBeLessThan(20_000);
+    }, 30_000);
 });
