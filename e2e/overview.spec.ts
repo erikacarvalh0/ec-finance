@@ -51,6 +51,8 @@ test('the overview shows budgets, fixed expenses and goals above the forecast', 
             (await main
                 .getByRole('heading', { name, exact: true })
                 .locator('xpath=ancestor::*[contains(@class,"card")][last()]')
+                // "Despesas fixas" is also an indicator at the top.
+                .last()
                 .boundingBox())!;
         const flow = await box('Fluxo de caixa do mês');
         const categories = await box('Distribuição por categoria');
@@ -58,13 +60,37 @@ test('the overview shows budgets, fixed expenses and goals above the forecast', 
         expect(categories.y).toBe(flow.y);
         const [budgets, fixed, goalsCard, forecast] = [
             await box('Orçamentos deste mês'),
-            await box('Despesas fixas do mês'),
+            await box('Despesas fixas'),
             await box('Metas'),
             await box('Previsão dos próximos meses'),
         ];
         expect(budgets.y).toBeGreaterThan(flow.y + flow.height);
         expect([fixed.y, goalsCard.y]).toEqual([budgets.y, budgets.y]);
         expect(forecast.y).toBeGreaterThan(budgets.y + budgets.height);
+
+        // Every fixed expense is in the card, which scrolls instead of growing past the budgets' height.
+        await db.expense.createMany({
+            data: Array.from({ length: 14 }, (_, index) => ({
+                userId,
+                description: `Fixa ${index + 1}`,
+                amountInCents: BigInt(1000),
+                type: 'FIXED' as const,
+                paymentMethod: 'PIX' as const,
+                date: new Date(),
+            })),
+        });
+        await page.reload();
+        const card = main.getByRole('region', { name: 'Despesas fixas', exact: true });
+        await expect(card.getByRole('listitem')).toHaveCount(15);
+        await expect(card).toContainText('15 despesas');
+        const list = card.getByRole('list');
+        expect(await list.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+        const tall = await box('Despesas fixas');
+        expect(tall.height).toBeLessThanOrEqual(582);
+        const footer = card.getByRole('link', { name: /Ver todas as despesas/ });
+        await expect(footer).toHaveAttribute('href', '/expenses');
+        const footerBox = (await footer.boundingBox())!;
+        expect(footerBox.y + footerBox.height).toBeLessThanOrEqual(tall.y + tall.height);
     } finally {
         await db.user.deleteMany({ where: { id: userId } });
         await db.$disconnect();

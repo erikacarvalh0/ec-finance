@@ -4,21 +4,20 @@ import { Card } from '@/components/ecds-v1/compat';
 import dashboardStyles from '@/components/DashboardLayout/index.module.css';
 import overviewStyles from '@/components/dashboard/overview-details.module.css';
 import { formatCurrency } from '@/lib/money';
-import { loadFixedExpenses, periodKey, type DashboardScope } from '@/modules/dashboard/queries';
+import { loadFixedExpenses, type DashboardScope } from '@/modules/dashboard/queries';
 import { EmptyState } from '@/components/empty-state';
 
 export async function FixedExpensesSection({ userId, year, month }: DashboardScope) {
     const fixedPreview = await loadFixedExpenses(userId, year, month);
-    const monthKey = periodKey(year, month);
 
     return (
         <Card
             padding="lg"
-            className={`${dashboardStyles.card} ${overviewStyles['dashboard-overview__card']} ${overviewStyles[fixedPreview.count ? 'dashboard-overview__preview' : 'dashboard-overview__card--tracking']}`}
+            className={`${dashboardStyles.card} ${overviewStyles['dashboard-overview__card']} ${overviewStyles['dashboard-overview__card--tracking']} ${fixedPreview.count ? overviewStyles['dashboard-overview__preview'] : ''}`}
         >
             {fixedPreview.count === 0 ? (
                 <>
-                    <h2>Despesas fixas do mês</h2>
+                    <h2>Despesas fixas</h2>
                     <div className={overviewStyles['dashboard-overview__empty-state']}>
                         <span className={overviewStyles['dashboard-overview__empty-icon']} aria-hidden="true">
                             <Calendar />
@@ -30,8 +29,11 @@ export async function FixedExpensesSection({ userId, year, month }: DashboardSco
                     </div>
                 </>
             ) : (
-                <section aria-label="Despesas fixas do mês" className={overviewStyles['preview']}>
-                    <h2>Despesas fixas do mês</h2>
+                <section
+                    aria-label="Despesas fixas"
+                    className={`${overviewStyles['preview']} ${overviewStyles['preview--scroll']}`}
+                >
+                    <h2>Despesas fixas</h2>
                     <p>Compromissos recorrentes em um só lugar</p>
                     <div className={overviewStyles['preview__summary']}>
                         <div>
@@ -52,9 +54,8 @@ export async function FixedExpensesSection({ userId, year, month }: DashboardSco
                             </li>
                         ))}
                     </ul>
-                    <Link className={overviewStyles['preview__footer']} href={`/expenses?type=FIXED&month=${monthKey}`}>
-                        Ver {fixedPreview.count === 1 ? 'a despesa fixa' : 'todas as despesas fixas'} (
-                        {fixedPreview.count}) <span aria-hidden="true">→</span>
+                    <Link className={overviewStyles['preview__footer']} href="/expenses">
+                        Ver todas as despesas <span aria-hidden="true">→</span>
                     </Link>
                 </section>
             )}
