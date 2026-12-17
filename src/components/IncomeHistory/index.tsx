@@ -6,9 +6,10 @@ import type { HistoryQuery } from '@/modules/income/paged-history';
 import styles from './index.module.css';
 import { IncomeHistoryTable } from './table';
 import type { OccurrenceStatus } from '@/components/finance/occurrence-status';
-import { categoryOptions, INCOME_TYPE_OPTIONS } from '@/components/finance/select-options';
+import { categoryOptions, chosenLabel, INCOME_TYPE_OPTIONS } from '@/components/finance/select-options';
 import { FilterBar, FormField } from '@/components/form-field';
 import { TableFooter } from '@/components/table-footer';
+import { formatMonth } from '@/lib/format';
 
 export type IncomeHistoryRow = {
     id: string;
@@ -60,7 +61,15 @@ export function IncomeHistory({
                     </Link>
                 )}
             </header>
-            <FilterBar action="/incomes">
+            <FilterBar
+                action="/incomes"
+                summary={[
+                    filters.month && formatMonth(filters.month),
+                    chosenLabel(INCOME_TYPE_OPTIONS, filters.type),
+                    chosenLabel(categoryOptions(categories), filters.categoryId),
+                    filters.search && `"${filters.search}"`,
+                ]}
+            >
                 {filters.size && <input type="hidden" name="size" value={size} />}
                 {filters.archived && <input type="hidden" name="view" value="archived" />}
                 <MonthSelector key={filters.month ?? ''} month={filters.month ?? ''} filter />

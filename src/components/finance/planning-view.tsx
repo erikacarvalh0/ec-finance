@@ -82,7 +82,7 @@ export function PlanningView({ months }: { months: PlanningMonth[] }) {
                     </Button>
                 }
             />
-            <FilterBar onSubmit={(event) => event.preventDefault()}>
+            <FilterBar summary={[`${horizon} meses`]} onSubmit={(event) => event.preventDefault()}>
                 <Select
                     name="horizon"
                     label="Próximos meses"

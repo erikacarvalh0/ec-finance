@@ -12,6 +12,7 @@ import { useLiveItems, usePushLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { formatCurrency, parseReaisToCents } from '@/lib/money';
 import { FilterBar, FormField } from '@/components/form-field';
+import { formatMonth } from '@/lib/format';
 import { MonthField } from '@/components/form-field/month-field';
 import { PageHeader } from '@/components/page-header';
 import { TableFooter, usePaging } from '@/components/table-footer';
@@ -108,6 +109,7 @@ export function CardsManager({
                 actions={<Button onClick={() => setEditing('new')}>Novo cartão</Button>}
             />
             <FilterBar
+                summary={[formatMonth(period), cards.find((c) => c.id === cardId)?.name ?? 'Todos os cartões']}
                 onSubmit={(event) => {
                     event.preventDefault();
                     apply(cardId);
@@ -145,7 +147,7 @@ export function CardsManager({
                     <p role="status" className={kit.feedback}>
                         {archiveError}
                     </p>
-                    <FilterBar onSubmit={(event) => event.preventDefault()}>
+                    <FilterBar collapsible={false} onSubmit={(event) => event.preventDefault()}>
                         <FormField label="Buscar cartão" wide>
                             <CompatInput
                                 type="search"
