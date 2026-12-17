@@ -49,11 +49,14 @@ export function CardsManager({
     cards: serverCards,
     month,
     selected,
+    aside,
     children,
 }: {
     cards: Card[];
     month: string;
     selected: string[];
+    /** Card beside "Meus cartões", a third of the row. */
+    aside?: ReactNode;
     children: ReactNode;
 }) {
     // Includes cards just created in the dialog, before the page re-renders (see live-list).
@@ -127,117 +130,123 @@ export function CardsManager({
                 />
             </FilterBar>
             {children}
-            <Panel padding="lg">
-                <header className={styles.sectionHeader}>
-                    <h2>{archived ? 'Cartões arquivados' : 'Meus cartões'}</h2>
-                    {(archived || hasArchived) && (
-                        <Button
-                            variant="secondary"
-                            onClick={() => {
-                                setArchived(!archived);
-                                setPage(1);
-                            }}
-                        >
-                            {archived ? 'Ver cartões ativos' : 'Cartões arquivados'}
-                        </Button>
-                    )}
-                </header>
-                <p role="status" className={kit.feedback}>
-                    {archiveError}
-                </p>
-                <FilterBar onSubmit={(event) => event.preventDefault()}>
-                    <FormField label="Buscar cartão" wide>
-                        <CompatInput
-                            type="search"
-                            value={search}
-                            onChange={(e) => {
-                                setSearch(e.target.value);
-                                setPage(1);
-                            }}
-                        />
-                    </FormField>
-                    <Select
-                        name="size"
-                        label="Itens por página"
-                        value={String(size)}
-                        onValueChange={(value) => {
-                            setSize(Number(value));
-                            setPage(1);
-                        }}
-                        options={PAGE_SIZE_OPTIONS}
-                    />
-                </FilterBar>
-                {!filtered.length ? (
-                    <EmptyState message={cards.length ? 'Nenhum cartão encontrado.' : 'Nenhum cartão cadastrado.'} />
-                ) : (
-                    <DataTable label="Meus cartões">
-                        <thead>
-                            <tr>
-                                <th>Cartão</th>
-                                <th>Fechamento</th>
-                                <th>Vencimento</th>
-                                <th data-align="end">Limite informado</th>
-                                <th>Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {filtered.slice((current - 1) * size, current * size).map((c) => (
-                                <tr key={c.id}>
-                                    <td>{c.name}</td>
-                                    <td>{c.closingDay ? `Dia ${c.closingDay}` : 'Não informado'}</td>
-                                    <td>{c.dueDay ? `Dia ${c.dueDay}` : 'Não informado'}</td>
-                                    <td data-align="end">
-                                        {c.creditLimitInCents === null
-                                            ? 'Não informado'
-                                            : formatCurrency(Number(c.creditLimitInCents))}
-                                        {c.estimate && (
-                                            <>
-                                                <small className={styles.identifier}>
-                                                    Uso estimado: {formatCurrency(Number(c.estimate.used))}
-                                                </small>
-                                                <small className={styles.identifier}>
-                                                    Disponível estimado: {formatCurrency(Number(c.estimate.available))}
-                                                </small>
-                                            </>
-                                        )}
-                                    </td>
-                                    <td>
-                                        <RowActions
-                                            label={'Ações de ' + c.name}
-                                            items={[
-                                                ...(c.archivedAt
-                                                    ? []
-                                                    : [
-                                                          {
-                                                              label: 'Ver faturas',
-                                                              onSelect: () => {
-                                                                  setCardId(c.id);
-                                                                  apply(c.id);
-                                                              },
-                                                          },
-                                                          { label: 'Editar cartão', onSelect: () => setEditing(c) },
-                                                      ]),
-                                                {
-                                                    label: c.archivedAt ? 'Restaurar cartão' : 'Arquivar cartão',
-                                                    onSelect: () => archive(c),
-                                                    disabled: archiveBusy,
-                                                },
-                                            ]}
-                                        />
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </DataTable>
-                )}
-                {cards.some((c) => c.estimate) && (
-                    <p className={kit.hint}>
-                        O uso estimado soma as compras e parcelas registradas que ainda não foram pagas, inclusive as de
-                        faturas futuras. Por isso ele costuma ser maior que o total de uma fatura.
+            <div className={styles.row}>
+                <Panel padding="lg">
+                    <header className={styles.sectionHeader}>
+                        <h2>{archived ? 'Cartões arquivados' : 'Meus cartões'}</h2>
+                        {(archived || hasArchived) && (
+                            <Button
+                                variant="secondary"
+                                onClick={() => {
+                                    setArchived(!archived);
+                                    setPage(1);
+                                }}
+                            >
+                                {archived ? 'Ver cartões ativos' : 'Cartões arquivados'}
+                            </Button>
+                        )}
+                    </header>
+                    <p role="status" className={kit.feedback}>
+                        {archiveError}
                     </p>
-                )}
-                <Pagination label="Paginação dos cartões" page={current} pages={pages} onPageChange={setPage} />
-            </Panel>
+                    <FilterBar onSubmit={(event) => event.preventDefault()}>
+                        <FormField label="Buscar cartão" wide>
+                            <CompatInput
+                                type="search"
+                                value={search}
+                                onChange={(e) => {
+                                    setSearch(e.target.value);
+                                    setPage(1);
+                                }}
+                            />
+                        </FormField>
+                        <Select
+                            name="size"
+                            label="Itens por página"
+                            value={String(size)}
+                            onValueChange={(value) => {
+                                setSize(Number(value));
+                                setPage(1);
+                            }}
+                            options={PAGE_SIZE_OPTIONS}
+                        />
+                    </FilterBar>
+                    {!filtered.length ? (
+                        <EmptyState
+                            message={cards.length ? 'Nenhum cartão encontrado.' : 'Nenhum cartão cadastrado.'}
+                        />
+                    ) : (
+                        <DataTable label="Meus cartões">
+                            <thead>
+                                <tr>
+                                    <th>Cartão</th>
+                                    <th>Fechamento</th>
+                                    <th>Vencimento</th>
+                                    <th data-align="end">Limite informado</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {filtered.slice((current - 1) * size, current * size).map((c) => (
+                                    <tr key={c.id}>
+                                        <td>{c.name}</td>
+                                        <td>{c.closingDay ? `Dia ${c.closingDay}` : 'Não informado'}</td>
+                                        <td>{c.dueDay ? `Dia ${c.dueDay}` : 'Não informado'}</td>
+                                        <td data-align="end">
+                                            {c.creditLimitInCents === null
+                                                ? 'Não informado'
+                                                : formatCurrency(Number(c.creditLimitInCents))}
+                                            {c.estimate && (
+                                                <>
+                                                    <small className={styles.identifier}>
+                                                        Uso estimado: {formatCurrency(Number(c.estimate.used))}
+                                                    </small>
+                                                    <small className={styles.identifier}>
+                                                        Disponível estimado:{' '}
+                                                        {formatCurrency(Number(c.estimate.available))}
+                                                    </small>
+                                                </>
+                                            )}
+                                        </td>
+                                        <td>
+                                            <RowActions
+                                                label={'Ações de ' + c.name}
+                                                items={[
+                                                    ...(c.archivedAt
+                                                        ? []
+                                                        : [
+                                                              {
+                                                                  label: 'Ver faturas',
+                                                                  onSelect: () => {
+                                                                      setCardId(c.id);
+                                                                      apply(c.id);
+                                                                  },
+                                                              },
+                                                              { label: 'Editar cartão', onSelect: () => setEditing(c) },
+                                                          ]),
+                                                    {
+                                                        label: c.archivedAt ? 'Restaurar cartão' : 'Arquivar cartão',
+                                                        onSelect: () => archive(c),
+                                                        disabled: archiveBusy,
+                                                    },
+                                                ]}
+                                            />
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </DataTable>
+                    )}
+                    {cards.some((c) => c.estimate) && (
+                        <p className={kit.hint}>
+                            O uso estimado soma as compras e parcelas registradas que ainda não foram pagas, inclusive
+                            as de faturas futuras. Por isso ele costuma ser maior que o total de uma fatura.
+                        </p>
+                    )}
+                    <Pagination label="Paginação dos cartões" page={current} pages={pages} onPageChange={setPage} />
+                </Panel>
+                {aside}
+            </div>
             {editing && <CardDialog card={editing === 'new' ? undefined : editing} close={() => setEditing(null)} />}
         </>
     );
