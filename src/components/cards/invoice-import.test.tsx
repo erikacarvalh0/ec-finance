@@ -71,7 +71,7 @@ describe('InvoiceImport', () => {
                     conflicts: [],
                 }),
             )
-            .mockResolvedValueOnce(ok({ importedCount: 1, duplicateCount: 0 }))
+            .mockResolvedValueOnce(ok({ importedCount: 1, duplicateCount: 0, fixedCount: 1 }))
             .mockResolvedValueOnce(ok({ payment: {} }));
         vi.stubGlobal('fetch', fetchMock);
         const { user, dialog } = await openAndUpload();
@@ -103,7 +103,9 @@ describe('InvoiceImport', () => {
 
         await user.click(within(dialog).getByRole('button', { name: 'Importar 1 lançamento' }));
         expect(
-            await within(dialog).findByText('1 lançamento importado. Fatura de novembro de 2026 marcada como paga.'),
+            await within(dialog).findByText(
+                '1 lançamento importado. 1 veio marcado como fixo. Fatura de novembro de 2026 marcada como paga.',
+            ),
         ).toBeTruthy();
         expect(fetchMock.mock.calls[3][0]).toBe('/api/cards/card-a/invoices/2026-11/payments');
         expect(JSON.parse(fetchMock.mock.calls[3][1].body)).toEqual({

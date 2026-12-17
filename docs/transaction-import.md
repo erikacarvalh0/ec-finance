@@ -10,6 +10,8 @@ Each new purchase gets a suggested category (`src/modules/transactions/categoriz
 
 A purchase also comes marked as fixed when the card's most recent purchase with the same description is (`isKnownFixed`, `src/modules/expenses/fixed.ts`).
 
+One that repeats every month, like a subscription, is marked without the user doing anything (`findRecurring`, same file): at least three charges in a row, 25 to 36 days apart, with the same description, amount and category (one without a category matches any). Installments and refunds never count. `Expense.fixedByUser` records that the user marked or unmarked a purchase, so imports do not mark again what they unmarked. The response has `fixedCount` when some purchases came marked.
+
 ## Checks on the PDF preview
 
 The sum of the lines read is compared with the printed total. A payment of the previous invoice listed among the purchases is skipped and left out of that sum. Nubank moves the closing date a day or two each month, so a printed cycle that differs from the card's closing day is not reported by itself: only when purchases fall outside the invoice and another closing day fixes most of them.

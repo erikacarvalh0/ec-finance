@@ -7,8 +7,13 @@ describe('setImportedExpenseFixed', () => {
         await setImportedExpenseFixed({ expense: { updateMany } } as never, 'owner', 'e1', true);
         await setImportedExpenseFixed({ expense: { updateMany } } as never, 'owner', 'e1', false);
         expect(updateMany.mock.calls).toEqual([
-            [{ where: { id: 'e1', userId: 'owner', source: 'IMPORTED' }, data: { type: 'FIXED' } }],
-            [{ where: { id: 'e1', userId: 'owner', source: 'IMPORTED' }, data: { type: 'VARIABLE' } }],
+            [{ where: { id: 'e1', userId: 'owner', source: 'IMPORTED' }, data: { type: 'FIXED', fixedByUser: true } }],
+            [
+                {
+                    where: { id: 'e1', userId: 'owner', source: 'IMPORTED' },
+                    data: { type: 'VARIABLE', fixedByUser: true },
+                },
+            ],
         ]);
     });
 
