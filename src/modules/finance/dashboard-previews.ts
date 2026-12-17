@@ -27,7 +27,8 @@ const deadlineTime = (deadline: Date | null) => deadline?.getTime() ?? Number.MA
 
 /**
  * The goals' total saved, count and the three closest to completion, with the amount of the linked investments when
- * there are any. Goals with the same percentage go by deadline, those without one last.
+ * there are any. Goals with the same percentage go by deadline, those without one last. Completed goals come after
+ * every goal in progress.
  */
 export function previewGoals(
     goals: readonly { id: string; name: string; savedInCents: bigint; targetInCents: bigint; deadline: Date | null }[],
@@ -48,7 +49,12 @@ export function previewGoals(
         count: rows.length,
         savedInCents: rows.reduce((total, row) => total + row.savedInCents, BigInt(0)),
         rows: rows
-            .sort((a, b) => b.percentage - a.percentage || deadlineTime(a.deadline) - deadlineTime(b.deadline))
+            .sort(
+                (a, b) =>
+                    Number(a.percentage === 100) - Number(b.percentage === 100) ||
+                    b.percentage - a.percentage ||
+                    deadlineTime(a.deadline) - deadlineTime(b.deadline),
+            )
             .slice(0, 3),
     };
 }
