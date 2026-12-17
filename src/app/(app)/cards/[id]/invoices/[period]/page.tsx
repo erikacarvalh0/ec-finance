@@ -151,6 +151,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                 {invoice.lines.length === 0 && <EmptyState message="Nenhum lançamento neste ciclo." />}
                 <PagedTable
                     label="Compras e parcelas da fatura"
+                    cards
                     noun="lançamentos"
                     initialSize={25}
                     head={
@@ -171,16 +172,26 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                         id: line.id,
                         node: (
                             <tr key={line.id}>
-                                <td>{formatDate(line.date)}</td>
-                                <td>{line.description}</td>
-                                <td>
+                                <td data-card="start" data-label="Data">
+                                    {formatDate(line.date)}
+                                </td>
+                                <td data-card="title">{line.description}</td>
+                                <td data-card="tags">
                                     <CategoryBadge name={line.category ?? 'Sem categoria'} color={line.categoryColor} />
                                 </td>
-                                <td>{line.installmentLabel ?? '—'}</td>
-                                <td data-align="end">{formatCurrency(line.amountInCents)}</td>
-                                <td>{line.source === 'MANUAL' ? 'Manual' : 'Importada'}</td>
-                                <td>{line.fixed ? 'Sim' : 'Não'}</td>
-                                <td>
+                                <td data-card="end" data-label="Parcela">
+                                    {line.installmentLabel ?? '—'}
+                                </td>
+                                <td data-card="amount" data-align="end">
+                                    {formatCurrency(line.amountInCents)}
+                                </td>
+                                <td data-card="start" data-label="Origem">
+                                    {line.source === 'MANUAL' ? 'Manual' : 'Importada'}
+                                </td>
+                                <td data-card="end" data-label="Fixa">
+                                    {line.fixed ? 'Sim' : 'Não'}
+                                </td>
+                                <td data-card={line.source === 'IMPORTED' ? 'actions' : 'hidden'}>
                                     {line.source === 'IMPORTED' ? (
                                         <InvoiceLineActions
                                             expenseId={line.expenseId}

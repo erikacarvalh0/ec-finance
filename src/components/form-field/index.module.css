@@ -196,6 +196,70 @@
     margin-block: var(--finance-space-24);
 }
 
+/* "Filtros" and the filters in use: only on phones, where the fields wait behind it. */
+.toggle {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .filterBar {
+        scroll-margin-top: var(--finance-space-16);
+    }
+
+    .toggle {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        gap: var(--finance-space-12);
+
+        & button {
+            flex: none;
+            display: inline-flex;
+            align-items: center;
+            gap: var(--finance-space-8);
+            min-height: 44px;
+            padding: 0 var(--finance-space-16);
+            border: 1px solid var(--finance-color-primary);
+            border-radius: 6px;
+            background: transparent;
+            color: var(--finance-color-primary);
+            font: inherit;
+            font-size: var(--finance-font-14);
+            font-weight: 600;
+            cursor: pointer;
+
+            &::after {
+                content: '';
+                width: 7px;
+                height: 7px;
+                border: solid currentColor;
+                border-width: 0 2px 2px 0;
+                transform: translateY(-2px) rotate(45deg);
+            }
+            &[aria-expanded='true']::after {
+                transform: translateY(2px) rotate(225deg);
+            }
+            &:focus-visible {
+                outline: 2px solid var(--finance-color-primary-soft);
+                outline-offset: 2px;
+            }
+        }
+
+        & p {
+            min-width: 0;
+            margin: 0;
+            color: var(--finance-color-text-muted);
+            font-size: var(--finance-font-14);
+            line-height: 20px;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    .collapsed > :not(.toggle) {
+        display: none;
+    }
+}
+
 .wide {
     grid-column: span 2;
 

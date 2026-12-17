@@ -20,6 +20,14 @@
     & p + p {
         margin-top: var(--finance-space-4);
     }
+    & details {
+        margin-top: var(--finance-space-4);
+    }
+    & summary {
+        width: fit-content;
+        cursor: pointer;
+        font-weight: 600;
+    }
     & a {
         color: inherit;
         font-weight: 600;

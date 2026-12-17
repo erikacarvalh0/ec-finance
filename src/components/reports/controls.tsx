@@ -4,8 +4,9 @@ import { useRouter } from 'next/navigation';
 import { Button, Select } from '@/components/ecds-v1/compat';
 import { parseReportMonthRange } from '@/modules/reports/filters';
 import styles from '@/app/(app)/reports/page.module.css';
-import { categoryOptions } from '@/components/finance/select-options';
+import { categoryOptions, chosenLabel } from '@/components/finance/select-options';
 import { FilterBar } from '@/components/form-field';
+import { formatMonth } from '@/lib/format';
 import { MonthField } from '@/components/form-field/month-field';
 export function ReportControls({
     from,
@@ -25,10 +26,19 @@ export function ReportControls({
         [end, setEnd] = useState(to),
         [selected, setSelected] = useState(category),
         [error, setError] = useState(invalid ? 'Período inválido. Exibindo o período padrão.' : '');
+    const categoryChoices = [
+        { value: '', label: 'Todas' },
+        { value: 'uncategorized', label: 'Sem categoria' },
+        ...categoryOptions(categories),
+    ];
     return (
         <>
             <FilterBar
                 noValidate
+                summary={[
+                    start && end && `${formatMonth(start, 'short')} a ${formatMonth(end, 'short')}`,
+                    chosenLabel(categoryChoices, selected),
+                ]}
                 onSubmit={(e) => {
                     e.preventDefault();
                     try {
@@ -64,11 +74,7 @@ export function ReportControls({
                     label="Categoria"
                     value={selected}
                     onValueChange={setSelected}
-                    options={[
-                        { value: '', label: 'Todas' },
-                        { value: 'uncategorized', label: 'Sem categoria' },
-                        ...categoryOptions(categories),
-                    ]}
+                    options={categoryChoices}
                 />
             </FilterBar>
             {error && (

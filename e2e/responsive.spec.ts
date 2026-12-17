@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test';
 
 /**
  * Every page at phone, tablet and small laptop widths (the `mobile`, `tablet`
@@ -150,6 +150,25 @@ async function overflow(page: Page) {
 }
 const FITS = { page: 0, elements: [] };
 
+/** The fields of a card that cover one another. */
+const overlaps = (card: Locator) =>
+    card.getByRole('cell').evaluateAll((cells) => {
+        const boxes = cells.map((cell) => {
+            const range = document.createRange();
+            range.selectNodeContents(cell);
+            return range.getBoundingClientRect();
+        });
+        return boxes.flatMap((a, i) =>
+            boxes
+                .slice(i + 1)
+                .flatMap((b, j) =>
+                    a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1
+                        ? [`${cells[i].textContent} / ${cells[i + 1 + j].textContent}`]
+                        : [],
+                ),
+        );
+    });
+
 for (const path of ['/welcome', '/sign-in', '/privacy', '/terms'])
     test(`${path} fits the screen`, async ({ page }) => {
         await page.goto(path);
@@ -225,24 +244,7 @@ test('expenses are cards on small screens, with every field and action at hand',
         for (const text of [`${LONG} 1`, /R\$\s123\.456,79/, 'Alimentação e mercado', 'Pendente'])
             await expect(card.getByText(text).first()).toBeInViewport({ ratio: 1 });
         await expect(page.getByText('Mais informações')).toHaveCount(0);
-        // No field over another one.
-        const overlaps = await card.getByRole('cell').evaluateAll((cells) => {
-            const boxes = cells.map((cell) => {
-                const range = document.createRange();
-                range.selectNodeContents(cell);
-                return range.getBoundingClientRect();
-            });
-            return boxes.flatMap((a, i) =>
-                boxes
-                    .slice(i + 1)
-                    .flatMap((b, j) =>
-                        a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1
-                            ? [`${cells[i].textContent} / ${cells[i + 1 + j].textContent}`]
-                            : [],
-                    ),
-            );
-        });
-        expect(overlaps).toEqual([]);
+        expect(await overlaps(card)).toEqual([]);
 
         await card.getByRole('checkbox').tap();
         await expect(page.getByText('1 linha selecionada')).toBeVisible();
@@ -252,6 +254,81 @@ test('expenses are cards on small screens, with every field and action at hand',
         await card.getByRole('button', { name: /^Ações/ }).tap();
         await expect(page.getByRole('button', { name: 'Editar' })).toBeInViewport({ ratio: 1 });
         await expect.poll(() => overflow(page)).toEqual(FITS);
+    } finally {
+        await cleanup();
+    }
+});
+
+test('incomes and invoice purchases are cards on small screens', async ({ page, context }) => {
+    test.skip(test.info().project.name === 'laptop', 'Laptops have the table.');
+    const { cardId, cleanup } = await signedInWithData(context);
+    const invoice = new Date(
+        Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + (today.getUTCDate() >= 28 ? 1 : 0), 1),
+    );
+    try {
+        for (const [path, text, amount] of [
+            [`/incomes?month=${month}`, 'Salário da empresa com nome comprido 1', /R\$\s1\.234\.567,89/],
+            [`/cards/${cardId}/invoices/${invoice.toISOString().slice(0, 7)}`, `${LONG} 1`, /R\$\s123\.456,79/],
+        ] as const) {
+            await page.goto(path);
+            const card = page.getByRole('row').filter({ hasText: text }).first();
+            await card.scrollIntoViewIfNeeded();
+            await expect(card.getByText(text)).toBeInViewport({ ratio: 1 });
+            await expect(card.getByText(amount)).toBeInViewport({ ratio: 1 });
+            expect(await overlaps(card)).toEqual([]);
+        }
+    } finally {
+        await cleanup();
+    }
+});
+
+test('filters wait behind a button on phones, which names the ones in use', async ({ page, context }) => {
+    const phone = test.info().project.name === 'mobile';
+    const { cleanup } = await signedInWithData(context);
+    const button = page.getByRole('button', { name: 'Filtros', exact: true });
+    try {
+        for (const [path, field] of [
+            ['/expenses', 'Status'],
+            ['/incomes', 'Tipo'],
+            ['/investments', 'Instituição'],
+            ['/cards', 'Cartão'],
+            ['/forecast', 'Próximos meses'],
+            ['/reports', 'Categoria'],
+        ]) {
+            await page.goto(path);
+            const filter = page.getByRole('main').getByRole('combobox', { name: field, exact: true });
+            if (!phone) {
+                await expect(filter).toBeVisible();
+                await expect(button).toBeHidden();
+                continue;
+            }
+            await expect(button).toHaveAttribute('aria-expanded', 'false');
+            await expect(filter).toBeHidden();
+            await button.tap();
+            await expect(filter).toBeVisible();
+            await expect.poll(() => overflow(page)).toEqual(FITS);
+        }
+        if (!phone) return;
+
+        await page.goto('/budgets');
+        await expect(page.getByRole('button', { name: 'Mês de referência' })).toBeHidden();
+        await button.tap();
+        await expect(page.getByRole('button', { name: 'Mês de referência' })).toBeVisible();
+
+        // Choosing one applies it, and leaves the others at hand for the next choice.
+        await page.goto(`/expenses?month=${month}`);
+        await button.tap();
+        await page.getByRole('combobox', { name: 'Status', exact: true }).tap();
+        await page.getByRole('option', { name: 'Pendente' }).tap();
+        await expect(page).toHaveURL(/status=PENDING/);
+        await expect(button).toHaveAttribute('aria-expanded', 'true');
+        await expect(button).toBeInViewport();
+        await expect(page.getByText(/ de \d{4} · Pendente$/)).toBeVisible();
+        await button.tap();
+        await expect(page.getByRole('combobox', { name: 'Status', exact: true })).toBeHidden();
+        // A new visit starts closed.
+        await page.reload();
+        await expect(button).toHaveAttribute('aria-expanded', 'false');
     } finally {
         await cleanup();
     }

@@ -9,6 +9,7 @@ import { LIVE_LISTS } from '@/components/live-list/keys';
 import styles from './overview.module.css';
 import kit from '@/components/form-kit/fields.module.css';
 import { FilterBar, FormField } from '@/components/form-field';
+import { formatMonth } from '@/lib/format';
 import { MonthField } from '@/components/form-field/month-field';
 import { FormFeedback } from '@/components/FormFeedback';
 import { formatCurrency } from '@/lib/money';
@@ -72,7 +73,7 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                     </>
                 }
             />
-            <FilterBar action="/budgets">
+            <FilterBar action="/budgets" summary={[formatMonth(period)]}>
                 <MonthField label="Mês de referência" name="period" defaultValue={period} required />
             </FilterBar>
             <FormFeedback message={message} />

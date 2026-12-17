@@ -152,10 +152,7 @@ export function ExpenseTable({
                 >
                     {categories ? (
                         <th scope="col">
-                            <label className={styles['expense-table__select-all']}>
-                                <SelectAllCheckbox />
-                                <span>Selecionar todas</span>
-                            </label>
+                            <SelectAllCheckbox />
                         </th>
                     ) : null}
                     <th scope="col">Vencimento</th>

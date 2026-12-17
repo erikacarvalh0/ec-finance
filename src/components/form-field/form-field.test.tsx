@@ -32,6 +32,28 @@ describe('FilterBar', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }));
         expect(onSubmit).toHaveBeenCalledOnce();
     });
+
+    it('opens and closes the fields, naming the filters in use', () => {
+        render(
+            <FilterBar summary={['dezembro de 2026', undefined, 'Pendente']}>
+                <input aria-label="Busca" />
+            </FilterBar>,
+        );
+        const button = screen.getByRole('button', { name: 'Filtros' });
+        expect(button.getAttribute('aria-expanded')).toBe('false');
+        expect(screen.getByText('dezembro de 2026 · Pendente')).toBeTruthy();
+        fireEvent.click(button);
+        expect(button.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('has no button when it is not collapsible', () => {
+        render(
+            <FilterBar collapsible={false}>
+                <input aria-label="Busca" />
+            </FilterBar>,
+        );
+        expect(screen.queryByRole('button', { name: 'Filtros' })).toBeNull();
+    });
 });
 
 describe('MonthField', () => {
