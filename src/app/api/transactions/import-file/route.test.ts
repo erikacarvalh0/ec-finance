@@ -2,6 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTextPdf } from '@/test/pdf';
+import { PDF_INVOICES } from '@/test/invoices';
 import { portoInvoice } from '@/test/xlsx';
 
 const mocks = vi.hoisted(() => ({ requireCurrentUserId: vi.fn() }));
@@ -17,6 +18,8 @@ vi.mock('@/lib/auth/require-user', () => {
 });
 
 import { UnauthorizedError } from '@/lib/auth/require-user';
+import { RateLimitError } from '@/lib/errors';
+import { enforceRateLimit } from '@/lib/rate-limit';
 import { POST } from './route';
 
 // Invented invoice: due 03 DEC 2026, one purchase and one refund.
@@ -69,14 +72,40 @@ describe('POST /api/transactions/import-file', () => {
         expect(body.statement).toMatchObject({ totalInCents: '103880', readTotalInCents: '103880' });
     });
 
+    it('asks for the password of a protected PDF and never sends it back', async () => {
+        const file = () => new Blob([PDF_INVOICES.Itaú('12345') as BlobPart]);
+        const fields = { period: '2026-10', closingDay: '3' };
+        const locked = await POST(upload(file(), fields));
+        expect(locked.status).toBe(422);
+        expect(await locked.json()).toMatchObject({ needsPassword: true });
+
+        const wrong = await POST(upload(file(), { ...fields, password: '99999' }));
+        expect(JSON.stringify(await wrong.json())).not.toContain('99999');
+
+        const opened = await POST(upload(file(), { ...fields, password: '12345' }));
+        expect(opened.status).toBe(200);
+        const body = await opened.json();
+        expect(body.statement.totalInCents).toBe('120540');
+        expect(JSON.stringify(body)).not.toContain('12345');
+    });
+
+    it('counts every reading against the limit of the account', async () => {
+        vi.mocked(enforceRateLimit).mockRejectedValueOnce(new RateLimitError(30));
+        const response = await POST(upload(new Blob([invoice as BlobPart])));
+        expect(response.status).toBe(429);
+        expect(vi.mocked(enforceRateLimit).mock.lastCall?.slice(1)).toEqual(['owner-a', 'import-file']);
+    });
+
     it('explains files it cannot read', async () => {
-        const response = await POST(upload(new Blob(['date,title,amount'])));
+        const response = await POST(upload(new Blob(['nome,preco'])));
         expect(response.status).toBe(422);
-        expect(await response.json()).toEqual({ error: 'O arquivo não é um PDF.' });
+        expect(await response.json()).toEqual({ error: expect.stringContaining('Não reconheci as colunas') });
         const other = await POST(
             upload(new Blob([buildTextPdf([{ page: 1, x: 50, y: 700, text: 'Extrato' }]) as BlobPart])),
         );
-        expect(await other.json()).toEqual({ error: 'Este PDF não parece uma fatura do cartão Nubank.' });
+        expect(await other.json()).toEqual({
+            error: expect.stringContaining('Não encontrei os lançamentos neste PDF'),
+        });
     });
 
     it('rejects requests without a file or with an invalid target invoice', async () => {
