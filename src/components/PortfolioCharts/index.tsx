@@ -146,14 +146,20 @@ export function PortfolioCharts({ data }: { data: ReturnType<typeof portfolioCha
                                 <tr>
                                     <th scope="col">Mês</th>
                                     <th scope="col">Patrimônio estimado</th>
-                                    <th scope="col">Investimentos com saldo</th>
-                                    <th scope="col">Saldos reaproveitados</th>
+                                    <th scope="col">
+                                        Investimentos <br />
+                                        com saldo
+                                    </th>
+                                    <th scope="col">
+                                        Saldos <br />
+                                        reaproveitados
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {[...rows].reverse().map((r) => (
                                     <tr key={r.period}>
-                                        <td>{label(r.period)}</td>
+                                        <td className={styles.month}>{label(r.period)}</td>
                                         <td>{r.known ? money(r.total) : 'Sem dados'}</td>
                                         <td>
                                             {r.known} de {r.eligible}
