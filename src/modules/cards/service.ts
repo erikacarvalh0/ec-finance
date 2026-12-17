@@ -226,7 +226,7 @@ export async function getUserCardInvoice(database: CardDatabase, userId: string,
             date: true,
             createdAt: true,
             source: true,
-            category: { select: { name: true } },
+            category: { select: { name: true, color: true } },
         },
     });
 

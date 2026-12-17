@@ -16,6 +16,7 @@ import { formatCurrency } from '@/lib/money';
 import { PageHeader } from '@/components/page-header';
 import { DevelopmentNotice } from '@/components/notice';
 import { Pagination } from '@/components/pagination';
+import { CategoryBadge } from '@/components/category-badge';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
 import { RowActions } from '@/components/row-actions';
@@ -152,7 +153,9 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                                     p = l === null ? null : pct(s, l);
                                 return (
                                     <tr key={r.id}>
-                                        <td>{r.name}</td>
+                                        <td>
+                                            <CategoryBadge name={r.name} color={r.color} />
+                                        </td>
                                         <td data-align="end">{money(s)}</td>
                                         <td data-align="end">{l === null ? 'Não definido' : money(l)}</td>
                                         <td>

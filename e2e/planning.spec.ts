@@ -83,6 +83,14 @@ test('shows the coming months without input, matches Despesas and Entradas, and 
     await expect(summary).toContainText(monthName(period()));
 
     const table = page.getByRole('region', { name: 'Saldo mês a mês' });
+    const tag = (text: string) =>
+        table
+            .getByText(text, { exact: true })
+            .first()
+            .evaluate((element) => getComputedStyle(element).backgroundColor);
+    expect(await tag('Registrado')).toBe('rgb(221, 246, 235)');
+    expect(await tag('Mês atual')).toBe('rgb(224, 240, 255)');
+    expect(new Set([await tag('Registrado'), await tag('Mês atual'), await tag('Previsão')]).size).toBe(3);
     const thisMonth = table.getByRole('row').filter({ hasText: monthName(period()) });
     await expect(thisMonth).toContainText('R$ 5.000,00');
     await expect(thisMonth).toContainText('R$ 5.500,00');

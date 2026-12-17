@@ -299,7 +299,7 @@ export function InvoiceImportPanel({
                                                     {category ? (
                                                         <CategoryBadge name={category.name} color={category.color} />
                                                     ) : status === 'NEW' ? (
-                                                        'Sem categoria'
+                                                        <CategoryBadge name="Sem categoria" />
                                                     ) : (
                                                         '—'
                                                     )}

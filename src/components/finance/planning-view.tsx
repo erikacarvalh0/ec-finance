@@ -35,6 +35,8 @@ const short = (period: string) => formatMonth(period, 'short');
 const money = (cents: bigint) => formatCurrency(cents);
 const percent = (value: number) => formatPercent(value / 100, { signed: true });
 const WHEN_LABELS = { past: 'Registrado', current: 'Mês atual', future: 'Previsão' } as const;
+/** Tag colors: green for what happened, blue for the current month, gray for the forecast. */
+const WHEN_TONES = { past: 'paid', current: 'imported', future: undefined } as const;
 
 /**
  * Planejamento: how much is left in each of the coming months, with what is
@@ -180,7 +182,7 @@ export function PlanningView({ months }: { months: PlanningMonth[] }) {
                                         {label}
                                     </th>
                                     <td>
-                                        <StatusBadge tone={month.when === 'past' ? undefined : 'imported'}>
+                                        <StatusBadge tone={WHEN_TONES[month.when]}>
                                             {WHEN_LABELS[month.when]}
                                         </StatusBadge>
                                     </td>

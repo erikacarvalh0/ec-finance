@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { getCategoryBudgetReport } from '@/modules/budgets/service';
+import { listCategories } from '@/modules/categories/service';
 import { BudgetOverview } from '@/components/budgets/overview';
 import { currentMonth } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
@@ -9,18 +10,21 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
     const user = await requirePageUser();
     const { period: requested } = await searchParams;
     const period = requested && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(requested) ? requested : currentMonth();
-    const [report, saved] = await Promise.all([
+    const [report, saved, categories] = await Promise.all([
         getCategoryBudgetReport(prisma, user.id, period),
         prisma.categoryBudget.findMany({
             where: { userId: user.id, period },
             select: { categoryId: true, limitInCents: true },
         }),
+        listCategories(prisma, user.id),
     ]);
     const limits = new Map(saved.map((b) => [b.categoryId, b.limitInCents]));
+    const colors = new Map(categories.map((category) => [category.id, category.color]));
     const rows = report.categories.map((c) => ({
         id: c.categoryId,
         order: c.name,
         name: c.name,
+        color: colors.get(c.categoryId),
         spent: c.spentInCents.toString(),
         limit: limits.get(c.categoryId)?.toString() ?? null,
     }));
