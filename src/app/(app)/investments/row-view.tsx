@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { LiveRow } from '@/components/live-list';
 import { InvestmentRowActions } from '@/components/investments/investment-actions';
+import { CategoryBadge } from '@/components/category-badge';
+import { investmentTypeColor } from '@/modules/investments/types';
 import styles from './page.module.css';
 
 // Client-safe (no server imports): the page renders its rows with it, and the
@@ -32,9 +34,7 @@ export function investmentRow(i: InvestmentRowData): LiveRow {
                     <small className={styles.product}>{i.product}</small>
                 </td>
                 <td>
-                    <span className={styles.badge} data-type={i.type}>
-                        {i.type ?? 'Não informado'}
-                    </span>
+                    <CategoryBadge name={i.type ?? 'Não informado'} color={investmentTypeColor(i.type)} />
                 </td>
                 <td>{i.institution ?? '—'}</td>
                 <td data-align="end">{i.balance}</td>
