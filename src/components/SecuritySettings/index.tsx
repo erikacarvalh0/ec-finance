@@ -1,4 +1,5 @@
 import { Info } from '@erikacarvalho/react/Icons';
+import { SignOutEverywhere } from './sign-out-everywhere';
 import styles from './index.module.css';
 
 export function SecuritySettings({ googleConnected }: { googleConnected: boolean }) {
@@ -31,6 +32,7 @@ export function SecuritySettings({ googleConnected }: { googleConnected: boolean
                     </p>
                 </div>
             </div>
+            <SignOutEverywhere />
             {googleConnected && (
                 <div className={styles['security-settings__actions']}>
                     <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer">

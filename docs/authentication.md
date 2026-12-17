@@ -6,6 +6,7 @@ EC Finance uses Auth.js and the Prisma adapter to store identities, OAuth accoun
 
 - Google OAuth is the first sign-in provider (additional providers may be added later).
 - A signed, HTTP-only session cookie identifies the user; the session is resolved server-side.
+- A session ends after 7 days without use. Configurações → Segurança → "Sair de todos os aparelhos" ends all of the user's sessions at once.
 - The dashboard redirects unauthenticated requests to `/sign-in`.
 - The transactions endpoint returns HTTP 401 for unauthenticated requests.
 - Database queries for personal transactions are always scoped to the current session's user ID.

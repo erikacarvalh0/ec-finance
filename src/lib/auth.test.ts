@@ -8,6 +8,7 @@ vi.mock('@/lib/prisma', () => ({ prisma: {} }));
 
 afterEach(() => {
     vi.restoreAllMocks();
+    mocks.nextAuth.mockClear();
     vi.resetModules();
 });
 
@@ -29,6 +30,12 @@ it('replaces the Auth.js error logger without forwarding sensitive error details
         event: 'auth.failure',
         correlationId: expect.stringMatching(/^[0-9a-f-]{36}$/),
     });
+});
+
+it('ends a session after 7 days without use, renewed once a day', async () => {
+    await import('./auth');
+    const config = mocks.nextAuth.mock.calls[0][0] as { session: unknown };
+    expect(config.session).toEqual({ strategy: 'database', maxAge: 604800, updateAge: 86400 });
 });
 
 it('returns only the user and the expiry as the session', async () => {

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import { afterAll, describe, expect, it } from 'vitest';
-import { deleteAccount } from './account';
+import { deleteAccount, endAllSessions } from './account';
 
 const prisma = new PrismaClient();
 
@@ -88,5 +88,23 @@ describe('deleteAccount', () => {
         expect(await owned(other)).toEqual(before);
 
         await prisma.user.delete({ where: { id: other } });
+    });
+});
+
+describe('endAllSessions', () => {
+    it("ends all of the user's sessions and nobody else's", async () => {
+        const userId = await userWithData();
+        const other = await userWithData();
+        await prisma.session.create({
+            data: { userId, sessionToken: randomUUID(), expires: new Date(Date.now() + 3600000) },
+        });
+
+        await endAllSessions(prisma, userId);
+
+        expect(await prisma.session.count({ where: { userId } })).toBe(0);
+        expect(await prisma.session.count({ where: { userId: other } })).toBe(1);
+        expect(await prisma.expense.count({ where: { userId } })).toBe(1);
+
+        await prisma.user.deleteMany({ where: { id: { in: [userId, other] } } });
     });
 });
