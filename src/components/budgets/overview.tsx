@@ -19,16 +19,20 @@ import { CategoryBadge } from '@/components/category-badge';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
 import { RowActions } from '@/components/row-actions';
+import { StatusBadge, type StatusBadgeTone } from '@/components/status-badge';
 
 const money = (n: bigint | string) => formatCurrency(BigInt(n));
 const pct = (s: bigint, l: bigint) => Number((s * BigInt(10000)) / l) / 100;
 const percent = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%';
 
-function situation(spent: bigint, limit: bigint | null) {
-    if (limit === null) return 'Sem orçamento';
-    if (spent > limit) return 'Limite excedido';
-    if (spent === limit) return 'Limite atingido';
-    return spent * BigInt(100) >= limit * BigInt(80) ? 'Atenção' : 'Dentro do limite';
+/** The "Situação" tag: gray without a limit, then green, yellow from 80% on and pink once exceeded. */
+function situation(spent: bigint, limit: bigint | null): { label: string; tone?: StatusBadgeTone } {
+    if (limit === null) return { label: 'Sem orçamento' };
+    if (spent > limit) return { label: 'Excedido', tone: 'exceeded' };
+    if (spent === limit) return { label: 'Limite atingido', tone: 'pending' };
+    return spent * BigInt(100) >= limit * BigInt(80)
+        ? { label: 'Atenção', tone: 'pending' }
+        : { label: 'Dentro do limite', tone: 'paid' };
 }
 
 export function BudgetOverview({ period, rows: serverRows }: { period: string; rows: BudgetRow[] }) {
@@ -136,7 +140,8 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                             {paging.visible.map((r) => {
                                 const s = BigInt(r.spent),
                                     l = r.limit === null ? null : BigInt(r.limit),
-                                    p = l === null ? null : pct(s, l);
+                                    p = l === null ? null : pct(s, l),
+                                    status = situation(s, l);
                                 return (
                                     <tr key={r.id}>
                                         <td>
@@ -158,7 +163,9 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                                                 </span>
                                             )}
                                         </td>
-                                        <td>{situation(s, l)}</td>
+                                        <td>
+                                            <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+                                        </td>
                                         <td data-align="end">
                                             <RowActions
                                                 label={'Ações de ' + r.name}

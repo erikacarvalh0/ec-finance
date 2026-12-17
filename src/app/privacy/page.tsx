@@ -29,7 +29,7 @@ export default async function PrivacyPage() {
                 </li>
                 <li>
                     <strong>Da fatura importada:</strong> só as compras que você confirma. O arquivo é lido para montar
-                    a prévia e não fica guardado.
+                    a prévia e não fica guardado, nem a senha do PDF, quando ele tem uma.
                 </li>
                 <li>
                     <strong>Dados técnicos:</strong> as sessões abertas, a contagem de acessos e registros de erros.

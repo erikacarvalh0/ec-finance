@@ -14,10 +14,12 @@ export function NewCardExpense({
     cards,
     categories,
     cardId,
+    month,
 }: {
     cards: ImportCard[];
     categories: Array<{ id: string; name: string }>;
     cardId?: string;
+    month: string;
 }) {
     const [open, setOpen] = useState(false);
     const [success, setSuccess] = useState('');
@@ -38,6 +40,7 @@ export function NewCardExpense({
                     categories={categories}
                     importing
                     cardId={cardId}
+                    month={month}
                     onClose={() => setOpen(false)}
                     onSaved={(message) => {
                         setOpen(false);

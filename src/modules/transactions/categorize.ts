@@ -99,7 +99,7 @@ const plain = (text: string) =>
 /** The store behind a line: without its installment number, and a refund under the purchase's own name. */
 const storeOf = (description: string) =>
     plain(description)
-        .replace(/\bparcela \d+ \d+$/, '')
+        .replace(/\bparcela \d+( \d+)?$/, '')
         .replace(/^(estorno|reembolso|desconto) d[eo] /, '')
         .trim();
 

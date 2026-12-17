@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ProjectionAssumptions } from '@/modules/investments/projection-assumptions';
 import { ProjectionEditor, type ProjectionItem } from './Editor';
@@ -47,7 +47,7 @@ describe('ProjectionEditor', () => {
         renderEditor();
         expect(screen.getByRole('dialog', { name: 'Editar premissas' })).toBeTruthy();
         expect(balance().value).toMatch(/^(R\$ )?1\.000,00$/);
-        expect((screen.getByLabelText('Taxa esperada (%)') as HTMLInputElement).value).toBe('10');
+        expect((screen.getByLabelText('Taxa esperada (%)') as HTMLInputElement).value).toBe('10%');
         expect((screen.getByLabelText(/^Valor/) as HTMLInputElement).value).toMatch(/^(R\$ )?250,50$/);
     });
 
@@ -83,19 +83,45 @@ describe('ProjectionEditor', () => {
         const rate = screen.getByLabelText('Taxa esperada (%)') as HTMLInputElement;
         await user.clear(rate);
         await user.type(rate, 'a1b2.5%');
-        expect(rate.value).toBe('12,5');
+        expect(rate.value).toBe('12,5%');
+        await user.keyboard('{Backspace}');
+        expect(rate.value).toBe('12,%');
+        await user.keyboard('{Backspace}{Backspace}{Backspace}');
+        expect(rate.value).toBe('');
+        await user.keyboard('-7');
+        expect(rate.value).toBe('-7%');
     });
 
-    it('rejects an invalid balance before calling the API', () => {
+    it('explains an invalid value in its own field and holds the save', async () => {
         const fetchMock = vi.fn();
         vi.stubGlobal('fetch', fetchMock);
+        const user = userEvent.setup();
         renderEditor();
-        fireEvent.change(balance(), { target: { value: 'abc' } });
+        const rate = screen.getByLabelText('Taxa esperada (%)');
+        await user.clear(rate);
+        await user.tab();
+        expect(rate.closest('.input-container')?.textContent).toMatch(/Campo obrigat/);
+        await user.type(rate, '-100');
+        expect(rate.closest('.input-container')?.textContent).toContain('maior que -100');
+        const save = screen.getByRole('button', { name: 'Salvar premissas' }) as HTMLButtonElement;
+        await waitFor(() => expect(save.disabled).toBe(true));
         submit();
-        expect(screen.getByRole('status').textContent).toBe(
-            'Saldo: informe um valor em reais, com até duas casas decimais.',
-        );
         expect(fetchMock).not.toHaveBeenCalled();
+        await user.clear(rate);
+        await user.type(rate, '5');
+        await waitFor(() => expect(save.disabled).toBe(false));
+    });
+
+    it('explains dates that do not follow the reference in their own fields', async () => {
+        const user = userEvent.setup();
+        renderEditor();
+        await user.type(screen.getByLabelText('Vencimento'), '01/11/2026');
+        expect(screen.getByText('O vencimento não pode ser anterior à data de referência.')).toBeTruthy();
+        const flow = screen.getByRole('group', { name: 'Movimentação 1' });
+        const date = within(flow).getByLabelText('Data');
+        await user.clear(date);
+        await user.type(date, '30/11/2026');
+        expect(within(flow).getByText('Informe uma data depois da referência.')).toBeTruthy();
     });
 
     it('names the fields in the validation issues returned by the API', async () => {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { GoalDialogButton } from './goal-dialogs';
 import { GoalContributionProjection } from './goal-contribution-projection';
@@ -9,6 +9,7 @@ import { GoalsTable } from './live-lists';
 import { LiveListProvider, LiveRows } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { chooseOption } from '@/test/select';
+import { render } from '@/test/render';
 
 const { createGoalAction, addGoalMovementAction, setGoalInvestmentsAction, createInvestmentAction } = vi.hoisted(
     () => ({

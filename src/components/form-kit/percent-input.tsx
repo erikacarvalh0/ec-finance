@@ -14,13 +14,26 @@ export function maskPercentInput(value: string, allowNegative = false) {
     return (negative ? '-' : '') + whole + (rest.length ? ',' + decimals : '');
 }
 
-/** A percentage field with the ECDS Input look that accepts only numbers ("12,5"). */
+/** The field text for a masked number: "12,5%". Nothing is added while there is no digit. */
+const withPercent = (masked: string) => (/\d/.test(masked) ? `${masked}%` : masked);
+
+/** The number in a submitted field ("12,5%" → 12.5); undefined when it is empty. */
+export function parsePercentInput(text: string) {
+    const masked = maskPercentInput(text, true);
+    return masked ? Number(masked.replace(',', '.')) : undefined;
+}
+
+/**
+ * A percentage field with the ECDS Input look. It accepts only numbers and shows
+ * the sign after them ("12,5%"), so read the value with `parsePercentInput`.
+ */
 export function PercentInput({
     name,
     label,
     defaultValue,
     allowNegative = false,
     isRequired = false,
+    validate,
     customClass,
 }: {
     name: string;
@@ -28,10 +41,17 @@ export function PercentInput({
     defaultValue?: number | string | null;
     allowNegative?: boolean;
     isRequired?: boolean;
+    /** Checks the number typed; an empty field is left to `isRequired`. */
+    validate?: (value: number) => string | undefined;
     customClass?: string;
 }) {
     // Marks where the ECDS Input renders (its .input-container is the next sibling).
     const root = useRef<HTMLSpanElement>(null);
+    const initial =
+        defaultValue === undefined || defaultValue === null || defaultValue === ''
+            ? ''
+            : withPercent(String(defaultValue).replace('.', ','));
+    const shown = useRef(initial);
     useEffect(() => {
         root.current?.nextElementSibling?.querySelector('input')?.setAttribute('inputmode', 'decimal');
     }, []);
@@ -42,16 +62,24 @@ export function PercentInput({
             <Input
                 name={name}
                 label={label}
-                defaultValue={
-                    defaultValue === undefined || defaultValue === null || defaultValue === ''
-                        ? ''
-                        : String(defaultValue).replace('.', ',')
-                }
+                defaultValue={initial}
                 isRequired={isRequired}
                 customClass={customClass}
-                handleOnChange={(event: ChangeEvent<HTMLInputElement>, setValue: (value: string) => void) =>
-                    setValue(maskPercentInput(event.target.value, allowNegative))
-                }
+                // Always set: without it, the ECDS Input marks one-digit numbers as an error.
+                validate={(text: string) => {
+                    const masked = maskPercentInput(text, allowNegative);
+                    if (!masked) return undefined;
+                    if (!/\d/.test(masked)) return 'Informe um número.';
+                    return validate?.(Number(masked.replace(',', '.')));
+                }}
+                handleOnChange={(event: ChangeEvent<HTMLInputElement>, setValue: (value: string) => void) => {
+                    let text = event.target.value;
+                    // Backspace after the sign takes the last digit; the sign alone would only come back.
+                    const { inputType } = event.nativeEvent as InputEvent;
+                    if (inputType === 'deleteContentBackward' && `${text}%` === shown.current) text = text.slice(0, -1);
+                    shown.current = withPercent(maskPercentInput(text, allowNegative));
+                    setValue(shown.current);
+                }}
             />
         </>
     );

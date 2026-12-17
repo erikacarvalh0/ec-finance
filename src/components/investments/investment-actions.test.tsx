@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { chooseOption } from '@/test/select';
 import { LiveListProvider } from '@/components/live-list';
@@ -11,6 +11,7 @@ import {
     NewInvestmentButton,
     SnapshotRowActions,
 } from './investment-actions';
+import { render } from '@/test/render';
 
 const actions = vi.hoisted(() => ({
     createInvestmentAction: vi.fn(),
@@ -83,6 +84,46 @@ describe('investment actions', () => {
         expect(search).toBe('type=Renda+Fixa');
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
         expect(screen.getByText('Investimento cadastrado.')).toBeTruthy();
+    });
+
+    it('picks an institution already used or asks for the name of a new one', async () => {
+        const user = userEvent.setup();
+        actions.createInvestmentAction.mockClear();
+        actions.createInvestmentAction.mockResolvedValue({ ok: true, data: [] });
+        inProvider(<NewInvestmentButton institutions={['Banco X']} />);
+
+        for (const [option, name] of [
+            ['Banco X', 'Banco X'],
+            ['Outra instituição', 'Banco Novo'],
+        ]) {
+            await user.click(screen.getByRole('button', { name: 'Novo investimento' }));
+            const dialog = screen.getByRole('dialog', { name: 'Novo investimento' });
+            await user.type(within(dialog).getByLabelText('Descrição'), 'CDB');
+            await user.type(within(dialog).getByLabelText('Valor aplicado'), '150000');
+            await chooseOption(user, within(dialog).getByRole('combobox', { name: 'Tipo' }), 'Renda Fixa');
+            expect(within(dialog).queryByLabelText('Nome da instituição')).toBeNull();
+            await chooseOption(user, within(dialog).getByRole('combobox', { name: 'Instituição' }), option);
+            if (option !== name) await user.type(within(dialog).getByLabelText('Nome da instituição'), name);
+            await user.click(within(dialog).getByRole('button', { name: 'Cadastrar investimento' }));
+            await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+            expect(actions.createInvestmentAction.mock.lastCall?.[0]).toMatchObject({ institution: name });
+            expect(actions.createInvestmentAction.mock.lastCall?.[0]).not.toHaveProperty('pickedInstitution');
+        }
+    });
+
+    it('keeps the form usable when an optional field is cleared', async () => {
+        const user = userEvent.setup();
+        inProvider(<InvestmentRowActions investment={cdb} />);
+        await user.click(screen.getByRole('button', { name: 'Ações de CDB Banco X' }));
+        await user.click(screen.getByRole('button', { name: 'Editar' }));
+        const dialog = screen.getByRole('dialog', { name: 'Editar investimento' });
+        for (const label of ['Instituição', 'Ativo / produto', 'Taxa / rentabilidade']) {
+            const field = within(dialog).getByLabelText(label);
+            await user.clear(field);
+            expect(field.classList.contains('error')).toBe(false);
+        }
+        const save = within(dialog).getByRole('button', { name: 'Salvar alterações' }) as HTMLButtonElement;
+        expect(save.disabled).toBe(false);
     });
 
     it('updates the balance and registers a movement from the detail page buttons', async () => {

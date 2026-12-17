@@ -1,6 +1,6 @@
 import styles from './index.module.css';
 
-export type StatusBadgeTone = 'paid' | 'pending' | 'imported';
+export type StatusBadgeTone = 'paid' | 'pending' | 'imported' | 'exceeded';
 
 const TONES: Record<string, StatusBadgeTone> = {
     Pago: 'paid',

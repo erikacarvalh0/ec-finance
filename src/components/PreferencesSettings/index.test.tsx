@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { PreferencesSettings } from './index';
+import { render } from '@/test/render';
 
 const initial = { currency: 'BRL', theme: 'LIGHT', billReminders: true, monthlySummary: true } as const;
 afterEach(() => {

@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ManagedCategory } from '@/modules/categories/management';
 import { chooseOption } from '@/test/select';
 import { CategorySettings } from '.';
+import { render } from '@/test/render';
 
 const noUse = { expenses: 0, incomes: 0, budgets: 0 };
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InvoiceFileError } from './invoice-rows';
-import { parseNubankInvoicePdf, type PdfTextItem } from './nubank-pdf';
+import { parseNubankInvoicePdf } from './nubank-pdf';
+import type { PdfTextItem } from './pdf-lines';
 
 // Invented invoice laid out like the Nubank PDF: cycle 27 OCT–26 NOV, due 03 DEC,
 // so the card closes on day 27 (the first day of the next cycle) and the app files it under 2026-11.

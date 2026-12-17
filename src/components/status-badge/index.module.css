@@ -24,3 +24,8 @@
     background: var(--finance-color-e0f0ff);
     color: var(--finance-color-245a9b);
 }
+/* A light tint of the palette's pink, with its dark shade for the text. */
+.exceeded {
+    background: color-mix(in srgb, var(--pink, #ff6584) 18%, #fff);
+    color: var(--finance-color-danger-action);
+}

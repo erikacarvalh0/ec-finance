@@ -16,12 +16,14 @@ import styles from './index.module.css';
  *
  * - `importing`: start with "Importar fatura" on (the cards page).
  * - `cardId`: the card picked in the import, and in the form when it starts on Crédito.
+ * - `month`: the month of the page's filter, the invoice picked in the import.
  */
 export function NewExpenseDialog({
     cards,
     categories,
     importing: startImporting = false,
     cardId,
+    month,
     onClose,
     onSaved,
 }: {
@@ -29,6 +31,7 @@ export function NewExpenseDialog({
     categories: Array<{ id: string; name: string }>;
     importing?: boolean;
     cardId?: string;
+    month: string;
     onClose: () => void;
     /** Called with the confirmation to show once the dialog is closed. */
     onSaved: (message: string) => void;
@@ -54,7 +57,7 @@ export function NewExpenseDialog({
         >
             <p className={styles.intro}>
                 {importing
-                    ? 'Importe as compras de uma fatura do Nubank (PDF ou CSV) para um cartão.'
+                    ? 'Importe as compras de uma fatura, de qualquer banco (PDF, Excel, CSV ou OFX), para um cartão.'
                     : 'Registre uma nova despesa no seu controle financeiro.'}
             </p>
             <div className={styles.mode}>
@@ -64,6 +67,7 @@ export function NewExpenseDialog({
                 <ExpenseInvoiceImport
                     cards={cards}
                     cardId={cardId}
+                    month={month}
                     onBusy={setBusy}
                     onImported={(message) => {
                         onSaved(message);

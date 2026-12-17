@@ -61,9 +61,45 @@ test('invoices and budgets show the category as a tag in its color', async ({ co
         expect(await tinted('Viagem')).toMatch(/^rgb/);
         expect(await tinted('Sem categoria')).toBe('');
 
+        // One category per situation, each with R$ 10,00 spent.
+        for (const [name, limitInCents] of [
+            ['Excedida', 999],
+            ['Atingida', 1000],
+            ['Perto', 1200],
+            ['Folgada', 5000],
+        ] as const) {
+            const { id } = await db.category.create({ data: { userId, name, type: 'EXPENSE' } });
+            await db.categoryBudget.create({
+                data: { userId, categoryId: id, period: '2026-12', limitInCents: BigInt(limitInCents) },
+            });
+            await db.expense.create({
+                data: {
+                    userId,
+                    categoryId: id,
+                    description: name,
+                    amountInCents: BigInt(1000),
+                    paymentMethod: 'PIX',
+                    type: 'VARIABLE',
+                    date: new Date('2026-12-10T00:00:00.000Z'),
+                },
+            });
+        }
         await page.goto('/budgets?period=2026-12');
         await expect(page.getByRole('cell', { name: 'Viagem', exact: true })).toBeVisible();
         expect(await tinted('Viagem')).toMatch(/^rgb/);
+        const situation = async (category: string, text: string) => {
+            const tag = page.getByRole('row').filter({ hasText: category }).getByText(text, { exact: true });
+            await expect(tag).toBeVisible();
+            return tag.evaluate((element) => getComputedStyle(element).backgroundColor);
+        };
+        const [gray, pink, yellow, green] = [
+            await situation('Viagem', 'Sem orçamento'),
+            await situation('Excedida', 'Excedido'),
+            await situation('Perto', 'Atenção'),
+            await situation('Folgada', 'Dentro do limite'),
+        ];
+        expect(new Set([gray, pink, yellow, green]).size).toBe(4);
+        expect(await situation('Atingida', 'Limite atingido')).toBe(yellow);
     } finally {
         await db.user.deleteMany({ where: { id: userId } });
         await db.$disconnect();

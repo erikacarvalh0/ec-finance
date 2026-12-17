@@ -54,11 +54,31 @@ test('projects an investment from assumptions saved against an earlier balance',
     const dialog = page.getByRole('dialog', { name: 'Editar premissas' });
     // Defaults come from the latest recorded balance.
     await expect(dialog.getByLabel(/^Saldo na referência/)).toHaveValue(/^(R\$ )?1\.000,00$/);
-    await dialog.getByLabel('Taxa esperada (%)').fill('12');
+    // The fields below keep the same distance from "Investimento" as the rows of the form have.
+    const gap = () =>
+        dialog.locator('form').evaluate((form) => {
+            const picker = form.closest('dialog')!.querySelector('.input-container')!;
+            return Math.round(form.getBoundingClientRect().top - picker.getBoundingClientRect().bottom);
+        });
+    await expect.poll(gap).toBe(24);
+    // The rate is required: the field says so, and there is nothing to save yet.
+    const rate = dialog.getByLabel('Taxa esperada (%)');
+    await rate.focus();
+    await rate.blur();
+    await expect(dialog.getByRole('button', { name: 'Salvar premissas' })).toBeDisabled();
+    await rate.fill('-100');
+    await expect(dialog.getByText('Informe um valor maior que -100 e até 10.000.')).toBeVisible();
+    await rate.fill('');
+    await rate.pressSequentially('125');
+    await expect(rate).toHaveValue('125%');
+    await rate.press('Backspace');
+    await expect(rate).toHaveValue('12%');
+    await dialog.getByRole('button', { name: 'Adicionar movimentação' }).click();
+    await dialog.getByRole('button', { name: 'Remover movimentação 1' }).click();
     await dialog.getByRole('button', { name: 'Salvar premissas' }).click();
     // Saving closes the dialog and redraws the projection with the new rate (IV-05).
     await expect(dialog).toBeHidden();
-    await expect(panel.getByText('Premissas salvas. A projeção foi atualizada.')).toBeVisible();
+    await expect(page.getByText('Premissas salvas. A projeção foi atualizada.')).toBeVisible();
     await expect(panel.getByText('Projeção de 1 de 1 investimentos.', { exact: false })).toBeVisible();
     await expect(panel.getByRole('heading', { name: 'Patrimônio projetado' })).toBeVisible();
     const projected = panel.getByRole('region', { name: 'Indicadores da projeção' });
@@ -90,4 +110,29 @@ test('investment dialogs opened from the table keep the form layout', async ({ p
     const dialog = page.getByRole('dialog', { name: 'Registrar movimentação' });
     // Rendered inside the end-aligned "Ações" cell, it must not inherit its alignment.
     await expect(dialog.locator('.dialog__body')).toHaveCSS('text-align', 'start');
+});
+
+test('an investment registered on the page can be projected without reloading', async ({ page, seed }) => {
+    await seed.prisma.investment.delete({ where: { id: seed.investmentId } });
+    await page.goto('/investments');
+    const edit = page.getByRole('button', { name: 'Editar premissas' });
+    await expect(edit).toBeDisabled();
+
+    await page.getByRole('button', { name: 'Novo investimento' }).click();
+    const form = page.getByRole('dialog', { name: 'Novo investimento' });
+    await form.getByRole('textbox', { name: 'Descrição' }).fill('Caixinha');
+    await form.getByRole('textbox', { name: 'Valor aplicado' }).pressSequentially('1000000');
+    await form.getByRole('combobox', { name: 'Tipo' }).click();
+    await page.getByRole('option', { name: 'Renda Fixa' }).click();
+    await form.getByRole('button', { name: 'Cadastrar investimento' }).click();
+    await expect(form).toBeHidden();
+
+    await edit.click();
+    const dialog = page.getByRole('dialog', { name: 'Editar premissas' });
+    await expect(dialog.getByRole('combobox', { name: 'Investimento' })).toHaveValue('Caixinha');
+    await expect(dialog.getByLabel(/^Saldo na referência/)).toHaveValue(/^(R\$ )?10\.000,00$/);
+    await dialog.getByLabel('Taxa esperada (%)').fill('12');
+    await dialog.getByRole('button', { name: 'Salvar premissas' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText('Projeção de 1 de 1 investimentos.', { exact: false })).toBeVisible();
 });

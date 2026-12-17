@@ -3,26 +3,17 @@ import {
     InvoiceFileError,
     isInvoicePayment,
     parseAmount,
+    suggestClosingDay,
+    type InvoiceStatement,
     type ParsedInvoice,
 } from './invoice-rows';
+import { toLines, type PdfTextItem } from './pdf-lines';
 
-/** A piece of text on a PDF page; `y` grows upwards (PDF user space). */
-export type PdfTextItem = { page: number; x: number; y: number; text: string };
-
-export type NubankStatement = {
+export type NubankStatement = InvoiceStatement & {
     /** Due date printed on the invoice (YYYY-MM-DD). */
     dueDate: string;
     /** Billing cycle printed on the invoice, e.g. { from: '2026-10-27', to: '2026-11-26' }. */
     cycle: { from: string; to: string } | null;
-    /** "Total a pagar" printed on the invoice, in cents. */
-    totalInCents: string | null;
-    /**
-     * Charges minus credits found in the transactions, without payments of the
-     * previous invoice; equals the total when every line was read.
-     */
-    readTotalInCents: string;
-    /** A closing day that fits these purchases in the invoice when the card's own does not; null if it does. */
-    suggestedClosingDay: number | null;
 };
 export type ParsedNubankPdf = ParsedInvoice & { statement: NubankStatement };
 
@@ -32,22 +23,20 @@ const DAY_MONTH = new RegExp(`^(\\d{2}) (${MONTH})$`);
 const AMOUNT = /^[−-]?R\$ ?[\d.]+,\d{2}$/;
 const PAYMENT_LINE = new RegExp(`^Pagamento em (\\d{2}) (${MONTH})$`);
 const CARD_DIGITS = /^•+ ?\d{4}$/;
-// Items whose baselines differ by up to this much are on the same line: the
-// date column sits about one point above the rest of its row.
-const SAME_LINE = 3;
 
+export const dayAfter = (date: string) => new Date(Date.parse(date + 'T12:00:00Z') + 86_400_000).getUTCDate();
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** Groups positioned text into lines, top to bottom, cells left to right. */
-function toLines(items: PdfTextItem[]) {
-    const lines: { page: number; y: number; cells: PdfTextItem[] }[] = [];
-    const sorted = items.filter((item) => item.text.trim()).sort((a, b) => a.page - b.page || b.y - a.y || a.x - b.x);
-    for (const item of sorted) {
-        const line = lines.find((l) => l.page === item.page && Math.abs(l.y - item.y) <= SAME_LINE);
-        if (line) line.cells.push(item);
-        else lines.push({ page: item.page, y: item.y, cells: [item] });
-    }
-    return lines.map((line) => line.cells.sort((a, b) => a.x - b.x).map((cell) => cell.text.normalize('NFC').trim()));
+const toCells = (items: PdfTextItem[]) =>
+    toLines(items).map((line) => line.items.map((item) => item.text.normalize('NFC').trim()));
+
+const dueDateOf = (lines: string[][]) =>
+    lines.map((cells) => new RegExp(`FATURA (\\d{2}) (${MONTH}) (\\d{4})`).exec(cells.join(' '))).find(Boolean);
+
+/** Whether this is Nubank's own layout; its invoices keep their own reader, and with it the ids already imported. */
+export function isNubankInvoice(items: PdfTextItem[]) {
+    const lines = toCells(items);
+    return Boolean(dueDateOf(lines)) && lines.some((cells) => cells[0] === 'TRANSAÇÕES');
 }
 
 /**
@@ -62,9 +51,9 @@ export function parseNubankInvoicePdf(
     items: PdfTextItem[],
     target: { period: string; closingDay: number },
 ): ParsedNubankPdf {
-    const lines = toLines(items);
+    const lines = toCells(items);
     const text = lines.map((cells) => cells.join(' '));
-    const due = text.map((line) => new RegExp(`FATURA (\\d{2}) (${MONTH}) (\\d{4})`).exec(line)).find(Boolean);
+    const due = dueDateOf(lines);
     if (!due || !lines.some((cells) => cells[0] === 'TRANSAÇÕES'))
         throw new InvoiceFileError('Este PDF não parece uma fatura do cartão Nubank.');
     const dueYear = Number(due[3]);
@@ -128,30 +117,8 @@ export function parseNubankInvoicePdf(
             cycle,
             totalInCents: totalLine ? String(parseAmount(totalLine.at(-1)!)) : null,
             readTotalInCents: readTotal.toString(),
-            suggestedClosingDay: cycle && suggestClosingDay(charges, target, cycle),
+            suggestedClosingDay:
+                cycle && suggestClosingDay(charges, target, [Number(cycle.from.slice(8)), dayAfter(cycle.to)]),
         },
     };
-}
-
-/**
- * Nubank moves the closing date a day or two from month to month, so a card day
- * that differs from the printed cycle is not wrong by itself: what matters is
- * whether the purchases fall in the invoice. Another day is suggested (the one
- * this cycle or the next starts on) only when it fixes most of those that do not.
- */
-function suggestClosingDay(
-    charges: Parameters<ReturnType<typeof createRowCollector>['add']>[],
-    target: { period: string; closingDay: number },
-    cycle: { from: string; to: string },
-) {
-    const outsideWith = (closingDay: number) => {
-        const collector = createRowCollector({ period: target.period, closingDay });
-        charges.forEach((charge) => collector.add(...charge));
-        return collector.result().rows.filter((row) => row.outsidePeriod).length;
-    };
-    const nextStart = new Date(Date.parse(cycle.to + 'T12:00:00Z') + 86_400_000).getUTCDate();
-    const [best] = [Number(cycle.from.slice(8)), nextStart]
-        .map((day) => ({ day, outside: outsideWith(day) }))
-        .sort((a, b) => a.outside - b.outside);
-    return best.outside * 2 < outsideWith(target.closingDay) ? best.day : null;
 }

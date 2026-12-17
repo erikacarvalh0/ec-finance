@@ -34,6 +34,7 @@ const income = {
     endsOn: null,
     archivedAt: null,
     createdAt: new Date('2026-11-30T12:00:00Z'),
+    occurrences: [{ dueMonth: new Date('2026-11-01T00:00:00Z'), status: 'PENDING' }],
 };
 
 describe('createIncomeAction', () => {
@@ -55,6 +56,8 @@ describe('createIncomeAction', () => {
                     description: 'Projeto',
                     type: 'Eventual',
                     category: 'Freelance',
+                    month: '2026-11',
+                    status: 'PENDING',
                 },
             ],
         });

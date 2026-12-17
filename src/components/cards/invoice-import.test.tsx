@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { InvoiceImport } from './invoice-import';
+import { render } from '@/test/render';
+import { withFileReader } from '@/test/import-file';
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ refresh: vi.fn() }),
@@ -47,8 +49,8 @@ async function openAndUpload(text = csv) {
     const user = userEvent.setup();
     render(<InvoiceImport cardId="card-a" period="2026-12" closingDay={3} />);
     await user.click(screen.getByRole('button', { name: 'Importar fatura' }));
-    const dialog = screen.getByRole('dialog', { name: 'Importar fatura do Nubank' });
-    await user.upload(within(dialog).getByLabelText('Arquivo da fatura (PDF ou CSV)'), file(text));
+    const dialog = screen.getByRole('dialog', { name: 'Importar fatura' });
+    await user.upload(within(dialog).getByLabelText('Arquivo da fatura (PDF, XLSX, CSV ou OFX)'), file(text));
     return { user, dialog };
 }
 
@@ -73,7 +75,7 @@ describe('InvoiceImport', () => {
             )
             .mockResolvedValueOnce(ok({ importedCount: 1, duplicateCount: 0, fixedCount: 1 }))
             .mockResolvedValueOnce(ok({ payment: {} }));
-        vi.stubGlobal('fetch', fetchMock);
+        vi.stubGlobal('fetch', withFileReader(fetchMock));
         const { user, dialog } = await openAndUpload();
 
         expect(await within(dialog).findByText('1 novo(s) · 1 já importado(s) · 0 ignorado(s)')).toBeTruthy();
@@ -103,7 +105,7 @@ describe('InvoiceImport', () => {
 
         await user.click(within(dialog).getByRole('button', { name: 'Importar 1 lançamento' }));
         expect(
-            await within(dialog).findByText(
+            await screen.findByText(
                 '1 lançamento importado. 1 veio marcado como fixo. Fatura de novembro de 2026 marcada como paga.',
             ),
         ).toBeTruthy();
@@ -161,9 +163,9 @@ describe('InvoiceImport', () => {
         const user = userEvent.setup();
         render(<InvoiceImport cardId="card-a" period="2026-12" closingDay={3} />);
         await user.click(screen.getByRole('button', { name: 'Importar fatura' }));
-        const dialog = screen.getByRole('dialog', { name: 'Importar fatura do Nubank' });
+        const dialog = screen.getByRole('dialog', { name: 'Importar fatura' });
         await user.upload(
-            within(dialog).getByLabelText('Arquivo da fatura (PDF ou CSV)'),
+            within(dialog).getByLabelText('Arquivo da fatura (PDF, XLSX, CSV ou OFX)'),
             new File(['%PDF-1.4'], 'Nubank_2026-12-03.pdf', { type: 'application/pdf' }),
         );
 
@@ -181,7 +183,7 @@ describe('InvoiceImport', () => {
         expect(within(dialog).getByRole('row', { name: /Estorno de loja/ }).textContent).toMatch(/-R\$\s?5,00/);
 
         await user.click(within(dialog).getByRole('button', { name: 'Importar 2 lançamentos' }));
-        expect(await within(dialog).findByText('2 lançamentos importados.')).toBeTruthy();
+        expect(await screen.findByText('2 lançamentos importados.')).toBeTruthy();
         expect(
             JSON.parse(fetchMock.mock.calls[2][1].body).transactions.map(
                 (t: { amountInCents: string }) => t.amountInCents,
@@ -195,23 +197,23 @@ describe('InvoiceImport', () => {
             vi.fn().mockResolvedValue({
                 ok: false,
                 status: 422,
-                json: async () => ({ error: 'Este PDF não parece uma fatura do cartão Nubank.' }),
+                json: async () => ({ error: 'Não encontrei os lançamentos neste PDF.' }),
             }),
         );
         const user = userEvent.setup();
         render(<InvoiceImport cardId="card-a" period="2026-12" closingDay={3} />);
         await user.click(screen.getByRole('button', { name: 'Importar fatura' }));
-        const dialog = screen.getByRole('dialog', { name: 'Importar fatura do Nubank' });
+        const dialog = screen.getByRole('dialog', { name: 'Importar fatura' });
         await user.upload(
-            within(dialog).getByLabelText('Arquivo da fatura (PDF ou CSV)'),
+            within(dialog).getByLabelText('Arquivo da fatura (PDF, XLSX, CSV ou OFX)'),
             new File(['%PDF'], 'extrato.pdf', { type: 'application/pdf' }),
         );
-        expect(await within(dialog).findByText('Este PDF não parece uma fatura do cartão Nubank.')).toBeTruthy();
+        expect(await within(dialog).findByText('Não encontrei os lançamentos neste PDF.')).toBeTruthy();
     });
 
-    it('explains a file it cannot read, without calling the API', async () => {
+    it('explains a file it cannot read, and stops there', async () => {
         const fetchMock = vi.fn();
-        vi.stubGlobal('fetch', fetchMock);
+        vi.stubGlobal('fetch', withFileReader(fetchMock));
         const { dialog } = await openAndUpload('nome,preco\nX,1');
         expect(await within(dialog).findByText(/Não reconheci as colunas/)).toBeTruthy();
         expect(fetchMock).not.toHaveBeenCalled();
@@ -221,7 +223,13 @@ describe('InvoiceImport', () => {
         const id = idOf('Padaria', '2026-11-05', '1890');
         vi.stubGlobal(
             'fetch',
-            vi.fn().mockResolvedValue(ok({ toImport: [], duplicates: [{ providerTransactionId: id }], conflicts: [] })),
+            withFileReader(
+                vi
+                    .fn()
+                    .mockResolvedValue(
+                        ok({ toImport: [], duplicates: [{ providerTransactionId: id }], conflicts: [] }),
+                    ),
+            ),
         );
         const { dialog } = await openAndUpload('date,title,amount\n2026-11-05,Padaria,18.90');
         const button = (await within(dialog).findByRole('button', {
@@ -234,7 +242,13 @@ describe('InvoiceImport', () => {
         const id = idOf('Cinema', '2026-12-10', '4000');
         vi.stubGlobal(
             'fetch',
-            vi.fn().mockResolvedValue(ok({ toImport: [{ providerTransactionId: id }], duplicates: [], conflicts: [] })),
+            withFileReader(
+                vi
+                    .fn()
+                    .mockResolvedValue(
+                        ok({ toImport: [{ providerTransactionId: id }], duplicates: [], conflicts: [] }),
+                    ),
+            ),
         );
         const { dialog } = await openAndUpload('date,title,amount\n2026-12-10,Cinema,40.00');
         expect(
@@ -247,15 +261,15 @@ describe('InvoiceImport', () => {
             .fn()
             .mockResolvedValueOnce(ok(match('SETTLES')))
             .mockResolvedValueOnce(ok({ payment: {} }));
-        vi.stubGlobal('fetch', fetchMock);
+        vi.stubGlobal('fetch', withFileReader(fetchMock));
         const { user, dialog } = await openAndUpload(onlyPayment);
         await user.click(await within(dialog).findByRole('button', { name: 'Registrar pagamento' }));
-        expect(await within(dialog).findByText('Fatura de novembro de 2026 marcada como paga.')).toBeTruthy();
+        expect(await screen.findByText('Fatura de novembro de 2026 marcada como paga.')).toBeTruthy();
         expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
     it('leaves a partial payment for the user to choose', async () => {
-        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(match('PARTIAL', '80000'))));
+        vi.stubGlobal('fetch', withFileReader(vi.fn().mockResolvedValue(ok(match('PARTIAL', '80000')))));
         const { user, dialog } = await openAndUpload(onlyPayment);
         const pay = (await within(dialog).findByRole('checkbox', { name: /faltam R\$\s300,00/ })) as HTMLInputElement;
         expect(pay.checked).toBe(false);
@@ -268,7 +282,7 @@ describe('InvoiceImport', () => {
         ['EXCEEDS', /Podem faltar compras nessa fatura/],
         ['RECORDED', /já está registrado/],
     ])('only explains a payment it cannot record (%s)', async (status, text) => {
-        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(match(status, '30000'))));
+        vi.stubGlobal('fetch', withFileReader(vi.fn().mockResolvedValue(ok(match(status, '30000')))));
         const { dialog } = await openAndUpload(onlyPayment);
         expect(await within(dialog).findByText(text)).toBeTruthy();
         expect(within(dialog).queryByRole('checkbox')).toBeNull();
@@ -278,20 +292,22 @@ describe('InvoiceImport', () => {
         const id = idOf('Padaria', '2026-11-05', '1890');
         vi.stubGlobal(
             'fetch',
-            vi
-                .fn()
-                .mockResolvedValueOnce(ok(match('SETTLES')))
-                .mockResolvedValueOnce(ok({ toImport: [{ providerTransactionId: id }], duplicates: [], conflicts: [] }))
-                .mockResolvedValueOnce(ok({ importedCount: 1 }))
-                .mockResolvedValueOnce({ ok: false, json: async () => ({}) }),
+            withFileReader(
+                vi
+                    .fn()
+                    .mockResolvedValueOnce(ok(match('SETTLES')))
+                    .mockResolvedValueOnce(
+                        ok({ toImport: [{ providerTransactionId: id }], duplicates: [], conflicts: [] }),
+                    )
+                    .mockResolvedValueOnce(ok({ importedCount: 1 }))
+                    .mockResolvedValueOnce({ ok: false, json: async () => ({}) }),
+            ),
         );
         const { user, dialog } = await openAndUpload(
             'date,title,amount\n2026-11-05,Padaria,18.90\n2026-11-20,Pagamento recebido,-500.00',
         );
         await user.click(await within(dialog).findByRole('button', { name: 'Importar 1 lançamento' }));
-        expect(
-            await within(dialog).findByText(/1 lançamento importado\. Não foi possível registrar o pagamento/),
-        ).toBeTruthy();
+        expect(await screen.findByText(/1 lançamento importado\. Não foi possível registrar o pagamento/)).toBeTruthy();
     });
 
     it('keeps the payment of an invoice that is not here, for a notice on its month', async () => {
@@ -299,17 +315,51 @@ describe('InvoiceImport', () => {
             .fn()
             .mockResolvedValueOnce(ok(match('NO_INVOICE', '0')))
             .mockResolvedValueOnce({ ok: true });
-        vi.stubGlobal('fetch', fetchMock);
+        vi.stubGlobal('fetch', withFileReader(fetchMock));
         const { user, dialog } = await openAndUpload(onlyPayment);
         const keep = (await within(dialog).findByRole('checkbox', {
             name: /Avisar nas despesas desse mês/,
         })) as HTMLInputElement;
         expect(keep.checked).toBe(true);
         await user.click(within(dialog).getByRole('button', { name: 'Salvar aviso' }));
-        expect(
-            await within(dialog).findByText('O aviso aparece em Despesas e em Cartões, em novembro de 2026.'),
-        ).toBeTruthy();
+        expect(await screen.findByText('O aviso aparece em Despesas e em Cartões, em novembro de 2026.')).toBeTruthy();
         expect(fetchMock.mock.calls[1][0]).toBe('/api/cards/card-a/invoices/2026-12/imported-payments');
         expect(fetchMock.mock.calls[1][1].method).toBe('PUT');
+    });
+
+    it('asks for the password of a protected PDF, and sends it only to read the file', async () => {
+        const locked = (error: string) => ({
+            ok: false,
+            status: 422,
+            json: async () => ({ error, needsPassword: true }),
+        });
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValueOnce(locked('Este PDF tem senha.'))
+            .mockResolvedValueOnce(locked('A senha não abre este PDF.'))
+            .mockResolvedValueOnce(
+                ok({
+                    rows: [],
+                    skipped: [],
+                    payments: [],
+                    statement: { totalInCents: null, readTotalInCents: '0', suggestedClosingDay: null },
+                }),
+            );
+        vi.stubGlobal('fetch', fetchMock);
+        const { user, dialog } = await openAndUpload('%PDF-1.4');
+        expect(await within(dialog).findByText('Este PDF tem senha.')).toBeTruthy();
+        const field = within(dialog).getByLabelText('Senha do PDF');
+        expect(field.getAttribute('type')).toBe('password');
+        await user.type(field, '111{Enter}');
+        expect(await within(dialog).findByText('A senha não abre este PDF.')).toBeTruthy();
+        await user.type(within(dialog).getByLabelText('Senha do PDF'), '22');
+        await user.click(within(dialog).getByRole('button', { name: 'Abrir fatura' }));
+        expect(await within(dialog).findByText(/Não encontrei o total da fatura no arquivo/)).toBeTruthy();
+        expect(within(dialog).queryByLabelText('Senha do PDF')).toBeNull();
+        expect(fetchMock.mock.calls.map(([, init]) => (init.body as FormData).get('password'))).toEqual([
+            null,
+            '111',
+            '11122',
+        ]);
     });
 });

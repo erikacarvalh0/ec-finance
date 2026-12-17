@@ -55,18 +55,9 @@
     background: var(--finance-color-surface-muted);
     color: var(--grey3);
 }
-.badge[data-type='Renda Fixa'],
 .badge[data-status='Ativo'] {
     background: var(--finance-color-ddf6eb);
     color: var(--finance-color-08785c);
-}
-.badge[data-type='Tesouro Direto'] {
-    background: var(--finance-color-e0ecff);
-    color: var(--finance-color-315b9a);
-}
-.badge[data-type='Renda Variável'] {
-    background: var(--finance-color-ede4fc);
-    color: var(--finance-color-7040ab);
 }
 .badge[data-status='Vencendo'] {
     background: var(--finance-color-fff2cd);

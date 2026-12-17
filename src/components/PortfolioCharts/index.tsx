@@ -4,6 +4,7 @@ import { Select } from '@/components/ecds-v1/compat';
 import { Accordion } from '@erikacarvalho/react/Accordion';
 import { DataTable } from '@/components/data-table';
 import { useState } from 'react';
+import { distributionColor } from '@/modules/investments/types';
 import type { portfolioCharts } from '@/modules/investments/portfolio-charts';
 import fields from '@/components/InvestmentFilterFields/index.module.css';
 import styles from './index.module.css';
@@ -22,9 +23,6 @@ export function PortfolioCharts({ data }: { data: ReturnType<typeof portfolioCha
     const evaluatedMonths = rows.filter((r) => r.known > 0 && r.known > r.carried).length;
     const sufficient = evaluatedMonths >= 2;
     const dist = data[group];
-    const colors = ['primary-strong', '7040ab', '315b9a', '856000', 'danger-strong']
-        .map((color) => 'var(--finance-color-' + color + ')')
-        .concat('var(--grey3)');
     return (
         <section className={styles.grid} aria-label="Gráficos da carteira">
             <article className={styles.panel}>
@@ -146,14 +144,20 @@ export function PortfolioCharts({ data }: { data: ReturnType<typeof portfolioCha
                                 <tr>
                                     <th scope="col">Mês</th>
                                     <th scope="col">Patrimônio estimado</th>
-                                    <th scope="col">Investimentos com saldo</th>
-                                    <th scope="col">Saldos reaproveitados</th>
+                                    <th scope="col">
+                                        Investimentos <br />
+                                        com saldo
+                                    </th>
+                                    <th scope="col">
+                                        Saldos <br />
+                                        reaproveitados
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {[...rows].reverse().map((r) => (
                                     <tr key={r.period}>
-                                        <td>{label(r.period)}</td>
+                                        <td className={styles.month}>{label(r.period)}</td>
                                         <td>{r.known ? money(r.total) : 'Sem dados'}</td>
                                         <td>
                                             {r.known} de {r.eligible}
@@ -187,7 +191,7 @@ export function PortfolioCharts({ data }: { data: ReturnType<typeof portfolioCha
                             label="Total conhecido"
                             segments={dist.rows.map((row, index) => ({
                                 name: row.name,
-                                color: colors[index],
+                                color: distributionColor(group, row.name, index),
                                 fraction: row.percent / 100,
                             }))}
                         />

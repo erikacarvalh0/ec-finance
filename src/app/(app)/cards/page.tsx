@@ -168,6 +168,7 @@ export default async function CardsPage({
                                         .map((c) => ({ id: c.id, name: c.name, closingDay: c.closingDay }))}
                                     categories={categories.map((c) => ({ id: c.id, name: c.name }))}
                                     cardId={selected.length === 1 ? selected[0].id : undefined}
+                                    month={month}
                                 />
                             }
                         />

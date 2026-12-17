@@ -7,6 +7,9 @@ import { DataTable } from '@/components/data-table';
 import styles from './index.module.css';
 import { EmptyState } from '@/components/empty-state';
 import { CategoryBadge } from '@/components/category-badge';
+import { StatusBadge } from '@/components/status-badge';
+import { occurrenceStatusLabel } from '@/components/finance/occurrence-status';
+import { INCOME_TYPES } from '@/modules/income/types';
 import {
     BulkActionsBar,
     RowCheckbox,
@@ -43,7 +46,9 @@ export function IncomeHistoryTable({
                     status={{
                         label: 'Marcar como recebidas',
                         kind: 'income',
-                        items: checked.flatMap((row) => (row.month ? [{ sourceId: row.id, month: row.month }] : [])),
+                        items: checked
+                            .filter((row) => row.status !== 'SETTLED')
+                            .map((row) => ({ sourceId: row.id, month: row.month })),
                     }}
                 />
             )}
@@ -62,6 +67,7 @@ export function IncomeHistoryTable({
                         <th scope="col" data-align="end">
                             Valor
                         </th>
+                        <th scope="col">Status</th>
                         <th scope="col">Ações</th>
                     </tr>
                 </thead>
@@ -75,12 +81,20 @@ export function IncomeHistoryTable({
                             ) : null}
                             <td className={styles.nowrap}>{row.date}</td>
                             <td>{row.description}</td>
-                            <td>{row.type}</td>
+                            <td>
+                                <CategoryBadge
+                                    name={row.type}
+                                    color={INCOME_TYPES.find((item) => item.name === row.type)?.color}
+                                />
+                            </td>
                             <td>
                                 <CategoryBadge name={row.category} color={row.categoryColor} />
                             </td>
                             <td data-align="end" className={styles.amount}>
                                 {row.amount}
+                            </td>
+                            <td>
+                                <StatusBadge>{occurrenceStatusLabel('income', row.status)}</StatusBadge>
                             </td>
                             <td>{row.actions}</td>
                         </tr>

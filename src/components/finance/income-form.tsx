@@ -6,7 +6,7 @@ import { Form } from '@erikacarvalho/react/Form';
 import { Input } from '@erikacarvalho/react/Input';
 import { Select } from '@erikacarvalho/react/Select';
 import { DatePicker } from '@/components/DatePicker';
-import { FormFeedback } from '@/components/FormFeedback';
+import { anyText } from '@/components/form-kit/any-text';
 import { MoneyInput } from '@/components/form-kit/money-input';
 import kit from '@/components/form-kit/fields.module.css';
 import { createIncomeAction, updateIncomeAction } from '@/app/(app)/incomes/actions';
@@ -197,7 +197,12 @@ export function IncomeForm({
                         defaultValue={record ? record.date : currentDate()}
                     />
                     {type === 'RECURRING' ? (
-                        <Input name="responsible" label="Responsável" defaultValue={record?.responsible ?? ''} />
+                        <Input
+                            name="responsible"
+                            label="Responsável"
+                            defaultValue={record?.responsible ?? ''}
+                            validate={anyText}
+                        />
                     ) : (
                         <></>
                     )}
@@ -236,7 +241,6 @@ export function IncomeForm({
             <p className={kit.feedback} role="status">
                 {feedback.error}
             </p>
-            <FormFeedback message={feedback.success} />
         </div>
     );
 }

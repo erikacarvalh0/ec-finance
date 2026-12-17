@@ -90,8 +90,9 @@ async function post(url: string, body: unknown) {
 
 /**
  * The bar shown above a table while rows are checked: change their category, or
- * mark them paid/received. `status.items` are the checked rows that can take it
- * (an empty list disables the button and says why with `status.unavailable`).
+ * mark them paid/received. `status.items` are the checked rows that can take it.
+ * An empty list hides the button, or, with `status.unavailable`, disables it and
+ * says why.
  */
 export function BulkActionsBar({
     selection,
@@ -185,23 +186,25 @@ export function BulkActionsBar({
                                 Alterar categoria
                             </Button>
                         </div>
-                        <Button
-                            type="button"
-                            disabled={busy || status.items.length === 0}
-                            onClick={() =>
-                                run(
-                                    () =>
-                                        post('/api/forecast/bulk', {
-                                            kind: status.kind,
-                                            status: 'SETTLED',
-                                            items: status.items,
-                                        }),
-                                    `${plural(status.items.length)} ${status.kind === 'expense' ? (status.items.length === 1 ? 'marcada como paga' : 'marcadas como pagas') : status.items.length === 1 ? 'marcada como recebida' : 'marcadas como recebidas'}.`,
-                                )
-                            }
-                        >
-                            {status.label}
-                        </Button>
+                        {(status.items.length > 0 || status.unavailable) && (
+                            <Button
+                                type="button"
+                                disabled={busy || status.items.length === 0}
+                                onClick={() =>
+                                    run(
+                                        () =>
+                                            post('/api/forecast/bulk', {
+                                                kind: status.kind,
+                                                status: 'SETTLED',
+                                                items: status.items,
+                                            }),
+                                        `${plural(status.items.length)} ${status.kind === 'expense' ? (status.items.length === 1 ? 'marcada como paga' : 'marcadas como pagas') : status.items.length === 1 ? 'marcada como recebida' : 'marcadas como recebidas'}.`,
+                                    )
+                                }
+                            >
+                                {status.label}
+                            </Button>
+                        )}
                     </div>
                     {status.items.length === 0 && status.unavailable ? (
                         <p className={styles.note}>{status.unavailable}</p>

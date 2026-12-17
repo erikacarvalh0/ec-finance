@@ -1,0 +1,36 @@
+/* "Configurações | Sair" at the end of the menu: the menu's links, smaller and side by side. */
+.footer {
+    display: flex;
+    align-items: center;
+
+    & :global(.header__menu-link) {
+        --gridSize2x: var(--finance-space-8);
+        font-size: var(--finance-font-13, 13px);
+        white-space: nowrap;
+
+        /* No bold on hover: it would push the link beside it. */
+        &:hover:not([aria-current='page']) {
+            font-weight: inherit;
+        }
+    }
+
+    /* The line between them, drawn apart: a border would follow the buttons' round corners. */
+    & :global(.header__menu-link) + :global(.header__menu-link) {
+        margin-left: var(--finance-space-12);
+        padding-left: var(--finance-space-12);
+        border-left: 0;
+
+        &::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            width: 1px;
+            height: 16px;
+            background: rgb(255 255 255 / 60%);
+        }
+
+        &::after {
+            left: calc(var(--finance-space-12) + 1.25em + var(--gridSize2x));
+        }
+    }
+}
