@@ -54,7 +54,27 @@ test('projects an investment from assumptions saved against an earlier balance',
     const dialog = page.getByRole('dialog', { name: 'Editar premissas' });
     // Defaults come from the latest recorded balance.
     await expect(dialog.getByLabel(/^Saldo na referência/)).toHaveValue(/^(R\$ )?1\.000,00$/);
-    await dialog.getByLabel('Taxa esperada (%)').fill('12');
+    // The fields below keep the same distance from "Investimento" as the rows of the form have.
+    const gap = () =>
+        dialog.locator('form').evaluate((form) => {
+            const picker = form.closest('dialog')!.querySelector('.input-container')!;
+            return Math.round(form.getBoundingClientRect().top - picker.getBoundingClientRect().bottom);
+        });
+    await expect.poll(gap).toBe(24);
+    // The rate is required: the field says so, and there is nothing to save yet.
+    const rate = dialog.getByLabel('Taxa esperada (%)');
+    await rate.focus();
+    await rate.blur();
+    await expect(dialog.getByRole('button', { name: 'Salvar premissas' })).toBeDisabled();
+    await rate.fill('-100');
+    await expect(dialog.getByText('Informe um valor maior que -100 e até 10.000.')).toBeVisible();
+    await rate.fill('');
+    await rate.pressSequentially('125');
+    await expect(rate).toHaveValue('125%');
+    await rate.press('Backspace');
+    await expect(rate).toHaveValue('12%');
+    await dialog.getByRole('button', { name: 'Adicionar movimentação' }).click();
+    await dialog.getByRole('button', { name: 'Remover movimentação 1' }).click();
     await dialog.getByRole('button', { name: 'Salvar premissas' }).click();
     // Saving closes the dialog and redraws the projection with the new rate (IV-05).
     await expect(dialog).toBeHidden();

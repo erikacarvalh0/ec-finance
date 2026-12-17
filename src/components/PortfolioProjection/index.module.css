@@ -12,12 +12,9 @@
     align-items: end;
     margin-block: 16px;
 }
+/* A wrapper: the form kit's grid sets its own margin to 0. */
 .editorPick {
     margin-bottom: var(--finance-space-24);
-}
-.editorForm {
-    display: grid;
-    gap: var(--finance-space-24);
 }
 .editorFlows {
     display: grid;
@@ -36,10 +33,15 @@
     justify-content: space-between;
     gap: var(--finance-space-16);
 }
-.editorFlow {
+/* Two classes: the form kit's columns must not win, whatever the order of the stylesheets. */
+.editorFlows .editorFlow {
     --fields-columns: 3;
     grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-    align-items: end;
+
+    /* Level with the fields, which keep this space for their labels. */
+    & > button {
+        margin-top: var(--finance-space-16);
+    }
 }
 .panel svg {
     width: 100%;

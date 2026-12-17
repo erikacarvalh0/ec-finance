@@ -1,17 +1,13 @@
 'use client';
 
 import { FormDialog, fieldText, type FormValues } from '@/components/form-kit/form-dialog';
-import { PercentInput } from '@/components/form-kit/percent-input';
+import { parsePercentInput, PercentInput } from '@/components/form-kit/percent-input';
 import type { ScenarioSettings } from '@/modules/forecast/scenarios';
 
-/** "10" → 10, "-5" → -5, "" → 0; null when it is not a whole number from −100 to 1000. */
-export function parseSimulationPercent(value: string): number | null {
-    const text = value.trim();
-    if (text === '' || text === '-') return 0;
-    if (!/^-?\d+$/.test(text)) return null;
-    const number = Number(text);
-    return number >= -100 && number <= 1000 ? number : null;
-}
+const validateChange = (value: number) =>
+    Number.isInteger(value) && value >= -100 && value <= 1000
+        ? undefined
+        : 'Informe um número inteiro entre −100 e 1000.';
 
 /**
  * "Simular cenário": change the coming months' incomes and expenses by a
@@ -27,11 +23,8 @@ export function PlanningSimulationDialog({
     onSimulate: (settings: ScenarioSettings) => void;
 }) {
     async function submit(values: FormValues) {
-        const incomeChangePercent = parseSimulationPercent(fieldText(values, 'incomeChange'));
-        const expenseChangePercent = parseSimulationPercent(fieldText(values, 'expenseChange'));
-        if (incomeChangePercent === null || expenseChangePercent === null) {
-            throw new Error('Informe números inteiros entre −100 e 1000.');
-        }
+        const incomeChangePercent = parsePercentInput(fieldText(values, 'incomeChange')) ?? 0;
+        const expenseChangePercent = parsePercentInput(fieldText(values, 'expenseChange')) ?? 0;
         onSimulate({ incomeChangePercent, expenseChangePercent });
     }
 
@@ -48,12 +41,14 @@ export function PlanningSimulationDialog({
                 label="Entradas (%)"
                 defaultValue={initial.incomeChangePercent || ''}
                 allowNegative
+                validate={validateChange}
             />
             <PercentInput
                 name="expenseChange"
                 label="Despesas (%)"
                 defaultValue={initial.expenseChangePercent || ''}
                 allowNegative
+                validate={validateChange}
             />
         </FormDialog>
     );
