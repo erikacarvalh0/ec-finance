@@ -41,6 +41,17 @@ describe('credit-card invoice calendar', () => {
         ...overrides,
     });
 
+    it('carries the category and its color to the line', () => {
+        const { lines } = buildCardInvoice(card, '2026-12', [
+            imported('Mercado', '2026-11-11', { category: { name: 'Alimentação', color: '#16C6A2' } }),
+            imported('Outra', '2026-11-12'),
+        ]);
+        expect(lines.map((line) => [line.category, line.categoryColor])).toEqual([
+            ['Alimentação', '#16C6A2'],
+            [undefined, undefined],
+        ]);
+    });
+
     it('groups imported purchases and manual installments without adding whole purchases repeatedly', () => {
         const invoice = buildCardInvoice(card, '2026-12', [
             imported('Spotify', '2026-11-11', { amountInCents: BigInt(2990) }),

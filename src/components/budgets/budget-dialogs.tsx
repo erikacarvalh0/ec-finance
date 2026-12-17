@@ -16,6 +16,7 @@ export type BudgetRow = {
     id: string;
     order?: string;
     name: string;
+    color?: string | null;
     spent: string;
     limit: string | null;
 };

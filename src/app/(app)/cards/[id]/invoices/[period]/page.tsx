@@ -11,6 +11,7 @@ import { formatCurrency } from '@/lib/money';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { formatDate, formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
+import { CategoryBadge } from '@/components/category-badge';
 import { DataTable } from '@/components/data-table';
 import { InvoiceImport } from '@/components/cards/invoice-import';
 import { PaymentNotices } from '@/components/cards/payment-notices';
@@ -166,7 +167,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                             <tr key={line.id}>
                                 <td>{formatDate(line.date)}</td>
                                 <td>{line.description}</td>
-                                <td>{line.category ?? 'Não informada'}</td>
+                                <td>
+                                    <CategoryBadge name={line.category ?? 'Sem categoria'} color={line.categoryColor} />
+                                </td>
                                 <td>{line.installmentLabel ?? '—'}</td>
                                 <td data-align="end">{formatCurrency(line.amountInCents)}</td>
                                 <td>{line.source === 'MANUAL' ? 'Manual' : 'Importada'}</td>
