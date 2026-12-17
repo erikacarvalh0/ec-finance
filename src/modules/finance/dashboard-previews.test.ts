@@ -64,6 +64,15 @@ describe('previewGoals', () => {
         ]);
     });
 
+    it('shows completed goals only after those in progress', () => {
+        const ids = (...goals: ReturnType<typeof goal>[]) => previewGoals(goals, new Map()).rows.map((row) => row.id);
+        expect(ids(goal('done', 1000), goal('over', 1500), goal('low', 10), goal('high', 990))).toEqual([
+            'high',
+            'low',
+            'done',
+        ]);
+    });
+
     it('orders goals with the same percentage by deadline, those without one last', () => {
         const goals = [goal('none', 301), goal('late', 309, '2028-01-01'), goal('soon', 300, '2027-01-01')];
         expect(previewGoals(goals, new Map()).rows.map((row) => row.id)).toEqual(['soon', 'late', 'none']);
