@@ -1,7 +1,9 @@
 import {
     describe,
     dropPlace,
+    formatForeign,
     isSummary,
+    MAX_CARDS,
     monthInFileName,
     parseInstallment,
     parsePrintedDate,
@@ -62,7 +64,18 @@ export function parseCsv(text: string, separator: string): string[][] {
     return rows.filter((r) => r.some((cell) => cell.trim() !== ''));
 }
 
-type Column = 'date' | 'description' | 'amount' | 'credit' | 'debit' | 'total' | 'installment' | 'category' | 'kind';
+type Column =
+    | 'date'
+    | 'description'
+    | 'amount'
+    | 'credit'
+    | 'debit'
+    | 'total'
+    | 'installment'
+    | 'category'
+    | 'kind'
+    | 'card'
+    | 'dollars';
 type Columns = Partial<Record<Column, number>>;
 
 const NAMES: Record<Exclude<Column, 'amount'>, RegExp> = {
@@ -75,6 +88,8 @@ const NAMES: Record<Exclude<Column, 'amount'>, RegExp> = {
     installment: /^(parcelas?|installments?)$/,
     category: /^(categoria|category)$/,
     kind: /^tipo$/,
+    card: /^(cartao|final( do cartao)?|numero do cartao|card)$/,
+    dollars: /^(valor\b.*(us\$|usd|dolar).*|us\$)$/,
 };
 
 function findColumns(row: readonly string[]): Columns | null {
@@ -160,7 +175,15 @@ export function parseInvoiceTable(
     const collector = createRowCollector({ ...target, source: nubank ? 'nubank' : 'fatura' });
     const lastMonth = monthInFileName(fileName) ?? target.period;
     const amount = (text?: string) => (text?.trim() ? parseAmount(text) : BigInt(0));
-    const charges: { line: number; date: string; description: string; cents: bigint; category?: string }[] = [];
+    const charges: {
+        line: number;
+        date: string;
+        description: string;
+        cents: bigint;
+        category?: string;
+        foreign?: string;
+    }[] = [];
+    const cards = new Set<string>();
     let total: bigint | null = null;
 
     for (const { header, body, first } of found) {
@@ -169,6 +192,8 @@ export function parseInvoiceTable(
             const line = first + index;
             const cell = (column: Column) => cells[columns[column] ?? -1]?.trim() ?? '';
             if (findColumns(cells)) return; // the headings again, for another card
+            const ending = /(?<!\d)\d{4}$/.exec(cell('card'))?.[0];
+            if (ending && cards.size < MAX_CARDS) cards.add(ending);
             const raw = (cells[columns.description ?? -1] ?? '').slice(0, 500);
             if (!nubank && (plain(cell('date')) === 'total' || (!cell('date') && isSummary(raw)))) {
                 const cents = amount(cell('total') || cell('amount'));
@@ -198,15 +223,23 @@ export function parseInvoiceTable(
             }
             if (split && isSummary(split.store)) return;
             const category = cell('category');
-            charges.push({ line, date, description, cents, category: category === '-' ? '' : category });
+            charges.push({
+                line,
+                date,
+                description,
+                cents,
+                category: category === '-' ? '' : category,
+                foreign: formatForeign('USD', cell('dollars')),
+            });
         });
     }
 
-    for (const { line, date, description, cents, category } of purchasesPositive(charges))
-        collector.add(line, date, description, nubank ? cents : signed(description, cents), category);
+    for (const { line, date, description, cents, category, foreign } of purchasesPositive(charges))
+        collector.add(line, date, description, nubank ? cents : signed(description, cents), category, foreign);
     const invoice = collector.result();
     return {
         ...invoice,
+        ...(cards.size ? { cards: [...cards] } : {}),
         ...(total === null
             ? {}
             : {

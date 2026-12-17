@@ -53,7 +53,9 @@ export async function extractPdfText(bytes: Uint8Array, password = ''): Promise<
             }
         }
         if (items.length === 0)
-            throw new InvoiceFileError('O PDF não tem texto para ler (pode ser uma imagem escaneada).');
+            throw new InvoiceFileError(
+                'Este PDF não tem texto para ler: parece uma imagem escaneada. Baixe o PDF original no app ou no site do banco, ou use o arquivo em CSV, Excel (XLSX) ou OFX.',
+            );
         return items;
     } finally {
         await document.cleanup();

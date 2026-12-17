@@ -30,3 +30,9 @@ Limits: 2 MB, 40 pages, 50,000 pieces of text in a PDF, 4 MB per file inside an 
 ## Checks on the preview
 
 The sum of the lines read is compared with the printed total. A payment of the previous invoice listed among the purchases is skipped and left out of that sum. Nubank moves the closing date a day or two each month, so a printed cycle that differs from the card's closing day is not reported by itself: only when purchases fall outside the invoice and another closing day fixes most of them.
+
+A file without the total (most CSV and OFX) shows the sum of its lines, to compare by hand. The preview also lists the last four digits of the cards printed in the file, and the amount in the original currency when it is in the description, on the line below or in a column in dollars. Neither is saved.
+
+## Store names
+
+`cleanStoreName` (`src/modules/transactions/store-name.ts`) takes the payment processor off the description ("PG *LOJA" → "LOJA") and writes iFood's code as its name ("IFD*LOJA" → "iFood - LOJA"). The id of a purchase is made from the description **as printed**, so files already imported are still recognized. Category suggestions, fixed purchases and the forecast compare clean names, so older imports with the prefix still match.

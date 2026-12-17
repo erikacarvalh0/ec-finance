@@ -57,3 +57,14 @@ describe('categorizer', () => {
             expect(suggest({ description, category: 'restaurante' })).toMatchObject({ id: 'gifts' });
     });
 });
+
+describe('payment processors', () => {
+    it('learns from a purchase imported with the processor in its name', () => {
+        const suggest = categorizer({
+            categories: [{ id: 'c1', name: 'Casa nova', color: '#000000' }],
+            history: [{ description: 'PG *LOJA TESTE', categoryId: 'c1' }],
+        });
+        expect(suggest({ description: 'LOJA TESTE' })?.id).toBe('c1');
+        expect(suggest({ description: 'iFood - PIZZA TESTE' })?.name).toBe('Alimentação');
+    });
+});
