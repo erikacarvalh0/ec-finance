@@ -183,6 +183,8 @@ model Expense {
     source        ExpenseSource @default(MANUAL)
     /// The invoice's identifier of an imported purchase: importing the same invoice again skips it.
     externalId    String?
+    /// The user marked this imported purchase as fixed or took the mark off: imports respect it (see expenses/fixed.ts).
+    fixedByUser   Boolean       @default(false)
     /// The invoice (YYYY-MM) this expense stands for as a whole, until its purchases are imported.
     invoiceTotalFor String?
     endsOn        DateTime?     @db.Date

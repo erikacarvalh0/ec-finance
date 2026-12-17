@@ -192,11 +192,15 @@ export function InvoiceImportPanel({
                     errorMessage: 'Não foi possível importar os lançamentos. Confira a prévia e tente de novo.',
                     preferApiError: false,
                 });
-                const { importedCount, replacedTotal } = (await response.json()) as {
+                const { importedCount, fixedCount, replacedTotal } = (await response.json()) as {
                     importedCount: number;
+                    fixedCount?: number;
                     replacedTotal?: boolean;
                 };
                 message = importedCount === 1 ? '1 lançamento importado.' : `${importedCount} lançamentos importados.`;
+                if (fixedCount)
+                    message +=
+                        fixedCount === 1 ? ' 1 veio marcado como fixo.' : ` ${fixedCount} vieram marcados como fixos.`;
                 if (replacedTotal) message += ' Eles substituíram o registro só do total desta fatura.';
             }
             if (payment) {

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '@prisma/client';
+import { setImportedExpenseFixed } from '@/modules/expenses/fixed';
+import { updateOwnedExpense } from '@/modules/finance/edit-record';
 import { importCardTransactions } from './import';
 
 if (!(process.env.DATABASE_URL ?? '').includes('ec_finance_test')) {
@@ -145,11 +147,12 @@ describe('PostgreSQL atomic transaction import', () => {
                     where: { userId: ownerId, cardId, externalId: netflix(month).providerTransactionId },
                 })
             ).type;
-        const mark = (month: string, type: 'FIXED' | 'VARIABLE') =>
-            prisma.expense.updateMany({
+        const mark = async (month: string, type: 'FIXED' | 'VARIABLE') => {
+            const { id } = await prisma.expense.findFirstOrThrow({
                 where: { userId: ownerId, cardId, externalId: netflix(month).providerTransactionId },
-                data: { type },
             });
+            await setImportedExpenseFixed(prisma, ownerId, id, type === 'FIXED');
+        };
 
         await importCardTransactions(prisma, ownerId, cardId, [netflix('01')]);
         expect(await typeOf('01')).toBe('VARIABLE');
@@ -167,6 +170,47 @@ describe('PostgreSQL atomic transaction import', () => {
         await importCardTransactions(prisma, ownerId, cardId, [netflix('03')]);
         expect(await typeOf('03')).toBe('VARIABLE');
         await prisma.expense.deleteMany({ where: { description: 'Netflix.com', userId: { in: [ownerId, otherId] } } });
+    });
+
+    it('marks a purchase that repeats in three invoices as fixed, until the user unmarks it', async () => {
+        const gym = (month: string) => ({
+            providerTransactionId: `gym-${month}-${runId}`,
+            description: 'Smart Fit',
+            amountInCents: '11990',
+            occurredAt: `2027-${month}-05T12:00:00-03:00`,
+        });
+        const run = (month: string) => importCardTransactions(prisma, ownerId, cardId, [gym(month)]);
+        const types = async () =>
+            (
+                await prisma.expense.findMany({
+                    where: { userId: ownerId, cardId, description: 'Smart Fit' },
+                    orderBy: { date: 'asc' },
+                })
+            ).map((expense) => expense.type);
+
+        await run('03');
+        expect(await run('04')).toEqual({ importedCount: 1, duplicateCount: 0 });
+        // An older invoice imported last completes the three, and the newer ones follow.
+        expect(await run('02')).toEqual({ importedCount: 1, duplicateCount: 0, fixedCount: 1 });
+        expect(await types()).toEqual(['FIXED', 'FIXED', 'FIXED']);
+        expect(await run('05')).toMatchObject({ fixedCount: 1 });
+
+        const may = await prisma.expense.findFirstOrThrow({
+            where: { userId: ownerId, externalId: gym('05').providerTransactionId },
+        });
+        // Unmarked in the edit form, which counts like the invoice's menu.
+        await updateOwnedExpense(prisma, ownerId, may.id, {
+            description: may.description,
+            amountInCents: '11990',
+            type: 'VARIABLE',
+            paymentMethod: 'CREDIT',
+            date: '2027-05-05',
+            installments: 1,
+        });
+        await run('06');
+        await run('07');
+        expect((await types()).slice(-3)).toEqual(['VARIABLE', 'VARIABLE', 'VARIABLE']);
+        await prisma.expense.deleteMany({ where: { description: 'Smart Fit', userId: ownerId } });
     });
 
     it('categorizes purchases, creates what is missing and learns from the user', async () => {

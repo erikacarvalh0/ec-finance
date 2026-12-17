@@ -2,7 +2,7 @@ import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { findImported, reconcileImportedTransactions } from './reconciliation';
 import { createMissingCategories, loadCategorizer } from './categorize';
-import { isKnownFixed } from '@/modules/expenses/fixed';
+import { findRecurring, isKnownFixed } from '@/modules/expenses/fixed';
 import { invoicePeriodFor } from '@/modules/cards/cycles';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { requireRoom } from '@/lib/account-limits';
@@ -80,14 +80,35 @@ export async function importCardTransactions(
         // A purchase the user marked as fixed in another invoice comes already marked.
         const history = await transaction.expense.findMany({
             where: { userId, cardId, source: 'IMPORTED', archivedAt: null },
-            select: { description: true, amountInCents: true, type: true, date: true, createdAt: true },
+            select: {
+                id: true,
+                description: true,
+                amountInCents: true,
+                type: true,
+                date: true,
+                createdAt: true,
+                categoryId: true,
+                fixedByUser: true,
+            },
         });
         const categorize = await loadCategorizer(transaction, userId);
         const suggestions = preview.toImport.map(categorize);
         const createdCategories = await createMissingCategories(transaction, userId, suggestions);
+        const purchases = preview.toImport.map((item, index) => ({
+            ...item,
+            date: item.occurredAt,
+            categoryId: suggestions[index]?.id ?? createdCategories.get(suggestions[index]?.name ?? '') ?? null,
+        }));
+        // And one that repeats every month (a subscription) is marked by itself.
+        const recurring = findRecurring(
+            purchases,
+            history.map((item) => ({ ...item, date: item.date ?? item.createdAt })),
+        );
+        const fixed = purchases.map((item, index) => recurring.indexes.has(index) || isKnownFixed(item, history));
+        const fixedCount = fixed.filter(Boolean).length;
         // Imported purchases are expenses like any other, paid with the card's invoice.
         const created = await transaction.expense.createMany({
-            data: preview.toImport.map((item, index) => ({
+            data: purchases.map((item, index) => ({
                 userId,
                 cardId,
                 source: 'IMPORTED' as const,
@@ -95,14 +116,19 @@ export async function importCardTransactions(
                 description: item.description,
                 amountInCents: item.amountInCents,
                 paymentMethod: 'CREDIT' as const,
-                type: isKnownFixed(item, history) ? ('FIXED' as const) : ('VARIABLE' as const),
+                type: fixed[index] ? ('FIXED' as const) : ('VARIABLE' as const),
                 installments: 1,
-                categoryId: suggestions[index]?.id ?? createdCategories.get(suggestions[index]?.name ?? '') ?? null,
+                categoryId: item.categoryId,
                 date: item.occurredAt,
                 createdAt: item.occurredAt,
             })),
             skipDuplicates: true,
         });
+        if (recurring.laterIds.length > 0)
+            await transaction.expense.updateMany({
+                where: { id: { in: recurring.laterIds }, userId, cardId, fixedByUser: false },
+                data: { type: 'FIXED' },
+            });
         const { closingDay, dueDay, cycleHistory } = card;
         let replacedTotal = false;
         // Only when purchases really land on it: a file imported to the wrong month must not erase the total.
@@ -121,6 +147,7 @@ export async function importCardTransactions(
         }
         return {
             ...(replacedTotal ? { replacedTotal } : {}),
+            ...(fixedCount > 0 ? { fixedCount } : {}),
             importedCount: created.count,
             duplicateCount: preview.duplicates.length + preview.toImport.length - created.count,
         };

@@ -139,7 +139,10 @@ async function applyExpenseUpdate(
             categoryId: data.categoryId ?? null,
             endsOn: toDate(data.endsOn),
             ...(imported
-                ? {}
+                ? // The next imports respect the user's choice (see expenses/fixed.ts).
+                  data.type !== existing.type
+                    ? { fixedByUser: true }
+                    : {}
                 : {
                       paymentMethod: data.paymentMethod,
                       installments: data.installments,
