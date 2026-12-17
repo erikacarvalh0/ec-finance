@@ -28,8 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: staging
     timeout-minutes: 15
+    # Secrets go only to the steps that use them, never to the whole job: `npm ci` runs package scripts.
     env:
-      DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
       EXPECTED_HOST: ${{ vars.STAGING_DATABASE_HOST }}
       OPERATION: ${{ inputs.operation }}
       CONFIRMATION: ${{ inputs.confirmation }}
@@ -53,6 +53,8 @@ jobs:
 
       - name: Validate staging database target without exposing credentials
         shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
         run: |
           set -euo pipefail
           node <<'NODE'
@@ -94,10 +96,15 @@ jobs:
 
       - name: Validate Prisma schema
         run: npx prisma validate
+        env:
+          # Only checks the schema: no real connection string is needed.
+          DATABASE_URL: postgresql://validate:validate@localhost:5432/validate
 
       - name: Check migration status
         if: inputs.operation == 'status'
         shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
         run: |
           set -uo pipefail
           # GitHub runs bash with -e: an assignment from a failing command would
@@ -116,8 +123,12 @@ jobs:
 
       - name: Apply pending migrations to staging
         if: inputs.operation == 'apply'
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
         run: npx prisma migrate deploy
 
       - name: Verify migration status after apply
         if: inputs.operation == 'apply'
+        env:
+          DATABASE_URL: ${{ secrets.STAGING_DATABASE_URL }}
         run: npx prisma migrate status
