@@ -129,6 +129,19 @@ test('changes the category of several expenses and marks them paid from the tabl
         )
         .toBe(3);
     await expect(table.getByRole('row').filter({ hasText: 'Cinema' })).toContainText('Paga');
+
+    // Only the card purchase is left pending: the bar leads to its invoice, and paying that settles it.
+    await page.goto('/expenses?month=2020-01&status=PENDING');
+    await table.getByRole('checkbox', { name: 'Selecionar todas as linhas' }).check();
+    await expect(bar.getByText('1 linha selecionada')).toBeVisible();
+    await expect(bar.getByRole('button', { name: 'Marcar como pagas' })).toHaveCount(0);
+    await bar.getByRole('link', { name: 'E2E fixed card · janeiro de 2020' }).click();
+    await page.getByRole('button', { name: 'Registrar pagamento' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Registrar pagamento' }).click();
+    // Exact: the empty list says "Nenhum pagamento registrado."
+    await expect(page.getByText('Pagamento registrado.', { exact: true })).toBeVisible();
+    await page.goto('/expenses?month=2020-01');
+    await expect(table.getByRole('row').filter({ hasText: 'Netflix' })).toContainText('Paga');
 });
 
 test('marks an imported card purchase as a fixed expense from the invoice', async ({ page, seed }) => {
