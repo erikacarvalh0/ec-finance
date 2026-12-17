@@ -1,3 +1,4 @@
+import { INCOME_TYPES } from './types';
 import { currentMonthStart } from '@/lib/local-date';
 import type { LedgerMonth } from '@/modules/ledger/build';
 import { getUserLedger, type LedgerDatabase } from '@/modules/ledger/repository';
@@ -17,10 +18,7 @@ export function summarizeIncomeMonths(months: LedgerMonth[]) {
     const total = totals[MONTHS - 1];
     const previous = totals[MONTHS - 2];
     // ECDS palette: primary teal and acqua (light vs dark, told apart without hue).
-    const types = [
-        { type: 'RECURRING', name: 'Recorrente', color: '#00777A', cents: BigInt(0) },
-        { type: 'OTHER', name: 'Eventual', color: '#58C9D4', cents: BigInt(0) },
-    ];
+    const types = INCOME_TYPES.map((item) => ({ ...item, cents: BigInt(0) }));
     for (const income of current.incomes) {
         const type = types.find((item) => item.type === income.type);
         if (type) type.cents += income.effectiveAmountInCents;

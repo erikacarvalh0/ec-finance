@@ -5,6 +5,7 @@ import type { RowData } from '@/components/live-list';
 import { formatCurrency } from '@/lib/money';
 import { formatDate } from '@/lib/format';
 import { currentMonth } from '@/lib/local-date';
+import { INCOME_TYPES } from '@/modules/income/types';
 import { incomeOccursIn } from '@/modules/income/recurrence';
 
 type Category = { id: string; name: string; color?: string };
@@ -26,7 +27,7 @@ export function incomeRowData(income: Income, categories: Category[], month?: st
         month: receiveMonth(income, month),
         date: formatDate(income.date ?? income.createdAt),
         description: income.description ?? income.responsible ?? 'Outra entrada',
-        type: income.type === 'RECURRING' ? 'Recorrente' : 'Eventual',
+        type: INCOME_TYPES.find((item) => item.type === income.type)!.name,
         category: categories.find((category) => category.id === income.categoryId)?.name ?? 'Sem categoria',
         categoryColor: categories.find((category) => category.id === income.categoryId)?.color ?? null,
         amount: formatCurrency(income.amountInCents),
