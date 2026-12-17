@@ -7,6 +7,7 @@ import { DataTable } from '@/components/data-table';
 import styles from './index.module.css';
 import { EmptyState } from '@/components/empty-state';
 import { CategoryBadge } from '@/components/category-badge';
+import { INCOME_TYPES } from '@/modules/income/types';
 import {
     BulkActionsBar,
     RowCheckbox,
@@ -75,7 +76,12 @@ export function IncomeHistoryTable({
                             ) : null}
                             <td className={styles.nowrap}>{row.date}</td>
                             <td>{row.description}</td>
-                            <td>{row.type}</td>
+                            <td>
+                                <CategoryBadge
+                                    name={row.type}
+                                    color={INCOME_TYPES.find((item) => item.name === row.type)?.color}
+                                />
+                            </td>
                             <td>
                                 <CategoryBadge name={row.category} color={row.categoryColor} />
                             </td>

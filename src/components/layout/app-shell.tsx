@@ -5,7 +5,7 @@ import { Confirmations } from '@/components/FormFeedback';
 import { OnboardingChecklist } from '@/components/onboarding';
 import type { OnboardingStep } from '@/modules/onboarding/steps';
 import { useEffect, type ReactNode } from 'react';
-import { Button } from '@erikacarvalho/react/Button';
+import { Link } from '@erikacarvalho/react/Link';
 import { signOut } from 'next-auth/react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Header } from '@erikacarvalho/react/Header';
@@ -22,19 +22,20 @@ import {
     Logout,
     User,
 } from '@erikacarvalho/react/Icons';
+import styles from './app-shell.module.css';
 
 const navigation = [
     { href: '/', label: 'Visão geral', Icon: Dashboard },
-    { href: '/expenses', label: 'Despesas', Icon: ArrowDown },
     { href: '/incomes', label: 'Entradas', Icon: ArrowUp },
-    { href: '/investments', label: 'Investimentos', Icon: Wallet },
+    { href: '/expenses', label: 'Despesas', Icon: ArrowDown },
     { href: '/forecast', label: 'Planejamento', Icon: Calendar },
-    { href: '/cards', label: 'Cartões e faturas', Icon: CreditCard },
-    { href: '/budgets', label: 'Orçamentos', Icon: Target },
     { href: '/goals', label: 'Metas', Icon: Bookmark },
+    { href: '/cards', label: 'Cartões e faturas', Icon: CreditCard },
+    { href: '/investments', label: 'Investimentos', Icon: Wallet },
+    { href: '/budgets', label: 'Orçamentos', Icon: Target },
     { href: '/reports', label: 'Relatórios', Icon: ChartBar },
-    { href: '/settings', label: 'Configurações', Icon: User },
 ];
+const SETTINGS = '/settings';
 
 export function AppShell({
     children,
@@ -49,14 +50,16 @@ export function AppShell({
     // Header links navigate with router.push (no <Link>), so prefetch the
     // routes up to their loading boundary to make clicks feel instant.
     useEffect(() => {
-        navigation.forEach(({ href }) => router.prefetch(href));
+        [...navigation.map(({ href }) => href), SETTINGS].forEach((href) => router.prefetch(href));
     }, [router]);
     useFloatingSelectOptions();
+    const isActive = (href: string) =>
+        href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
     const items = navigation.map(({ Icon, href, label }) => ({
         href,
         text: label,
         icon: <Icon />,
-        isActive: href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/'),
+        isActive: isActive(href),
     }));
     return (
         <div className="layout">
@@ -68,15 +71,21 @@ export function AppShell({
                 links={items}
                 routerContext={(href: string) => router.push(href)}
                 footerContent={
-                    <Button
-                        theme="neutral"
-                        type="button"
-                        action={() => {
-                            void signOut({ redirectTo: '/sign-in' });
-                        }}
-                    >
-                        <Logout aria-hidden="true" /> Sair
-                    </Button>
+                    <div className={styles.footer}>
+                        <FooterLink
+                            href={SETTINGS}
+                            label="Configurações"
+                            icon={<User />}
+                            isActive={isActive(SETTINGS)}
+                            onSelect={() => router.push(SETTINGS)}
+                        />
+                        <FooterLink
+                            href="/sign-in"
+                            label="Sair"
+                            icon={<Logout />}
+                            onSelect={() => void signOut({ redirectTo: '/sign-in' })}
+                        />
+                    </div>
                 }
             />
             <main>
@@ -85,5 +94,37 @@ export function AppShell({
             </main>
             <Confirmations />
         </div>
+    );
+}
+
+/** A link with the same markup the Header gives its own items. */
+function FooterLink({
+    href,
+    label,
+    icon,
+    isActive = false,
+    onSelect,
+}: {
+    href: string;
+    label: string;
+    icon: ReactNode;
+    isActive?: boolean;
+    onSelect: () => void;
+}) {
+    return (
+        <Link
+            theme="light"
+            customClass="header__menu-link"
+            preserveHover
+            href={href}
+            text={label}
+            routerContext={onSelect}
+            aria-current={isActive ? 'page' : undefined}
+        >
+            <span className="header__item-icon" aria-hidden="true">
+                {icon}
+            </span>
+            <span>{label}</span>
+        </Link>
     );
 }

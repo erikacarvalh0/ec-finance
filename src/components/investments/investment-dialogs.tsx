@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useState, type RefObject } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Input } from '@erikacarvalho/react/Input';
 import { Select as DsSelect } from '@erikacarvalho/react/Select';
 import { Button } from '@/components/ecds-v1/compat';
 import { AppDialog } from '@/components/app-dialog';
 import { DatePicker } from '@/components/DatePicker';
+import { anyText } from '@/components/form-kit/any-text';
 import { MoneyInput } from '@/components/form-kit/money-input';
 import kit from '@/components/form-kit/fields.module.css';
 import { FormDialog, type FormValues as Values } from '@/components/form-kit/form-dialog';
@@ -57,14 +58,8 @@ function validateBalance(value: string) {
     if (parseReaisToCents(value) === null) return 'Informe um valor válido.';
 }
 
-/** Points the ECDS Input rendered right after it at a <datalist> (the Input has no `list` prop). */
-function InputList({ list }: { list: string }) {
-    const marker = useRef<HTMLSpanElement>(null);
-    useEffect(() => {
-        marker.current?.nextElementSibling?.querySelector('input')?.setAttribute('list', list);
-    }, [list]);
-    return <span ref={marker} hidden />;
-}
+/** The option that asks for an institution not used yet. */
+const OTHER_INSTITUTION = 'other:new';
 
 /** "Novo investimento" (with the first balance) or "Editar investimento" (name, type, institution…). */
 export function InvestmentDialog({
@@ -90,12 +85,16 @@ export function InvestmentDialog({
     const searchParams = useSearchParams();
     const pushRows = usePushLiveItems<LiveRow>(LIVE_LISTS.investments);
     const [appliedAt, setAppliedAt] = useState(currentDate());
+    const [pickedInstitution, setPickedInstitution] = useState('');
+    // Institutions already used are picked from a list; a new one is typed.
+    const listed = institutions.length > 0;
+    const newInstitution = listed && pickedInstitution === OTHER_INSTITUTION;
 
     async function submit(values: Values) {
         const fields = {
             name: text(values, 'name'),
             type: text(values, 'type'),
-            institution: text(values, 'institution'),
+            institution: listed && !newInstitution ? pickedInstitution : text(values, 'institution'),
             product: text(values, 'product'),
             contractedRate: text(values, 'contractedRate'),
         };
@@ -168,9 +167,27 @@ export function InvestmentDialog({
                 placeholder="Selecione"
                 isRequired={!investment}
             />
-            <InputList list="investment-institutions" />
-            <Input name="institution" label="Instituição" defaultValue={investment?.institution ?? ''} />
-            <Input name="product" label="Ativo / produto" defaultValue={investment?.product ?? ''} />
+            {listed ? (
+                <DsSelect
+                    name="pickedInstitution"
+                    label="Instituição"
+                    options={[
+                        ...institutions.map((name) => ({ value: name, label: name })),
+                        { value: OTHER_INSTITUTION, label: 'Outra instituição' },
+                    ]}
+                    placeholder="Selecione"
+                    onValueChange={setPickedInstitution}
+                />
+            ) : (
+                <Input
+                    name="institution"
+                    label="Instituição"
+                    defaultValue={investment?.institution ?? ''}
+                    validate={anyText}
+                />
+            )}
+            {newInstitution ? <Input name="institution" label="Nome da instituição" isRequired /> : <></>}
+            <Input name="product" label="Ativo / produto" defaultValue={investment?.product ?? ''} validate={anyText} />
             {investment ? (
                 <></>
             ) : (
@@ -191,13 +208,10 @@ export function InvestmentDialog({
                 name="contractedRate"
                 label="Taxa / rentabilidade"
                 defaultValue={investment?.contractedRate ?? ''}
-                customClass={investment ? undefined : kit.wide}
+                validate={anyText}
+                // Alone on the last row it takes the whole width.
+                customClass={investment || newInstitution ? undefined : kit.wide}
             />
-            <datalist id="investment-institutions">
-                {institutions.map((name) => (
-                    <option key={name} value={name} />
-                ))}
-            </datalist>
         </FormDialog>
     );
 }

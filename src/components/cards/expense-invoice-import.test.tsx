@@ -5,7 +5,6 @@ import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LiveListProvider } from '@/components/live-list';
 import { ExpenseHeader } from '@/components/ExpenseHeader';
-import { lastClosedPeriod } from './expense-invoice-import';
 import { NewCardExpense } from './new-card-expense';
 import { render } from '@/test/render';
 
@@ -36,20 +35,10 @@ const csv = ['date,title,amount', '2026-11-05,Padaria,18.90'].join('\n');
 function renderHeader(cards = [{ id: 'card-a', name: 'Nubank', closingDay: 26 }]) {
     return render(
         <LiveListProvider>
-            <ExpenseHeader categories={[]} cards={cards} />
+            <ExpenseHeader categories={[]} cards={cards} month="2026-11" />
         </LiveListProvider>,
     );
 }
-
-describe('lastClosedPeriod', () => {
-    it('picks the invoice that closed most recently', () => {
-        expect(lastClosedPeriod(26, '2026-12-12')).toBe('2026-11');
-        expect(lastClosedPeriod(26, '2026-12-26')).toBe('2026-12');
-        expect(lastClosedPeriod(3, '2026-01-02')).toBe('2025-12');
-        // A closing day past the month's end closes on its last day.
-        expect(lastClosedPeriod(31, '2026-02-28')).toBe('2026-02');
-    });
-});
 
 describe('Nova despesa: importar fatura', () => {
     it('hides the expense fields and imports the invoice into the chosen card', async () => {
@@ -89,6 +78,22 @@ describe('Nova despesa: importar fatura', () => {
         expect(refresh).toHaveBeenCalled();
     });
 
+    it('starts on the month of the filter and keeps it when the card changes', async () => {
+        const user = userEvent.setup();
+        renderHeader([
+            { id: 'card-a', name: 'Nubank', closingDay: 26 },
+            { id: 'card-b', name: 'Inter', closingDay: 5 },
+        ]);
+        await user.click(screen.getByRole('button', { name: 'Nova despesa' }));
+        const dialog = screen.getByRole('dialog', { name: 'Nova despesa' });
+        await user.click(within(dialog).getByRole('switch', { name: 'Importar fatura' }));
+        expect(within(dialog).getByText(/^novembro de 2026$/i)).toBeTruthy();
+        await user.click(within(dialog).getByRole('combobox', { name: 'Cartão' }));
+        await user.click(screen.getByRole('option', { name: 'Inter' }));
+        expect(within(dialog).getByText(/Este cartão fecha no dia 5/)).toBeTruthy();
+        expect(within(dialog).getByText(/^novembro de 2026$/i)).toBeTruthy();
+    });
+
     it('switches back to the expense form', async () => {
         const user = userEvent.setup();
         renderHeader();
@@ -117,6 +122,7 @@ describe('Nova despesa from the cards page', () => {
                 <NewCardExpense
                     categories={[]}
                     cardId="card-b"
+                    month="2026-11"
                     cards={[
                         { id: 'card-a', name: 'Nubank', closingDay: 26 },
                         { id: 'card-b', name: 'Inter', closingDay: 5 },

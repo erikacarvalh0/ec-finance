@@ -1,7 +1,7 @@
 import { calculateGoalProgress } from '@/modules/goals/progress';
 import type { LedgerExpense } from '@/modules/ledger/build';
 
-/** The month's fixed expenses (manual or imported, cancelled ones left out): total, count and the first three. */
+/** The month's fixed expenses (manual or imported, cancelled ones left out), by due date, with their total. */
 export function previewFixedExpenses(expenses: readonly LedgerExpense[]) {
     const rows = expenses
         .filter((expense) => expense.fixed && expense.status !== 'CANCELED')
@@ -14,7 +14,7 @@ export function previewFixedExpenses(expenses: readonly LedgerExpense[]) {
     return {
         count: rows.length,
         totalInCents: rows.reduce((total, row) => total + row.effectiveAmountInCents, BigInt(0)),
-        rows: rows.slice(0, 3).map((row) => ({
+        rows: rows.map((row) => ({
             key: row.key,
             description: row.description,
             amountInCents: row.effectiveAmountInCents,
