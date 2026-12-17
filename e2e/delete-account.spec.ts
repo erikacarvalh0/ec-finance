@@ -91,6 +91,7 @@ test('an old session must sign in again before deleting the account', async ({ c
         await page.goto('/settings');
         await page.getByRole('button', { name: 'Excluir conta', exact: true }).click();
         const dialog = page.getByRole('dialog', { name: 'Entre de novo para continuar' });
+        await expect(dialog).toBeVisible();
         await dialog.getByRole('button', { name: 'Entrar de novo' }).click();
         await expect(page).toHaveURL(/accounts\.google\.com/);
 
