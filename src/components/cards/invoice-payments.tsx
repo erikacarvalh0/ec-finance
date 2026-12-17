@@ -117,7 +117,9 @@ export function InvoicePayments({
                     </tbody>
                 </DataTable>
             )}
-            <p className={kit.hint}>Registrados por você, aqui ou ao importar a fatura seguinte. Não são confirmações bancárias.</p>
+            <p className={kit.hint}>
+                Registrados por você, aqui ou ao importar a fatura seguinte. Não são confirmações bancárias.
+            </p>
             <p className={kit.feedback} role="alert">
                 {error}
             </p>
