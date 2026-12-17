@@ -1,12 +1,18 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { isCrossSiteWrite } from '@/lib/request-origin';
 import { contentSecurityPolicy, CSP_HEADER } from '@/lib/security-headers';
 
 /**
- * Sends the page CSP with a fresh nonce per request. Next reads the policy
+ * APIs: refuses writes sent by other sites. Pages: sends the page CSP with a fresh nonce per request. Next reads the policy
  * from the request headers and puts the nonce on the inline scripts it
  * renders. Only in production: the dev server relies on eval.
  */
 export function proxy(request: NextRequest) {
+    if (request.nextUrl.pathname.startsWith('/api/')) {
+        return isCrossSiteWrite(request.method, request.headers)
+            ? NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+            : NextResponse.next();
+    }
     if (process.env.NODE_ENV !== 'production') return NextResponse.next();
     const policy = contentSecurityPolicy(btoa(crypto.randomUUID()));
     const requestHeaders = new Headers(request.headers);
@@ -17,8 +23,9 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-    // Pages only: APIs return JSON, and static files and prefetches need no nonce.
+    // Static files and prefetches need no nonce, and Auth.js checks the origin of its own routes.
     matcher: [
+        '/api/((?!auth/).*)',
         {
             source: '/((?!api|_next/static|_next/image|favicon.ico).*)',
             missing: [

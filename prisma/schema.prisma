@@ -36,6 +36,7 @@ model User {
   financialGoals     FinancialGoal[]
   financialGoalMovements FinancialGoalMovement[]
   financialGoalInvestments FinancialGoalInvestment[]
+  requestCounts      RequestCount[]
 }
 
 model Account {
@@ -450,4 +451,15 @@ model InvestmentProjectionAssumption {
     updatedAt DateTime @updatedAt
     investment Investment @relation(fields: [investmentId, userId], references: [id, userId], onDelete: Cascade)
     @@unique([investmentId, userId, scenario])
+}
+
+/// Requests made in the current minute, one row per user and limit (see lib/rate-limit).
+model RequestCount {
+  userId      String
+  bucket      String
+  windowStart DateTime
+  count       Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, bucket])
 }

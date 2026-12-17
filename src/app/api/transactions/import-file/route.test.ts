@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTextPdf } from '@/test/pdf';
 
 const mocks = vi.hoisted(() => ({ requireCurrentUserId: vi.fn() }));
+vi.mock('@/lib/rate-limit', () => ({ enforceRateLimit: vi.fn() }));
 vi.mock('@/lib/auth/require-user', () => {
     class UnauthorizedError extends Error {
         constructor() {

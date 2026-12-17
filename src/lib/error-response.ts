@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { UnauthorizedError } from '@/lib/auth/require-user';
-import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
+import { ConflictError, NotFoundError, RateLimitError, ValidationError } from '@/lib/errors';
 
 export type ErrorResponseOptions = {
     /** Body for every 400; defaults to the ValidationError message. */
@@ -17,6 +17,13 @@ export type ErrorResponseOptions = {
 export function toErrorResponse(error: unknown, options: ErrorResponseOptions = {}): Response {
     if (error instanceof UnauthorizedError) {
         return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    if (error instanceof RateLimitError) {
+        return Response.json(
+            { error: error.message },
+            { status: 429, headers: { 'Retry-After': String(error.retryAfterInSeconds) } },
+        );
     }
 
     if (error instanceof NotFoundError) {

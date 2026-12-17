@@ -1,13 +1,17 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
+import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { toErrorResponse } from '@/lib/error-response';
 import { prisma } from '@/lib/prisma';
 import { assumptionsSchema, scenarioSchema } from '@/modules/investments/projection-assumptions';
 type Context = { params: Promise<{ id: string }> };
 export async function GET(_request: Request, { params }: Context) {
-    const session = await auth();
-    if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    let userId: string;
+    try {
+        userId = await requireCurrentUserId();
+    } catch (error) {
+        return toErrorResponse(error);
+    }
     const { id } = await params;
-    const userId = session.user.id;
     if (!(await prisma.investment.findFirst({ where: { id, userId }, select: { id: true } })))
         return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
     return NextResponse.json(
@@ -18,10 +22,13 @@ export async function GET(_request: Request, { params }: Context) {
     );
 }
 export async function PUT(request: Request, { params }: Context) {
-    const session = await auth();
-    if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+    let userId: string;
+    try {
+        userId = await requireCurrentUserId();
+    } catch (error) {
+        return toErrorResponse(error);
+    }
     const { id } = await params;
-    const userId = session.user.id;
     if (!(await prisma.investment.findFirst({ where: { id, userId }, select: { id: true } })))
         return NextResponse.json({ error: 'Não encontrado' }, { status: 404 });
     const body = await request.json().catch(() => null);

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { toErrorResponse } from '@/lib/error-response';
 import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
 import { getPreferences, savePreferences } from '@/modules/settings/preferences';
 
@@ -15,7 +16,7 @@ function handleError(error: unknown): Response {
     if (error instanceof z.ZodError || error instanceof SyntaxError) {
         return Response.json({ error: 'Preferências inválidas.' }, { status: 400, headers });
     }
-    throw error;
+    return toErrorResponse(error);
 }
 
 export async function GET() {
