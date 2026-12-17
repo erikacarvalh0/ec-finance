@@ -2,6 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildTextPdf } from '@/test/pdf';
+import { portoInvoice } from '@/test/xlsx';
 
 const mocks = vi.hoisted(() => ({ requireCurrentUserId: vi.fn() }));
 vi.mock('@/lib/rate-limit', () => ({ enforceRateLimit: vi.fn() }));
@@ -56,6 +57,16 @@ describe('POST /api/transactions/import-file', () => {
             ['Estorno de “Loja”', '-500'],
         ]);
         expect(body.statement).toMatchObject({ dueDate: '2026-12-03', readTotalInCents: '1390' });
+    });
+
+    it('reads the Porto Seguro spreadsheet', async () => {
+        const response = await POST(
+            upload(new Blob([portoInvoice() as BlobPart]), { period: '2026-09', closingDay: '27' }),
+        );
+        expect(response.status).toBe(200);
+        const body = await response.json();
+        expect(body.rows).toHaveLength(3);
+        expect(body.statement).toMatchObject({ totalInCents: '103880', readTotalInCents: '103880' });
     });
 
     it('explains files it cannot read', async () => {

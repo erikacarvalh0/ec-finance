@@ -48,8 +48,8 @@ async function openAndUpload(text = csv) {
     const user = userEvent.setup();
     render(<InvoiceImport cardId="card-a" period="2026-12" closingDay={3} />);
     await user.click(screen.getByRole('button', { name: 'Importar fatura' }));
-    const dialog = screen.getByRole('dialog', { name: 'Importar fatura do Nubank' });
-    await user.upload(within(dialog).getByLabelText('Arquivo da fatura (PDF ou CSV)'), file(text));
+    const dialog = screen.getByRole('dialog', { name: 'Importar fatura' });
+    await user.upload(within(dialog).getByLabelText('Arquivo da fatura (PDF, CSV ou XLSX)'), file(text));
     return { user, dialog };
 }
 
@@ -162,9 +162,9 @@ describe('InvoiceImport', () => {
         const user = userEvent.setup();
         render(<InvoiceImport cardId="card-a" period="2026-12" closingDay={3} />);
         await user.click(screen.getByRole('button', { name: 'Importar fatura' }));
-        const dialog = screen.getByRole('dialog', { name: 'Importar fatura do Nubank' });
+        const dialog = screen.getByRole('dialog', { name: 'Importar fatura' });
         await user.upload(
-            within(dialog).getByLabelText('Arquivo da fatura (PDF ou CSV)'),
+            within(dialog).getByLabelText('Arquivo da fatura (PDF, CSV ou XLSX)'),
             new File(['%PDF-1.4'], 'Nubank_2026-12-03.pdf', { type: 'application/pdf' }),
         );
 
@@ -202,9 +202,9 @@ describe('InvoiceImport', () => {
         const user = userEvent.setup();
         render(<InvoiceImport cardId="card-a" period="2026-12" closingDay={3} />);
         await user.click(screen.getByRole('button', { name: 'Importar fatura' }));
-        const dialog = screen.getByRole('dialog', { name: 'Importar fatura do Nubank' });
+        const dialog = screen.getByRole('dialog', { name: 'Importar fatura' });
         await user.upload(
-            within(dialog).getByLabelText('Arquivo da fatura (PDF ou CSV)'),
+            within(dialog).getByLabelText('Arquivo da fatura (PDF, CSV ou XLSX)'),
             new File(['%PDF'], 'extrato.pdf', { type: 'application/pdf' }),
         );
         expect(await within(dialog).findByText('Este PDF não parece uma fatura do cartão Nubank.')).toBeTruthy();

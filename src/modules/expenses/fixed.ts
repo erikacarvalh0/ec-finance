@@ -53,7 +53,7 @@ export function findRecurring(purchases: readonly CardPurchase[], history: reado
     const indexes = new Set<number>();
     const laterIds = new Set<string>();
     const counts = ({ description, amountInCents }: Purchase) =>
-        amountInCents > BigInt(0) && !/parcela\s+\d+\s*\/\s*\d+/i.test(description);
+        amountInCents > BigInt(0) && !/parcela\s+\d+/i.test(description);
 
     purchases.forEach((purchase, index) => {
         if (!counts(purchase)) return;

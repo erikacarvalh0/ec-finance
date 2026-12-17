@@ -11,7 +11,7 @@ import { formatDate, formatMonth } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
 import { InvoiceFileError, parseNubankInvoiceCsv, type ImportRow } from '@/modules/transactions/nubank-csv';
-import type { ParsedNubankPdf } from '@/modules/transactions/nubank-pdf';
+import type { InvoiceStatement, ParsedInvoice } from '@/modules/transactions/invoice-rows';
 import {
     fetchPaymentMatch,
     keepForLater,
@@ -22,7 +22,7 @@ import {
 import styles from './invoice-import.module.css';
 
 type Status = 'NEW' | 'DUPLICATE' | 'CONFLICT';
-type Parsed = Omit<ParsedNubankPdf, 'statement'> & { statement?: ParsedNubankPdf['statement'] };
+type Parsed = ParsedInvoice & { statement?: InvoiceStatement };
 type Category = { id: string | null; name: string; color: string };
 type Preview = Parsed & {
     status: Map<string, Status>;
@@ -52,11 +52,13 @@ const readText = (file: File) =>
               reader.readAsText(file);
           });
 
-const isPdf = (file: File) => file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const isReadOnServer = (file: File) =>
+    [XLSX, 'application/pdf'].includes(file.type) || /\.(pdf|xlsx)$/i.test(file.name);
 
-/** The invoice PDF is read on the server (in memory, not stored); a CSV is read here. */
+/** A PDF or a spreadsheet is read on the server (in memory, not stored); a CSV is read here. */
 async function readInvoice(file: File, period: string, closingDay: number): Promise<Parsed> {
-    if (isPdf(file)) {
+    if (isReadOnServer(file)) {
         const form = new FormData();
         form.set('file', file);
         form.set('period', period);
@@ -66,9 +68,9 @@ async function readInvoice(file: File, period: string, closingDay: number): Prom
             body: form,
             credentials: 'same-origin',
         });
-        const body = (await response.json().catch(() => null)) as (ParsedNubankPdf & { error?: string }) | null;
+        const body = (await response.json().catch(() => null)) as (Parsed & { error?: string }) | null;
         if (!response.ok || !body)
-            throw new Error(response.status === 422 && body?.error ? body.error : 'Não foi possível ler o PDF.');
+            throw new Error(response.status === 422 && body?.error ? body.error : 'Não foi possível ler o arquivo.');
         return body;
     }
     if (file.size > MAX_FILE_BYTES) throw new Error('O arquivo passa de 1 MB.');
@@ -91,7 +93,7 @@ export function InvoiceImport({ cardId, period, closingDay }: { cardId: string; 
                 Importar fatura
             </Button>
             {open && (
-                <AppDialog title="Importar fatura do Nubank" size="lg" onClose={() => setOpen(false)} busy={busy}>
+                <AppDialog title="Importar fatura" size="lg" onClose={() => setOpen(false)} busy={busy}>
                     <InvoiceImportPanel cardId={cardId} period={period} closingDay={closingDay} onBusy={setBusy} />
                 </AppDialog>
             )}
@@ -100,7 +102,7 @@ export function InvoiceImport({ cardId, period, closingDay }: { cardId: string; 
 }
 
 /**
- * Imports a Nubank invoice (the PDF or an exported CSV) into one card's invoice.
+ * Imports an invoice (Nubank's PDF or CSV, Porto Seguro's spreadsheet) into one card's invoice.
  * Only the parsed lines are sent, first to the preview (nothing saved), then,
  * after the user confirms, to the import. Used in the invoice page's dialog and
  * in the "Nova despesa" dialog.
@@ -223,12 +225,12 @@ export function InvoiceImportPanel({
     return (
         <div className={styles.import}>
             <p>
-                Escolha o PDF da fatura do Nubank (o que chega por e-mail ou é baixado no app) ou o CSV exportado. O
-                arquivo só é lido para montar a prévia e não fica guardado; nada é salvo antes de você confirmar.
+                Escolha o PDF ou o CSV da fatura do Nubank, ou a planilha (XLSX) da fatura do Porto Seguro. O arquivo só
+                é lido para montar a prévia e não fica guardado; nada é salvo antes de você confirmar.
             </p>
             <FileInput
-                label="Arquivo da fatura (PDF ou CSV)"
-                accept=".pdf,application/pdf,.csv,text/csv"
+                label="Arquivo da fatura (PDF, CSV ou XLSX)"
+                accept={`.pdf,application/pdf,.csv,text/csv,.xlsx,${XLSX}`}
                 disabled={busy}
                 onFile={(file) => void readFile(file)}
             />
