@@ -1,3 +1,4 @@
+import { calculateGoalProgress } from '@/modules/goals/progress';
 import type { LedgerExpense } from '@/modules/ledger/build';
 
 /** The month's fixed expenses (manual or imported, cancelled ones left out): total, count and the first three. */
@@ -21,31 +22,24 @@ export function previewFixedExpenses(expenses: readonly LedgerExpense[]) {
     };
 }
 
-/** The month's card purchases (those whose invoice is due in it), grouped by card, largest first. */
-export function summarizeCardPurchases(
-    expenses: readonly LedgerExpense[],
-    cards: readonly { id: string; name: string }[],
+/** The goals' total saved, count and the first three, with the amount of the linked investments when there are any. */
+export function previewGoals(
+    goals: readonly { id: string; name: string; savedInCents: bigint; targetInCents: bigint }[],
+    funding: ReadonlyMap<string, { savedInCents: bigint }>,
 ) {
-    const names = new Map(cards.map((card) => [card.id, card.name]));
-    const groups = new Map<string, { id: string; name: string; count: number; total: bigint }>();
-    let total = BigInt(0);
-    let count = 0;
-    for (const expense of expenses) {
-        if (!expense.invoice || expense.status === 'CANCELED') continue;
-        const id = expense.invoice.cardId;
-        const group = groups.get(id) ?? { id, name: names.get(id) ?? 'Cartão', count: 0, total: BigInt(0) };
-        group.count++;
-        group.total += expense.effectiveAmountInCents;
-        total += expense.effectiveAmountInCents;
-        count++;
-        groups.set(id, group);
-    }
-    const rows = [...groups.values()].sort((a, b) =>
-        a.total === b.total
-            ? a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id)
-            : a.total > b.total
-              ? -1
-              : 1,
-    );
-    return { total, count, cardCount: groups.size, rows: rows.slice(0, 3) };
+    const rows = goals.map(({ id, name, savedInCents, targetInCents }) => {
+        const saved = funding.get(id)?.savedInCents ?? savedInCents;
+        return {
+            id,
+            name,
+            savedInCents: saved,
+            targetInCents,
+            percentage: calculateGoalProgress(saved, targetInCents).percentage,
+        };
+    });
+    return {
+        count: rows.length,
+        savedInCents: rows.reduce((total, row) => total + row.savedInCents, BigInt(0)),
+        rows: rows.slice(0, 3),
+    };
 }

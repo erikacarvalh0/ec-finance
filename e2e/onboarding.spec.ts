@@ -46,8 +46,14 @@ test('a new account follows the first steps until the checklist goes away', asyn
     await expect(summary('3 passos')).toBeVisible();
 
     // The overview does not count yet: incomes and expenses are still empty.
+    // Its visit is recorded before the data below exists; recorded later, it would finish the checklist at once.
+    const visit = page.waitForResponse(
+        (response) =>
+            response.url().endsWith('/api/onboarding') && response.request().postData() === '{"pathname":"/"}',
+    );
     await page.getByRole('link', { name: 'Acompanhar seu saldo' }).click();
     await expect(page).toHaveURL(/\/$/);
+    await visit;
     await expect(summary('3 passos')).toBeVisible();
 
     await seed.prisma.income.create({
