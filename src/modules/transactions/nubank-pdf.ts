@@ -1,4 +1,10 @@
-import { createRowCollector, InvoiceFileError, parseAmount, type ParsedInvoice } from './invoice-rows';
+import {
+    createRowCollector,
+    InvoiceFileError,
+    isInvoicePayment,
+    parseAmount,
+    type ParsedInvoice,
+} from './invoice-rows';
 
 /** A piece of text on a PDF page; `y` grows upwards (PDF user space). */
 export type PdfTextItem = { page: number; x: number; y: number; text: string };
@@ -10,8 +16,13 @@ export type NubankStatement = {
     cycle: { from: string; to: string } | null;
     /** "Total a pagar" printed on the invoice, in cents. */
     totalInCents: string | null;
-    /** Charges minus credits found in the transactions; equals the total when every line was read. */
+    /**
+     * Charges minus credits found in the transactions, without payments of the
+     * previous invoice; equals the total when every line was read.
+     */
     readTotalInCents: string;
+    /** A closing day that fits these purchases in the invoice when the card's own does not; null if it does. */
+    suggestedClosingDay: number | null;
 };
 export type ParsedNubankPdf = ParsedInvoice & { statement: NubankStatement };
 
@@ -71,6 +82,7 @@ export function parseNubankInvoicePdf(
     );
 
     const collector = createRowCollector(target);
+    const charges: Parameters<typeof collector.add>[] = [];
     let readTotal = BigInt(0);
     let inTransactions = false;
     lines.forEach((cells, index) => {
@@ -88,19 +100,45 @@ export function parseNubankInvoicePdf(
             collector.skip(line, description, 'Linha da fatura sem descrição ou valor.');
             return;
         }
-        readTotal += cents;
-        collector.add(line, dateOf(date[1], date[2]), description, cents);
+        if (!isInvoicePayment(description, cents)) readTotal += cents;
+        charges.push([line, dateOf(date[1], date[2]), description, cents]);
     });
+    charges.forEach((charge) => collector.add(...charge));
+    const cycle = cycleMatch
+        ? { from: dateOf(cycleMatch[1], cycleMatch[2]), to: dateOf(cycleMatch[3], cycleMatch[4]) }
+        : null;
 
     return {
         ...collector.result(),
         statement: {
             dueDate: `${dueYear}-${pad(dueMonth)}-${due[1]}`,
-            cycle: cycleMatch
-                ? { from: dateOf(cycleMatch[1], cycleMatch[2]), to: dateOf(cycleMatch[3], cycleMatch[4]) }
-                : null,
+            cycle,
             totalInCents: totalLine ? String(parseAmount(totalLine.at(-1)!)) : null,
             readTotalInCents: readTotal.toString(),
+            suggestedClosingDay: cycle && suggestClosingDay(charges, target, cycle),
         },
     };
+}
+
+/**
+ * Nubank moves the closing date a day or two from month to month, so a card day
+ * that differs from the printed cycle is not wrong by itself: what matters is
+ * whether the purchases fall in the invoice. Another day is suggested (the one
+ * this cycle or the next starts on) only when it fixes most of those that do not.
+ */
+function suggestClosingDay(
+    charges: Parameters<ReturnType<typeof createRowCollector>['add']>[],
+    target: { period: string; closingDay: number },
+    cycle: { from: string; to: string },
+) {
+    const outsideWith = (closingDay: number) => {
+        const collector = createRowCollector({ period: target.period, closingDay });
+        charges.forEach((charge) => collector.add(...charge));
+        return collector.result().rows.filter((row) => row.outsidePeriod).length;
+    };
+    const nextStart = new Date(Date.parse(cycle.to + 'T12:00:00Z') + 86_400_000).getUTCDate();
+    const [best] = [Number(cycle.from.slice(8)), nextStart]
+        .map((day) => ({ day, outside: outsideWith(day) }))
+        .sort((a, b) => a.outside - b.outside);
+    return best.outside * 2 < outsideWith(target.closingDay) ? best.day : null;
 }
