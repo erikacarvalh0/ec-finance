@@ -432,6 +432,16 @@
         text-decoration: underline;
     }
 }
+/* Every item, scrolling inside the card like the budgets beside it. */
+.preview--scroll {
+    min-height: 0;
+
+    & ul {
+        min-height: 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+}
 @container (max-width: 399px) {
     .preview .preview__summary {
         flex-direction: column;

@@ -35,6 +35,11 @@ describe('previewFixedExpenses', () => {
         expect(result).toMatchObject({ count: 2, totalInCents: BigInt(1900) });
         expect(result.rows.map((row) => row.key)).toEqual(['a', 'b']);
     });
+
+    it('lists every one of them', () => {
+        const expenses = Array.from({ length: 12 }, (_, i) => entry({ key: String(i), fixed: true }));
+        expect(previewFixedExpenses(expenses).rows).toHaveLength(12);
+    });
 });
 
 describe('previewGoals', () => {
