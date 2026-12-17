@@ -5,27 +5,40 @@
 
 ## Overview
 
-A personal finance app for tracking expenses, incomes, credit cards and investments,
-with a forward-looking cashflow view. It runs in production.
+A personal finance app for tracking expenses, incomes, credit cards, investments and
+goals, with a forward-looking cashflow view. It is live at
+[finance.erikacarvalho.dev](https://finance.erikacarvalho.dev), with Google sign-in and
+each user's data kept separate. The interface is in Brazilian Portuguese.
+
+It is also where I study AI-assisted development: how to plan work for coding agents and
+keep what they deliver reliable.
+
+## How it was built
+
+I defined the requirements, scope and priorities, and directed AI coding agents that
+implemented them. The process is what keeps the result reliable:
+
+- **Clear scope per task.** Work is split into small pull requests, each with one goal.
+- **Human review.** I review and merge every pull request and decide when to release.
+- **Automated checks.** CI runs lint, formatting, types, unit tests with minimum coverage,
+  PostgreSQL integration tests and Playwright browser tests.
+- **Separate environments.** Changes go to staging first, then to production
+  ([branching and releases](docs/branching.md)).
+- **Parallel workstreams.** One refactoring split four kinds of tech debt (non-atomic
+  writes, string-based errors, tooling and duplicated front-end code) across several
+  agents, one per workstream, with a defined merge order.
 
 ## Highlights
 
-- **295 merged PRs and 135 test files**, built with test-driven development
-  (red, green, refactor) and coverage thresholds on security-sensitive modules.
-- **A hard bug, solved at the root.** Lists stopped updating on about half of production
-  refreshes while CI stayed green. I reproduced it in a production build, measured React
-  commits and traced it to React Flight's 3,200-byte limit. Upgrading to Next.js 16 fixed
-  it: 16 of 16 refreshes correct.
-- **AI-assisted refactoring with guardrails.** I split four kinds of tech debt
-  (non-atomic writes, string-based errors, tooling and duplicated front-end code) across
-  a team of AI coding agents, one per workstream, with small PRs and a defined merge
-  order. Five PRs merged in one day, all with green CI and 76% minimum coverage.
+- **A hard bug, solved at the root.** Income lists stopped updating on about half of
+  production refreshes while CI stayed green. The investigation reproduced it in a
+  production build and counted React commits to find the cause. Upgrading to Next.js 16
+  fixed it, and browser tests in CI now run against a production build
+  ([#276](https://github.com/erikacarvalh0/ec-finance/pull/276)).
 - **Built on my own design system**,
   [@erikacarvalho/react](https://github.com/erikacarvalh0/erikacarvalho-ds-v1).
 
-Next.js + TypeScript personal finance product designed for multiple users.
-
-> **Current status:** Google OAuth and database-backed sessions are implemented in code but require a configured PostgreSQL database and OAuth application to run. The dashboard uses fictional financial data only. Open Finance is not connected.
+Open Finance is not connected: records are entered by hand or imported from files.
 
 ## Run locally
 
@@ -54,7 +67,7 @@ npm run typecheck
 npm run build
 ```
 
-CI generates Prisma Client and runs tests, typecheck and Next.js build. CI does not connect to a live database or test the OAuth handshake.
+CI runs lint, the formatting check, unit tests with coverage, typecheck and the Next.js build. Separate jobs run the integration tests against a temporary PostgreSQL database and the Playwright browser tests. CI does not test the real Google OAuth handshake.
 
 ## Test-driven development
 
