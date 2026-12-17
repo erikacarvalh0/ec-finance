@@ -91,3 +91,28 @@ test('investment dialogs opened from the table keep the form layout', async ({ p
     // Rendered inside the end-aligned "Ações" cell, it must not inherit its alignment.
     await expect(dialog.locator('.dialog__body')).toHaveCSS('text-align', 'start');
 });
+
+test('an investment registered on the page can be projected without reloading', async ({ page, seed }) => {
+    await seed.prisma.investment.delete({ where: { id: seed.investmentId } });
+    await page.goto('/investments');
+    const edit = page.getByRole('button', { name: 'Editar premissas' });
+    await expect(edit).toBeDisabled();
+
+    await page.getByRole('button', { name: 'Novo investimento' }).click();
+    const form = page.getByRole('dialog', { name: 'Novo investimento' });
+    await form.getByRole('textbox', { name: 'Descrição' }).fill('Caixinha');
+    await form.getByRole('textbox', { name: 'Valor aplicado' }).pressSequentially('1000000');
+    await form.getByRole('combobox', { name: 'Tipo' }).click();
+    await page.getByRole('option', { name: 'Renda Fixa' }).click();
+    await form.getByRole('button', { name: 'Cadastrar investimento' }).click();
+    await expect(form).toBeHidden();
+
+    await edit.click();
+    const dialog = page.getByRole('dialog', { name: 'Editar premissas' });
+    await expect(dialog.getByRole('combobox', { name: 'Investimento' })).toHaveValue('Caixinha');
+    await expect(dialog.getByLabel(/^Saldo na referência/)).toHaveValue(/^(R\$ )?10\.000,00$/);
+    await dialog.getByLabel('Taxa esperada (%)').fill('12');
+    await dialog.getByRole('button', { name: 'Salvar premissas' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText('Projeção de 1 de 1 investimentos.', { exact: false })).toBeVisible();
+});

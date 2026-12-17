@@ -9,7 +9,7 @@ import { createIncome } from '@/modules/finance/service';
 import { changeOwnedIncomeFrom, updateOwnedIncome } from '@/modules/finance/edit-record';
 import { ValidationError } from '@/lib/errors';
 import { listCategories } from '@/modules/categories/service';
-import { incomeHistoryWhere } from '@/modules/income/paged-history';
+import { incomeHistoryInclude, incomeHistoryWhere } from '@/modules/income/paged-history';
 import type { IncomeHistoryRow } from '@/components/IncomeHistory';
 import type { RowData } from '@/components/live-list';
 import { incomeRowData } from './rows';
@@ -29,7 +29,10 @@ async function incomeRows(
 ): Promise<RowData<IncomeHistoryRow>[]> {
     const { filters } = incomesViewFromSearch(search);
     const [incomes, categories] = await Promise.all([
-        prisma.income.findMany({ where: { AND: [incomeHistoryWhere(userId, { ...filters, archived }), { id }] } }),
+        prisma.income.findMany({
+            where: { AND: [incomeHistoryWhere(userId, { ...filters, archived }), { id }] },
+            include: incomeHistoryInclude,
+        }),
         listCategories(prisma, userId, 'INCOME'),
     ]);
     return incomes.map((income) => incomeRowData(income, categories, filters.month));
