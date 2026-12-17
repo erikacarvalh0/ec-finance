@@ -24,6 +24,10 @@ describe('sign-in page', () => {
         );
     }
 
+    it('identifies the app with its logo', async () => {
+        expect(await renderPage()).toContain('aria-label="EC Finance"');
+    });
+
     it('shows no error on an initial visit', async () => {
         expect(await renderPage()).not.toContain('role="alert"');
     });

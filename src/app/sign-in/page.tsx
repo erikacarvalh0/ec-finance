@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { Button, Card } from '@/components/ecds-v1/compat';
 import { LegalLinks } from '@/components/legal/legal-page';
+import { Logo } from '@/components/logo';
 import { auth, signIn } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -25,7 +26,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
     return (
         <main className="auth-page">
             <Card className="auth-card" padding="lg">
-                <p className="eyebrow">BOAS-VINDAS AO EC FINANCE</p>
+                <Logo />
                 <h1>Acesse sua conta</h1>
                 <p>Acompanhe suas finanças mês a mês e alcance os seus objetivos.</p>
 

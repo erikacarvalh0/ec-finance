@@ -1,0 +1,31 @@
+.logo {
+    --logo-main: var(--finance-color-primary-strong);
+    --logo-accent: var(--finance-color-field-line);
+
+    display: block;
+    height: 48px;
+    width: auto;
+    max-width: 100%;
+}
+
+.negative {
+    --logo-main: var(--finance-color-ffffff);
+
+    height: 40px;
+}
+
+.mainFill {
+    fill: var(--logo-main);
+}
+
+.mainStroke {
+    stroke: var(--logo-main);
+}
+
+.accentFill {
+    fill: var(--logo-accent);
+}
+
+.accentStroke {
+    stroke: var(--logo-accent);
+}
