@@ -6,7 +6,7 @@ import { ExpenseTable } from './index';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-vi.mock('@erikacarvalho/react/Table', () => ({
+vi.mock('@erikacarvalho/design-system/Table', () => ({
     Table: ({ data, children }: { data: Record<string, ReactNode>[]; children: ReactNode }) => (
         <table>
             <thead>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ChangeEvent } from 'react';
-import { Input } from '@erikacarvalho/react/Input';
+import { Input } from '@erikacarvalho/design-system/Input';
 
 /** Keeps only a number: digits, one decimal comma (a dot becomes a comma) and, if allowed, a leading minus. */
 export function maskPercentInput(value: string, allowNegative = false) {

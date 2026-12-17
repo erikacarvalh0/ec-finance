@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { ArrowUp, ArrowDown, Calendar, Wallet, CreditCard } from '@erikacarvalho/react/Icons';
+import { ArrowUp, ArrowDown, Calendar, Wallet, CreditCard } from '@erikacarvalho/design-system/Icons';
 import styles from './index.module.css';
 
 const icons = {

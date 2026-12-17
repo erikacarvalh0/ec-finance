@@ -1,9 +1,9 @@
 'use client';
 import { useState, useRef, type ComponentProps, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { Form } from '@erikacarvalho/react/Form';
-import { Input } from '@erikacarvalho/react/Input';
-import { Select as DsSelect } from '@erikacarvalho/react/Select';
+import { Form } from '@erikacarvalho/design-system/Form';
+import { Input } from '@erikacarvalho/design-system/Input';
+import { Select as DsSelect } from '@erikacarvalho/design-system/Select';
 import { refreshServerData } from '@/components/server-render/watchdog';
 import { Button, Card as Panel, Input as CompatInput, Select } from '@/components/ecds-v1/compat';
 import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ChangeEvent } from 'react';
-import { Input } from '@erikacarvalho/react/Input';
+import { Input } from '@erikacarvalho/design-system/Input';
 import { formatReaisInput, maskReaisInput } from '@/lib/money';
 import { validateAmount } from '@/components/ExpenseForm/validation';
 

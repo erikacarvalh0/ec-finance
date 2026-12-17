@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Card } from '@erikacarvalho/react/Card';
+import { Card } from '@erikacarvalho/design-system/Card';
 import { SettingsCardHeader } from '../SettingsCardHeader';
 import styles from './index.module.css';
 

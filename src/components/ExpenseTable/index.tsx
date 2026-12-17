@@ -2,7 +2,7 @@
 
 import { type ReactNode } from 'react';
 import Link from 'next/link';
-import { Table } from '@erikacarvalho/react/Table';
+import { Table } from '@erikacarvalho/design-system/Table';
 import { useLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { formatMonth } from '@/lib/format';

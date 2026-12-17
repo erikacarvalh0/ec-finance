@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { Input } from '@erikacarvalho/react/Input';
+import { Input } from '@erikacarvalho/design-system/Input';
 import { MoneyInput } from '@/components/form-kit/money-input';
 import { FormDialog, fieldText, type FormValues } from '@/components/form-kit/form-dialog';
 import { usePushLiveItems } from '@/components/live-list';

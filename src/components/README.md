@@ -6,7 +6,7 @@
   `cards/`, `dashboard/`, `finance/`, `goals/`.
 - Cross-cutting pieces live in `layout/` (app shell) and `shared/`
   (hooks used by several domains).
-- `ecds-v1/` wraps the design system (`@erikacarvalho/react`). Import
+- `ecds-v1/` wraps the design system (`@erikacarvalho/design-system`). Import
   `Button`, `Card`, `Input` and `Select` from `@/components/ecds-v1/compat`.
 - File names are kebab-case and match the main export
   (`month-selector.tsx` exports `MonthSelector`). A file may export a few small

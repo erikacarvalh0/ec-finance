@@ -3,7 +3,7 @@ import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { DatePicker } from '@/components/DatePicker';
 import { EmptyState } from '@/components/empty-state';
 import { Select, Button } from '@/components/ecds-v1/compat';
-import { Accordion } from '@erikacarvalho/react/Accordion';
+import { Accordion } from '@erikacarvalho/design-system/Accordion';
 import { DataTable } from '@/components/data-table';
 import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 import kit from '@/components/form-kit/fields.module.css';

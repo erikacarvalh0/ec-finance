@@ -1,4 +1,4 @@
-import { Button } from '@erikacarvalho/react/Button';
+import { Button } from '@erikacarvalho/design-system/Button';
 import type { ManagedCategory } from '@/modules/categories/management';
 import styles from './index.module.css';
 import { EmptyState } from '@/components/empty-state';
