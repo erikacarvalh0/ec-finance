@@ -54,7 +54,8 @@ export type ExpenseTableRow = {
 
 /**
  * The month's expenses. With `categories` (the active list), rows can be checked
- * to change their category or mark them paid at once.
+ * to change their category or mark them paid at once. On phones and tablets
+ * each row is a card (only CSS: see index.module.css).
  */
 export function ExpenseTable({
     rows: serverRows,
@@ -151,7 +152,10 @@ export function ExpenseTable({
                 >
                     {categories ? (
                         <th scope="col">
-                            <SelectAllCheckbox />
+                            <label className={styles['expense-table__select-all']}>
+                                <SelectAllCheckbox />
+                                <span>Selecionar todas</span>
+                            </label>
                         </th>
                     ) : null}
                     <th scope="col">Vencimento</th>

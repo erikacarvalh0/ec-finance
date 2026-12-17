@@ -211,3 +211,48 @@ test('the phone menu shows its button, opens and leads to another page', async (
         await cleanup();
     }
 });
+
+test('expenses are cards on small screens, with every field and action at hand', async ({ page, context }) => {
+    test.skip(test.info().project.name === 'laptop', 'Laptops have the table.');
+    const { cleanup } = await signedInWithData(context);
+    try {
+        await page.goto(`/expenses?month=${month}`);
+        const card = page
+            .getByRole('row')
+            .filter({ hasText: `${LONG} 1` })
+            .first();
+        await card.scrollIntoViewIfNeeded();
+        for (const text of [`${LONG} 1`, /R\$\s123\.456,79/, 'Alimentação e mercado', 'Pendente'])
+            await expect(card.getByText(text).first()).toBeInViewport({ ratio: 1 });
+        await expect(page.getByText('Mais informações')).toHaveCount(0);
+        // No field over another one.
+        const overlaps = await card.getByRole('cell').evaluateAll((cells) => {
+            const boxes = cells.map((cell) => {
+                const range = document.createRange();
+                range.selectNodeContents(cell);
+                return range.getBoundingClientRect();
+            });
+            return boxes.flatMap((a, i) =>
+                boxes
+                    .slice(i + 1)
+                    .flatMap((b, j) =>
+                        a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1
+                            ? [`${cells[i].textContent} / ${cells[i + 1 + j].textContent}`]
+                            : [],
+                    ),
+            );
+        });
+        expect(overlaps).toEqual([]);
+
+        await card.getByRole('checkbox').tap();
+        await expect(page.getByText('1 linha selecionada')).toBeVisible();
+        await page.getByText('Selecionar todas', { exact: true }).tap();
+        await expect(page.getByText('30 linhas selecionadas')).toBeVisible();
+
+        await card.getByRole('button', { name: /^Ações/ }).tap();
+        await expect(page.getByRole('button', { name: 'Editar' })).toBeInViewport({ ratio: 1 });
+        await expect.poll(() => overflow(page)).toEqual(FITS);
+    } finally {
+        await cleanup();
+    }
+});
