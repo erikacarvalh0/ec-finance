@@ -4,6 +4,7 @@ import { expenseWithEndSchema } from './validation';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { withSerializableRetry } from '@/lib/serializable';
 import { repeatsMonthly } from '@/modules/income/recurrence';
+import { requireRoom } from '@/lib/account-limits';
 
 type Database = Pick<
     PrismaClient,
@@ -15,23 +16,6 @@ const optionalEndDate = z.iso.date().nullable().optional();
 const expenseEditSchema = expenseWithEndSchema;
 
 const incomeEditSchema = z.discriminatedUnion('type', [
-    // A salary repeats every month like a recurring income (see income/recurrence), so it can end too.
-    z
-        .object({
-            type: z.literal('SALARY'),
-            amountInCents: z
-                .string()
-                .regex(/^[1-9]\d*$/)
-                .max(18),
-            description: z.string().trim().min(1).max(255).optional(),
-            date: z.iso.date().optional(),
-            categoryId: z.string().trim().min(1).nullable().optional(),
-            endsOn: optionalEndDate,
-        })
-        .refine((data) => !data.endsOn || !data.date || data.endsOn >= data.date, {
-            path: ['endsOn'],
-            message: 'End date must not precede the start date',
-        }),
     z.object({
         type: z.literal('OTHER'),
         amountInCents: z
@@ -155,7 +139,10 @@ async function applyExpenseUpdate(
             categoryId: data.categoryId ?? null,
             endsOn: toDate(data.endsOn),
             ...(imported
-                ? {}
+                ? // The next imports respect the user's choice (see expenses/fixed.ts).
+                  data.type !== existing.type
+                    ? { fixedByUser: true }
+                    : {}
                 : {
                       paymentMethod: data.paymentMethod,
                       installments: data.installments,
@@ -212,7 +199,6 @@ async function applyIncomeUpdate(
     }
 
     if (
-        data.type !== 'SALARY' &&
         data.categoryId &&
         !(await database.category.findFirst({
             where: { id: data.categoryId, userId, type: 'INCOME' },
@@ -221,25 +207,12 @@ async function applyIncomeUpdate(
     )
         throw new NotFoundError('Category not found');
 
-    const salaryCategory =
-        data.type === 'SALARY'
-            ? await database.category.upsert({
-                  where: { userId_type_name: { userId, type: 'INCOME', name: 'Salário' } },
-                  create: { userId, type: 'INCOME', name: 'Salário' },
-                  update: {},
-                  select: { id: true },
-              })
-            : null;
     return database.income.update({
         where: { id: incomeId, userId },
         data: {
             amountInCents,
             type: data.type,
-            ...(salaryCategory
-                ? { categoryId: salaryCategory.id }
-                : data.categoryId !== undefined
-                  ? { categoryId: data.categoryId }
-                  : {}),
+            ...(data.categoryId !== undefined ? { categoryId: data.categoryId } : {}),
             responsible: data.type === 'RECURRING' ? (data.responsible ?? null) : null,
             ...(data.description !== undefined ? { description: data.description } : {}),
             ...(data.date !== undefined ? { date: toDate(data.date) } : {}),
@@ -313,6 +286,7 @@ export async function changeOwnedIncomeFrom(
                     throw new NotFoundError('Category not found');
                 }
 
+                await requireRoom(tx, userId, 'income');
                 const previous = await tx.income.findFirstOrThrow({ where: { id: incomeId, userId } });
                 await tx.income.update({
                     where: { id: incomeId, userId },
@@ -324,7 +298,6 @@ export async function changeOwnedIncomeFrom(
                         userId,
                         type: data.type,
                         amountInCents: requireValidAmount(data.amountInCents),
-                        // A salary keeps its "Salário" category.
                         categoryId:
                             data.type === 'RECURRING' && data.categoryId !== undefined
                                 ? data.categoryId

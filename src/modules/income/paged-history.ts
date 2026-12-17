@@ -1,14 +1,17 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { incomesInRangeWhere } from './recurrence';
 
-export const incomePageSize = 20;
+const PAGE_SIZES = [10, 25, 50];
+const DEFAULT_PAGE_SIZE = 25;
 export type HistoryQuery = {
-    type?: 'SALARY' | 'RECURRING' | 'OTHER';
+    type?: 'RECURRING' | 'OTHER';
     search?: string;
     month?: string;
     categoryId?: string;
     archived: boolean;
     page?: string;
+    /** Rows per page: one of PAGE_SIZES. */
+    size?: string;
 };
 
 export function incomeHistoryWhere(userId: string, filters: HistoryQuery): Prisma.IncomeWhereInput {
@@ -40,15 +43,17 @@ export function incomeHistoryWhere(userId: string, filters: HistoryQuery): Prism
 
 export async function getPagedIncomeHistory(db: Pick<PrismaClient, 'income'>, userId: string, filters: HistoryQuery) {
     const where = incomeHistoryWhere(userId, filters);
+    const size = PAGE_SIZES.find((option) => String(option) === filters.size) ?? DEFAULT_PAGE_SIZE;
     const total = await db.income.count({ where });
-    const pages = Math.ceil(total / incomePageSize);
+    const pages = Math.ceil(total / size);
     const requested = Number(filters.page);
     const page = Math.min(Math.max(1, pages), Number.isSafeInteger(requested) && requested > 0 ? requested : 1);
     const incomes = await db.income.findMany({
         where,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-        skip: (page - 1) * incomePageSize,
-        take: incomePageSize,
+        // Oldest first, like the expenses table.
+        orderBy: [{ date: { sort: 'asc', nulls: 'last' } }, { createdAt: 'asc' }, { id: 'asc' }],
+        skip: (page - 1) * size,
+        take: size,
     });
-    return { incomes, total, pages, page };
+    return { incomes, total, pages, page, size };
 }

@@ -3,6 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 import { getUserCardInvoice } from './service';
 import { summarizeInvoicePayments } from './payments';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
+import { requireRoom } from '@/lib/account-limits';
 
 export type PaymentDatabase = Pick<PrismaClient, 'creditCard' | 'expense' | 'bankConnection' | 'invoicePayment'>;
 
@@ -125,6 +126,7 @@ export async function recordInvoicePayment(
         throw new ConflictError('Payment exceeds remaining invoice balance');
     }
 
+    await requireRoom(database, userId, 'invoicePayment');
     return database.invoicePayment.create({
         data: {
             userId,

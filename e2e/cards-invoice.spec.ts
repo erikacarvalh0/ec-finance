@@ -174,7 +174,13 @@ test('a card filtered to a month without invoices names the card and offers "Nov
     const invoices = page.getByRole('heading', { name: /^Faturas · / });
     await expect(invoices).toHaveText('Faturas · junho de 2099 · E2E reconciliation card');
     await page.getByRole('button', { name: 'Nova despesa' }).click();
+    // The same dialog as on Despesas, opening on "Importar fatura" with this card.
     const dialog = page.getByRole('dialog', { name: 'Nova despesa' });
+    const importing = dialog.getByRole('switch', { name: 'Importar fatura' });
+    await expect(importing).toBeChecked();
+    await expect(dialog.getByRole('combobox', { name: 'Cartão', exact: true })).toHaveValue('E2E reconciliation card');
+    // Off, the expense form starts on Crédito with the same card.
+    await importing.click();
     await expect(dialog.getByRole('combobox', { name: 'Forma de pagamento' })).toHaveValue('Crédito');
     await expect(dialog.getByRole('combobox', { name: /^Cartão/ })).toHaveValue('E2E reconciliation card');
     await page.goto(`/cards?month=2099-06&cardId=${invoice.cardId}`);

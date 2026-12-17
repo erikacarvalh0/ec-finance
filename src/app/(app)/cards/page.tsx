@@ -4,15 +4,16 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getInvoicePaymentSummary } from '@/modules/cards/payment-service';
 import { getCardLimitOverview } from '@/modules/cards/limits';
+import { CardSpending } from '@/components/cards/card-spending';
 import { CardsManager } from '@/components/cards/cards-manager';
 import styles from './page.module.css';
 import { formatCurrency } from '@/lib/money';
 import { currentMonth } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { formatDate, formatMonth } from '@/lib/format';
-import { Pagination } from '@/components/pagination';
-import { DataTable } from '@/components/data-table';
+import { PagedTable } from '@/components/table-footer/paged-table';
 import { EmptyState } from '@/components/empty-state';
+import { PaymentNotices } from '@/components/cards/payment-notices';
 import { NewCardExpense } from '@/components/cards/new-card-expense';
 import { listCategories } from '@/modules/categories/service';
 
@@ -21,7 +22,7 @@ const label = (period: string) => formatMonth(period);
 export default async function CardsPage({
     searchParams,
 }: {
-    searchParams: Promise<{ month?: string; cardId?: string | string[]; invoicePage?: string }>;
+    searchParams: Promise<{ month?: string; cardId?: string | string[] }>;
 }) {
     const user = await requirePageUser();
     const userId = user.id,
@@ -32,7 +33,15 @@ export default async function CardsPage({
             : currentMonth();
     const cards = await prisma.creditCard.findMany({
         where: { userId },
-        select: { id: true, name: true, closingDay: true, dueDay: true, creditLimitInCents: true, archivedAt: true },
+        select: {
+            id: true,
+            name: true,
+            closingDay: true,
+            dueDay: true,
+            paymentMonth: true,
+            creditLimitInCents: true,
+            archivedAt: true,
+        },
         orderBy: [{ name: 'asc' }, { id: 'asc' }],
     });
     const estimates = await Promise.all(
@@ -50,19 +59,30 @@ export default async function CardsPage({
         balance: bigint | null;
         due: string | null;
         status: string;
+        /** Purchases, installments and credits on the invoice. */
+        count: number;
     }[] = [];
     // Bound concurrent queries while retaining totals across the complete filtered set.
     for (let offset = 0; offset < selected.length; offset += 8) {
         const batch = await Promise.all(
             selected.slice(offset, offset + 8).map(async (c) => {
                 if (!c.closingDay || !c.dueDay)
-                    return { id: c.id, name: c.name, total: null, balance: null, due: null, status: 'Não disponível' };
+                    return {
+                        id: c.id,
+                        name: c.name,
+                        total: null,
+                        balance: null,
+                        due: null,
+                        status: 'Não disponível',
+                        count: 0,
+                    };
                 const { invoice, payments, summary } = await getInvoicePaymentSummary(prisma, userId, c.id, month);
                 if (!invoice.lines.length && !payments.length) return null;
                 return {
                     id: c.id,
                     name: c.name,
                     total: invoice.totalInCents,
+                    count: invoice.lines.length,
                     balance: summary.balanceInCents,
                     due: formatDate(invoice.dueDate),
                     status: { OPEN: 'Aberta', CLOSED: 'Fechada', PARTIALLY_PAID: 'Parcialmente paga', PAID: 'Quitada' }[
@@ -77,13 +97,6 @@ export default async function CardsPage({
     const known = rows.filter((r) => r.total !== null);
     const total = known.reduce((n, r) => n + (r.total ?? BigInt(0)), BigInt(0)),
         open = known.reduce((n, r) => n + (r.balance ?? BigInt(0)), BigInt(0));
-    const pages = Math.max(1, Math.ceil(rows.length / 10)),
-        page = Math.min(pages, Math.max(1, Math.trunc(Number(query.invoicePage) || 1)));
-    const href = (p: number) => {
-        const q = new URLSearchParams({ month, invoicePage: String(p) });
-        ids.forEach((id) => q.append('cardId', id));
-        return '/cards?' + q;
-    };
     return (
         <>
             <div className={`finance-page ${styles.page}`}>
@@ -101,6 +114,14 @@ export default async function CardsPage({
                     }))}
                     month={month}
                     selected={ids}
+                    aside={
+                        <CardSpending
+                            month={month}
+                            rows={rows.flatMap(({ id, name, total, count }) =>
+                                total === null || !count ? [] : [{ id, name, total, count }],
+                            )}
+                        />
+                    }
                 >
                     <IndicatorGrid label="Indicadores de cartões">
                         <IndicatorCard
@@ -123,6 +144,7 @@ export default async function CardsPage({
                         />
                     </IndicatorGrid>
                 </CardsManager>
+                <PaymentNotices userId={userId} period={month} cardIds={selected.map((c) => c.id)} />
                 <Card padding="lg">
                     <header className={styles.sectionHeader}>
                         <h2 className={styles.title}>
@@ -141,27 +163,35 @@ export default async function CardsPage({
                             hint="Registre uma despesa no crédito para ela entrar na fatura do cartão."
                             action={
                                 <NewCardExpense
-                                    cards={cards.filter((c) => !c.archivedAt).map((c) => ({ id: c.id, name: c.name }))}
+                                    cards={cards
+                                        .filter((c) => !c.archivedAt)
+                                        .map((c) => ({ id: c.id, name: c.name, closingDay: c.closingDay }))}
                                     categories={categories.map((c) => ({ id: c.id, name: c.name }))}
                                     cardId={selected.length === 1 ? selected[0].id : undefined}
                                 />
                             }
                         />
                     ) : (
-                        <DataTable label="Faturas">
-                            <thead>
-                                <tr>
-                                    <th>Cartão</th>
-                                    <th>Mês de referência</th>
-                                    <th>Vencimento</th>
-                                    <th data-align="end">Total</th>
-                                    <th data-align="end">Em aberto</th>
-                                    <th>Status</th>
-                                    <th>Ações</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {rows.slice((page - 1) * 10, page * 10).map((row) => (
+                        <PagedTable
+                            key={month + ids.join()}
+                            label="Faturas"
+                            noun="faturas"
+                            head={
+                                <thead>
+                                    <tr>
+                                        <th>Cartão</th>
+                                        <th>Mês de referência</th>
+                                        <th>Vencimento</th>
+                                        <th data-align="end">Total</th>
+                                        <th data-align="end">Em aberto</th>
+                                        <th>Status</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                            }
+                            rows={rows.map((row) => ({
+                                id: row.id,
+                                node: (
                                     <tr key={row.id}>
                                         <td>{row.name}</td>
                                         <td>{label(month)}</td>
@@ -183,11 +213,10 @@ export default async function CardsPage({
                                             </Link>
                                         </td>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </DataTable>
+                                ),
+                            }))}
+                        />
                     )}
-                    <Pagination label="Paginação das faturas" page={page} pages={pages} href={href} />
                 </Card>
             </div>
         </>

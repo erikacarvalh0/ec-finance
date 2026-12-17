@@ -285,23 +285,19 @@ th {
     display: flex;
 }
 
+.auth-legal {
+    font-size: var(--finance-font-12);
+
+    & a {
+        color: var(--finance-color-primary-strong);
+        text-decoration: underline;
+    }
+}
+
 @media (max-width: 767px) {
     .layout {
         display: block;
     }
-}
-
-.occurrence-control {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--finance-space-8);
-    margin-top: var(--finance-space-8);
-}
-
-.occurrence-control select,
-.occurrence-control input {
-    max-width: 200px;
 }
 
 .overdue-label {
@@ -340,9 +336,7 @@ th {
     padding: var(--finance-space-8);
 }
 .finance-form input,
-.finance-form select,
-.occurrence-control input,
-.occurrence-control select {
+.finance-form select {
     font: inherit;
     padding: var(--finance-space-10);
     border: 1px solid var(--finance-color-aaa5ba);

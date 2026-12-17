@@ -3,6 +3,20 @@ import { formatPercent } from '@/lib/format';
 
 type Segment = { name: string; color: string; fraction: number };
 
+const RADIUS = 84;
+
+/**
+ * One slice as an SVG arc, clockwise from the top. Arcs (not a dashed circle with
+ * pathLength) draw the same in every browser, even for a sliver of a percent.
+ */
+function arcPath(start: number, fraction: number) {
+    const point = (at: number) => {
+        const angle = at * 2 * Math.PI - Math.PI / 2;
+        return `${(100 + RADIUS * Math.cos(angle)).toFixed(3)} ${(100 + RADIUS * Math.sin(angle)).toFixed(3)}`;
+    };
+    return `M ${point(start)} A ${RADIUS} ${RADIUS} 0 ${fraction > 0.5 ? 1 : 0} 1 ${point(start + fraction)}`;
+}
+
 export function DonutChart({
     segments,
     total,
@@ -22,24 +36,31 @@ export function DonutChart({
         <div className={styles['donut-chart']}>
             <div className={styles['donut-chart__graphic']}>
                 <svg viewBox="0 0 200 200" aria-hidden="true">
-                    <circle cx="100" cy="100" r="84" fill="none" stroke="#E7ECF2" strokeWidth="30" />
+                    <circle cx="100" cy="100" r={RADIUS} fill="none" stroke="#E7ECF2" strokeWidth="30" />
                     {slices
                         .filter((slice) => slice.fraction > 0)
-                        .map((slice) => (
-                            <circle
-                                key={slice.name}
-                                cx="100"
-                                cy="100"
-                                r="84"
-                                fill="none"
-                                stroke={slice.color}
-                                strokeWidth="30"
-                                pathLength="100"
-                                strokeDasharray={`${slice.fraction * 100} ${(1 - slice.fraction) * 100}`}
-                                strokeDashoffset={-slice.start * 100}
-                                transform="rotate(-90 100 100)"
-                            />
-                        ))}
+                        .map((slice) =>
+                            // A whole circle has no arc (start and end meet): draw it as a ring.
+                            slice.fraction >= 1 ? (
+                                <circle
+                                    key={slice.name}
+                                    cx="100"
+                                    cy="100"
+                                    r={RADIUS}
+                                    fill="none"
+                                    stroke={slice.color}
+                                    strokeWidth="30"
+                                />
+                            ) : (
+                                <path
+                                    key={slice.name}
+                                    d={arcPath(slice.start, slice.fraction)}
+                                    fill="none"
+                                    stroke={slice.color}
+                                    strokeWidth="30"
+                                />
+                            ),
+                        )}
                 </svg>
                 <div className={styles['donut-chart__center']}>
                     <strong>{total}</strong>

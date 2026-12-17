@@ -8,7 +8,8 @@ import { requireCurrentUserId } from '@/lib/auth/require-user';
 import { prisma } from '@/lib/prisma';
 import { runAction } from '@/lib/run-action';
 import { recordGoalMovement } from '@/modules/goals/movements';
-import { createFinancialGoal } from '@/modules/goals/service';
+import { createGoalWithInvestments, setGoalInvestments } from '@/modules/goals/investments';
+import type { GoalFunding } from '@/modules/goals/linked';
 
 /*
  * Creating a goal or a movement returns the new record as plain data; the
@@ -17,11 +18,19 @@ import { createFinancialGoal } from '@/modules/goals/service';
  * from the client: the services re-validate them with zod.
  */
 
-export async function createGoalAction(input: unknown): Promise<ActionResult<FinancialGoal[]>> {
+export async function createGoalAction(
+    input: unknown,
+    investmentIds: unknown = [],
+): Promise<ActionResult<(FinancialGoal & { funding?: GoalFunding })[]>> {
     return runAction(
         async () => {
             const userId = await requireCurrentUserId();
-            const goal = await createFinancialGoal(prisma, userId, input as Parameters<typeof createFinancialGoal>[2]);
+            const goal = await createGoalWithInvestments(
+                prisma,
+                userId,
+                input as Parameters<typeof createGoalWithInvestments>[2],
+                investmentIds,
+            );
             revalidatePath('/goals');
             return [goal];
         },
@@ -50,5 +59,25 @@ export async function addGoalMovementAction(goalId: string, input: unknown): Pro
             ];
         },
         { invalidMessage: 'Invalid goal movement' },
+    );
+}
+
+/**
+ * Chooses the investments that fund a goal. Changing one goal's links changes
+ * the split of the investments it shares with other goals, so the page reloads
+ * every goal from the server (revalidation) instead of answering one row.
+ */
+export async function setGoalInvestmentsAction(
+    goalId: string,
+    investmentIds: unknown,
+): Promise<ActionResult<string[]>> {
+    return runAction(
+        async () => {
+            const userId = await requireCurrentUserId();
+            const ids = await setGoalInvestments(prisma, userId, String(goalId), investmentIds);
+            revalidatePath('/goals');
+            return ids;
+        },
+        { invalidMessage: 'Invalid goal investments' },
     );
 }

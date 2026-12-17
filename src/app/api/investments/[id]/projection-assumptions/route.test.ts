@@ -6,6 +6,7 @@ const db = vi.hoisted(() => ({
     investment: { findFirst: vi.fn() },
     investmentProjectionAssumption: { findMany: vi.fn(), upsert: vi.fn() },
 }));
+vi.mock('@/lib/rate-limit', () => ({ enforceRateLimit: vi.fn() }));
 vi.mock('@/lib/auth', () => session);
 vi.mock('@/lib/prisma', () => ({ prisma: db }));
 

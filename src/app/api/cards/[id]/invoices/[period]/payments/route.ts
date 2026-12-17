@@ -39,6 +39,7 @@ export async function GET(_request: Request, { params }: Context) {
                     totalInCents: record.summary.totalInCents.toString(),
                     paidInCents: record.summary.paidInCents.toString(),
                     balanceInCents: record.summary.balanceInCents.toString(),
+                    overpaidInCents: record.summary.overpaidInCents.toString(),
                 },
                 payments: record.payments.map(serializePayment),
             },

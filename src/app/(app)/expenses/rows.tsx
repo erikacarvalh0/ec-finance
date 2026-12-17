@@ -18,18 +18,15 @@ type RowContext = Awaited<ReturnType<typeof loadExpenseRowContext>> & {
     archived: boolean;
 };
 
-type Category = { id: string; name: string };
+type Category = { id: string; name: string; color?: string };
 
 /** The history table row of one ledger entry, as plain data. */
 export function expenseRowData(
     { entry }: ExpenseTableRecord,
     { month, categories }: { month: string; categories: Category[] },
 ): ReturnType<typeof mapExpenseTableRow> {
-    return mapExpenseTableRow(
-        entry,
-        month,
-        categories.find((category) => category.id === entry.categoryId)?.name ?? 'Sem categoria',
-    );
+    const category = categories.find((item) => item.id === entry.categoryId);
+    return mapExpenseTableRow(entry, month, category?.name ?? 'Sem categoria', category?.color);
 }
 
 function invoiceHref(invoice: { cardId: string; period: string }) {

@@ -5,12 +5,13 @@ export type IncomesSearchParams = {
     type?: string;
     search?: string;
     page?: string;
+    size?: string;
     month?: string;
     categoryId?: string;
     view?: string;
 };
 
-const TYPES = ['SALARY', 'RECURRING', 'OTHER'] as const;
+const TYPES = ['RECURRING', 'OTHER'] as const;
 
 /** The incomes history view described by the URL (shared by the page and the create action). */
 export function parseIncomesView(params: IncomesSearchParams) {
@@ -20,6 +21,7 @@ export function parseIncomesView(params: IncomesSearchParams) {
         month: /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month ?? '') ? params.month : undefined,
         categoryId: typeof params.categoryId === 'string' ? params.categoryId.slice(0, 200) : undefined,
         page: typeof params.page === 'string' ? params.page : undefined,
+        size: typeof params.size === 'string' ? params.size : undefined,
     };
     return { filters, archiveRequested: parseIncomeArchiveView(params.view) };
 }

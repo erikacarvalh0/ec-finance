@@ -32,9 +32,12 @@ model User {
   incomeOccurrences  IncomeOccurrence[]
   invoicePayments    InvoicePayment[]
   cardCycles         CreditCardCycle[]
+  importedInvoicePayments ImportedInvoicePayment[]
   categoryBudgets    CategoryBudget[]
   financialGoals     FinancialGoal[]
   financialGoalMovements FinancialGoalMovement[]
+  financialGoalInvestments FinancialGoalInvestment[]
+  requestCounts      RequestCount[]
 }
 
 model Account {
@@ -59,6 +62,8 @@ model Session {
   sessionToken String   @unique
   userId       String
   expires      DateTime
+  /// When the user signed in; null in sessions older than this column.
+  createdAt    DateTime? @default(now())
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
@@ -95,15 +100,23 @@ model CreditCard {
   connection        BankConnection @relation(fields: [connectionId, userId], references: [id, userId], onDelete: Cascade)
   closingDay        Int?
   dueDay            Int?
+  /// Which month's balance pays its invoices: the month the invoice closes (its "Fatura de" month) or the month it is due.
+  paymentMonth      InvoicePaymentMonth @default(CLOSING)
   creditLimitInCents BigInt?
   archivedAt        DateTime?
   expenses          Expense[]
   invoicePayments   InvoicePayment[]
   cycleHistory      CreditCardCycle[]
+  importedPayments  ImportedInvoicePayment[]
 
   @@unique([connectionId, externalAccountId])
   @@unique([id, userId])
   @@index([userId])
+}
+
+enum InvoicePaymentMonth {
+  CLOSING
+  DUE
 }
 
 enum CategoryType {
@@ -148,8 +161,8 @@ enum ExpenseSource {
     IMPORTED
 }
 
+/// A salary is a RECURRING income in the "Salário" category.
 enum IncomeType {
-    SALARY
     RECURRING
     OTHER
 }
@@ -170,6 +183,10 @@ model Expense {
     source        ExpenseSource @default(MANUAL)
     /// The invoice's identifier of an imported purchase: importing the same invoice again skips it.
     externalId    String?
+    /// The user marked this imported purchase as fixed or took the mark off: imports respect it (see expenses/fixed.ts).
+    fixedByUser   Boolean       @default(false)
+    /// The invoice (YYYY-MM) this expense stands for as a whole, until its purchases are imported.
+    invoiceTotalFor String?
     endsOn        DateTime?     @db.Date
     archivedAt    DateTime?
     createdAt     DateTime      @default(now())
@@ -178,6 +195,7 @@ model Expense {
 
     @@unique([id, userId])
     @@unique([cardId, externalId])
+    @@unique([cardId, invoiceTotalFor])
     @@index([userId, createdAt])
 }
 
@@ -217,6 +235,7 @@ model Investment {
     snapshots InvestmentSnapshot[]
     cashflows InvestmentCashflow[]
     projectionAssumptions InvestmentProjectionAssumption[]
+    goals     FinancialGoalInvestment[]
 
     @@unique([id, userId])
     @@index([userId])
@@ -289,6 +308,25 @@ model InvoicePayment {
     @@index([userId, cardId, period])
 }
 
+/// A payment printed in an imported invoice for the one before it (`period`), when that one had no purchases:
+/// the month's pages show it until it is recorded as an InvoicePayment (same key) or dismissed.
+model ImportedInvoicePayment {
+  id            String     @id @default(cuid())
+  userId        String
+  cardId        String
+  period        String
+  importKey     String
+  amountInCents BigInt
+  paidAt        DateTime   @db.Date
+  dismissedAt   DateTime?
+  createdAt     DateTime   @default(now())
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card          CreditCard @relation(fields: [cardId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@unique([cardId, importKey])
+  @@index([userId, period])
+}
+
 /// A card's earlier billing cycle: invoices up to `untilPeriod` (YYYY-MM) close on `closingDay` and are due on
 /// `dueDay`. The card's own closingDay/dueDay apply after the last one (see cards/cycles.ts).
 model CreditCardCycle {
@@ -346,6 +384,8 @@ model InvestmentCashflow {
 
 model FinancialGoal {
     movements       FinancialGoalMovement[]
+    /// With investments, the saved amount follows their latest balances (see goals/linked).
+    investments     FinancialGoalInvestment[]
     id              String   @id @default(cuid())
     userId          String
     name            String
@@ -358,6 +398,22 @@ model FinancialGoal {
 
     @@unique([id, userId])
     @@index([userId, createdAt])
+}
+
+/// An investment that funds a goal. An investment in several goals is split
+/// equally between them. Goal and investment must belong to the same user.
+model FinancialGoalInvestment {
+    goalId       String
+    investmentId String
+    userId       String
+    createdAt    DateTime      @default(now())
+    user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+    goal         FinancialGoal @relation(fields: [goalId, userId], references: [id, userId], onDelete: Cascade)
+    investment   Investment    @relation(fields: [investmentId, userId], references: [id, userId], onDelete: Cascade)
+
+    @@id([goalId, investmentId])
+    @@index([investmentId])
+    @@index([userId])
 }
 
 enum FinancialGoalMovementType {
@@ -423,4 +479,25 @@ model InvestmentProjectionAssumption {
     updatedAt DateTime @updatedAt
     investment Investment @relation(fields: [investmentId, userId], references: [id, userId], onDelete: Cascade)
     @@unique([investmentId, userId, scenario])
+}
+
+/// Requests made in the current minute, one row per user and limit (see lib/rate-limit).
+model RequestCount {
+  userId      String
+  bucket      String
+  windowStart DateTime
+  count       Int
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, bucket])
+}
+
+/// New accounts per network address (keyed hash) and day (see lib/auth/signup-limit).
+model SignupCount {
+  addressHash String
+  day         DateTime @db.Date
+  count       Int
+
+  @@id([addressHash, day])
+  @@index([day])
 }

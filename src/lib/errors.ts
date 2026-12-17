@@ -24,3 +24,11 @@ export class ValidationError extends Error {
         this.name = 'ValidationError';
     }
 }
+
+/** The user made too many requests in a short time (429). */
+export class RateLimitError extends Error {
+    constructor(readonly retryAfterInSeconds: number) {
+        super('Muitas solicitações em pouco tempo. Aguarde um minuto e tente de novo.');
+        this.name = 'RateLimitError';
+    }
+}

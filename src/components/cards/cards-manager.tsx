@@ -8,14 +8,13 @@ import { refreshServerData } from '@/components/server-render/watchdog';
 import { Button, Card as Panel, Input as CompatInput, Select } from '@/components/ecds-v1/compat';
 import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 import styles from '@/app/(app)/cards/page.module.css';
-import { PAGE_SIZE_OPTIONS } from '@/components/finance/select-options';
 import { useLiveItems, usePushLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { formatCurrency, parseReaisToCents } from '@/lib/money';
 import { FilterBar, FormField } from '@/components/form-field';
 import { MonthField } from '@/components/form-field/month-field';
 import { PageHeader } from '@/components/page-header';
-import { Pagination } from '@/components/pagination';
+import { TableFooter, usePaging } from '@/components/table-footer';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
 import { AppDialog } from '@/components/app-dialog';
@@ -28,10 +27,17 @@ type Card = {
     name: string;
     closingDay: number | null;
     dueDay: number | null;
+    /** Which month's balance pays the invoices (see ledger/build). */
+    paymentMonth?: 'CLOSING' | 'DUE';
     creditLimitInCents: string | null;
     archivedAt: string | null;
     estimate?: { used: string; available: string } | null;
 };
+
+const PAYMENT_MONTH_OPTIONS = [
+    { value: 'CLOSING', label: 'No mês em que a fatura fecha' },
+    { value: 'DUE', label: 'No mês do vencimento' },
+];
 
 const DAY_OPTIONS = Array.from({ length: 31 }, (_, index) => ({
     value: String(index + 1),
@@ -42,11 +48,14 @@ export function CardsManager({
     cards: serverCards,
     month,
     selected,
+    aside,
     children,
 }: {
     cards: Card[];
     month: string;
     selected: string[];
+    /** Card beside "Meus cartões", a third of the row. */
+    aside?: ReactNode;
     children: ReactNode;
 }) {
     // Includes cards just created in the dialog, before the page re-renders (see live-list).
@@ -55,8 +64,6 @@ export function CardsManager({
         [search, setSearch] = useState(''),
         [cardId, setCardId] = useState(selected.length === 1 ? selected[0] : ''),
         [period, setPeriod] = useState(month),
-        [size, setSize] = useState(10),
-        [page, setPage] = useState(1),
         [editing, setEditing] = useState<Card | 'new' | null>(null);
     const [archived, setArchived] = useState(false),
         [archiveError, setArchiveError] = useState(''),
@@ -86,9 +93,8 @@ export function CardsManager({
     const hasArchived = cards.some((c) => c.archivedAt),
         filtered = cards
             .filter((c) => Boolean(c.archivedAt) === archived)
-            .filter((c) => c.name.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR'))),
-        pages = Math.max(1, Math.ceil(filtered.length / size)),
-        current = Math.min(page, pages);
+            .filter((c) => c.name.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
+    const paging = usePaging(filtered);
     function apply(id: string, value = period) {
         const q = new URLSearchParams({ month: value });
         if (id) q.append('cardId', id);
@@ -120,117 +126,113 @@ export function CardsManager({
                 />
             </FilterBar>
             {children}
-            <Panel padding="lg">
-                <header className={styles.sectionHeader}>
-                    <h2>{archived ? 'Cartões arquivados' : 'Meus cartões'}</h2>
-                    {(archived || hasArchived) && (
-                        <Button
-                            variant="secondary"
-                            onClick={() => {
-                                setArchived(!archived);
-                                setPage(1);
-                            }}
-                        >
-                            {archived ? 'Ver cartões ativos' : 'Cartões arquivados'}
-                        </Button>
-                    )}
-                </header>
-                <p role="status" className={kit.feedback}>
-                    {archiveError}
-                </p>
-                <FilterBar onSubmit={(event) => event.preventDefault()}>
-                    <FormField label="Buscar cartão" wide>
-                        <CompatInput
-                            type="search"
-                            value={search}
-                            onChange={(e) => {
-                                setSearch(e.target.value);
-                                setPage(1);
-                            }}
-                        />
-                    </FormField>
-                    <Select
-                        name="size"
-                        label="Itens por página"
-                        value={String(size)}
-                        onValueChange={(value) => {
-                            setSize(Number(value));
-                            setPage(1);
-                        }}
-                        options={PAGE_SIZE_OPTIONS}
-                    />
-                </FilterBar>
-                {!filtered.length ? (
-                    <EmptyState message={cards.length ? 'Nenhum cartão encontrado.' : 'Nenhum cartão cadastrado.'} />
-                ) : (
-                    <DataTable label="Meus cartões">
-                        <thead>
-                            <tr>
-                                <th>Cartão</th>
-                                <th>Fechamento</th>
-                                <th>Vencimento</th>
-                                <th data-align="end">Limite informado</th>
-                                <th>Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {filtered.slice((current - 1) * size, current * size).map((c) => (
-                                <tr key={c.id}>
-                                    <td>{c.name}</td>
-                                    <td>{c.closingDay ? `Dia ${c.closingDay}` : 'Não informado'}</td>
-                                    <td>{c.dueDay ? `Dia ${c.dueDay}` : 'Não informado'}</td>
-                                    <td data-align="end">
-                                        {c.creditLimitInCents === null
-                                            ? 'Não informado'
-                                            : formatCurrency(Number(c.creditLimitInCents))}
-                                        {c.estimate && (
-                                            <>
-                                                <small className={styles.identifier}>
-                                                    Uso estimado: {formatCurrency(Number(c.estimate.used))}
-                                                </small>
-                                                <small className={styles.identifier}>
-                                                    Disponível estimado: {formatCurrency(Number(c.estimate.available))}
-                                                </small>
-                                            </>
-                                        )}
-                                    </td>
-                                    <td>
-                                        <RowActions
-                                            label={'Ações de ' + c.name}
-                                            items={[
-                                                ...(c.archivedAt
-                                                    ? []
-                                                    : [
-                                                          {
-                                                              label: 'Ver faturas',
-                                                              onSelect: () => {
-                                                                  setCardId(c.id);
-                                                                  apply(c.id);
-                                                              },
-                                                          },
-                                                          { label: 'Editar cartão', onSelect: () => setEditing(c) },
-                                                      ]),
-                                                {
-                                                    label: c.archivedAt ? 'Restaurar cartão' : 'Arquivar cartão',
-                                                    onSelect: () => archive(c),
-                                                    disabled: archiveBusy,
-                                                },
-                                            ]}
-                                        />
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </DataTable>
-                )}
-                {cards.some((c) => c.estimate) && (
-                    <p className={kit.hint}>
-                        O uso estimado soma as compras e parcelas registradas que ainda não foram pagas, inclusive as de
-                        faturas futuras. Por isso ele costuma ser maior que o total de uma fatura.
+            <div className={styles.row}>
+                <Panel padding="lg">
+                    <header className={styles.sectionHeader}>
+                        <h2>{archived ? 'Cartões arquivados' : 'Meus cartões'}</h2>
+                        {(archived || hasArchived) && (
+                            <Button
+                                variant="secondary"
+                                onClick={() => {
+                                    setArchived(!archived);
+                                    paging.reset();
+                                }}
+                            >
+                                {archived ? 'Ver cartões ativos' : 'Cartões arquivados'}
+                            </Button>
+                        )}
+                    </header>
+                    <p role="status" className={kit.feedback}>
+                        {archiveError}
                     </p>
-                )}
-                <Pagination label="Paginação dos cartões" page={current} pages={pages} onPageChange={setPage} />
-            </Panel>
+                    <FilterBar onSubmit={(event) => event.preventDefault()}>
+                        <FormField label="Buscar cartão" wide>
+                            <CompatInput
+                                type="search"
+                                value={search}
+                                onChange={(e) => {
+                                    setSearch(e.target.value);
+                                    paging.reset();
+                                }}
+                            />
+                        </FormField>
+                    </FilterBar>
+                    {!filtered.length ? (
+                        <EmptyState
+                            message={cards.length ? 'Nenhum cartão encontrado.' : 'Nenhum cartão cadastrado.'}
+                        />
+                    ) : (
+                        <DataTable label="Meus cartões">
+                            <thead>
+                                <tr>
+                                    <th>Cartão</th>
+                                    <th>Fechamento</th>
+                                    <th>Vencimento</th>
+                                    <th data-align="end">Limite informado</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {paging.visible.map((c) => (
+                                    <tr key={c.id}>
+                                        <td>{c.name}</td>
+                                        <td>{c.closingDay ? `Dia ${c.closingDay}` : 'Não informado'}</td>
+                                        <td>{c.dueDay ? `Dia ${c.dueDay}` : 'Não informado'}</td>
+                                        <td data-align="end">
+                                            {c.creditLimitInCents === null
+                                                ? 'Não informado'
+                                                : formatCurrency(Number(c.creditLimitInCents))}
+                                            {c.estimate && (
+                                                <>
+                                                    <small className={styles.identifier}>
+                                                        Uso estimado: {formatCurrency(Number(c.estimate.used))}
+                                                    </small>
+                                                    <small className={styles.identifier}>
+                                                        Disponível estimado:{' '}
+                                                        {formatCurrency(Number(c.estimate.available))}
+                                                    </small>
+                                                </>
+                                            )}
+                                        </td>
+                                        <td>
+                                            <RowActions
+                                                label={'Ações de ' + c.name}
+                                                items={[
+                                                    ...(c.archivedAt
+                                                        ? []
+                                                        : [
+                                                              {
+                                                                  label: 'Ver faturas',
+                                                                  onSelect: () => {
+                                                                      setCardId(c.id);
+                                                                      apply(c.id);
+                                                                  },
+                                                              },
+                                                              { label: 'Editar cartão', onSelect: () => setEditing(c) },
+                                                          ]),
+                                                    {
+                                                        label: c.archivedAt ? 'Restaurar cartão' : 'Arquivar cartão',
+                                                        onSelect: () => archive(c),
+                                                        disabled: archiveBusy,
+                                                    },
+                                                ]}
+                                            />
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </DataTable>
+                    )}
+                    {cards.some((c) => c.estimate) && (
+                        <p className={kit.hint}>
+                            O uso estimado soma as compras e parcelas registradas que ainda não foram pagas, inclusive
+                            as de faturas futuras. Por isso ele costuma ser maior que o total de uma fatura.
+                        </p>
+                    )}
+                    <TableFooter label="Paginação dos cartões" noun="cartões" {...paging.footer} />
+                </Panel>
+                {aside}
+            </div>
             {editing && <CardDialog card={editing === 'new' ? undefined : editing} close={() => setEditing(null)} />}
         </>
     );
@@ -298,6 +300,7 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
                     name: text('name'),
                     closingDay: Number(text('closingDay')),
                     dueDay: Number(text('dueDay')),
+                    paymentMonth: text('paymentMonth') === 'DUE' ? 'DUE' : 'CLOSING',
                     creditLimitInCents: limit ? (parseReaisToCents(limit)?.toString() ?? null) : null,
                     ...(cycleChanged && text('effectiveFrom') ? { effectiveFrom: text('effectiveFrom') } : {}),
                 }),
@@ -378,6 +381,22 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
                             setDays((current) => ({ ...current, due: value }));
                         }}
                     />
+                    <DsSelect
+                        name="paymentMonth"
+                        label="Quando você paga a fatura?"
+                        options={PAYMENT_MONTH_OPTIONS}
+                        defaultValue={card?.paymentMonth ?? 'CLOSING'}
+                        isRequired
+                        customClass={kit.wide}
+                        onValueChange={() => {
+                            dirty.current = true;
+                        }}
+                    />
+                    <p className={[kit.hint, kit.wide].join(' ')}>
+                        Define em que mês a fatura entra no saldo. Ex.: fecha no dia 26 e vence no dia 3. Se você paga
+                        antes do fim do mês, a fatura de novembro sai do saldo de novembro; se paga no vencimento, sai
+                        do saldo de dezembro. Mudar esta opção muda o mês de todas as faturas do cartão.
+                    </p>
                     {cycleChanged && card?.closingDay ? (
                         <DsSelect
                             name="effectiveFrom"

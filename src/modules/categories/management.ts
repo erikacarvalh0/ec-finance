@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { withSerializableRetry } from '@/lib/serializable';
 import { iconBackgroundFor } from './colors';
+import { requireRoom } from '@/lib/account-limits';
 
 export const categoryType = z.enum(['EXPENSE', 'INCOME']);
 export const categoryInput = z
@@ -66,6 +67,7 @@ export async function manageCategory(db: PrismaClient, userId: string, input: un
         db.$transaction(
             async (tx) => {
                 if (data.action === 'create') {
+                    await requireRoom(tx, userId, 'category');
                     const last = await tx.category.aggregate({
                         where: { userId, type: data.type },
                         _max: { sortOrder: true },

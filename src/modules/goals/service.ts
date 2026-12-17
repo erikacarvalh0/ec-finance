@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { ValidationError } from '@/lib/errors';
+import { requireRoom } from '@/lib/account-limits';
 
 type Database = Pick<PrismaClient, 'financialGoal'>;
 
@@ -53,6 +54,7 @@ export async function createFinancialGoal(database: Database, userId: string, in
         throw new ValidationError('Invalid goal amounts');
     }
 
+    await requireRoom(database, userId, 'financialGoal');
     return database.financialGoal.create({
         data: {
             userId,

@@ -1,6 +1,8 @@
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+import { enforceRateLimit } from '@/lib/rate-limit';
 
 /**
  * One session lookup per server render: the (app) layout and the page both
@@ -15,6 +17,7 @@ export class UnauthorizedError extends Error {
     }
 }
 
+/** For API routes and Server Actions: the signed-in user, counting the request against their limit. */
 export async function requireCurrentUserId(): Promise<string> {
     const session = await auth();
     const userId = session?.user?.id;
@@ -22,6 +25,8 @@ export async function requireCurrentUserId(): Promise<string> {
     if (typeof userId !== 'string' || !userId.trim()) {
         throw new UnauthorizedError();
     }
+
+    await enforceRateLimit(prisma, userId, 'api');
 
     return userId;
 }

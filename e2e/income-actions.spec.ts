@@ -96,7 +96,7 @@ test('registers a salary received with a different amount from the incomes page'
         const income = await db.income.create({
             data: {
                 userId,
-                type: 'SALARY',
+                type: 'RECURRING',
                 amountInCents: BigInt(480000),
                 description: 'Salário E2E',
                 date: thisMonth,
@@ -108,8 +108,8 @@ test('registers a salary received with a different amount from the incomes page'
 
         const row = page.getByRole('row').filter({ hasText: 'Salário E2E' });
         await row.getByRole('button', { name: 'Ações de Salário E2E' }).click();
-        await page.getByRole('button', { name: 'Registrar recebimento', exact: true }).click();
-        const dialog = page.getByRole('dialog', { name: 'Registrar recebimento: Salário E2E' });
+        await page.getByRole('button', { name: 'Editar recebimento', exact: true }).click();
+        const dialog = page.getByRole('dialog', { name: 'Editar recebimento: Salário E2E' });
         const amount = dialog.getByLabel('Valor recebido');
         await amount.fill('');
         await amount.pressSequentially('482000');
@@ -123,6 +123,68 @@ test('registers a salary received with a different amount from the incomes page'
     } finally {
         await db.incomeOccurrence.deleteMany({ where: { userId } });
         await db.income.deleteMany({ where: { userId } });
+        await db.user.deleteMany({ where: { id: userId } });
+        await db.$disconnect();
+    }
+});
+
+test('changes the category of several incomes and marks them received from the table', async ({ page, context }) => {
+    const db = new PrismaClient({
+        datasourceUrl: 'postgresql://postgres:postgres@127.0.0.1:5432/ec_finance_test?schema=public',
+    });
+    const userId = randomUUID();
+    const sessionToken = randomUUID();
+    try {
+        await db.user.create({ data: { id: userId, name: 'Income bulk' } });
+        await db.session.create({ data: { userId, sessionToken, expires: new Date(Date.now() + 3600000) } });
+        await context.addCookies([
+            {
+                name: 'authjs.session-token',
+                value: sessionToken,
+                url: 'http://127.0.0.1:3100',
+                httpOnly: true,
+                sameSite: 'Lax',
+            },
+        ]);
+        await db.category.create({ data: { userId, name: 'Freela E2E', type: 'INCOME' } });
+        const incomes = await Promise.all(
+            ['Projeto A', 'Projeto B'].map((description, index) =>
+                db.income.create({
+                    data: {
+                        userId,
+                        type: 'OTHER',
+                        amountInCents: BigInt(10000 * (index + 1)),
+                        description,
+                        date: new Date(Date.UTC(2020, 0, 5 + index)),
+                    },
+                }),
+            ),
+        );
+        await page.goto('/incomes');
+        const table = page.getByRole('region', { name: 'Histórico de entradas' });
+        // Oldest first.
+        await expect(table.locator('tbody tr').first()).toContainText('Projeto A');
+        await table.getByRole('checkbox', { name: 'Selecionar todas as linhas' }).check();
+        const bar = page.getByRole('region', { name: 'Ações em lote' });
+        await expect(bar.getByText('2 linhas selecionadas')).toBeVisible();
+        await bar.getByRole('combobox', { name: 'Categoria' }).click();
+        await page.getByRole('option', { name: 'Freela E2E' }).click();
+        await bar.getByRole('button', { name: 'Alterar categoria' }).click();
+        await expect(page.getByText('Categoria alterada em 2 entradas.')).toBeVisible();
+        await expect(table.getByRole('row').filter({ hasText: 'Projeto B' })).toContainText('Freela E2E');
+
+        await table.getByRole('checkbox', { name: 'Selecionar Projeto B' }).check();
+        await page
+            .getByRole('region', { name: 'Ações em lote' })
+            .getByRole('button', { name: 'Marcar como recebidas' })
+            .click();
+        await expect(page.getByText('1 entrada marcada como recebida.')).toBeVisible();
+        const occurrence = await db.incomeOccurrence.findFirstOrThrow({ where: { incomeId: incomes[1].id } });
+        expect([occurrence.dueMonth.toISOString().slice(0, 7), occurrence.status]).toEqual(['2020-01', 'SETTLED']);
+    } finally {
+        await db.incomeOccurrence.deleteMany({ where: { userId } });
+        await db.income.deleteMany({ where: { userId } });
+        await db.category.deleteMany({ where: { userId } });
         await db.user.deleteMany({ where: { id: userId } });
         await db.$disconnect();
     }

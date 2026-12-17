@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { importCardTransactions } from './import';
 
+// The limits are tested against the database in lib/account-limits.integration.test.ts.
+vi.mock('@/lib/account-limits', () => ({ requireRoom: vi.fn() }));
+
 const input = [
     {
         providerTransactionId: 'p-1',
@@ -12,12 +15,14 @@ const input = [
 
 function database(existing: { externalId: string; cardId: string }[] = []) {
     const findCard = vi.fn().mockResolvedValue({ id: 'card-1' });
-    const findMany = vi.fn().mockResolvedValue(existing);
+    // First the identifiers already imported, then the card's history.
+    const findMany = vi.fn().mockResolvedValueOnce(existing).mockResolvedValue([]);
     const createMany = vi.fn().mockResolvedValue({ count: 1 });
     const transaction = vi.fn(async (callback) =>
         callback({
             creditCard: { findFirst: findCard },
             expense: { findMany, createMany },
+            category: { findMany: vi.fn().mockResolvedValue([]) },
         }),
     );
     return {
@@ -47,6 +52,7 @@ describe('atomic card import', () => {
                     paymentMethod: 'CREDIT',
                     type: 'VARIABLE',
                     installments: 1,
+                    categoryId: null,
                     date: new Date('2026-11-15T12:00:00.000Z'),
                     createdAt: new Date('2026-11-15T12:00:00.000Z'),
                 },

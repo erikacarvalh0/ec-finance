@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { toErrorResponse } from '@/lib/error-response';
 import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
 import {
     CategoryConflict,
@@ -24,7 +25,7 @@ function errorResponse(error: unknown) {
             { error: 'Categoria duplicada, em uso ou alterada simultaneamente.' },
             { status: 409, headers },
         );
-    throw error;
+    return toErrorResponse(error);
 }
 export async function GET(request: Request) {
     try {

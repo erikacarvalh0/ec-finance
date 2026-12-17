@@ -91,9 +91,10 @@ describe('PostgreSQL forecast reconciliation', () => {
         const months = await getUserCashflowForecast(prisma, ownerId, new Date('2027-01-01T00:00:00.000Z'), 3);
 
         expect(months.map((month) => month.incomes.find((item) => item.sourceId === incomeId)?.status)).toEqual([
-            'PENDING',
+            // An income counts as received unless marked otherwise.
+            'SETTLED',
             'CANCELED',
-            'PENDING',
+            'SETTLED',
         ]);
         expect(months[1].incomeTotalInCents).toBe(BigInt(0));
     });

@@ -1,20 +1,21 @@
 'use client';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { useState } from 'react';
-import { Button, Card, Input, Select } from '@/components/ecds-v1/compat';
+import { Button, Card, Input } from '@/components/ecds-v1/compat';
 import { BudgetLimitDialog, BulkBudgetDialog, NewCategoryDialog, type BudgetRow } from './budget-dialogs';
 import { CopyPreviousMonthBudgets } from './copy-previous';
 import { useLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import styles from './overview.module.css';
+import kit from '@/components/form-kit/fields.module.css';
 import { FilterBar, FormField } from '@/components/form-field';
 import { MonthField } from '@/components/form-field/month-field';
 import { FormFeedback } from '@/components/FormFeedback';
-import { PAGE_SIZE_OPTIONS } from '@/components/finance/select-options';
 import { formatCurrency } from '@/lib/money';
 import { PageHeader } from '@/components/page-header';
 import { DevelopmentNotice } from '@/components/notice';
-import { Pagination } from '@/components/pagination';
+import { TableFooter, usePaging } from '@/components/table-footer';
+import { CategoryBadge } from '@/components/category-badge';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
 import { RowActions } from '@/components/row-actions';
@@ -34,19 +35,18 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
     // Includes categories just created in the dialog, before the page re-renders (see live-list).
     const rows = useLiveItems(LIVE_LISTS.budgetCategories, serverRows);
     const [search, setSearch] = useState(''),
-        [page, setPage] = useState(1),
-        [size, setSize] = useState(10),
         [dialog, setDialog] = useState<BudgetRow | 'category' | 'all' | null>(null),
-        [message, setMessage] = useState('');
+        [message, setMessage] = useState(''),
+        [error, setError] = useState('');
     const total = rows.reduce((n, r) => n + BigInt(r.spent), BigInt(0)),
         defined = rows.filter((r) => r.limit !== null),
         limit = defined.reduce((n, r) => n + BigInt(r.limit!), BigInt(0)),
         covered = defined.reduce((n, r) => n + BigInt(r.spent), BigInt(0));
-    const filtered = rows.filter((r) => r.name.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR'))),
-        pages = Math.max(1, Math.ceil(filtered.length / size)),
-        current = Math.min(page, pages);
+    const filtered = rows.filter((r) => r.name.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
+    const paging = usePaging(filtered);
     const open = (next: typeof dialog) => {
         setMessage('');
+        setError('');
         setDialog(next);
     };
     const close = () => setDialog(null);
@@ -56,12 +56,25 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
             <PageHeader
                 title="Orçamentos"
                 description="Acompanhe os gastos e configure os limites mensais por categoria."
-                actions={<Button onClick={() => open('all')}>Definir orçamento</Button>}
+                actions={
+                    <>
+                        <CopyPreviousMonthBudgets
+                            targetPeriod={period}
+                            categoryCount={rows.length}
+                            onSuccess={setMessage}
+                            onError={setError}
+                        />
+                        <Button onClick={() => open('all')}>Definir orçamento</Button>
+                    </>
+                }
             />
             <FilterBar action="/budgets">
                 <MonthField label="Mês de referência" name="period" defaultValue={period} required />
             </FilterBar>
             <FormFeedback message={message} />
+            <p className={kit.feedback} role="alert">
+                {error}
+            </p>
             <IndicatorGrid label="Indicadores de orçamento">
                 <IndicatorCard
                     title="Gasto nas categorias"
@@ -96,20 +109,10 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                             value={search}
                             onChange={(e) => {
                                 setSearch(e.target.value);
-                                setPage(1);
+                                paging.reset();
                             }}
                         />
                     </FormField>
-                    <Select
-                        name="size"
-                        label="Itens por página"
-                        value={String(size)}
-                        onValueChange={(value) => {
-                            setSize(Number(value));
-                            setPage(1);
-                        }}
-                        options={PAGE_SIZE_OPTIONS}
-                    />
                 </div>
                 {filtered.length > 0 ? (
                     <DataTable label="Orçamento por categoria">
@@ -130,13 +133,15 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                             </tr>
                         </thead>
                         <tbody>
-                            {filtered.slice((current - 1) * size, current * size).map((r) => {
+                            {paging.visible.map((r) => {
                                 const s = BigInt(r.spent),
                                     l = r.limit === null ? null : BigInt(r.limit),
                                     p = l === null ? null : pct(s, l);
                                 return (
                                     <tr key={r.id}>
-                                        <td>{r.name}</td>
+                                        <td>
+                                            <CategoryBadge name={r.name} color={r.color} />
+                                        </td>
                                         <td data-align="end">{money(s)}</td>
                                         <td data-align="end">{l === null ? 'Não definido' : money(l)}</td>
                                         <td>
@@ -180,62 +185,8 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                         }
                     />
                 )}
-                <Pagination label="Paginação das categorias" page={current} pages={pages} onPageChange={setPage} />
+                <TableFooter label="Paginação das categorias" noun="categorias" {...paging.footer} />
             </Card>
-            <div className={styles.grid}>
-                <Card padding="lg">
-                    <header className={styles.sectionHeader}>
-                        <h2>Distribuição do gasto</h2>
-                    </header>
-                    {total > BigInt(0) ? (
-                        <ul className={styles.distribution}>
-                            {rows
-                                .filter((r) => BigInt(r.spent) > BigInt(0))
-                                .sort((a, b) => (BigInt(a.spent) > BigInt(b.spent) ? -1 : 1))
-                                .map((r) => (
-                                    <li key={r.id}>
-                                        <span>{r.name}</span>
-                                        <span>
-                                            {money(r.spent)} · {percent(pct(BigInt(r.spent), total))}
-                                        </span>
-                                        <progress
-                                            max={100}
-                                            value={Math.min(100, pct(BigInt(r.spent), total))}
-                                            aria-label={r.name}
-                                        />
-                                    </li>
-                                ))}
-                        </ul>
-                    ) : (
-                        <EmptyState compact message="Nenhum gasto registrado nas categorias." />
-                    )}
-                </Card>
-                <Card padding="lg">
-                    <header className={styles.sectionHeader}>
-                        <h2>Reutilizar orçamento</h2>
-                    </header>
-                    <p className={styles.text}>
-                        Copie somente os limites ainda não definidos. Gastos e lançamentos não são copiados.
-                    </p>
-                    <CopyPreviousMonthBudgets targetPeriod={period} categoryCount={rows.length} />
-                </Card>
-                <Card padding="lg">
-                    <header className={styles.sectionHeader}>
-                        <h2>Saldo acumulado</h2>
-                    </header>
-                    <p className={styles.text}>
-                        Simulação: limite do mês mais a sobra positiva do mês anterior. Não altera limites ou alertas.
-                    </p>
-                    <dl className={styles.list}>
-                        {rows.map((r) => (
-                            <div key={r.id}>
-                                <dt>{r.name}</dt>
-                                <dd>{r.simulated === null ? '—' : money(r.simulated)}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                </Card>
-            </div>
             {dialog === 'category' && <NewCategoryDialog onClose={close} onSaved={setMessage} />}
             {dialog === 'all' && <BulkBudgetDialog rows={rows} period={period} onClose={close} onSaved={setMessage} />}
             {dialog && typeof dialog === 'object' && (

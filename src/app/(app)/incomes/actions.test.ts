@@ -65,7 +65,7 @@ describe('createIncomeAction', () => {
 
     it('returns no row when the income is outside the current filters', async () => {
         findMany.mockResolvedValue([]);
-        await expect(createIncomeAction({ type: 'SALARY' }, 'type=OTHER')).resolves.toEqual({ ok: true, data: [] });
+        await expect(createIncomeAction({ type: 'OTHER' }, 'type=OTHER')).resolves.toEqual({ ok: true, data: [] });
     });
 
     it("returns the edited income's row, searching the list it is in (active or archived)", async () => {

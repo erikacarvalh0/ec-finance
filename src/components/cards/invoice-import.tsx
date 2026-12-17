@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AppDialog } from '@/components/app-dialog';
+import { CategoryBadge } from '@/components/category-badge';
 import { DataTable } from '@/components/data-table';
 import { Button } from '@/components/ecds-v1/compat';
 import { FormFeedback } from '@/components/FormFeedback';
@@ -12,19 +13,33 @@ import { formatCurrency } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
 import { InvoiceFileError, parseNubankInvoiceCsv, type ImportRow } from '@/modules/transactions/nubank-csv';
 import type { ParsedNubankPdf } from '@/modules/transactions/nubank-pdf';
+import {
+    fetchPaymentMatch,
+    keepForLater,
+    PreviousPayment,
+    recordPayments,
+    type PaymentMatch,
+} from './previous-payment';
 import styles from './invoice-import.module.css';
 
 type Status = 'NEW' | 'DUPLICATE' | 'CONFLICT';
 type Parsed = Omit<ParsedNubankPdf, 'statement'> & { statement?: ParsedNubankPdf['statement'] };
-type Preview = Parsed & { status: Map<string, Status> };
+type Category = { id: string | null; name: string; color: string };
+type Preview = Parsed & {
+    status: Map<string, Status>;
+    categories: Map<string, Category>;
+    /** What the payments in the file mean for the previous invoice; null when there are none. */
+    payment: PaymentMatch | null;
+};
 const STATUS_LABELS: Record<Status, string> = { NEW: 'Novo', DUPLICATE: 'Já importado', CONFLICT: 'Conflito' };
 const MAX_FILE_BYTES = 1024 * 1024;
 
-const toPayload = ({ providerTransactionId, description, amountInCents, occurredAt }: ImportRow) => ({
+const toPayload = ({ providerTransactionId, description, amountInCents, occurredAt, category }: ImportRow) => ({
     providerTransactionId,
     description,
     amountInCents,
     occurredAt,
+    ...(category ? { category } : {}),
 });
 const day = (date: string) => formatDate(new Date(date + 'T00:00:00Z'));
 // File.text() is missing in older browsers (and jsdom); FileReader works everywhere.
@@ -107,6 +122,7 @@ export function InvoiceImportPanel({
     onImported?: (message: string) => void;
 }) {
     const [preview, setPreview] = useState<Preview | null>(null);
+    const [payPrevious, setPayPrevious] = useState(false);
     const reading = useSubmitAction();
     const saving = useSubmitAction();
     const busy = reading.pending || saving.pending;
@@ -121,8 +137,15 @@ export function InvoiceImportPanel({
         await reading.run(
             async () => {
                 const parsed = await readInvoice(file, period, closingDay);
+                // Mostly purchases of another invoice: the wrong month was picked, so "previous" would be wrong too.
+                const otherMonth = parsed.rows.filter((r) => r.outsidePeriod).length * 2 > parsed.rows.length;
+                const payment =
+                    parsed.payments.length > 0 && !otherMonth
+                        ? await fetchPaymentMatch(cardId, period, parsed.payments)
+                        : null;
+                setPayPrevious(payment?.status === 'SETTLES' || payment?.status === 'NO_INVOICE');
                 if (parsed.rows.length === 0) {
-                    setPreview({ ...parsed, status: new Map() });
+                    setPreview({ ...parsed, status: new Map(), categories: new Map(), payment });
                     return;
                 }
                 const response = await sendJson('/api/transactions/import-preview', {
@@ -131,7 +154,7 @@ export function InvoiceImportPanel({
                     preferApiError: false,
                 });
                 const result = (await response.json()) as {
-                    toImport: { providerTransactionId: string }[];
+                    toImport: { providerTransactionId: string; suggestedCategory?: Category | null }[];
                     duplicates: { providerTransactionId: string }[];
                     conflicts: { candidate: { providerTransactionId: string } }[];
                 };
@@ -139,7 +162,12 @@ export function InvoiceImportPanel({
                 result.toImport.forEach((r) => status.set(r.providerTransactionId, 'NEW'));
                 result.duplicates.forEach((r) => status.set(r.providerTransactionId, 'DUPLICATE'));
                 result.conflicts.forEach((r) => status.set(r.candidate.providerTransactionId, 'CONFLICT'));
-                setPreview({ ...parsed, status });
+                const categories = new Map(
+                    result.toImport.flatMap((r) =>
+                        r.suggestedCategory ? [[r.providerTransactionId, r.suggestedCategory] as const] : [],
+                    ),
+                );
+                setPreview({ ...parsed, status, categories, payment });
             },
             { refresh: false },
         );
@@ -149,23 +177,45 @@ export function InvoiceImportPanel({
     const count = (status: Status) =>
         preview?.rows.filter((r) => preview.status.get(r.providerTransactionId) === status).length ?? 0;
     const outside = fresh.filter((r) => r.outsidePeriod).length;
+    const suggested = [...(preview?.categories.values() ?? [])];
+    const newCategories = [...new Set(suggested.filter((c) => c.id === null).map((c) => c.name))];
     const statement = preview?.statement;
-    // The PDF prints the cycle's last day; the card closes the day after, when purchases start the next invoice.
-    const pdfClosingDay = statement?.cycle
-        ? new Date(Date.parse(statement.cycle.to + 'T12:00:00Z') + 86_400_000).getUTCDate()
-        : null;
+
+    const payment = payPrevious ? preview?.payment : null;
 
     async function confirm() {
         await saving.run(async () => {
-            const response = await sendJson('/api/transactions/import', {
-                body: { cardId, transactions: fresh.map(toPayload) },
-                errorMessage: 'Não foi possível importar os lançamentos. Confira a prévia e tente de novo.',
-                preferApiError: false,
-            });
-            const { importedCount } = (await response.json()) as { importedCount: number };
+            let message = '';
+            if (fresh.length > 0) {
+                const response = await sendJson('/api/transactions/import', {
+                    body: { cardId, period, transactions: fresh.map(toPayload) },
+                    errorMessage: 'Não foi possível importar os lançamentos. Confira a prévia e tente de novo.',
+                    preferApiError: false,
+                });
+                const { importedCount, fixedCount, replacedTotal } = (await response.json()) as {
+                    importedCount: number;
+                    fixedCount?: number;
+                    replacedTotal?: boolean;
+                };
+                message = importedCount === 1 ? '1 lançamento importado.' : `${importedCount} lançamentos importados.`;
+                if (fixedCount)
+                    message +=
+                        fixedCount === 1 ? ' 1 veio marcado como fixo.' : ` ${fixedCount} vieram marcados como fixos.`;
+                if (replacedTotal) message += ' Eles substituíram o registro só do total desta fatura.';
+            }
+            if (payment) {
+                try {
+                    const recorded = await (payment.status === 'NO_INVOICE'
+                        ? keepForLater(cardId, period, payment)
+                        : recordPayments(cardId, payment));
+                    message = [message, recorded].filter(Boolean).join(' ');
+                } catch (error) {
+                    // The purchases are already saved: say so instead of reporting the whole import as failed.
+                    if (!message) throw error;
+                    message += ` ${(error as Error).message}`;
+                }
+            }
             setPreview(null);
-            const message =
-                importedCount === 1 ? '1 lançamento importado.' : `${importedCount} lançamentos importados.`;
             onImported?.(message);
             return message;
         });
@@ -206,17 +256,28 @@ export function InvoiceImportPanel({
                                 importar.
                             </p>
                         ))}
-                    {pdfClosingDay !== null && pdfClosingDay !== closingDay && (
-                        <p className={styles.warning}>
-                            A fatura do PDF fecha no dia {pdfClosingDay}, mas este cartão está com fechamento no dia{' '}
-                            {closingDay}. Ajuste o cartão para os lançamentos caírem na fatura certa.
-                        </p>
-                    )}
                     {outside > 0 && (
                         <p className={styles.warning}>
                             {outside} lançamento(s) novo(s) não cai(em) na fatura de {formatMonth(period)} e vai(ão)
                             aparecer em outra fatura deste cartão.
+                            {statement?.suggestedClosingDay &&
+                                ` O cartão está com fechamento no dia ${closingDay}, mas esta fatura segue o dia ${statement.suggestedClosingDay}: ajuste o cartão antes de importar.`}
                         </p>
+                    )}
+                    {fresh.length > 0 && (
+                        <p className={styles.note}>
+                            As categorias são sugestões, pelas suas despesas anteriores e pelo nome da loja. Você pode
+                            mudá-las depois em Despesas, e a próxima fatura segue a sua escolha.
+                            {newCategories.length > 0 && ` Serão criadas: ${newCategories.join(', ')}.`}
+                        </p>
+                    )}
+                    {preview.payment && (
+                        <PreviousPayment
+                            match={preview.payment}
+                            checked={payPrevious}
+                            disabled={busy}
+                            onChange={setPayPrevious}
+                        />
                     )}
                     {preview.rows.length > 0 && (
                         <div className={styles.table}>
@@ -225,21 +286,33 @@ export function InvoiceImportPanel({
                                     <tr>
                                         <th>Data</th>
                                         <th>Descrição</th>
+                                        <th>Categoria</th>
                                         <th data-align="end">Valor</th>
                                         <th>Situação</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {preview.rows.map((row) => (
-                                        <tr key={row.providerTransactionId}>
-                                            <td>{day(row.date)}</td>
-                                            <td>{row.description}</td>
-                                            <td data-align="end">{formatCurrency(BigInt(row.amountInCents))}</td>
-                                            <td>
-                                                {STATUS_LABELS[preview.status.get(row.providerTransactionId) ?? 'NEW']}
-                                            </td>
-                                        </tr>
-                                    ))}
+                                    {preview.rows.map((row) => {
+                                        const category = preview.categories.get(row.providerTransactionId);
+                                        const status = preview.status.get(row.providerTransactionId) ?? 'NEW';
+                                        return (
+                                            <tr key={row.providerTransactionId}>
+                                                <td>{day(row.date)}</td>
+                                                <td>{row.description}</td>
+                                                <td className={styles.category}>
+                                                    {category ? (
+                                                        <CategoryBadge name={category.name} color={category.color} />
+                                                    ) : status === 'NEW' ? (
+                                                        <CategoryBadge name="Sem categoria" />
+                                                    ) : (
+                                                        '—'
+                                                    )}
+                                                </td>
+                                                <td data-align="end">{formatCurrency(BigInt(row.amountInCents))}</td>
+                                                <td>{STATUS_LABELS[status]}</td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </DataTable>
                         </div>
@@ -261,9 +334,17 @@ export function InvoiceImportPanel({
                             Lançamentos em conflito já foram importados com outros dados e ficam de fora.
                         </p>
                     )}
-                    <Button type="button" disabled={busy || fresh.length === 0} onClick={() => void confirm()}>
+                    <Button
+                        type="button"
+                        disabled={busy || (fresh.length === 0 && !payment)}
+                        onClick={() => void confirm()}
+                    >
                         {fresh.length === 0
-                            ? 'Nada novo para importar'
+                            ? payment
+                                ? payment.status === 'NO_INVOICE'
+                                    ? 'Salvar aviso'
+                                    : 'Registrar pagamento'
+                                : 'Nada novo para importar'
                             : fresh.length === 1
                               ? 'Importar 1 lançamento'
                               : `Importar ${fresh.length} lançamentos`}

@@ -26,15 +26,18 @@ export function lastClosedPeriod(closingDay: number, today = currentDate()) {
 /** "Importar fatura" inside the "Nova despesa" dialog: pick the card and the invoice, then import the file. */
 export function ExpenseInvoiceImport({
     cards,
+    cardId: initialCardId,
     onBusy,
     onImported,
 }: {
     cards: ImportCard[];
+    /** The card picked at first (e.g. the one the cards page is filtered by); else the first one. */
+    cardId?: string;
     onBusy?: (busy: boolean) => void;
     onImported?: (message: string) => void;
 }) {
     const usable = cards.filter((card): card is ImportCard & { closingDay: number } => card.closingDay !== null);
-    const [cardId, setCardId] = useState(usable[0]?.id ?? '');
+    const [cardId, setCardId] = useState(usable.find((item) => item.id === initialCardId)?.id ?? usable[0]?.id ?? '');
     const card = usable.find((item) => item.id === cardId);
     const [period, setPeriod] = useState(card ? lastClosedPeriod(card.closingDay) : '');
 

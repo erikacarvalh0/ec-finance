@@ -23,7 +23,7 @@ export default async function IncomesPage({ searchParams }: { searchParams: Prom
     ]);
     const archived = archivedCount > 0 && (archiveRequested || activeCount === 0);
     const filters = { ...view, archived };
-    const { incomes, page, pages } = await getPagedIncomeHistory(prisma, user.id, filters);
+    const { incomes, page, size, total } = await getPagedIncomeHistory(prisma, user.id, filters);
 
     const [categories, { summary, charts }] = await Promise.all([
         listCategories(prisma, user.id, 'INCOME'),
@@ -42,8 +42,9 @@ export default async function IncomesPage({ searchParams }: { searchParams: Prom
                     filters={filters}
                     categories={categories}
                     page={page}
-                    pages={pages}
-                    rows={buildIncomeRows(incomes, { categories, archived })}
+                    size={size}
+                    total={total}
+                    rows={buildIncomeRows(incomes, { categories, archived, month: filters.month })}
                 />
             </div>
         </>

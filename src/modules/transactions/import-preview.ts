@@ -1,9 +1,10 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { loadCategorizer } from './categorize';
 import { findImported, reconcileImportedTransactions } from './reconciliation';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 
-type Database = Pick<PrismaClient, 'creditCard' | 'expense'>;
+type Database = Pick<PrismaClient, 'creditCard' | 'expense' | 'category'>;
 const transactionSchema = z
     .object({
         providerTransactionId: z.string().trim().min(1).max(255),
@@ -14,6 +15,8 @@ const transactionSchema = z
             .regex(/^-?[1-9][0-9]*$/)
             .max(20),
         occurredAt: z.iso.datetime({ offset: true }),
+        /** The category printed in the file, if any (see categorize.ts). */
+        category: z.string().trim().max(100).optional(),
     })
     .strict();
 const batchSchema = z.array(transactionSchema).max(500);
@@ -34,6 +37,7 @@ export async function previewCardTransactionImport(database: Database, userId: s
             description: item.description,
             amountInCents,
             occurredAt: new Date(item.occurredAt),
+            category: item.category,
         };
     });
 
@@ -48,5 +52,8 @@ export async function previewCardTransactionImport(database: Database, userId: s
     }
 
     const existing = await findImported(database, userId, cardId, candidates);
-    return reconcileImportedTransactions(candidates, existing);
+    const result = reconcileImportedTransactions(candidates, existing);
+    if (result.toImport.length === 0) return { ...result, toImport: [] };
+    const categorize = await loadCategorizer(database, userId);
+    return { ...result, toImport: result.toImport.map((item) => ({ ...item, suggestedCategory: categorize(item) })) };
 }

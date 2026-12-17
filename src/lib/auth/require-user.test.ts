@@ -5,6 +5,9 @@ import { requireCurrentUserId, requirePageUser, UnauthorizedError } from './requ
 vi.mock('@/lib/auth', () => ({
     auth: vi.fn(),
 }));
+vi.mock('@/lib/prisma', () => ({ prisma: {} }));
+const limit = vi.hoisted(() => ({ enforceRateLimit: vi.fn() }));
+vi.mock('@/lib/rate-limit', () => limit);
 vi.mock('next/navigation', () => ({
     redirect: vi.fn((path: string) => {
         throw new Error(`redirect:${path}`);
@@ -26,6 +29,7 @@ describe('requireCurrentUserId', () => {
         });
 
         await expect(requireCurrentUserId()).resolves.toBe('owner-123');
+        expect(limit.enforceRateLimit).toHaveBeenCalledWith(expect.anything(), 'owner-123', 'api');
     });
 
     it('rejects an unauthenticated session', async () => {

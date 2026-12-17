@@ -1,6 +1,7 @@
 import { User, Wallet, Info, Trash } from '@erikacarvalho/react/Icons';
 import { SecuritySettings } from '@/components/SecuritySettings';
 import { getSecuritySettings } from '@/modules/settings/security';
+import { signedInRecently } from '@/lib/auth/recent-sign-in';
 import { CategorySettings } from '@/components/CategorySettings';
 import { listManagedCategories } from '@/modules/categories/management';
 import { prisma } from '@/lib/prisma';
@@ -9,6 +10,7 @@ import { SettingsHeader } from '@/components/SettingsHeader';
 import { ProfileSettings } from '@/components/ProfileSettings';
 import { SettingsCard } from '@/components/SettingsCard';
 import { DeleteAccount } from '@/components/DeleteAccount';
+import { LegalLinks } from '@/components/legal/legal-page';
 import { requirePageUser } from '@/lib/auth/require-user';
 
 export const dynamic = 'force-dynamic';
@@ -16,9 +18,10 @@ export const dynamic = 'force-dynamic';
 export default async function SettingsPage() {
     const user = await requirePageUser();
 
-    const [categories, security] = await Promise.all([
+    const [categories, security, recent] = await Promise.all([
         listManagedCategories(prisma, user.id),
         getSecuritySettings(prisma, user.id),
+        signedInRecently(),
     ]);
 
     return (
@@ -51,7 +54,7 @@ export default async function SettingsPage() {
                     description="Apague sua conta e todos os seus dados."
                     icon={<Trash />}
                 >
-                    <DeleteAccount />
+                    <DeleteAccount signedInRecently={recent} />
                 </SettingsCard>
                 <SettingsCard
                     id="security-title"
@@ -62,6 +65,9 @@ export default async function SettingsPage() {
                     <SecuritySettings googleConnected={security.googleConnected} />
                 </SettingsCard>
             </SettingsGrid>
+            <p className="auth-legal">
+                Leia os <LegalLinks />.
+            </p>
         </SettingsLayout>
     );
 }

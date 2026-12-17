@@ -4,8 +4,8 @@ import { Card } from '@/components/ecds-v1/compat';
 import { prisma } from '@/lib/prisma';
 import { listExpenseTableRecords } from '@/modules/expenses/table-history';
 import { ExpenseTable } from '@/components/ExpenseTable';
+import { PaymentNotices } from '@/components/cards/payment-notices';
 import { Notice } from '@/components/notice';
-import { BulkCategoryForm } from '@/components/finance/bulk-category-form';
 import { LiveListGate } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { ExpenseHistoryHeader } from '@/components/ExpenseHistoryHeader';
@@ -52,6 +52,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         <>
             <div className={`finance-page ${styles['expenses-page']}`}>
                 <ExpenseHeader cards={cards} categories={categories} />
+                {!archived && <PaymentNotices userId={user.id} period={selectedMonth} />}
                 <IndicatorGrid label="Indicadores de despesas">
                     <IndicatorCard title="Total do mês" value={formatCurrency(total)} icon="expense" />
                     <IndicatorCard
@@ -90,43 +91,22 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                         {history.some(({ entry }) => entry.invoice) && (
                             <Notice tone="info">
                                 <p>
-                                    <strong>Compras no cartão contam no mês em que a fatura vence</strong>, que é quando
-                                    o dinheiro sai da sua conta (regime de caixa).
+                                    <strong>Compras no cartão contam no mês da fatura</strong>: o mês em que ela fecha
+                                    ou, se você configurou assim no cartão, o mês do vencimento. É quando o dinheiro sai
+                                    da sua conta (regime de caixa).
                                 </p>
                                 <p>
-                                    Exemplo: num cartão que fecha dia 25 e vence dia 5, uma compra de 20/10 entra na
-                                    fatura de outubro e aparece em novembro. Por isso a tabela mostra o vencimento da
-                                    fatura e, ao lado, a data da compra.
+                                    Exemplo: num cartão que fecha dia 26 e vence dia 3, uma compra de 20/11 entra na
+                                    fatura de novembro e aparece em novembro (ou em dezembro, se você paga no
+                                    vencimento). Por isso a tabela mostra o vencimento da fatura e, ao lado, a data da
+                                    compra.
                                 </p>
                             </Notice>
                         )}
-                        <ExpenseTable rows={rows} />
-                        {!archived && history.length > 1 && (
-                            <details className={styles['expenses-page__bulk']}>
-                                <summary>Reclassificar várias despesas</summary>
-                                <BulkCategoryForm
-                                    rows={[
-                                        ...new Map(
-                                            history.flatMap(({ expense }) =>
-                                                expense
-                                                    ? [
-                                                          [
-                                                              expense.id,
-                                                              {
-                                                                  id: expense.id,
-                                                                  description: expense.description,
-                                                                  categoryId: expense.categoryId,
-                                                              },
-                                                          ] as const,
-                                                      ]
-                                                    : [],
-                                            ),
-                                        ).values(),
-                                    ]}
-                                    categories={categories}
-                                />
-                            </details>
-                        )}
+                        <ExpenseTable
+                            rows={rows}
+                            categories={archived ? undefined : categories.map(({ id, name }) => ({ id, name }))}
+                        />
                     </Card>
                 </LiveListGate>
             </div>

@@ -23,7 +23,7 @@ export interface CardExpense {
     createdAt: Date;
     /** Defaults to a manual expense. */
     source?: 'MANUAL' | 'IMPORTED';
-    category?: { name: string } | null;
+    category?: { name: string; color?: string | null } | null;
 }
 
 /**
@@ -46,6 +46,7 @@ interface InvoiceLine {
     source: 'IMPORTED' | 'MANUAL';
     date: Date;
     category?: string | null;
+    categoryColor?: string | null;
     fixed: boolean;
 }
 
@@ -147,6 +148,7 @@ export function buildCardInvoice(card: InvoiceCard, period: string, expenses: Ca
             source,
             date: expense.date ?? expense.createdAt,
             category: expense.category?.name,
+            categoryColor: expense.category?.color,
             fixed: type === 'FIXED',
         });
     }

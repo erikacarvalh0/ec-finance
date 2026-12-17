@@ -118,7 +118,43 @@ describe('parseNubankInvoicePdf', () => {
             cycle: { from: '2026-10-27', to: '2026-11-26' },
             totalInCents: '44663',
             readTotalInCents: '44663',
+            suggestedClosingDay: null,
         });
+    });
+
+    it('leaves a payment of the previous invoice listed among the purchases out of the sum', () => {
+        const payment = row(3, 628, [
+            [123, '27 OUT'],
+            [185, 'Pagamento em 27 OUT'],
+            [484, '−R$ 900,00'],
+        ]);
+        const { statement, rows, payments } = parseNubankInvoicePdf([...transactions, ...payment, ...summary], target);
+        expect(statement.readTotalInCents).toBe(statement.totalInCents);
+        expect(rows).toHaveLength(7);
+        // The "Pagamentos" list may repeat it: it is read once.
+        expect(payments).toEqual([
+            { id: 'nubank-payment:2026-10-27:90000', paidAt: '2026-10-27', amountInCents: '90000' },
+        ]);
+    });
+
+    it('reads the payments list, which has no date column', () => {
+        expect(result.payments).toEqual([
+            { id: 'nubank-payment:2026-10-28:90000', paidAt: '2026-10-28', amountInCents: '90000' },
+        ]);
+    });
+
+    it('suggests a closing day only when it puts the purchases in the invoice', () => {
+        const suggested = (closingDay: number, period = '2026-11') =>
+            parseNubankInvoicePdf([...transactions, ...summary], { period, closingDay }).statement.suggestedClosingDay;
+        expect(suggested(5)).toBe(27);
+        // One day later than printed, with the same purchases in place: nothing to adjust.
+        const early = transactions.filter((item) => item.y < 630 || item.y > 645);
+        expect(
+            parseNubankInvoicePdf([...early, ...summary], { period: '2026-11', closingDay: 28 }).statement
+                .suggestedClosingDay,
+        ).toBeNull();
+        // The wrong month was picked: another closing day would not help.
+        expect(suggested(27, '2026-12')).toBeNull();
     });
 
     it('takes the year of December purchases from a January invoice', () => {

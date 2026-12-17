@@ -6,8 +6,8 @@ const MONTHS = 6;
 
 /**
  * The incomes page's summary and charts over the last six months, from the month
- * ledger: the same figures as the dashboard and planning. A salary or recurring
- * income counts in every month it repeats, a received one with the amount actually
+ * ledger: the same figures as the dashboard and planning. A recurring
+ * income (a salary too) counts in every month it repeats, a received one with the amount actually
  * received, and a cancelled one not at all.
  */
 export function summarizeIncomeMonths(months: LedgerMonth[]) {
@@ -16,10 +16,10 @@ export function summarizeIncomeMonths(months: LedgerMonth[]) {
     const current = months[MONTHS - 1];
     const total = totals[MONTHS - 1];
     const previous = totals[MONTHS - 2];
+    // ECDS palette: primary teal and acqua (light vs dark, told apart without hue).
     const types = [
-        { type: 'SALARY', name: 'Salário', color: '#08A99B', cents: BigInt(0) },
-        { type: 'RECURRING', name: 'Recorrente', color: '#7628EA', cents: BigInt(0) },
-        { type: 'OTHER', name: 'Eventual', color: '#3448EF', cents: BigInt(0) },
+        { type: 'RECURRING', name: 'Recorrente', color: '#00777A', cents: BigInt(0) },
+        { type: 'OTHER', name: 'Eventual', color: '#58C9D4', cents: BigInt(0) },
     ];
     for (const income of current.incomes) {
         const type = types.find((item) => item.type === income.type);

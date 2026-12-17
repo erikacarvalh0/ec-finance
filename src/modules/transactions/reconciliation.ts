@@ -6,6 +6,8 @@ type Candidate = {
     amountInCents: bigint;
     occurredAt: Date;
     description: string;
+    /** The category printed in the file, if any. */
+    category?: string;
 };
 type Existing = {
     providerTransactionId: string;

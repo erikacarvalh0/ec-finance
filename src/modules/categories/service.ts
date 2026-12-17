@@ -1,5 +1,6 @@
 import type { CategoryType, PrismaClient } from '@prisma/client';
 import { ValidationError } from '@/lib/errors';
+import { requireRoom } from '@/lib/account-limits';
 
 type CategoryDatabase = Pick<PrismaClient, 'category'>;
 
@@ -21,6 +22,7 @@ export async function listCategories(database: CategoryDatabase, userId: string,
         select: {
             id: true,
             name: true,
+            color: true,
         },
     });
 }
@@ -34,6 +36,7 @@ export async function createCategory(database: CategoryDatabase, userId: string,
         throw new ValidationError('Category name must contain between 1 and 100 characters');
     }
 
+    await requireRoom(database, userId, 'category');
     return database.category.create({
         data: {
             userId,

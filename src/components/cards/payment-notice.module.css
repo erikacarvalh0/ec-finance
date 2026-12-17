@@ -1,0 +1,7 @@
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--finance-space-12);
+    margin-top: var(--finance-space-12);
+}

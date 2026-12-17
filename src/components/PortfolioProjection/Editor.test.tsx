@@ -35,7 +35,7 @@ afterEach(() => {
 });
 
 function renderEditor(onSaved = vi.fn()) {
-    render(<ProjectionEditor items={items} scenario="BASE" today="2026-12-07" onClose={vi.fn()} onSaved={onSaved} />);
+    render(<ProjectionEditor items={items} today="2026-12-07" onClose={vi.fn()} onSaved={onSaved} />);
     return onSaved;
 }
 const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Salvar premissas' }));

@@ -1,0 +1,103 @@
+.checkbox {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--finance-color-primary);
+    cursor: pointer;
+}
+
+.bar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--finance-space-16);
+    margin: var(--finance-space-16) 0;
+    padding: var(--finance-space-16) var(--finance-space-24);
+    border: 1px solid var(--finance-color-border);
+    border-radius: 8px;
+    background: var(--finance-color-surface-accent);
+}
+
+/* First line: how many rows, and the way out. */
+.header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--finance-space-8) var(--finance-space-24);
+}
+
+.count {
+    margin: 0;
+    font-weight: 700;
+}
+
+/* A text link, not a button box: it leaves the actions below as the only buttons. */
+.clear {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--finance-color-primary);
+    font: inherit;
+    text-transform: lowercase;
+    cursor: pointer;
+
+    &:hover {
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--finance-color-primary);
+        outline-offset: 2px;
+    }
+
+    &:disabled {
+        color: var(--finance-color-disabled-text);
+        cursor: default;
+        text-decoration: none;
+    }
+}
+
+/* Second line: category change, then the status action. */
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--finance-space-12) var(--finance-space-24);
+}
+
+.category {
+    display: flex;
+    max-width: 100%;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--finance-space-16);
+
+    /* A fixed width: the ECDS select is width: 100%, which gives the group no size of its own. */
+    & > :first-child {
+        flex: 0 1 260px;
+        width: 260px;
+        max-width: 100%;
+
+        /* The field fills it, so the chevron sits on its line. */
+        & > :global(.input) {
+            width: 100%;
+        }
+    }
+}
+
+.note,
+.error {
+    margin: 0;
+    font-size: var(--finance-font-12);
+}
+
+.note {
+    color: var(--finance-color-text-muted);
+}
+
+.error {
+    color: var(--finance-color-danger-strong);
+
+    &:empty {
+        display: none;
+    }
+}

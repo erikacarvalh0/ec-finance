@@ -5,12 +5,15 @@ import { buildCardInvoice } from './invoice';
 import { previousPeriod } from './cycles';
 import { withSerializableRetry } from '@/lib/serializable';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
+import { requireRoom } from '@/lib/account-limits';
 
 type CardDatabase = Pick<PrismaClient, 'creditCard' | 'expense' | 'bankConnection'>;
 
 const billingCycleSchema = z.object({
     closingDay: z.number().int().min(1).max(31),
     dueDay: z.number().int().min(1).max(31),
+    /** Which month's balance pays the invoices: the month each one closes, or the month it is due. */
+    paymentMonth: z.enum(['CLOSING', 'DUE']).optional(),
 });
 
 function requireOwner(userId: string, cardId: string): void {
@@ -37,6 +40,7 @@ export async function createManualCard(
     requireOwner(userId, 'new-card');
     const data = manualCardSchema.parse(input);
 
+    await requireRoom(database, userId, 'creditCard');
     const connection = await database.bankConnection.upsert({
         where: {
             userId_provider_externalItemId: {
@@ -62,6 +66,7 @@ export async function createManualCard(
             name: data.name,
             closingDay: data.closingDay,
             dueDay: data.dueDay,
+            ...(data.paymentMonth ? { paymentMonth: data.paymentMonth } : {}),
             creditLimitInCents: data.creditLimitInCents ? BigInt(data.creditLimitInCents) : null,
         },
     });
@@ -221,7 +226,7 @@ export async function getUserCardInvoice(database: CardDatabase, userId: string,
             date: true,
             createdAt: true,
             source: true,
-            category: { select: { name: true } },
+            category: { select: { name: true, color: true } },
         },
     });
 

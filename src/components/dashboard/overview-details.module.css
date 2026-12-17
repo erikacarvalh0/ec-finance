@@ -173,7 +173,7 @@
     }
 
     & .dashboard-overview__budget-list {
-        margin: 0;
+        margin: var(--finance-space-16) 0 0;
         padding: 0;
         list-style: none;
     }
@@ -386,8 +386,7 @@
         margin: 0;
         list-style: none;
     }
-    & li,
-    & .preview__card-row a {
+    & li {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, auto);
         align-items: center;
@@ -408,16 +407,12 @@
             overflow-wrap: anywhere;
         }
     }
-    & .preview__card-row {
-        display: block;
-        padding: 0;
-        border: 0;
+    & li small {
+        margin-top: var(--finance-space-4);
+        line-height: 1.4;
     }
-    & .preview__card-row a {
-        padding: var(--finance-space-12) var(--finance-space-16);
-        gap: var(--finance-space-8);
-        color: var(--finance-ink);
-        text-decoration: none;
+    & .preview__progress {
+        grid-column: 1 / -1;
     }
     & .preview__footer {
         display: flex;

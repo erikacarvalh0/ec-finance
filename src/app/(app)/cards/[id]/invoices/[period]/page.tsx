@@ -11,8 +11,11 @@ import { formatCurrency } from '@/lib/money';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { formatDate, formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
-import { DataTable } from '@/components/data-table';
+import { CategoryBadge } from '@/components/category-badge';
+import { PagedTable } from '@/components/table-footer/paged-table';
 import { InvoiceImport } from '@/components/cards/invoice-import';
+import { PaymentNotices } from '@/components/cards/payment-notices';
+import { Notice } from '@/components/notice';
 import { EmptyState } from '@/components/empty-state';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import styles from './page.module.css';
@@ -76,6 +79,13 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                 title={`${card.name} · ${formatMonth(date)}`}
                 actions={<InvoiceImport cardId={id} period={period} closingDay={invoice.closingDay} />}
             />
+            <PaymentNotices userId={user.id} period={period} cardIds={[id]} />
+            {summary.overpaidInCents > BigInt(0) && (
+                <Notice>
+                    Os pagamentos registrados passam do total desta fatura em {formatCurrency(summary.overpaidInCents)}.
+                    Pode faltar uma compra, ou um pagamento estar a mais.
+                </Notice>
+            )}
             <IndicatorGrid label="Resumo da fatura">
                 <IndicatorCard
                     title="Total previsto e registrado"
@@ -139,25 +149,33 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             <Card padding="lg">
                 <h2 className={styles.title}>Compras e parcelas</h2>
                 {invoice.lines.length === 0 && <EmptyState message="Nenhum lançamento neste ciclo." />}
-                <DataTable label="Compras e parcelas da fatura">
-                    <thead>
-                        <tr>
-                            <th>Data</th>
-                            <th>Descrição</th>
-                            <th>Categoria</th>
-                            <th>Parcela</th>
-                            <th data-align="end">Valor</th>
-                            <th>Origem</th>
-                            <th>Fixa</th>
-                            <th>Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {invoice.lines.map((line) => (
+                <PagedTable
+                    label="Compras e parcelas da fatura"
+                    noun="lançamentos"
+                    initialSize={25}
+                    head={
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Descrição</th>
+                                <th>Categoria</th>
+                                <th>Parcela</th>
+                                <th data-align="end">Valor</th>
+                                <th>Origem</th>
+                                <th>Fixa</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                    }
+                    rows={invoice.lines.map((line) => ({
+                        id: line.id,
+                        node: (
                             <tr key={line.id}>
                                 <td>{formatDate(line.date)}</td>
                                 <td>{line.description}</td>
-                                <td>{line.category ?? 'Não informada'}</td>
+                                <td>
+                                    <CategoryBadge name={line.category ?? 'Sem categoria'} color={line.categoryColor} />
+                                </td>
                                 <td>{line.installmentLabel ?? '—'}</td>
                                 <td data-align="end">{formatCurrency(line.amountInCents)}</td>
                                 <td>{line.source === 'MANUAL' ? 'Manual' : 'Importada'}</td>
@@ -174,9 +192,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                                     )}
                                 </td>
                             </tr>
-                        ))}
-                    </tbody>
-                </DataTable>
+                        ),
+                    }))}
+                />
             </Card>
         </div>
     );

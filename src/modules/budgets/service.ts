@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { monthBounds, summarizeCategoryBudgets } from './calculations';
 import { getUserLedger, type LedgerDatabase } from '@/modules/ledger/repository';
 import { NotFoundError, ValidationError } from '@/lib/errors';
+import { requireRoom } from '@/lib/account-limits';
 
 export type BudgetDatabase = Pick<PrismaClient, 'category' | 'categoryBudget'> & LedgerDatabase;
 
@@ -37,6 +38,7 @@ export async function setCategoryBudget(database: BudgetDatabase, userId: string
         throw new NotFoundError('Category not found');
     }
 
+    await requireRoom(database, userId, 'categoryBudget');
     return database.categoryBudget.upsert({
         where: {
             userId_categoryId_period: {

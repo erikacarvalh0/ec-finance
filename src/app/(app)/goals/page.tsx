@@ -1,9 +1,10 @@
 import { prisma } from '@/lib/prisma';
 import { listFinancialGoals } from '@/modules/goals/service';
-import { GoalsGrid } from '@/components/goals/live-lists';
+import { GoalsTable } from '@/components/goals/live-lists';
 import { GoalDialogButton } from '@/components/goals/goal-dialogs';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { listGoalMovements } from '@/modules/goals/movements';
+import { loadGoalFunding } from '@/modules/goals/investments';
 import { calculateGoalProgress } from '@/modules/goals/progress';
 import { formatCurrency } from '@/lib/money';
 import { goalItem } from './rows';
@@ -16,17 +17,30 @@ export const dynamic = 'force-dynamic';
 export default async function GoalsPage() {
     const user = await requirePageUser();
     const goals = await listFinancialGoals(prisma, user.id);
-    const histories = await Promise.all(goals.map((goal) => listGoalMovements(prisma, user.id, goal.id)));
-    const saved = goals.reduce((sum, goal) => sum + goal.savedInCents, BigInt(0));
-    const target = goals.reduce((sum, goal) => sum + goal.targetInCents, BigInt(0));
-    const reached = goals.filter((goal) => goal.savedInCents >= goal.targetInCents).length;
+    const [histories, { funding, options }] = await Promise.all([
+        Promise.all(goals.map((goal) => listGoalMovements(prisma, user.id, goal.id))),
+        loadGoalFunding(prisma, user.id),
+    ]);
+    const rows = goals.map((goal, index) => goalItem(goal, histories[index], funding.get(goal.id)));
+    const investments = options.map((option) => ({
+        id: option.id,
+        name: option.name,
+        balanceInCents: option.balanceInCents === null ? null : option.balanceInCents.toString(),
+    }));
+    const saved = rows.reduce((sum, goal) => sum + BigInt(goal.savedInCents), BigInt(0));
+    const target = rows.reduce((sum, goal) => sum + BigInt(goal.targetInCents), BigInt(0));
+    const reached = rows.filter((goal) => BigInt(goal.savedInCents) >= BigInt(goal.targetInCents)).length;
 
     return (
         <div className={`finance-page ${styles.page}`}>
             <PageHeader
                 title="Metas financeiras"
-                description="Acompanhe metas e valores reservados informados manualmente. Esses valores não são saldos bancários sincronizados."
-                actions={<GoalDialogButton dialog="goal">Nova meta</GoalDialogButton>}
+                description="Acompanhe quanto já reservou para cada meta: registrando à mão ou pelos saldos dos investimentos ligados a ela."
+                actions={
+                    <GoalDialogButton dialog="goal" investments={investments}>
+                        Nova meta
+                    </GoalDialogButton>
+                }
             />
             {goals.length > 0 && (
                 <IndicatorGrid label="Indicadores de metas">
@@ -51,7 +65,7 @@ export default async function GoalsPage() {
                     />
                 </IndicatorGrid>
             )}
-            <GoalsGrid className={styles.goals} goals={goals.map((goal, index) => goalItem(goal, histories[index]))} />
+            <GoalsTable goals={rows} investments={investments} />
         </div>
     );
 }

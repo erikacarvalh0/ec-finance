@@ -4,9 +4,9 @@ import { Card } from '@/components/ecds-v1/compat';
 import styles from './page.module.css';
 import { prisma } from '@/lib/prisma';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
-import { getCategoryBudgetReport } from '@/modules/budgets/service';
+import { getUserLedger } from '@/modules/ledger/repository';
 import { listCategories } from '@/modules/categories/service';
-import { summarizeCategorySpending } from '@/modules/reports/categories';
+import { sumCategorySpending, summarizeCategorySpending } from '@/modules/reports/categories';
 import { summarizeAnnualCashflow } from '@/modules/reports/annual';
 import { parseReportMonthRange } from '@/modules/reports/filters';
 import { formatCurrency } from '@/lib/money';
@@ -16,6 +16,7 @@ import { formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
+import { CashflowChart } from '@/components/cashflow-chart';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,27 +45,22 @@ export default async function ReportsPage({
             ? filters.category
             : undefined;
     const thisMonth = currentMonthStart(now);
-    const period = `${thisMonth.getUTCFullYear()}-${String(thisMonth.getUTCMonth() + 1).padStart(2, '0')}`;
     const annualFrom = new Date(Date.UTC(thisMonth.getUTCFullYear() - 1, 0, 1));
-    // The two calendar years up to this month; this month's totals come from there too.
-    const [months, annualMonths, categoryReport] = await Promise.all([
+    // The annual comparison covers the two calendar years up to this month.
+    const [months, annualMonths, periodLedger] = await Promise.all([
         getUserMonthlyCashflowReport(prisma, user.id, from, count, category),
         getUserMonthlyCashflowReport(prisma, user.id, annualFrom, 24),
-        getCategoryBudgetReport(prisma, user.id, period),
+        // Spending by category follows the chosen period, for every category.
+        getUserLedger(prisma, user.id, from, count),
     ]);
-    const currentMonth = annualMonths.find((month) => month.period === period)!;
-    const breakdown = summarizeCategorySpending(categoryReport.categories);
+    const spending = sumCategorySpending(periodLedger, categories);
+    const breakdown = summarizeCategorySpending(spending.categories);
     const annual = [thisMonth.getUTCFullYear() - 1, thisMonth.getUTCFullYear()].map((year) =>
         summarizeAnnualCashflow(
             year,
             annualMonths.filter((month) => month.period.startsWith(`${year}-`)),
         ),
     );
-    const maximum = months.reduce((max, item) => {
-        const value = item.incomeInCents > item.expenseInCents ? item.incomeInCents : item.expenseInCents;
-        return value > max ? value : max;
-    }, BigInt(1));
-
     const income = months.reduce((sum, m) => sum + m.incomeInCents, BigInt(0));
     const expense = months.reduce((sum, m) => sum + m.expenseInCents, BigInt(0));
     const net = income - expense;
@@ -72,7 +68,7 @@ export default async function ReportsPage({
         income === BigInt(0)
             ? '—'
             : ((Number(net) / Number(income)) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
-    const difference = currentMonth.expenseInCents - breakdown.totalInCents;
+    const uncategorized = spending.expenseInCents - breakdown.totalInCents;
     const monthLabel = (p: string) => formatMonth(p, 'short');
     const firstPeriod = range.from.toISOString().slice(0, 7);
     const categoryLabel = category
@@ -106,7 +102,7 @@ export default async function ReportsPage({
                 {category && (
                     <p className={styles.note}>
                         Entradas não fazem parte do recorte por categoria de despesa. Resultado e taxa refletem esse
-                        recorte; comparativo anual e distribuição mensal permanecem gerais.
+                        recorte. O comparativo anual e as despesas por categoria continuam com todas as categorias.
                     </p>
                 )}
                 <IndicatorGrid label="Indicadores do relatório">
@@ -125,57 +121,11 @@ export default async function ReportsPage({
                         detail={income === BigInt(0) ? 'Não calculada sem entradas.' : undefined}
                     />
                 </IndicatorGrid>
-                <Card padding="lg">
-                    <header className={styles.sectionHeader}>
-                        <h2>Evolução mensal — entradas e despesas</h2>
-                        <p className={styles.legend}>
-                            <span className={styles.incomeKey} /> Entradas <span className={styles.expenseKey} />{' '}
-                            Despesas
-                        </p>
-                    </header>
-                    <div className={styles.scroll}>
-                        <div
-                            className={styles.chart}
-                            role="img"
-                            aria-label="Barras agrupadas de entradas e despesas, escala comum a partir de zero. Dados na tabela seguinte."
-                        >
-                            <div className={styles.axis}>
-                                {[4, 3, 2, 1, 0].map((n) => (
-                                    <span key={n}>{formatCurrency((maximum * BigInt(n)) / BigInt(4))}</span>
-                                ))}
-                            </div>
-                            <div className={styles.groups}>
-                                {months.map((m) => (
-                                    <div key={m.period} className={styles.group}>
-                                        <div className={styles.bars}>
-                                            <div
-                                                className={styles.income}
-                                                title={'Entradas: ' + formatCurrency(m.incomeInCents)}
-                                                style={{
-                                                    height:
-                                                        Math.max(0, (Number(m.incomeInCents) / Number(maximum)) * 100) +
-                                                        '%',
-                                                }}
-                                            />
-                                            <div
-                                                className={styles.expense}
-                                                title={'Despesas: ' + formatCurrency(m.expenseInCents)}
-                                                style={{
-                                                    height:
-                                                        Math.max(
-                                                            0,
-                                                            (Number(m.expenseInCents) / Number(maximum)) * 100,
-                                                        ) + '%',
-                                                }}
-                                            />
-                                        </div>
-                                        <small>{monthLabel(m.period)}</small>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                </Card>
+                <CashflowChart
+                    title="Evolução mensal — entradas e despesas"
+                    label="Barras agrupadas de entradas e despesas, escala comum a partir de zero. Dados na tabela seguinte."
+                    months={months}
+                />
                 <Card padding="lg">
                     <header className={styles.sectionHeader}>
                         <h2>Dados do período — {categoryLabel}</h2>
@@ -244,7 +194,10 @@ export default async function ReportsPage({
                         <header className={styles.sectionHeader}>
                             <h2>Despesas por categoria</h2>
                         </header>
-                        <p className={styles.note}>Mês de referência: {formatMonth(period)} · todas as categorias</p>
+                        <p className={styles.note}>
+                            Período aplicado: {monthLabel(firstPeriod)} a {monthLabel(range.lastPeriod)} · todas as
+                            categorias
+                        </p>
                         {breakdown.categories.length === 0 ? (
                             <EmptyState compact message="Nenhum gasto categorizado registrado." />
                         ) : (
@@ -274,16 +227,14 @@ export default async function ReportsPage({
                                 <dd>{formatCurrency(breakdown.totalInCents)}</dd>
                             </div>
                             <div>
-                                <dt>Despesas do mês</dt>
-                                <dd>{formatCurrency(currentMonth.expenseInCents)}</dd>
+                                <dt>Despesas do período</dt>
+                                <dd>{formatCurrency(spending.expenseInCents)}</dd>
                             </div>
                         </dl>
                         <p className={styles.note}>
-                            {difference > BigInt(0)
-                                ? `${formatCurrency(difference)} em despesas do mês não entram na distribuição por categoria.`
-                                : difference < BigInt(0)
-                                  ? `A distribuição supera as despesas do mês em ${formatCurrency(-difference)}: os critérios de apropriação são distintos.`
-                                  : 'Os totais coincidem neste mês.'}
+                            {uncategorized > BigInt(0)
+                                ? `${formatCurrency(uncategorized)} em despesas sem categoria não entram na distribuição.`
+                                : 'Todas as despesas do período têm categoria.'}
                         </p>
                     </Card>
                 </div>

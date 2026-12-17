@@ -53,27 +53,27 @@ export const expenseWithEndSchema = expenseInputSchema
 
 export const incomeInputSchema = z.discriminatedUnion('type', [
     z.object({
-        type: z.literal('SALARY'),
-        description: z.string().trim().min(1).max(255).optional(),
-        date: dateSchema.optional(),
-        amountInCents: positiveMoney,
-        categoryId: z.string().trim().min(1).optional(),
-    }),
-    z.object({
         type: z.literal('OTHER'),
         description: z.string().trim().min(1).max(255).optional(),
         date: dateSchema.optional(),
         amountInCents: positiveMoney,
         categoryId: z.string().trim().min(1).optional(),
     }),
-    z.object({
-        type: z.literal('RECURRING'),
-        amountInCents: positiveMoney,
-        categoryId: z.string().trim().min(1).optional(),
-        responsible: z.string().trim().min(1).max(150).optional(),
-        description: z.string().trim().min(1).max(255),
-        date: dateSchema,
-    }),
+    z
+        .object({
+            type: z.literal('RECURRING'),
+            amountInCents: positiveMoney,
+            categoryId: z.string().trim().min(1).optional(),
+            responsible: z.string().trim().min(1).max(150).optional(),
+            description: z.string().trim().min(1).max(255),
+            date: dateSchema,
+            /** Last day it counts (the form's "Encerrar recorrência em"); open-ended when absent. */
+            endsOn: dateSchema.optional(),
+        })
+        .refine((value) => !value.endsOn || value.endsOn >= value.date, {
+            path: ['endsOn'],
+            message: 'End date must not precede the start date',
+        }),
 ]);
 
 export const investmentInputSchema = z

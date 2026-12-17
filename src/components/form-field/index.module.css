@@ -77,7 +77,9 @@
     width: 100%;
     margin: 0;
     border: 0;
-    border-radius: 0;
+    /* A button that looks like a field: square like the other fields, over the
+       global rounded-button rule (globals.css, which uses !important). */
+    border-radius: 0 !important;
     background: transparent;
     color: var(--finance-ink);
     font: inherit;
@@ -181,6 +183,11 @@
 }
 
 /* FilterBar: fields side by side, wrapping; actions at the end of the row. */
+/* A select outside a FilterBar with the same look. */
+.selectField {
+    min-width: 0;
+}
+
 .filterBar {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
@@ -204,6 +211,7 @@
     gap: var(--finance-space-12);
 }
 
+.selectField :global(.input-container),
 .filterBar :global(.input-container) {
     width: 100%;
     min-width: 0;

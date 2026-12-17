@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureCardCycle, createManualCard, getUserCardInvoice } from './service';
 
+// The limits are tested against the database in lib/account-limits.integration.test.ts.
+vi.mock('@/lib/account-limits', () => ({ requireRoom: vi.fn() }));
+
 const connectionUpsert = vi.fn();
 const cardCreate = vi.fn();
 const cardFind = vi.fn();
@@ -40,6 +43,21 @@ describe('card ownership and invoice data', () => {
             where: { id: 'card-a', userId: 'owner-a' },
             data: { closingDay: 10, dueDay: 20 },
         });
+    });
+
+    it('saves which month pays the invoices, and refuses any other value', async () => {
+        await configureCardCycle(database, 'owner-a', 'card-a', { closingDay: 10, dueDay: 20, paymentMonth: 'DUE' });
+        expect(cardUpdate).toHaveBeenCalledWith({
+            where: { id: 'card-a', userId: 'owner-a' },
+            data: { closingDay: 10, dueDay: 20, paymentMonth: 'DUE' },
+        });
+        await expect(
+            configureCardCycle(database, 'owner-a', 'card-a', {
+                closingDay: 10,
+                dueDay: 20,
+                paymentMonth: 'PAYDAY' as 'DUE',
+            }),
+        ).rejects.toThrow();
     });
 
     it('changes the days of a card with purchases only from an invoice on, keeping the old days before it', async () => {

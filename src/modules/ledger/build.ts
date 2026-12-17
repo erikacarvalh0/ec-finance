@@ -1,5 +1,5 @@
 import { cardChargeInPeriod, getInvoiceDueDate } from '@/modules/cards/invoice';
-import { cycleForPeriod, type PastCycle } from '@/modules/cards/cycles';
+import { cycleForPeriod, invoicePeriodFor, type PastCycle } from '@/modules/cards/cycles';
 import { incomeOccursIn, repeatsMonthly, type IncomeType } from '@/modules/income/recurrence';
 import {
     chargeAt,
@@ -10,17 +10,19 @@ import {
     type ChargeSchedule,
     addMonthsClamped,
 } from './charges';
+import { expectImportedFixed } from './projection';
 
 /**
  * The month ledger: every income and expense of a month, on a cash basis.
  *
  * - An expense paid outside a card counts in the month it is due: an installment
  *   plan in each of its months, a fixed expense every month until it ends.
- * - A card purchase (registered by hand or imported) counts in the month its invoice is due,
- *   and is paid through that invoice: it is settled once the invoice is paid.
+ * - A card purchase (registered by hand or imported) is paid through its invoice and
+ *   settled once the invoice is paid. The invoice counts in the month it closes (its
+ *   "Fatura de" month), or in the month it is due when the card says so (`paymentMonth`).
  * - A salary or recurring income counts in every month it repeats.
  * - Settling an occurrence records its actual amount; cancelling it removes it
- *   from the totals.
+ *   from the totals. An income counts as received unless marked otherwise.
  *
  * Every total of the app (overview, expenses, incomes, planning, reports) is
  * built from these entries, so they cannot disagree.
@@ -33,8 +35,12 @@ export interface LedgerCard {
     id: string;
     closingDay: number | null;
     dueDay: number | null;
+    /** Which month's balance pays its invoices (default CLOSING). */
+    paymentMonth?: InvoicePaymentMonth;
     cycleHistory?: readonly PastCycle[];
 }
+
+export type InvoicePaymentMonth = 'CLOSING' | 'DUE';
 
 export interface LedgerExpenseSource extends ChargeSchedule {
     id: string;
@@ -92,11 +98,13 @@ export interface LedgerExpense extends EntryBase {
     cardId: string | null;
     /**
      * The invoice that pays it (card purchases), or null when it is settled on its own.
-     * `purchasedOn` is the purchase's own date: the entry counts on the invoice's due date.
+     * `purchasedOn` is the purchase's own date; the entry's `dueDate` is the invoice's due date.
      */
     invoice: { cardId: string; period: string; purchasedOn: Date } | null;
     /** YYYY-MM month of its own occurrence record (settled on its own only). */
     occurrenceMonth: string | null;
+    /** An imported fixed purchase expected again, not yet on an imported invoice (see projection.ts). */
+    expected?: boolean;
 }
 
 export interface LedgerIncome extends EntryBase {
@@ -128,11 +136,21 @@ export interface LedgerInput {
     expenseAdjustments: LedgerAdjustment[];
     incomeAdjustments: LedgerAdjustment[];
     invoicePayments: LedgerInvoicePayment[];
+    /**
+     * The current month: also expects the imported fixed purchases from it on (see
+     * projection.ts). Only for planning; elsewhere the ledger has real charges only.
+     */
+    expectFixedFrom?: Date;
 }
 
 export const MAX_LEDGER_MONTHS = 36;
 
-type CycledLedgerCard = { closingDay: number; dueDay: number; cycleHistory?: readonly PastCycle[] };
+type CycledLedgerCard = {
+    closingDay: number;
+    dueDay: number;
+    paymentMonth: InvoicePaymentMonth;
+    cycleHistory?: readonly PastCycle[];
+};
 
 function validDay(day: number | null): day is number {
     return day !== null && Number.isInteger(day) && day >= 1 && day <= 31;
@@ -145,7 +163,12 @@ export function hasBillingCycle(card: Pick<LedgerCard, 'closingDay' | 'dueDay'> 
 
 function cycled(card: LedgerCard | undefined): CycledLedgerCard | null {
     if (!card || !validDay(card.closingDay) || !validDay(card.dueDay)) return null;
-    return { closingDay: card.closingDay, dueDay: card.dueDay, cycleHistory: card.cycleHistory };
+    return {
+        closingDay: card.closingDay,
+        dueDay: card.dueDay,
+        paymentMonth: card.paymentMonth ?? 'CLOSING',
+        cycleHistory: card.cycleHistory,
+    };
 }
 
 function invoiceDueDate(card: CycledLedgerCard, period: string) {
@@ -153,8 +176,9 @@ function invoiceDueDate(card: CycledLedgerCard, period: string) {
     return getInvoiceDueDate(period, cycle.closingDay, cycle.dueDay);
 }
 
-function effective(planned: bigint, adjustment: LedgerAdjustment | undefined) {
-    const status = adjustment?.status ?? 'PENDING';
+/** `byDefault`: an expense is pending until paid; an income counts as received unless marked otherwise. */
+function effective(planned: bigint, adjustment: LedgerAdjustment | undefined, byDefault: OccurrenceStatus = 'PENDING') {
+    const status = adjustment?.status ?? byDefault;
     if (status === 'CANCELED') return { status, effectiveAmountInCents: BigInt(0) };
     return { status, effectiveAmountInCents: adjustment?.actualAmountInCents ?? planned };
 }
@@ -204,6 +228,27 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
 
     const first = monthIndex(from);
 
+    const cycleOf = (expense: LedgerExpenseSource) =>
+        expense.paymentMethod === 'CREDIT' && expense.cardId ? cycled(cards.get(expense.cardId)) : null;
+    const { expectFixedFrom } = input;
+    const expectedIn = expectFixedFrom
+        ? expectImportedFixed(
+              input.expenses.flatMap((expense) => {
+                  if (expense.source !== 'IMPORTED' || !expense.cardId) return [];
+                  const card = cycleOf(expense);
+                  const start = chargeStart(expense);
+                  const period = card ? invoicePeriodFor(card, start) : periodKey(start);
+                  return [{ ...expense, cardId: expense.cardId, period }];
+              }),
+              expectFixedFrom,
+          )
+        : null;
+    /** The expense repeating, when it is expected again in `period` as seen from the ledger month `index`. */
+    const asExpected = (expense: LedgerExpenseSource, period: string, index: number) =>
+        expectFixedFrom && index >= monthIndex(expectFixedFrom) && expectedIn?.(expense.id, period)
+            ? { ...expense, source: 'MANUAL' as const }
+            : null;
+
     return Array.from({ length: count }, (_, offset) => {
         const index = first + offset;
         const start = monthFromIndex(index);
@@ -220,16 +265,21 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
                 categoryId: expense.categoryId,
                 cardId: expense.cardId,
             };
-            const card =
-                expense.paymentMethod === 'CREDIT' && expense.cardId ? cycled(cards.get(expense.cardId)) : null;
+            const card = cycleOf(expense);
 
             if (card && expense.cardId) {
-                // An invoice is due in its own month or the next: only these two can be due now.
-                for (const invoicePeriod of [periodKey(monthFromIndex(index - 1)), period]) {
-                    const charge = cardChargeInPeriod(card, expense, invoicePeriod);
+                // Paid in the closing month, this month's invoice counts now. Paid when due, an
+                // invoice is due in its own month or the next: only these two can be due now.
+                const periods = card.paymentMonth === 'DUE' ? [periodKey(monthFromIndex(index - 1)), period] : [period];
+                for (const invoicePeriod of periods) {
+                    // An invoice with a payment is already known: nothing else is expected in it.
+                    const expected = paid.has(expense.cardId + ':' + invoicePeriod)
+                        ? null
+                        : asExpected(expense, invoicePeriod, index);
+                    const charge = cardChargeInPeriod(card, expected ?? expense, invoicePeriod);
                     if (!charge) continue;
                     const dueDate = invoiceDueDate(card, invoicePeriod);
-                    if (monthIndex(dueDate) !== index) continue;
+                    if (card.paymentMonth === 'DUE' && monthIndex(dueDate) !== index) continue;
                     expenses.push({
                         ...base,
                         key: `expense:${expense.id}:${invoicePeriod}`,
@@ -241,6 +291,7 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
                         installmentCount: charge.installmentCount,
                         invoice: { cardId: expense.cardId, period: invoicePeriod, purchasedOn: chargeStart(expense) },
                         occurrenceMonth: null,
+                        ...(expected ? { expected: true } : {}),
                     });
                 }
                 continue;
@@ -248,7 +299,8 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
 
             const firstDue = chargeStart(expense);
             const chargeOffset = index - monthIndex(firstDue);
-            const charge = chargeAt(expense, chargeOffset);
+            const expected = asExpected(expense, period, index);
+            const charge = chargeAt(expected ?? expense, chargeOffset);
             if (!charge) continue;
             const adjustment = expenseAdjustments.get(adjustmentKey(expense.id, charge.scheduleMonth));
             expenses.push({
@@ -261,6 +313,7 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
                 installmentCount: charge.installmentCount,
                 invoice: null,
                 occurrenceMonth: period,
+                ...(expected ? { expected: true } : {}),
             });
         }
 
@@ -288,11 +341,11 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
             incomes.push({
                 key: `income:${income.id}:${period}`,
                 sourceId: income.id,
-                description: income.description ?? (income.type === 'SALARY' ? 'Salário' : 'Entrada'),
+                description: income.description ?? 'Entrada',
                 type: income.type,
                 categoryId: income.categoryId,
                 amountInCents: income.amountInCents,
-                ...effective(income.amountInCents, incomeAdjustments.get(adjustmentKey(income.id, start))),
+                ...effective(income.amountInCents, incomeAdjustments.get(adjustmentKey(income.id, start)), 'SETTLED'),
                 dueDate: repeatsMonthly(income.type) ? addMonthsClamped(firstDue, incomeOffset) : firstDue,
                 occurrenceMonth: period,
             });

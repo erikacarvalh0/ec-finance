@@ -36,10 +36,9 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 20
+    # Secrets go only to the steps that use them, never to the whole job: `npm ci` runs package scripts.
     env:
-      DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
       EXPECTED_HOST: ${{ vars.PRODUCTION_DATABASE_HOST }}
-      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
       NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
       NEON_PRODUCTION_BRANCH_ID: ${{ vars.NEON_PRODUCTION_BRANCH_ID }}
       OPERATION: ${{ inputs.operation }}
@@ -70,6 +69,8 @@ jobs:
 
       - name: Validate production database target without exposing credentials
         shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
         run: |
           set -euo pipefail
           node <<'NODE'
@@ -96,13 +97,13 @@ jobs:
           NODE
 
       - name: Checkout migrations
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ inputs.source }}
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
 
@@ -111,9 +112,14 @@ jobs:
 
       - name: Validate Prisma schema
         run: npx prisma validate
+        env:
+          # Only checks the schema: no real connection string is needed.
+          DATABASE_URL: postgresql://validate:validate@localhost:5432/validate
 
       - name: Check migration status
         shell: bash
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
         run: |
           set -uo pipefail
           # GitHub runs bash with -e: an assignment from a failing command would
@@ -133,6 +139,8 @@ jobs:
       - name: Back up production (Neon branch)
         if: inputs.operation == 'apply'
         shell: bash
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
         run: |
           set -euo pipefail
           node <<'NODE'
@@ -159,8 +167,12 @@ jobs:
 
       - name: Apply pending migrations to production
         if: inputs.operation == 'apply'
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
         run: npx prisma migrate deploy
 
       - name: Verify migration status after apply
         if: inputs.operation == 'apply'
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
         run: npx prisma migrate status

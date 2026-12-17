@@ -2,4 +2,16 @@
 
 POST `/api/transactions/import` with an authenticated session, `cardId` and up to 500 `transactions` in the same format as the preview endpoint. The service verifies card ownership, rechecks existing provider IDs inside a Prisma transaction, rejects mismatched amounts, and uses the unique `(cardId, providerTransactionId)` constraint with `skipDuplicates` for concurrent import idempotency. It returns `importedCount` and `duplicateCount`.
 
-This endpoint accepts user-submitted records, not trusted bank-sourced records. It does not obtain Open Finance consent or validate provider authenticity. It does not create expenses, reconcile invoices, or classify fixed merchants; these remain separate integration tasks. A real connector must associate external cards to owned cards and preserve provider transaction identity. The endpoint must be protected with standard session/CSRF safeguards and operational rate limits before public production rollout.
+This endpoint accepts user-submitted records, not trusted bank-sourced records. It does not obtain Open Finance consent or validate provider authenticity. It does not reconcile invoices. A real connector must associate external cards to owned cards and preserve provider transaction identity. The endpoint must be protected with standard session/CSRF safeguards and operational rate limits before public production rollout.
+
+## Categories and the fixed mark
+
+Each new purchase gets a suggested category (`src/modules/transactions/categorize.ts`), shown in the preview before anything is saved: the category of the user's most recent expense with the same description, then the one printed in the file (`category`, optional, only in older Nubank CSVs), then a built-in list of known stores and words. A suggested category the user does not have yet ("Streaming", "Lazer") is created on import. Unknown stores stay without a category. Nothing is sent to an external service.
+
+A purchase also comes marked as fixed when the card's most recent purchase with the same description is (`isKnownFixed`, `src/modules/expenses/fixed.ts`).
+
+One that repeats every month, like a subscription, is marked without the user doing anything (`findRecurring`, same file): at least three charges in a row, 25 to 36 days apart, with the same description, amount and category (one without a category matches any). Installments and refunds never count. `Expense.fixedByUser` records that the user marked or unmarked a purchase, so imports do not mark again what they unmarked. The response has `fixedCount` when some purchases came marked.
+
+## Checks on the PDF preview
+
+The sum of the lines read is compared with the printed total. A payment of the previous invoice listed among the purchases is skipped and left out of that sum. Nubank moves the closing date a day or two each month, so a printed cycle that differs from the card's closing day is not reported by itself: only when purchases fall outside the invoice and another closing day fixes most of them.

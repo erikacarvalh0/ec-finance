@@ -72,6 +72,7 @@ describe('POST /api/transactions/import', () => {
             'owner-a',
             'card-a',
             payload.transactions,
+            undefined,
         );
     });
 

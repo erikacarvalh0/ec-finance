@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { updateForecastOccurrence } from './occurrences';
 
+// The limits are tested against the database in lib/account-limits.integration.test.ts.
+vi.mock('@/lib/account-limits', () => ({ requireRoom: vi.fn() }));
+
 const findExpense = vi.fn();
 const findIncome = vi.fn();
 const upsertExpense = vi.fn();

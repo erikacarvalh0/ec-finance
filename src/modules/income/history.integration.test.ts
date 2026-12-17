@@ -37,7 +37,7 @@ describe('PostgreSQL income history filtering', () => {
                 {
                     userId: ownerId,
                     amountInCents: BigInt(50000),
-                    type: 'SALARY' as const,
+                    type: 'OTHER' as const,
                 },
                 {
                     userId: otherId,
@@ -77,8 +77,8 @@ describe('PostgreSQL income history filtering', () => {
     });
 
     it('filters by the specified income type and keeps owners isolated', async () => {
-        const salary = await listFilteredIncomes(prisma, ownerId, { type: 'SALARY' });
-        expect(salary.incomes).toHaveLength(1);
+        const eventual = await listFilteredIncomes(prisma, ownerId, { type: 'OTHER' });
+        expect(eventual.incomes).toHaveLength(1);
 
         const privateRows = await listFilteredIncomes(prisma, otherId, {
             search: 'private',

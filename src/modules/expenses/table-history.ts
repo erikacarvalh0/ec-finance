@@ -15,18 +15,30 @@ const methods: Record<string, string> = {
 };
 
 /** One history table row: the ledger entry as plain, formatted data. */
+const purchasedOn = (entry: LedgerExpense) => (entry.invoice ? entry.invoice.purchasedOn : entry.dueDate);
+
 const brDate = (date: Date) => date.toISOString().slice(0, 10).split('-').reverse().join('/');
 
-export function mapExpenseTableRow(entry: LedgerExpense, month: string, category: string) {
+export function mapExpenseTableRow(
+    entry: LedgerExpense,
+    month: string,
+    category: string,
+    categoryColor?: string | null,
+) {
     return {
         id: entry.key,
+        /** The expense itself, for the bulk actions. */
+        sourceId: entry.sourceId,
         month,
         state: entry.status,
+        /** Paid on its own (a card purchase is paid with its invoice). */
+        settleable: entry.invoice === null,
         date: brDate(entry.dueDate),
         // A card purchase counts on its invoice's due date; anything else is bought and paid the same day.
         purchaseDate: brDate(entry.invoice ? entry.invoice.purchasedOn : entry.dueDate),
         description: entry.description,
         category,
+        categoryColor: categoryColor ?? null,
         paymentMethod: methods[entry.paymentMethod] ?? entry.paymentMethod,
         installments: entry.installmentNumber + '/' + entry.installmentCount,
         amount: formatCurrency(entry.status === 'SETTLED' ? entry.effectiveAmountInCents : entry.amountInCents),
@@ -81,7 +93,15 @@ export async function listExpenseTableRecords(
     );
     const sourceIds = [...new Set(entries.map((entry) => entry.sourceId))];
     const records = new Map((await loadRecords(database, userId, sourceIds)).map((record) => [record.id, record]));
-    return entries
-        .sort((a, b) => b.dueDate.getTime() - a.dueDate.getTime() || a.key.localeCompare(b.key))
-        .map((entry) => ({ entry, expense: records.get(entry.sourceId) ?? null }));
+    return (
+        entries
+            // Oldest purchase first; a card purchase by its own date, not its invoice's due date.
+            .sort(
+                (a, b) =>
+                    purchasedOn(a).getTime() - purchasedOn(b).getTime() ||
+                    a.dueDate.getTime() - b.dueDate.getTime() ||
+                    a.key.localeCompare(b.key),
+            )
+            .map((entry) => ({ entry, expense: records.get(entry.sourceId) ?? null }))
+    );
 }

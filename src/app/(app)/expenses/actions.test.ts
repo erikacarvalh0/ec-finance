@@ -95,9 +95,9 @@ describe('finance server actions', () => {
     it('creates an income and revalidates the incomes page', async () => {
         createIncome.mockResolvedValue({ id: 'income-new' });
         // No rows here: the archived view and later pages never receive a new income.
-        await expect(createIncomeAction({ type: 'SALARY' }, 'view=archived')).resolves.toEqual({ ok: true, data: [] });
-        await expect(createIncomeAction({ type: 'SALARY' }, 'page=2')).resolves.toEqual({ ok: true, data: [] });
-        expect(createIncome).toHaveBeenCalledWith({ tag: 'prisma' }, 'user-a', { type: 'SALARY' });
+        await expect(createIncomeAction({ type: 'OTHER' }, 'view=archived')).resolves.toEqual({ ok: true, data: [] });
+        await expect(createIncomeAction({ type: 'OTHER' }, 'page=2')).resolves.toEqual({ ok: true, data: [] });
+        expect(createIncome).toHaveBeenCalledWith({ tag: 'prisma' }, 'user-a', { type: 'OTHER' });
         expect(revalidatePath).toHaveBeenCalledWith('/incomes');
     });
 

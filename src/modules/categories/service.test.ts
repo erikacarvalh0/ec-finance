@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCategory, listCategories } from './service';
 
+// The limits are tested against the database in lib/account-limits.integration.test.ts.
+vi.mock('@/lib/account-limits', () => ({ requireRoom: vi.fn() }));
+
 const findMany = vi.fn();
 const create = vi.fn();
 const database = {
@@ -24,7 +27,7 @@ describe('category service', () => {
         expect(findMany).toHaveBeenCalledWith({
             where: { userId: 'owner-a', type: 'EXPENSE' },
             orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-            select: { id: true, name: true },
+            select: { id: true, name: true, color: true },
         });
     });
 

@@ -14,3 +14,9 @@ export async function deleteAccount(db: Pick<PrismaClient, 'user'>, userId: stri
     const { count } = await db.user.deleteMany({ where: { id: userId } });
     if (count === 0) throw new NotFoundError('Account not found');
 }
+
+/** Ends every session of the user, on all devices, including the one asking. */
+export async function endAllSessions(db: Pick<PrismaClient, 'session'>, userId: string) {
+    if (!userId.trim()) throw new Error('Authenticated user is required');
+    await db.session.deleteMany({ where: { userId } });
+}

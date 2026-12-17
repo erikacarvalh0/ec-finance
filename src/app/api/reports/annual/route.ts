@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
-import { auth } from '@/lib/auth';
+import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { toErrorResponse } from '@/lib/error-response';
 import { prisma } from '@/lib/prisma';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
 import { summarizeAnnualCashflow } from '@/modules/reports/annual';
@@ -7,9 +8,11 @@ import { csvResponse, formatAnnualCashflowCsv, parseAnnualExportYears } from '@/
 
 /** "Comparativo anual" as CSV: one row per year, all categories. */
 export async function GET(request: NextRequest) {
-    const session = await auth();
-    if (!session?.user?.id) {
-        return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    let userId: string;
+    try {
+        userId = await requireCurrentUserId();
+    } catch (error) {
+        return toErrorResponse(error);
     }
 
     const params = request.nextUrl.searchParams;
@@ -21,12 +24,7 @@ export async function GET(request: NextRequest) {
     }
 
     const count = (years.last - years.first + 1) * 12;
-    const months = await getUserMonthlyCashflowReport(
-        prisma,
-        session.user.id,
-        new Date(Date.UTC(years.first, 0, 1)),
-        count,
-    );
+    const months = await getUserMonthlyCashflowReport(prisma, userId, new Date(Date.UTC(years.first, 0, 1)), count);
     const annual = Array.from({ length: years.last - years.first + 1 }, (_, i) => years.first + i).map((year) =>
         summarizeAnnualCashflow(
             year,

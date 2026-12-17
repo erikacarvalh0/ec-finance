@@ -6,6 +6,7 @@ const findMany = vi.fn();
 const database = {
     creditCard: { findFirst: findCard },
     expense: { findMany },
+    category: { findMany: vi.fn().mockResolvedValue([]) },
 } as unknown as Parameters<typeof previewCardTransactionImport>[0];
 
 const input = [

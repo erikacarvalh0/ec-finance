@@ -1,13 +1,13 @@
 import type { Prisma } from '@prisma/client';
 
-export type IncomeType = 'SALARY' | 'RECURRING' | 'OTHER';
+export type IncomeType = 'RECURRING' | 'OTHER';
 
-/** A salary and a recurring income repeat every month from their date until `endsOn`; "eventual" ones happen once. */
+/** A recurring income (a salary too) repeats every month from its date until `endsOn`; "eventual" ones happen once. */
 export function repeatsMonthly(type: IncomeType) {
-    return type === 'SALARY' || type === 'RECURRING';
+    return type === 'RECURRING';
 }
 
-export const REPEATING_TYPES: IncomeType[] = ['SALARY', 'RECURRING'];
+export const REPEATING_TYPES: IncomeType[] = ['RECURRING'];
 
 const monthIndex = (date: Date) => date.getUTCFullYear() * 12 + date.getUTCMonth();
 

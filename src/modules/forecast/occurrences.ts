@@ -5,6 +5,7 @@ import { hasBillingCycle } from '@/modules/ledger/build';
 import { chargeAt, chargeStart, monthIndex } from '@/modules/ledger/charges';
 import { incomeOccursIn } from '@/modules/income/recurrence';
 import { withSerializableRetry } from '@/lib/serializable';
+import { requireRoom } from '@/lib/account-limits';
 
 type Database = Pick<PrismaClient, 'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence'>;
 
@@ -97,6 +98,7 @@ async function applyOccurrenceUpdate(
     };
 
     if (kind === 'expense') {
+        await requireRoom(database, userId, 'expenseOccurrence');
         return database.expenseOccurrence.upsert({
             where: {
                 expenseId_dueMonth: {
@@ -114,6 +116,7 @@ async function applyOccurrenceUpdate(
         });
     }
 
+    await requireRoom(database, userId, 'incomeOccurrence');
     return database.incomeOccurrence.upsert({
         where: {
             incomeId_dueMonth: {
@@ -129,4 +132,38 @@ async function applyOccurrenceUpdate(
         },
         update: data,
     });
+}
+
+const bulkSchema = z.object({
+    items: z
+        .array(z.object({ sourceId: z.string().trim().min(1), month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) }))
+        .min(1)
+        .max(100),
+    status: z.enum(['PENDING', 'SETTLED']),
+});
+
+/**
+ * Marks several months at once (the tables' "Marcar como pagas/recebidas"), all
+ * or nothing: each month is checked like a single update, in one transaction.
+ */
+export async function updateForecastOccurrences(
+    database: Pick<PrismaClient, '$transaction'>,
+    userId: string,
+    kind: 'expense' | 'income',
+    input: z.input<typeof bulkSchema>,
+) {
+    const { items, status } = bulkSchema.parse(input);
+    const keys = new Set(items.map((item) => item.sourceId + ':' + item.month));
+    if (keys.size !== items.length) throw new ValidationError('Duplicate occurrences');
+    return withSerializableRetry(() =>
+        database.$transaction(
+            async (tx) => {
+                for (const item of items) {
+                    await applyOccurrenceUpdate(tx, userId, kind, item.sourceId, { month: item.month, status });
+                }
+                return items.length;
+            },
+            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        ),
+    );
 }

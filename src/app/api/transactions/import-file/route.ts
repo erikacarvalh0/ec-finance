@@ -1,4 +1,6 @@
 import { requireCurrentUserId } from '@/lib/auth/require-user';
+import { prisma } from '@/lib/prisma';
+import { enforceRateLimit } from '@/lib/rate-limit';
 import { toErrorResponse } from '@/lib/error-response';
 import { InvoiceFileError } from '@/modules/transactions/invoice-rows';
 import { parseNubankInvoicePdf } from '@/modules/transactions/nubank-pdf';
@@ -14,7 +16,7 @@ export const dynamic = 'force-dynamic';
  */
 export async function POST(request: Request) {
     try {
-        await requireCurrentUserId();
+        await enforceRateLimit(prisma, await requireCurrentUserId(), 'import-file');
         const form = await request.formData().catch(() => null);
         const file = form?.get('file');
         const period = String(form?.get('period') ?? '');

@@ -22,7 +22,7 @@ export type IncomeRecord = {
     kind: 'income';
     id: string;
     amountInCents: string;
-    type: 'SALARY' | 'RECURRING' | 'OTHER';
+    type: 'RECURRING' | 'OTHER';
     categoryId?: string;
     responsible: string;
     description: string;
@@ -31,8 +31,7 @@ export type IncomeRecord = {
 };
 
 const TYPE_HINTS: Record<string, string> = {
-    SALARY: 'Se repete todos os meses.',
-    RECURRING: 'Se repete todos os meses.',
+    RECURRING: 'Se repete todos os meses, como um salário. Use a categoria para dizer o que é.',
     OTHER: 'Acontece uma única vez.',
 };
 
@@ -64,8 +63,7 @@ export function IncomeForm({
     const search = searchParams?.toString() ?? '';
     // A recurring income that started before this month: a new amount applies from a date on (e.g. a raise).
     const today = currentDate();
-    // A salary repeats too, so the same applies to it (e.g. a raise from a month on).
-    const repeating = type === 'RECURRING' || type === 'SALARY';
+    const repeating = type === 'RECURRING';
     const canChangeFrom =
         repeating && record?.type === type && !!record.date && record.date.slice(0, 7) < today.slice(0, 7);
 
@@ -86,7 +84,7 @@ export function IncomeForm({
                                 {
                                     type,
                                     amountInCents,
-                                    ...(type !== 'SALARY' ? { categoryId: text('categoryId') || null } : {}),
+                                    categoryId: text('categoryId') || null,
                                     ...(text('description') ? { description: text('description') } : {}),
                                     ...(text('date') ? { date: text('date') } : {}),
                                     ...(type === 'RECURRING' && text('responsible')
@@ -110,10 +108,14 @@ export function IncomeForm({
                                     await createIncomeAction(
                                         {
                                             type,
-                                            ...(type !== 'SALARY' ? { categoryId: text('categoryId') } : {}),
+                                            categoryId: text('categoryId'),
                                             amountInCents,
                                             description: text('description'),
                                             date: text('date'),
+                                            ...(type === 'RECURRING' && text('responsible')
+                                                ? { responsible: text('responsible') }
+                                                : {}),
+                                            ...(repeating && text('endsOn') ? { endsOn: text('endsOn') } : {}),
                                         },
                                         search,
                                     ),
@@ -131,8 +133,8 @@ export function IncomeForm({
         }
     };
 
-    // A new non-salary income needs a category; when editing it stays optional.
-    const categoryRequired = !record && type !== 'SALARY';
+    // A new income needs a category (a salary goes in "Salário"); when editing it stays optional.
+    const categoryRequired = !record;
 
     return (
         <div aria-busy={feedback.saving}>
@@ -175,40 +177,36 @@ export function IncomeForm({
                             onDirty?.();
                         }}
                     />
-                    {type !== 'SALARY' ? (
-                        <Select
-                            key={categoryRequired ? 'required' : 'optional'}
-                            name="categoryId"
-                            label={categoryRequired ? 'Categoria' : 'Categoria (opcional)'}
-                            options={[
-                                ...(categoryRequired ? [] : [{ value: '', label: 'Sem categoria' }]),
-                                ...categories.map((category) => ({ value: category.id, label: category.name })),
-                            ]}
-                            defaultValue={record?.categoryId ?? (categoryRequired ? undefined : '')}
-                            placeholder="Selecione"
-                            isRequired={categoryRequired}
-                        />
-                    ) : (
-                        <></>
-                    )}
+                    <Select
+                        key={categoryRequired ? 'required' : 'optional'}
+                        name="categoryId"
+                        label="Categoria"
+                        options={[
+                            ...(categoryRequired ? [] : [{ value: '', label: 'Sem categoria' }]),
+                            ...categories.map((category) => ({ value: category.id, label: category.name })),
+                        ]}
+                        defaultValue={record?.categoryId ?? (categoryRequired ? undefined : '')}
+                        placeholder="Selecione"
+                        isRequired={categoryRequired}
+                    />
                     <DatePicker
                         name="date"
-                        label={record ? 'Data' : 'Data da entrada'}
+                        label="Data"
                         type="date"
                         required={!record || type === 'RECURRING'}
                         defaultValue={record ? record.date : currentDate()}
                     />
-                    {record && type === 'RECURRING' ? (
-                        <Input name="responsible" label="Responsável" defaultValue={record.responsible} />
+                    {type === 'RECURRING' ? (
+                        <Input name="responsible" label="Responsável" defaultValue={record?.responsible ?? ''} />
                     ) : (
                         <></>
                     )}
-                    {record && repeating ? (
+                    {repeating ? (
                         <DatePicker
                             name="endsOn"
                             label="Encerrar recorrência em"
                             type="date"
-                            defaultValue={record.endsOn}
+                            defaultValue={record?.endsOn ?? ''}
                         />
                     ) : (
                         <></>

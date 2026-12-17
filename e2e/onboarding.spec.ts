@@ -46,8 +46,14 @@ test('a new account follows the first steps until the checklist goes away', asyn
     await expect(summary('3 passos')).toBeVisible();
 
     // The overview does not count yet: incomes and expenses are still empty.
+    // Its visit is recorded before the data below exists; recorded later, it would finish the checklist at once.
+    const visit = page.waitForResponse(
+        (response) =>
+            response.url().endsWith('/api/onboarding') && response.request().postData() === '{"pathname":"/"}',
+    );
     await page.getByRole('link', { name: 'Acompanhar seu saldo' }).click();
     await expect(page).toHaveURL(/\/$/);
+    await visit;
     await expect(summary('3 passos')).toBeVisible();
 
     await seed.prisma.income.create({
@@ -98,8 +104,10 @@ test('saving the first income updates the checklist without reloading the page',
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Descrição').fill('Primeiro salário');
     await dialog.getByLabel('Valor', { exact: true }).fill('3500,00');
-    await dialog.getByLabel('Data da entrada').fill(today);
+    await dialog.getByLabel('Data', { exact: true }).fill(today);
     await dialog.getByRole('combobox', { name: 'Tipo' }).click();
+    await page.getByRole('option', { name: 'Recorrente' }).click();
+    await dialog.getByRole('combobox', { name: 'Categoria' }).click();
     await page.getByRole('option', { name: 'Salário' }).click();
     await dialog.getByRole('button', { name: 'Salvar entrada' }).click();
 

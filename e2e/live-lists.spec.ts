@@ -69,8 +69,10 @@ test('income: the new entry shows up in the history', async ({ page, context }) 
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Descrição').fill('Salário ao vivo');
     await dialog.getByLabel('Valor', { exact: true }).fill('3500,00');
-    await dialog.getByLabel('Data da entrada').fill(today());
+    await dialog.getByLabel('Data', { exact: true }).fill(today());
     await dialog.getByRole('combobox', { name: 'Tipo' }).click();
+    await page.getByRole('option', { name: 'Recorrente' }).click();
+    await dialog.getByRole('combobox', { name: 'Categoria' }).click();
     await page.getByRole('option', { name: 'Salário' }).click();
     await dialog.getByRole('button', { name: 'Salvar entrada' }).click();
     await expect(page.getByRole('row').filter({ hasText: 'Salário ao vivo' })).toHaveCount(1);
@@ -143,15 +145,26 @@ test('goals: the new goal and its movement show up', async ({ page, context }) =
     await goalDialog.getByLabel('Nome da meta').fill('Viagem ao vivo');
     await goalDialog.getByLabel('Valor-alvo').pressSequentially('150000');
     await goalDialog.getByRole('button', { name: 'Criar meta' }).click();
-    await expect(page.getByRole('heading', { name: 'Viagem ao vivo' })).toBeVisible();
+    const goals = page.getByRole('region', { name: 'Metas' });
+    await expect(goals.getByRole('row').filter({ hasText: 'Viagem ao vivo' })).toBeVisible();
     await expect(page.getByText('Nenhuma meta cadastrada.')).toHaveCount(0);
 
+    await goals.getByRole('button', { name: 'Ações de Viagem ao vivo' }).click();
     await page.getByRole('button', { name: 'Registrar movimentação' }).click();
     const movementDialog = page.getByRole('dialog', { name: 'Registrar movimentação' });
     await movementDialog.getByLabel('Valor', { exact: true }).pressSequentially('9990');
     await movementDialog.getByRole('button', { name: 'Registrar' }).click();
+    await expect(movementDialog).toHaveCount(0);
+
+    // The history is in the goal's details.
+    await goals.getByRole('button', { name: 'Ações de Viagem ao vivo' }).click();
+    await page.getByRole('button', { name: 'Ver detalhes' }).click();
     await expect(
-        page.getByRole('region', { name: 'Movimentações da meta' }).getByRole('row').filter({ hasText: 'Aporte' }),
+        page
+            .getByRole('dialog', { name: 'Viagem ao vivo' })
+            .getByRole('region', { name: 'Movimentações da meta' })
+            .getByRole('row')
+            .filter({ hasText: 'Aporte' }),
     ).toContainText(/R\$\s99,90/);
 });
 
