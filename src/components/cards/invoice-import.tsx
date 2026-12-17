@@ -13,12 +13,18 @@ import { formatCurrency } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
 import { InvoiceFileError, parseNubankInvoiceCsv, type ImportRow } from '@/modules/transactions/nubank-csv';
 import type { ParsedNubankPdf } from '@/modules/transactions/nubank-pdf';
+import { fetchPaymentMatch, PreviousPayment, recordPayments, type PaymentMatch } from './previous-payment';
 import styles from './invoice-import.module.css';
 
 type Status = 'NEW' | 'DUPLICATE' | 'CONFLICT';
 type Parsed = Omit<ParsedNubankPdf, 'statement'> & { statement?: ParsedNubankPdf['statement'] };
 type Category = { id: string | null; name: string; color: string };
-type Preview = Parsed & { status: Map<string, Status>; categories: Map<string, Category> };
+type Preview = Parsed & {
+    status: Map<string, Status>;
+    categories: Map<string, Category>;
+    /** What the payments in the file mean for the previous invoice; null when there are none. */
+    payment: PaymentMatch | null;
+};
 const STATUS_LABELS: Record<Status, string> = { NEW: 'Novo', DUPLICATE: 'Já importado', CONFLICT: 'Conflito' };
 const MAX_FILE_BYTES = 1024 * 1024;
 
@@ -110,6 +116,7 @@ export function InvoiceImportPanel({
     onImported?: (message: string) => void;
 }) {
     const [preview, setPreview] = useState<Preview | null>(null);
+    const [payPrevious, setPayPrevious] = useState(false);
     const reading = useSubmitAction();
     const saving = useSubmitAction();
     const busy = reading.pending || saving.pending;
@@ -124,8 +131,15 @@ export function InvoiceImportPanel({
         await reading.run(
             async () => {
                 const parsed = await readInvoice(file, period, closingDay);
+                // Mostly purchases of another invoice: the wrong month was picked, so "previous" would be wrong too.
+                const otherMonth = parsed.rows.filter((r) => r.outsidePeriod).length * 2 > parsed.rows.length;
+                const payment =
+                    parsed.payments.length > 0 && !otherMonth
+                        ? await fetchPaymentMatch(cardId, period, parsed.payments)
+                        : null;
+                setPayPrevious(payment?.status === 'SETTLES');
                 if (parsed.rows.length === 0) {
-                    setPreview({ ...parsed, status: new Map(), categories: new Map() });
+                    setPreview({ ...parsed, status: new Map(), categories: new Map(), payment });
                     return;
                 }
                 const response = await sendJson('/api/transactions/import-preview', {
@@ -147,7 +161,7 @@ export function InvoiceImportPanel({
                         r.suggestedCategory ? [[r.providerTransactionId, r.suggestedCategory] as const] : [],
                     ),
                 );
-                setPreview({ ...parsed, status, categories });
+                setPreview({ ...parsed, status, categories, payment });
             },
             { refresh: false },
         );
@@ -161,17 +175,31 @@ export function InvoiceImportPanel({
     const newCategories = [...new Set(suggested.filter((c) => c.id === null).map((c) => c.name))];
     const statement = preview?.statement;
 
+    const payment = payPrevious ? preview?.payment : null;
+
     async function confirm() {
         await saving.run(async () => {
-            const response = await sendJson('/api/transactions/import', {
-                body: { cardId, transactions: fresh.map(toPayload) },
-                errorMessage: 'Não foi possível importar os lançamentos. Confira a prévia e tente de novo.',
-                preferApiError: false,
-            });
-            const { importedCount } = (await response.json()) as { importedCount: number };
+            let message = '';
+            if (fresh.length > 0) {
+                const response = await sendJson('/api/transactions/import', {
+                    body: { cardId, transactions: fresh.map(toPayload) },
+                    errorMessage: 'Não foi possível importar os lançamentos. Confira a prévia e tente de novo.',
+                    preferApiError: false,
+                });
+                const { importedCount } = (await response.json()) as { importedCount: number };
+                message = importedCount === 1 ? '1 lançamento importado.' : `${importedCount} lançamentos importados.`;
+            }
+            if (payment) {
+                try {
+                    const recorded = await recordPayments(cardId, payment);
+                    message = [message, recorded].filter(Boolean).join(' ');
+                } catch (error) {
+                    // The purchases are already saved: say so instead of reporting the whole import as failed.
+                    if (!message) throw error;
+                    message += ` ${(error as Error).message}`;
+                }
+            }
             setPreview(null);
-            const message =
-                importedCount === 1 ? '1 lançamento importado.' : `${importedCount} lançamentos importados.`;
             onImported?.(message);
             return message;
         });
@@ -226,6 +254,14 @@ export function InvoiceImportPanel({
                             mudá-las depois em Despesas, e a próxima fatura segue a sua escolha.
                             {newCategories.length > 0 && ` Serão criadas: ${newCategories.join(', ')}.`}
                         </p>
+                    )}
+                    {preview.payment && (
+                        <PreviousPayment
+                            match={preview.payment}
+                            checked={payPrevious}
+                            disabled={busy}
+                            onChange={setPayPrevious}
+                        />
                     )}
                     {preview.rows.length > 0 && (
                         <div className={styles.table}>
@@ -282,9 +318,15 @@ export function InvoiceImportPanel({
                             Lançamentos em conflito já foram importados com outros dados e ficam de fora.
                         </p>
                     )}
-                    <Button type="button" disabled={busy || fresh.length === 0} onClick={() => void confirm()}>
+                    <Button
+                        type="button"
+                        disabled={busy || (fresh.length === 0 && !payment)}
+                        onClick={() => void confirm()}
+                    >
                         {fresh.length === 0
-                            ? 'Nada novo para importar'
+                            ? payment
+                                ? 'Registrar pagamento'
+                                : 'Nada novo para importar'
                             : fresh.length === 1
                               ? 'Importar 1 lançamento'
                               : `Importar ${fresh.length} lançamentos`}

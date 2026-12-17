@@ -34,6 +34,15 @@ const ok = (body: unknown) => ({ ok: true, json: async () => body });
 const idOf = (description: string, date: string, cents: string) =>
     `nubank:${date}:${cents}:${description.toLowerCase()}`;
 
+const line = { id: 'nubank-payment:2026-11-20:50000', paidAt: '2026-11-20', amountInCents: '50000' };
+const match = (status: string, balanceInCents = '50000') => ({
+    period: '2026-11',
+    status,
+    balanceInCents,
+    payments: status === 'RECORDED' ? [] : [line],
+});
+const onlyPayment = 'date,title,amount\n2026-11-20,Pagamento recebido,-500.00';
+
 async function openAndUpload(text = csv) {
     const user = userEvent.setup();
     render(<InvoiceImport cardId="card-a" period="2026-12" closingDay={3} />);
@@ -49,6 +58,7 @@ describe('InvoiceImport', () => {
         const livraria = idOf('Livraria', '2026-11-10', '12000');
         const fetchMock = vi
             .fn()
+            .mockResolvedValueOnce(ok(match('SETTLES')))
             .mockResolvedValueOnce(
                 ok({
                     toImport: [
@@ -61,13 +71,16 @@ describe('InvoiceImport', () => {
                     conflicts: [],
                 }),
             )
-            .mockResolvedValueOnce(ok({ importedCount: 1, duplicateCount: 0 }));
+            .mockResolvedValueOnce(ok({ importedCount: 1, duplicateCount: 0 }))
+            .mockResolvedValueOnce(ok({ payment: {} }));
         vi.stubGlobal('fetch', fetchMock);
         const { user, dialog } = await openAndUpload();
 
-        expect(await within(dialog).findByText('1 novo(s) · 1 já importado(s) · 1 ignorado(s)')).toBeTruthy();
-        const preview = JSON.parse(fetchMock.mock.calls[0][1].body);
-        expect(fetchMock.mock.calls[0][0]).toBe('/api/transactions/import-preview');
+        expect(await within(dialog).findByText('1 novo(s) · 1 já importado(s) · 0 ignorado(s)')).toBeTruthy();
+        expect(fetchMock.mock.calls[0][0]).toBe('/api/cards/card-a/invoices/2026-12/imported-payments');
+        expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual([line]);
+        const preview = JSON.parse(fetchMock.mock.calls[1][1].body);
+        expect(fetchMock.mock.calls[1][0]).toBe('/api/transactions/import-preview');
         expect(preview.cardId).toBe('card-a');
         expect(preview.transactions).toHaveLength(2);
         expect(preview.transactions[0]).toEqual({
@@ -83,14 +96,24 @@ describe('InvoiceImport', () => {
             expect.stringMatching(/10\/11\/2026LivrariaComprasR\$ 120,00Novo/),
         ]);
         expect(within(dialog).getByText(/Serão criadas: Compras\./)).toBeTruthy();
-        await user.click(within(dialog).getByText('Linhas ignoradas (1)'));
-        expect(within(dialog).getByText(/Linha 4: Pagamento recebido/)).toBeTruthy();
+        const pay = within(dialog).getByRole('checkbox', {
+            name: /Marcar a fatura de novembro de 2026 como paga \(R\$\s500,00 em 20\/11\/2026\)/,
+        }) as HTMLInputElement;
+        expect(pay.checked).toBe(true);
 
         await user.click(within(dialog).getByRole('button', { name: 'Importar 1 lançamento' }));
-        expect(await within(dialog).findByText('1 lançamento importado.')).toBeTruthy();
-        expect(fetchMock.mock.calls[1][0]).toBe('/api/transactions/import');
         expect(
-            JSON.parse(fetchMock.mock.calls[1][1].body).transactions.map((t: { description: string }) => t.description),
+            await within(dialog).findByText('1 lançamento importado. Fatura de novembro de 2026 marcada como paga.'),
+        ).toBeTruthy();
+        expect(fetchMock.mock.calls[3][0]).toBe('/api/cards/card-a/invoices/2026-11/payments');
+        expect(JSON.parse(fetchMock.mock.calls[3][1].body)).toEqual({
+            amountInCents: '50000',
+            paidAt: '2026-11-20',
+            idempotencyKey: line.id,
+        });
+        expect(fetchMock.mock.calls[2][0]).toBe('/api/transactions/import');
+        expect(
+            JSON.parse(fetchMock.mock.calls[2][1].body).transactions.map((t: { description: string }) => t.description),
         ).toEqual(['Livraria']);
     });
 
@@ -114,6 +137,7 @@ describe('InvoiceImport', () => {
                         row(estorno, 'Estorno de loja', '2026-11-20', '-500'),
                     ],
                     skipped: [],
+                    payments: [],
                     statement: {
                         dueDate: '2026-12-03',
                         cycle: { from: '2026-10-27', to: '2026-11-26' },
@@ -213,6 +237,59 @@ describe('InvoiceImport', () => {
         const { dialog } = await openAndUpload('date,title,amount\n2026-12-10,Cinema,40.00');
         expect(
             await within(dialog).findByText(/1 lançamento\(s\) novo\(s\) não cai\(em\) na fatura de dezembro de 2026/),
+        ).toBeTruthy();
+    });
+
+    it('records the payment alone when the purchases were already imported', async () => {
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValueOnce(ok(match('SETTLES')))
+            .mockResolvedValueOnce(ok({ payment: {} }));
+        vi.stubGlobal('fetch', fetchMock);
+        const { user, dialog } = await openAndUpload(onlyPayment);
+        await user.click(await within(dialog).findByRole('button', { name: 'Registrar pagamento' }));
+        expect(await within(dialog).findByText('Fatura de novembro de 2026 marcada como paga.')).toBeTruthy();
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves a partial payment for the user to choose', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(match('PARTIAL', '80000'))));
+        const { user, dialog } = await openAndUpload(onlyPayment);
+        const pay = (await within(dialog).findByRole('checkbox', { name: /faltam R\$\s300,00/ })) as HTMLInputElement;
+        expect(pay.checked).toBe(false);
+        expect(within(dialog).getByRole('button', { name: 'Nada novo para importar' })).toBeTruthy();
+        await user.click(pay);
+        expect(within(dialog).getByRole('button', { name: 'Registrar pagamento' })).toBeTruthy();
+    });
+
+    it.each([
+        ['EXCEEDS', /Podem faltar compras nessa fatura/],
+        ['NO_INVOICE', /Importe também essa fatura/],
+        ['RECORDED', /já está registrado/],
+    ])('only explains a payment it cannot record (%s)', async (status, text) => {
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(match(status, '30000'))));
+        const { dialog } = await openAndUpload(onlyPayment);
+        expect(await within(dialog).findByText(text)).toBeTruthy();
+        expect(within(dialog).queryByRole('checkbox')).toBeNull();
+    });
+
+    it('says the purchases were saved when only the payment fails', async () => {
+        const id = idOf('Padaria', '2026-11-05', '1890');
+        vi.stubGlobal(
+            'fetch',
+            vi
+                .fn()
+                .mockResolvedValueOnce(ok(match('SETTLES')))
+                .mockResolvedValueOnce(ok({ toImport: [{ providerTransactionId: id }], duplicates: [], conflicts: [] }))
+                .mockResolvedValueOnce(ok({ importedCount: 1 }))
+                .mockResolvedValueOnce({ ok: false, json: async () => ({}) }),
+        );
+        const { user, dialog } = await openAndUpload(
+            'date,title,amount\n2026-11-05,Padaria,18.90\n2026-11-20,Pagamento recebido,-500.00',
+        );
+        await user.click(await within(dialog).findByRole('button', { name: 'Importar 1 lançamento' }));
+        expect(
+            await within(dialog).findByText(/1 lançamento importado\. Não foi possível registrar o pagamento/),
         ).toBeTruthy();
     });
 });

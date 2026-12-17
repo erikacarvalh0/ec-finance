@@ -30,7 +30,7 @@ describe('parseCsv', () => {
 });
 
 describe('parseNubankInvoiceCsv', () => {
-    const { rows, skipped } = parseNubankInvoiceCsv(csv, card);
+    const { rows, skipped, payments } = parseNubankInvoiceCsv(csv, card);
 
     it('turns charges into import rows in cents, dated at noon in São Paulo', () => {
         expect(rows.map((r) => [r.description, r.amountInCents, r.occurredAt])).toEqual([
@@ -45,13 +45,10 @@ describe('parseNubankInvoiceCsv', () => {
         expect(rows.every((r) => !r.outsidePeriod)).toBe(true);
     });
 
-    it('keeps refunds as negative credits but skips invoice payments, saying why', () => {
-        expect(skipped).toEqual([
-            {
-                line: 6,
-                description: 'Pagamento recebido',
-                reason: 'Pagamento da fatura: registre em “Pagamentos registrados manualmente”.',
-            },
+    it('keeps refunds as negative credits and reads invoice payments apart', () => {
+        expect(skipped).toEqual([]);
+        expect(payments).toEqual([
+            { id: 'nubank-payment:2026-11-20:150000', paidAt: '2026-11-20', amountInCents: '150000' },
         ]);
         expect(parseNubankInvoiceCsv('date,title,amount\n2026-11-10,Ajuste,0.00', card).skipped[0].reason).toBe(
             'Valor zero.',

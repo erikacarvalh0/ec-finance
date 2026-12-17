@@ -128,10 +128,19 @@ describe('parseNubankInvoicePdf', () => {
             [185, 'Pagamento em 27 OUT'],
             [484, '−R$ 900,00'],
         ]);
-        const { statement, rows, skipped } = parseNubankInvoicePdf([...transactions, ...payment, ...summary], target);
+        const { statement, rows, payments } = parseNubankInvoicePdf([...transactions, ...payment, ...summary], target);
         expect(statement.readTotalInCents).toBe(statement.totalInCents);
         expect(rows).toHaveLength(7);
-        expect(skipped).toMatchObject([{ description: 'Pagamento em 27 OUT' }]);
+        // The "Pagamentos" list may repeat it: it is read once.
+        expect(payments).toEqual([
+            { id: 'nubank-payment:2026-10-27:90000', paidAt: '2026-10-27', amountInCents: '90000' },
+        ]);
+    });
+
+    it('reads the payments list, which has no date column', () => {
+        expect(result.payments).toEqual([
+            { id: 'nubank-payment:2026-10-28:90000', paidAt: '2026-10-28', amountInCents: '90000' },
+        ]);
     });
 
     it('suggests a closing day only when it puts the purchases in the invoice', () => {

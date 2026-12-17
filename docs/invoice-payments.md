@@ -17,6 +17,20 @@ The authenticated user submits a positive amount, a payment date and a unique id
 
 The unique key protects against duplicate submissions; the key is scoped to the user and card. A repeated request with the identical payload returns the existing payment; changing the amount or date with the same key is rejected. The UI preserves the same key for retries until a successful response.
 
+## Payments found in an imported invoice
+
+A Nubank invoice (PDF or CSV) prints the payments of the one before it. The readers return them apart from the purchases (`payments` in `ParsedInvoice`), and the import dialog asks `POST /api/cards/[id]/invoices/[period]/imported-payments` (read-only, `src/modules/cards/imported-payments.ts`) what they mean for the previous invoice of the card:
+
+| Status | When | In the dialog |
+|---|---|---|
+| `SETTLES` | One payment, or all of them together, equals the balance | Checkbox "Marcar a fatura de … como paga", checked |
+| `PARTIAL` | Less than the balance | Checkbox for a partial payment, unchecked |
+| `EXCEEDS` | More than the balance: purchases are probably missing | Explanation only |
+| `NO_INVOICE` | The previous invoice has no charges | Explanation only |
+| `RECORDED` | Already recorded, or the invoice is already paid | Explanation only |
+
+On confirm, the dialog records them through the endpoint above, with an id made from the payment's date and amount as the idempotency key, so importing the file again never records them twice. A payment recorded by hand with the same amount counts as the same payment. When most purchases in the file belong to another invoice (wrong month picked), payments are ignored.
+
 ## Limitations
 
 The user is declaring payments manually; this is **not a bank-verified card settlement**. Issuers can correct a statement after the user records a payment. If underlying invoice charges change, the recorded payments might exceed the recalculated total; the service exposes an inconsistency instead of silently clamping negative balances. This phase does not add refunds, chargebacks, late fees, automatic reconciliation, card limits, editing/deleting payment history or settlement against bank-account debits.

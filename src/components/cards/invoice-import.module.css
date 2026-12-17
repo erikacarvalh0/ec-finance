@@ -42,3 +42,18 @@
 .table td.category {
     white-space: nowrap;
 }
+
+.payment {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--finance-space-8);
+    cursor: pointer;
+
+    & input {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        margin: 1px 0 0;
+        accent-color: var(--finance-color-primary);
+    }
+}
