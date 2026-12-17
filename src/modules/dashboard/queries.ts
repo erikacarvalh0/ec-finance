@@ -2,8 +2,10 @@ import { cache } from 'react';
 import { prisma } from '@/lib/prisma';
 import { getCategoryBudgetReport } from '@/modules/budgets/service';
 import { listManagedCategories } from '@/modules/categories/management';
-import { previewFixedExpenses, summarizeCardPurchases } from '@/modules/finance/dashboard-previews';
+import { previewFixedExpenses, previewGoals } from '@/modules/finance/dashboard-previews';
 import { getUserCashflowForecast } from '@/modules/forecast/repository';
+import { loadGoalFunding } from '@/modules/goals/investments';
+import { listFinancialGoals } from '@/modules/goals/service';
 import { getUserLedger } from '@/modules/ledger/repository';
 import { summarizeLedgerIndicators } from '@/modules/reports/financial-indicators';
 
@@ -30,10 +32,6 @@ export const loadLedgerMonth = cache(async (userId: string, year: number, month:
     return ledger;
 });
 
-const loadCardNames = cache((userId: string) =>
-    prisma.creditCard.findMany({ where: { userId }, select: { id: true, name: true } }),
-);
-
 const loadCategoryColors = cache((userId: string) =>
     prisma.category.findMany({ where: { userId }, select: { id: true, name: true, color: true, type: true } }),
 );
@@ -42,9 +40,13 @@ export const loadFixedExpenses = cache(async (userId: string, year: number, mont
     previewFixedExpenses((await loadLedgerMonth(userId, year, month)).expenses),
 );
 
-export const loadCardPurchases = cache(async (userId: string, year: number, month: number) => {
-    const [ledger, cards] = await Promise.all([loadLedgerMonth(userId, year, month), loadCardNames(userId)]);
-    return summarizeCardPurchases(ledger.expenses, cards);
+/** The goals as they are today, with their saved amount (by hand or from investments). */
+export const loadGoals = cache(async (userId: string) => {
+    const [goals, { funding }] = await Promise.all([
+        listFinancialGoals(prisma, userId),
+        loadGoalFunding(prisma, userId),
+    ]);
+    return previewGoals(goals, funding);
 });
 
 export const loadForecast = cache((userId: string, year: number, month: number) =>

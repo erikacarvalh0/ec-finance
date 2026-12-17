@@ -2,10 +2,10 @@ import { Suspense } from 'react';
 import dashboardStyles from '@/components/DashboardLayout/index.module.css';
 import overviewStyles from '@/components/dashboard/overview-details.module.css';
 import { BudgetsSection } from '@/components/dashboard/budgets-section';
-import { CardPurchasesSection } from '@/components/dashboard/card-purchases-section';
 import { DashboardHeader } from '@/components/dashboard/dashboard-header';
 import { FixedExpensesSection } from '@/components/dashboard/fixed-expenses-section';
 import { ForecastSection } from '@/components/dashboard/forecast-section';
+import { GoalsSection } from '@/components/dashboard/goals-section';
 import { IndicatorsSection, OverviewSection } from '@/components/dashboard/overview-section';
 import { SectionSkeleton } from '@/components/layout/page-skeleton';
 import { periodKey, type DashboardScope } from '@/modules/dashboard/queries';
@@ -48,9 +48,6 @@ export default async function DashboardPage({
                     className={overviewStyles['dashboard-overview']}
                     aria-label="Planejamento e acompanhamento financeiro"
                 >
-                    <Suspense fallback={<SectionSkeleton height={420} />}>
-                        <ForecastSection {...scope} />
-                    </Suspense>
                     <div className={overviewStyles['dashboard-overview__tracking']}>
                         <Suspense fallback={<SectionSkeleton height={280} />}>
                             <BudgetsSection {...scope} />
@@ -59,9 +56,12 @@ export default async function DashboardPage({
                             <FixedExpensesSection {...scope} />
                         </Suspense>
                         <Suspense fallback={<SectionSkeleton height={280} />}>
-                            <CardPurchasesSection {...scope} />
+                            <GoalsSection userId={user.id} />
                         </Suspense>
                     </div>
+                    <Suspense fallback={<SectionSkeleton height={420} />}>
+                        <ForecastSection {...scope} />
+                    </Suspense>
                 </section>
             </div>
         </div>

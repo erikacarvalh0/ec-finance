@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LedgerExpense } from '@/modules/ledger/build';
-import { previewFixedExpenses, summarizeCardPurchases } from './dashboard-previews';
+import { previewFixedExpenses, previewGoals } from './dashboard-previews';
 
 function entry(overrides: Partial<LedgerExpense>): LedgerExpense {
     return {
@@ -37,26 +37,24 @@ describe('previewFixedExpenses', () => {
     });
 });
 
-describe('summarizeCardPurchases', () => {
-    it('groups purchases paid through invoices by card', () => {
-        const invoice = (cardId: string) => ({
-            cardId,
-            period: '2026-11',
-            purchasedOn: new Date('2026-10-20T00:00:00Z'),
-        });
-        const result = summarizeCardPurchases(
-            [
-                entry({ key: 'a', cardId: 'card-1', invoice: invoice('card-1'), effectiveAmountInCents: BigInt(2000) }),
-                entry({ key: 'b', cardId: 'card-1', invoice: invoice('card-1'), source: 'IMPORTED' }),
-                entry({ key: 'c', cardId: 'card-2', invoice: invoice('card-2'), effectiveAmountInCents: BigInt(500) }),
-                entry({ key: 'd' }),
-            ],
-            [
-                { id: 'card-1', name: 'Nubank' },
-                { id: 'card-2', name: 'Inter' },
-            ],
+describe('previewGoals', () => {
+    const goal = (id: string, saved: number) => ({
+        id,
+        name: id,
+        savedInCents: BigInt(saved),
+        targetInCents: BigInt(1000),
+    });
+
+    it('totals every goal, uses the linked investments and shows the first three', () => {
+        const result = previewGoals(
+            [goal('a', 250), goal('b', 999), goal('c', 0), goal('d', 100)],
+            new Map([['b', { savedInCents: BigInt(500) }]]),
         );
-        expect(result).toMatchObject({ total: BigInt(3500), count: 3, cardCount: 2 });
-        expect(result.rows[0]).toMatchObject({ name: 'Nubank', total: BigInt(3000) });
+        expect(result).toMatchObject({ count: 4, savedInCents: BigInt(850) });
+        expect(result.rows.map((row) => [row.id, row.percentage])).toEqual([
+            ['a', 25],
+            ['b', 50],
+            ['c', 0],
+        ]);
     });
 });
