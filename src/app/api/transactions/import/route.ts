@@ -16,12 +16,19 @@ export async function POST(request: Request) {
             Array.isArray(body) ||
             !('cardId' in body) ||
             typeof body.cardId !== 'string' ||
-            !('transactions' in body)
+            !('transactions' in body) ||
+            ('period' in body && typeof body.period !== 'string')
         ) {
             return Response.json({ error: 'Invalid transaction import' }, { status: 400 });
         }
 
-        const result = await importCardTransactions(prisma, userId, body.cardId, body.transactions);
+        const result = await importCardTransactions(
+            prisma,
+            userId,
+            body.cardId,
+            body.transactions,
+            'period' in body ? (body.period as string) : undefined,
+        );
         return Response.json(result, {
             status: 200,
             headers: { 'Cache-Control': 'no-store' },

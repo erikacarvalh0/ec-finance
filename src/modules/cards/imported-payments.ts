@@ -5,7 +5,7 @@ import { previousPeriod } from './cycles';
 
 type Database = Pick<PrismaClient, 'creditCard' | 'expense' | 'bankConnection' | 'invoicePayment'>;
 
-const paymentsSchema = z
+export const paymentsSchema = z
     .array(
         z
             .object({
@@ -20,7 +20,7 @@ const paymentsSchema = z
     )
     .max(50);
 
-type Payment = { id: string; paidAt: string; amountInCents: bigint };
+export type Payment = { id: string; paidAt: string; amountInCents: bigint };
 
 export type PaymentMatchStatus =
     /** The payments settle the previous invoice. */
@@ -74,7 +74,8 @@ export function matchPayments(
  * Compares the payments read from the invoice of `period` with the previous
  * invoice of the same card. Read-only: the user confirms in the import dialog,
  * which records them like any other invoice payment, with the line's id as the
- * idempotency key.
+ * idempotency key, or keeps them for later when there is no invoice
+ * (payment-notices.ts).
  */
 export async function matchImportedPayments(
     database: Database,

@@ -13,6 +13,8 @@ import { formatDate, formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
 import { DataTable } from '@/components/data-table';
 import { InvoiceImport } from '@/components/cards/invoice-import';
+import { PaymentNotices } from '@/components/cards/payment-notices';
+import { Notice } from '@/components/notice';
 import { EmptyState } from '@/components/empty-state';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import styles from './page.module.css';
@@ -76,6 +78,13 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                 title={`${card.name} · ${formatMonth(date)}`}
                 actions={<InvoiceImport cardId={id} period={period} closingDay={invoice.closingDay} />}
             />
+            <PaymentNotices userId={user.id} period={period} cardIds={[id]} onInvoicePage />
+            {summary.overpaidInCents > BigInt(0) && (
+                <Notice>
+                    Os pagamentos registrados passam do total desta fatura em {formatCurrency(summary.overpaidInCents)}.
+                    Pode faltar uma compra, ou um pagamento estar a mais.
+                </Notice>
+            )}
             <IndicatorGrid label="Resumo da fatura">
                 <IndicatorCard
                     title="Total previsto e registrado"

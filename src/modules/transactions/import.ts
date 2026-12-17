@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { findImported, reconcileImportedTransactions } from './reconciliation';
 import { createMissingCategories, loadCategorizer } from './categorize';
 import { isKnownFixed } from '@/modules/expenses/fixed';
+import { invoicePeriodFor } from '@/modules/cards/cycles';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 
 const itemSchema = z
@@ -20,11 +21,17 @@ const itemSchema = z
     })
     .strict();
 
+/**
+ * Saves the purchases of a card's invoice. With `period` (the invoice being
+ * imported), they take the place of the expense that stood for that whole
+ * invoice, if any (see cards/payment-notices.ts); its payments stay.
+ */
 export async function importCardTransactions(
     database: Pick<PrismaClient, '$transaction'>,
     userId: string,
     cardId: string,
     input: unknown,
+    period?: string,
 ) {
     if (!userId.trim() || !cardId.trim()) {
         throw new Error('Authenticated user and card are required');
@@ -48,7 +55,12 @@ export async function importCardTransactions(
     return database.$transaction(async (transaction) => {
         const card = await transaction.creditCard.findFirst({
             where: { id: cardId, userId },
-            select: { id: true },
+            select: {
+                id: true,
+                closingDay: true,
+                dueDay: true,
+                cycleHistory: { select: { untilPeriod: true, closingDay: true, dueDay: true } },
+            },
         });
         if (!card) throw new NotFoundError('Credit card not found');
         if (candidates.length === 0) {
@@ -89,7 +101,24 @@ export async function importCardTransactions(
             })),
             skipDuplicates: true,
         });
+        const { closingDay, dueDay, cycleHistory } = card;
+        let replacedTotal = false;
+        // Only when purchases really land on it: a file imported to the wrong month must not erase the total.
+        if (
+            period &&
+            closingDay &&
+            dueDay &&
+            preview.toImport.some(
+                (item) => invoicePeriodFor({ closingDay, dueDay, cycleHistory }, item.occurredAt) === period,
+            )
+        ) {
+            const { count } = await transaction.expense.deleteMany({
+                where: { userId, cardId, invoiceTotalFor: period },
+            });
+            replacedTotal = count > 0;
+        }
         return {
+            ...(replacedTotal ? { replacedTotal } : {}),
             importedCount: created.count,
             duplicateCount: preview.duplicates.length + preview.toImport.length - created.count,
         };

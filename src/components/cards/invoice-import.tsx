@@ -13,7 +13,13 @@ import { formatCurrency } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
 import { InvoiceFileError, parseNubankInvoiceCsv, type ImportRow } from '@/modules/transactions/nubank-csv';
 import type { ParsedNubankPdf } from '@/modules/transactions/nubank-pdf';
-import { fetchPaymentMatch, PreviousPayment, recordPayments, type PaymentMatch } from './previous-payment';
+import {
+    fetchPaymentMatch,
+    keepForLater,
+    PreviousPayment,
+    recordPayments,
+    type PaymentMatch,
+} from './previous-payment';
 import styles from './invoice-import.module.css';
 
 type Status = 'NEW' | 'DUPLICATE' | 'CONFLICT';
@@ -137,7 +143,7 @@ export function InvoiceImportPanel({
                     parsed.payments.length > 0 && !otherMonth
                         ? await fetchPaymentMatch(cardId, period, parsed.payments)
                         : null;
-                setPayPrevious(payment?.status === 'SETTLES');
+                setPayPrevious(payment?.status === 'SETTLES' || payment?.status === 'NO_INVOICE');
                 if (parsed.rows.length === 0) {
                     setPreview({ ...parsed, status: new Map(), categories: new Map(), payment });
                     return;
@@ -182,16 +188,22 @@ export function InvoiceImportPanel({
             let message = '';
             if (fresh.length > 0) {
                 const response = await sendJson('/api/transactions/import', {
-                    body: { cardId, transactions: fresh.map(toPayload) },
+                    body: { cardId, period, transactions: fresh.map(toPayload) },
                     errorMessage: 'Não foi possível importar os lançamentos. Confira a prévia e tente de novo.',
                     preferApiError: false,
                 });
-                const { importedCount } = (await response.json()) as { importedCount: number };
+                const { importedCount, replacedTotal } = (await response.json()) as {
+                    importedCount: number;
+                    replacedTotal?: boolean;
+                };
                 message = importedCount === 1 ? '1 lançamento importado.' : `${importedCount} lançamentos importados.`;
+                if (replacedTotal) message += ' Eles substituíram o registro só do total desta fatura.';
             }
             if (payment) {
                 try {
-                    const recorded = await recordPayments(cardId, payment);
+                    const recorded = await (payment.status === 'NO_INVOICE'
+                        ? keepForLater(cardId, period, payment)
+                        : recordPayments(cardId, payment));
                     message = [message, recorded].filter(Boolean).join(' ');
                 } catch (error) {
                     // The purchases are already saved: say so instead of reporting the whole import as failed.
@@ -325,7 +337,9 @@ export function InvoiceImportPanel({
                     >
                         {fresh.length === 0
                             ? payment
-                                ? 'Registrar pagamento'
+                                ? payment.status === 'NO_INVOICE'
+                                    ? 'Salvar aviso'
+                                    : 'Registrar pagamento'
                                 : 'Nada novo para importar'
                             : fresh.length === 1
                               ? 'Importar 1 lançamento'

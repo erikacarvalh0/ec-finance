@@ -1,12 +1,13 @@
-import { ConflictError } from '@/lib/errors';
-
 export type InvoicePaymentStatus = 'OPEN' | 'CLOSED' | 'PARTIALLY_PAID' | 'PAID';
 
 export interface InvoicePaymentSummary {
     status: InvoicePaymentStatus;
     totalInCents: bigint;
     paidInCents: bigint;
+    /** What is left to pay; never negative. */
     balanceInCents: bigint;
+    /** Payments beyond the total: a purchase was removed, or is missing, after they were recorded. */
+    overpaidInCents: bigint;
 }
 
 export function summarizeInvoicePayments(
@@ -17,11 +18,10 @@ export function summarizeInvoicePayments(
 ): InvoicePaymentSummary {
     const paidInCents = payments.reduce((sum, payment) => sum + payment.amountInCents, BigInt(0));
 
-    if (paidInCents < BigInt(0) || paidInCents > invoice.totalInCents) {
-        throw new ConflictError('Payments exceed invoice total');
-    }
-
-    const balanceInCents = invoice.totalInCents - paidInCents;
+    const difference = invoice.totalInCents - paidInCents;
+    const balanceInCents = difference > BigInt(0) ? difference : BigInt(0);
+    // An invoice of credits only has a negative total and nothing paid.
+    const overpaidInCents = paidInCents > BigInt(0) && difference < BigInt(0) ? -difference : BigInt(0);
     let status: InvoicePaymentStatus = 'OPEN';
 
     if (paidInCents > BigInt(0) && balanceInCents === BigInt(0)) {
@@ -37,5 +37,6 @@ export function summarizeInvoicePayments(
         totalInCents: invoice.totalInCents,
         paidInCents,
         balanceInCents,
+        overpaidInCents,
     };
 }

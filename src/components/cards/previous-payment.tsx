@@ -41,6 +41,17 @@ export async function recordPayments(cardId: string, { period, status, payments 
         : `Pagamento da fatura de ${formatMonth(period)} registrado.`;
 }
 
+/** Keeps the payments of an invoice without purchases, for the notice on its month; returns the confirmation message. */
+export async function keepForLater(cardId: string, importedPeriod: string, { period, payments }: PaymentMatch) {
+    await sendJson(`/api/cards/${cardId}/invoices/${importedPeriod}/imported-payments`, {
+        method: 'PUT',
+        body: payments,
+        errorMessage: `Não foi possível salvar o aviso da fatura de ${formatMonth(period)}.`,
+        preferApiError: false,
+    });
+    return `O aviso aparece na página de ${formatMonth(period)}.`;
+}
+
 /** What the import does with the payment of the previous invoice found in the file. */
 export function PreviousPayment({
     match,
@@ -63,14 +74,6 @@ export function PreviousPayment({
     if (status === 'RECORDED') {
         return <p className={styles.note}>O pagamento da fatura de {month} já está registrado.</p>;
     }
-    if (status === 'NO_INVOICE') {
-        return (
-            <p className={styles.note}>
-                A fatura de {month} foi paga ({paid}), mas não tem lançamentos aqui. Importe também essa fatura para o
-                mês ficar completo.
-            </p>
-        );
-    }
     if (status === 'EXCEEDS') {
         return (
             <p className={styles.warning}>
@@ -88,9 +91,11 @@ export function PreviousPayment({
                 onChange={(event) => onChange(event.target.checked)}
             />
             <span>
-                {status === 'SETTLES'
-                    ? `Marcar a fatura de ${month} como paga (${paid})`
-                    : `Registrar um pagamento parcial na fatura de ${month} (${paid}; faltam ${formatCurrency(balance - total)})`}
+                {status === 'NO_INVOICE'
+                    ? `A fatura de ${month} foi paga (${paid}), mas não tem lançamentos aqui. Avisar na página desse mês que falta importá-la`
+                    : status === 'SETTLES'
+                      ? `Marcar a fatura de ${month} como paga (${paid})`
+                      : `Registrar um pagamento parcial na fatura de ${month} (${paid}; faltam ${formatCurrency(balance - total)})`}
             </span>
         </label>
     );
