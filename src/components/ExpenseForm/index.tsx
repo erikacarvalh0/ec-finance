@@ -198,7 +198,7 @@ export function ExpenseForm({
                     />
                     <Select
                         name="categoryId"
-                        label="Categoria (opcional)"
+                        label="Categoria"
                         options={[
                             { value: '', label: 'Sem categoria' },
                             ...categories.map((category) => ({ value: category.id, label: category.name })),
@@ -240,7 +240,7 @@ export function ExpenseForm({
                     {paymentMethod === 'CREDIT' && !record?.imported ? (
                         <Select
                             name="cardId"
-                            label="Cartão (opcional)"
+                            label="Cartão"
                             options={[
                                 { value: '', label: 'Sem cartão associado' },
                                 ...cards.map((card) => ({ value: card.id, label: card.name })),

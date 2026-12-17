@@ -88,36 +88,30 @@
     }
 }
 
-/* The link dialog's investments: one per line, the balance on the right. */
+/* The investments to link: the checkbox column takes only its own width. */
 .choices {
-    display: grid;
-    gap: var(--finance-space-12);
-    margin: 0;
-    padding: var(--finance-space-16);
-    border: 1px solid var(--finance-color-border);
-    border-radius: var(--finance-space-8);
-
-    & legend {
-        padding: 0 var(--finance-space-8);
-        font-size: var(--finance-font-12);
-        font-weight: 600;
-        text-transform: uppercase;
-        color: var(--finance-color-field-line);
-    }
-    & label {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        align-items: center;
-        gap: var(--finance-space-8);
-        font-size: var(--finance-font-14);
-        cursor: pointer;
+    & th:first-child,
+    & td:first-child {
+        width: 42px;
     }
     & input {
+        display: block;
         width: 18px;
         height: 18px;
         margin: 0;
         accent-color: var(--finance-color-primary);
+        cursor: pointer;
     }
+    & label {
+        cursor: pointer;
+    }
+}
+
+/* "Ligar investimentos" in "Nova meta", with the line under it like "Importar fatura". */
+.linking {
+    grid-column: 1 / -1;
+    padding-bottom: var(--finance-space-8);
+    border-bottom: 1px solid var(--finance-color-border);
 }
 
 /* Wraps at the fields' width, so the text does not resize the dialog when it changes. */
@@ -126,7 +120,15 @@
     min-width: 100%;
 }
 
-/* "Nova meta" without any investment: why to register one, and the button to do it. */
+/* The table of investments and the note under it. */
+.linked {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--finance-space-8);
+}
+
+/* "Ligar investimentos" on without any investment: the button to register one. */
 .noInvestments {
     grid-column: 1 / -1;
     display: grid;
@@ -136,9 +138,4 @@
     & p {
         margin: 0;
     }
-}
-
-.choiceValue {
-    color: var(--finance-color-text-muted);
-    font-variant-numeric: tabular-nums;
 }

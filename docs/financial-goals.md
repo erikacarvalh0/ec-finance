@@ -6,4 +6,4 @@ Endpoints: authenticated `GET /api/goals` and `POST /api/goals`. Amounts are ser
 
 Reserved amounts are user-provided snapshots, not verified bank balances. The interface currently accepts integer cent amounts to avoid ambiguous locale-specific currency parsing.
 
-"Nova meta" can link the goal to investments as it is created; the goal and its links are saved in one transaction (`createGoalWithInvestments`), and the reserved amount then follows the investments' balances instead of the typed one. Without any investment, the dialog opens "Novo investimento" on top and checks the new one. That investment is saved on its own, even if the goal is then cancelled.
+With "Ligar investimentos" on, "Nova meta" links the goal to the investments checked as it is created; the goal and its links are saved in one transaction (`createGoalWithInvestments`), and the reserved amount then follows the investments' balances instead of the typed one. Without any investment, the dialog opens "Novo investimento" on top and checks the new one. That investment is saved on its own, even if the goal is then cancelled.

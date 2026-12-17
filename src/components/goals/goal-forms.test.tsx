@@ -125,13 +125,44 @@ describe('goal dialogs', () => {
         await user.type(within(dialog).getByLabelText('Nome da meta'), 'Viagem');
         await user.type(within(dialog).getByLabelText('Valor-alvo'), '150050');
         await user.type(within(dialog).getByLabelText('Valor já reservado'), '20000');
-        await user.click(within(dialog).getByRole('checkbox', { name: /CDB/ }));
+        expect(within(dialog).queryByRole('checkbox')).toBeNull();
+        await user.click(within(dialog).getByRole('switch', { name: 'Ligar investimentos' }));
         expect(within(dialog).queryByLabelText('Valor já reservado')).toBeNull();
+
+        await user.click(within(dialog).getByRole('button', { name: 'Criar meta' }));
+        expect(await within(dialog).findByText('Marque ao menos um investimento.')).toBeTruthy();
+        expect(createGoalAction).not.toHaveBeenCalled();
+
+        await user.click(within(dialog).getByRole('checkbox', { name: 'CDB' }));
         await user.click(within(dialog).getByRole('button', { name: 'Criar meta' }));
         await waitFor(() =>
             expect(createGoalAction).toHaveBeenCalledWith(
                 { name: 'Viagem', targetInCents: '150050', savedInCents: '0' },
                 ['cdb'],
+            ),
+        );
+    });
+
+    it('ignores the checked investments when the switch is turned off again', async () => {
+        createGoalAction.mockResolvedValue({ ok: false });
+        const user = userEvent.setup();
+        render(
+            <GoalDialogButton dialog="goal" investments={[{ id: 'cdb', name: 'CDB', balanceInCents: '80000' }]}>
+                Nova meta
+            </GoalDialogButton>,
+        );
+        const dialog = await openGoalDialog(user);
+        await user.type(within(dialog).getByLabelText('Nome da meta'), 'Viagem');
+        await user.type(within(dialog).getByLabelText('Valor-alvo'), '150050');
+        await user.click(within(dialog).getByRole('switch', { name: 'Ligar investimentos' }));
+        await user.click(within(dialog).getByRole('checkbox', { name: 'CDB' }));
+        await user.click(within(dialog).getByRole('switch', { name: 'Ligar investimentos' }));
+        await user.type(within(dialog).getByLabelText('Valor já reservado'), '20000');
+        await user.click(within(dialog).getByRole('button', { name: 'Criar meta' }));
+        await waitFor(() =>
+            expect(createGoalAction).toHaveBeenCalledWith(
+                { name: 'Viagem', targetInCents: '150050', savedInCents: '20000' },
+                [],
             ),
         );
     });
@@ -142,6 +173,8 @@ describe('goal dialogs', () => {
         const dialog = await openGoalDialog(user);
         expect(within(dialog).queryByRole('checkbox')).toBeNull();
         await user.type(within(dialog).getByLabelText('Nome da meta'), 'Viagem');
+        expect(within(dialog).queryByRole('button', { name: 'Cadastrar investimento' })).toBeNull();
+        await user.click(within(dialog).getByRole('switch', { name: 'Ligar investimentos' }));
         await user.click(within(dialog).getByRole('button', { name: 'Cadastrar investimento' }));
         const investment = screen.getByRole('dialog', { name: 'Novo investimento' });
         await user.click(within(investment).getByRole('button', { name: 'Fechar' }));

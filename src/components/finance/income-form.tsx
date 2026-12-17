@@ -180,7 +180,7 @@ export function IncomeForm({
                     <Select
                         key={categoryRequired ? 'required' : 'optional'}
                         name="categoryId"
-                        label={categoryRequired ? 'Categoria' : 'Categoria (opcional)'}
+                        label="Categoria"
                         options={[
                             ...(categoryRequired ? [] : [{ value: '', label: 'Sem categoria' }]),
                             ...categories.map((category) => ({ value: category.id, label: category.name })),
