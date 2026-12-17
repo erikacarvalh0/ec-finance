@@ -285,6 +285,15 @@ th {
     display: flex;
 }
 
+.auth-legal {
+    font-size: var(--finance-font-12);
+
+    & a {
+        color: var(--finance-color-primary-strong);
+        text-decoration: underline;
+    }
+}
+
 @media (max-width: 767px) {
     .layout {
         display: block;

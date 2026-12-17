@@ -9,6 +9,7 @@ import { SettingsHeader } from '@/components/SettingsHeader';
 import { ProfileSettings } from '@/components/ProfileSettings';
 import { SettingsCard } from '@/components/SettingsCard';
 import { DeleteAccount } from '@/components/DeleteAccount';
+import { LegalLinks } from '@/components/legal/legal-page';
 import { requirePageUser } from '@/lib/auth/require-user';
 
 export const dynamic = 'force-dynamic';
@@ -62,6 +63,9 @@ export default async function SettingsPage() {
                     <SecuritySettings googleConnected={security.googleConnected} />
                 </SettingsCard>
             </SettingsGrid>
+            <p className="auth-legal">
+                Leia os <LegalLinks />.
+            </p>
         </SettingsLayout>
     );
 }
