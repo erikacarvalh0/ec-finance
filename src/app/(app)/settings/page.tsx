@@ -1,6 +1,7 @@
 import { User, Wallet, Info, Trash } from '@erikacarvalho/react/Icons';
 import { SecuritySettings } from '@/components/SecuritySettings';
 import { getSecuritySettings } from '@/modules/settings/security';
+import { signedInRecently } from '@/lib/auth/recent-sign-in';
 import { CategorySettings } from '@/components/CategorySettings';
 import { listManagedCategories } from '@/modules/categories/management';
 import { prisma } from '@/lib/prisma';
@@ -17,9 +18,10 @@ export const dynamic = 'force-dynamic';
 export default async function SettingsPage() {
     const user = await requirePageUser();
 
-    const [categories, security] = await Promise.all([
+    const [categories, security, recent] = await Promise.all([
         listManagedCategories(prisma, user.id),
         getSecuritySettings(prisma, user.id),
+        signedInRecently(),
     ]);
 
     return (
@@ -52,7 +54,7 @@ export default async function SettingsPage() {
                     description="Apague sua conta e todos os seus dados."
                     icon={<Trash />}
                 >
-                    <DeleteAccount />
+                    <DeleteAccount signedInRecently={recent} />
                 </SettingsCard>
                 <SettingsCard
                     id="security-title"
