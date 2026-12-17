@@ -214,7 +214,35 @@
 
         & button {
             flex: none;
+            display: inline-flex;
+            align-items: center;
+            gap: var(--finance-space-8);
             min-height: 44px;
+            padding: 0 var(--finance-space-16);
+            border: 1px solid var(--finance-color-primary);
+            border-radius: 6px;
+            background: transparent;
+            color: var(--finance-color-primary);
+            font: inherit;
+            font-size: var(--finance-font-14);
+            font-weight: 600;
+            cursor: pointer;
+
+            &::after {
+                content: '';
+                width: 7px;
+                height: 7px;
+                border: solid currentColor;
+                border-width: 0 2px 2px 0;
+                transform: translateY(-2px) rotate(45deg);
+            }
+            &[aria-expanded='true']::after {
+                transform: translateY(2px) rotate(225deg);
+            }
+            &:focus-visible {
+                outline: 2px solid var(--finance-color-primary-soft);
+                outline-offset: 2px;
+            }
         }
 
         & p {

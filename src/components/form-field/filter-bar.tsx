@@ -9,7 +9,6 @@ import {
     type ComponentPropsWithoutRef,
     type ReactNode,
 } from 'react';
-import { Button } from '@/components/ecds-v1/compat';
 import styles from './index.module.css';
 
 const FilterChange = createContext<(() => void) | null>(null);
@@ -89,14 +88,9 @@ export function FilterBar({
             >
                 {collapsible && (
                     <div className={styles.toggle}>
-                        <Button
-                            type="button"
-                            variant="secondary"
-                            aria-expanded={open}
-                            onClick={() => setOpen((previous) => !previous)}
-                        >
+                        <button type="button" aria-expanded={open} onClick={() => setOpen((previous) => !previous)}>
                             Filtros
-                        </Button>
+                        </button>
                         {inUse && <p>{inUse}</p>}
                     </div>
                 )}

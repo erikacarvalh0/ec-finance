@@ -6,23 +6,30 @@ import styles from './index.module.css';
  * row hover, horizontal scroll on small screens. Pass `<thead>`/`<tbody>`/
  * `<tfoot>` as children. Right-align a numeric cell with `data-align="end"`,
  * or every column after the first with `numbers="after-first"`.
+ *
+ * With `cards`, each row is a card on phones and tablets. Every cell says its
+ * place with `data-card`: "select", "title", "actions", "amount", "status",
+ * "tags", "start" or "end" (two per line, in order) or "hidden". `data-label`
+ * shows a name above the value.
  */
 export function DataTable({
     label,
     numbers,
+    cards = false,
     className,
     children,
 }: {
     /** Names the scroll region, so keyboard users can scroll it. */
     label: string;
     numbers?: 'after-first';
+    cards?: boolean;
     className?: string;
     children: ReactNode;
 }) {
     return (
         <div className={styles.scroll} role="region" aria-label={label} tabIndex={0}>
             <table
-                className={[styles.table, numbers === 'after-first' && styles.numbers, className]
+                className={[styles.table, numbers === 'after-first' && styles.numbers, cards && styles.cards, className]
                     .filter(Boolean)
                     .join(' ')}
             >

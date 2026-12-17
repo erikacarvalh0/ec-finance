@@ -17,15 +17,6 @@
     }
 }
 
-.expense-table__select-all {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--finance-space-8);
-    cursor: pointer;
-    font-size: var(--finance-font-14);
-    font-weight: 600;
-}
-
 @media (min-width: 901px) {
     /* Nine columns need about 840px: a narrower card scrolls the table sideways
        instead of squeezing headers into each other (the row menu is portaled, so it is not clipped). */
@@ -125,10 +116,6 @@
                 min-height: 40px;
             }
         }
-    }
-
-    .expense-table__select-all span {
-        display: none;
     }
 
     /* With the checkbox column first (bulk actions): ten columns, every other column one place to the right. */
@@ -245,10 +232,6 @@
             padding: 0 var(--finance-space-12) var(--finance-space-12);
             border: 0;
             text-align: left;
-        }
-        & input[type='checkbox'] {
-            width: 24px;
-            height: 24px;
         }
 
         & tbody {
