@@ -8,14 +8,13 @@ import { refreshServerData } from '@/components/server-render/watchdog';
 import { Button, Card as Panel, Input as CompatInput, Select } from '@/components/ecds-v1/compat';
 import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 import styles from '@/app/(app)/cards/page.module.css';
-import { PAGE_SIZE_OPTIONS } from '@/components/finance/select-options';
 import { useLiveItems, usePushLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { formatCurrency, parseReaisToCents } from '@/lib/money';
 import { FilterBar, FormField } from '@/components/form-field';
 import { MonthField } from '@/components/form-field/month-field';
 import { PageHeader } from '@/components/page-header';
-import { Pagination } from '@/components/pagination';
+import { TableFooter, usePaging } from '@/components/table-footer';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
 import { AppDialog } from '@/components/app-dialog';
@@ -65,8 +64,6 @@ export function CardsManager({
         [search, setSearch] = useState(''),
         [cardId, setCardId] = useState(selected.length === 1 ? selected[0] : ''),
         [period, setPeriod] = useState(month),
-        [size, setSize] = useState(10),
-        [page, setPage] = useState(1),
         [editing, setEditing] = useState<Card | 'new' | null>(null);
     const [archived, setArchived] = useState(false),
         [archiveError, setArchiveError] = useState(''),
@@ -96,9 +93,8 @@ export function CardsManager({
     const hasArchived = cards.some((c) => c.archivedAt),
         filtered = cards
             .filter((c) => Boolean(c.archivedAt) === archived)
-            .filter((c) => c.name.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR'))),
-        pages = Math.max(1, Math.ceil(filtered.length / size)),
-        current = Math.min(page, pages);
+            .filter((c) => c.name.toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR')));
+    const paging = usePaging(filtered);
     function apply(id: string, value = period) {
         const q = new URLSearchParams({ month: value });
         if (id) q.append('cardId', id);
@@ -139,7 +135,7 @@ export function CardsManager({
                                 variant="secondary"
                                 onClick={() => {
                                     setArchived(!archived);
-                                    setPage(1);
+                                    paging.reset();
                                 }}
                             >
                                 {archived ? 'Ver cartões ativos' : 'Cartões arquivados'}
@@ -156,20 +152,10 @@ export function CardsManager({
                                 value={search}
                                 onChange={(e) => {
                                     setSearch(e.target.value);
-                                    setPage(1);
+                                    paging.reset();
                                 }}
                             />
                         </FormField>
-                        <Select
-                            name="size"
-                            label="Itens por página"
-                            value={String(size)}
-                            onValueChange={(value) => {
-                                setSize(Number(value));
-                                setPage(1);
-                            }}
-                            options={PAGE_SIZE_OPTIONS}
-                        />
                     </FilterBar>
                     {!filtered.length ? (
                         <EmptyState
@@ -187,7 +173,7 @@ export function CardsManager({
                                 </tr>
                             </thead>
                             <tbody>
-                                {filtered.slice((current - 1) * size, current * size).map((c) => (
+                                {paging.visible.map((c) => (
                                     <tr key={c.id}>
                                         <td>{c.name}</td>
                                         <td>{c.closingDay ? `Dia ${c.closingDay}` : 'Não informado'}</td>
@@ -243,7 +229,7 @@ export function CardsManager({
                             as de faturas futuras. Por isso ele costuma ser maior que o total de uma fatura.
                         </p>
                     )}
-                    <Pagination label="Paginação dos cartões" page={current} pages={pages} onPageChange={setPage} />
+                    <TableFooter label="Paginação dos cartões" noun={['cartão', 'cartões']} {...paging.footer} />
                 </Panel>
                 {aside}
             </div>

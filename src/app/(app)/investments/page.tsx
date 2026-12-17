@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
-import { InvestmentPageSize } from '@/components/InvestmentFilters/PageSize';
 import { InvestmentFilters } from '@/components/InvestmentFilters';
 import { PortfolioProjection } from '@/components/PortfolioProjection';
 import { parseProjectionAssumptions } from '@/modules/investments/projection-assumptions';
@@ -21,7 +20,7 @@ import { currentDate, currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { PageHeader } from '@/components/page-header';
 import { DevelopmentNotice } from '@/components/notice';
-import { Pagination } from '@/components/pagination';
+import { TableFooter } from '@/components/table-footer';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
 
@@ -93,16 +92,9 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
     const size = [10, 25, 50].includes(Number(filters.size)) ? Number(filters.size) : 10;
     const pages = Math.max(1, Math.ceil(visible.length / size));
     const page = Math.min(pages, Math.max(1, Math.floor(Number(filters.page) || 1)));
-    const href = (p: number) =>
-        '/investments?' +
-        new URLSearchParams({
-            ...(Object.fromEntries(Object.entries(filters).filter(([, v]) => typeof v === 'string')) as Record<
-                string,
-                string
-            >),
-            page: String(p),
-            size: String(size),
-        }).toString();
+    const query = new URLSearchParams(
+        Object.entries(filters).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+    );
     return (
         <>
             <div className={`finance-page ${styles.investments}`}>
@@ -187,14 +179,14 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
                             />
                         </tbody>
                     </DataTable>
-                    <footer className={styles['investments__footer']}>
-                        <InvestmentPageSize size={size} query={href(page).split('?')[1] ?? ''} />
-                        <span>
-                            Exibindo {visible.length ? (page - 1) * size + 1 : 0}–
-                            {Math.min(page * size, visible.length)} de {visible.length} investimentos
-                        </span>
-                        <Pagination label="Paginação de investimentos" page={page} pages={pages} href={href} />
-                    </footer>
+                    <TableFooter
+                        label="Paginação de investimentos"
+                        noun={['investimento', 'investimentos']}
+                        total={visible.length}
+                        page={page}
+                        size={size}
+                        url={'/investments?' + query}
+                    />
                     {!visible.length &&
                         (investments.length ? (
                             <EmptyState

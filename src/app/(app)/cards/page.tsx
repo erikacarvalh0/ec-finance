@@ -11,8 +11,7 @@ import { formatCurrency } from '@/lib/money';
 import { currentMonth } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { formatDate, formatMonth } from '@/lib/format';
-import { Pagination } from '@/components/pagination';
-import { DataTable } from '@/components/data-table';
+import { PagedTable } from '@/components/table-footer/paged-table';
 import { EmptyState } from '@/components/empty-state';
 import { PaymentNotices } from '@/components/cards/payment-notices';
 import { NewCardExpense } from '@/components/cards/new-card-expense';
@@ -23,7 +22,7 @@ const label = (period: string) => formatMonth(period);
 export default async function CardsPage({
     searchParams,
 }: {
-    searchParams: Promise<{ month?: string; cardId?: string | string[]; invoicePage?: string }>;
+    searchParams: Promise<{ month?: string; cardId?: string | string[] }>;
 }) {
     const user = await requirePageUser();
     const userId = user.id,
@@ -98,13 +97,6 @@ export default async function CardsPage({
     const known = rows.filter((r) => r.total !== null);
     const total = known.reduce((n, r) => n + (r.total ?? BigInt(0)), BigInt(0)),
         open = known.reduce((n, r) => n + (r.balance ?? BigInt(0)), BigInt(0));
-    const pages = Math.max(1, Math.ceil(rows.length / 10)),
-        page = Math.min(pages, Math.max(1, Math.trunc(Number(query.invoicePage) || 1)));
-    const href = (p: number) => {
-        const q = new URLSearchParams({ month, invoicePage: String(p) });
-        ids.forEach((id) => q.append('cardId', id));
-        return '/cards?' + q;
-    };
     return (
         <>
             <div className={`finance-page ${styles.page}`}>
@@ -180,20 +172,26 @@ export default async function CardsPage({
                             }
                         />
                     ) : (
-                        <DataTable label="Faturas">
-                            <thead>
-                                <tr>
-                                    <th>Cartão</th>
-                                    <th>Mês de referência</th>
-                                    <th>Vencimento</th>
-                                    <th data-align="end">Total</th>
-                                    <th data-align="end">Em aberto</th>
-                                    <th>Status</th>
-                                    <th>Ações</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {rows.slice((page - 1) * 10, page * 10).map((row) => (
+                        <PagedTable
+                            key={month + ids.join()}
+                            label="Faturas"
+                            noun={['fatura', 'faturas']}
+                            head={
+                                <thead>
+                                    <tr>
+                                        <th>Cartão</th>
+                                        <th>Mês de referência</th>
+                                        <th>Vencimento</th>
+                                        <th data-align="end">Total</th>
+                                        <th data-align="end">Em aberto</th>
+                                        <th>Status</th>
+                                        <th>Ações</th>
+                                    </tr>
+                                </thead>
+                            }
+                            rows={rows.map((row) => ({
+                                id: row.id,
+                                node: (
                                     <tr key={row.id}>
                                         <td>{row.name}</td>
                                         <td>{label(month)}</td>
@@ -215,11 +213,10 @@ export default async function CardsPage({
                                             </Link>
                                         </td>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </DataTable>
+                                ),
+                            }))}
+                        />
                     )}
-                    <Pagination label="Paginação das faturas" page={page} pages={pages} href={href} />
                 </Card>
             </div>
         </>

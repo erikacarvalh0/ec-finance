@@ -21,9 +21,9 @@ describe('paged income history', () => {
     it.each([
         [0, '9', 0, 1],
         [1, '1', 1, 1],
-        [20, '1', 1, 1],
-        [21, '9', 2, 2],
-        [61, '2', 4, 2],
+        [25, '1', 1, 1],
+        [26, '9', 2, 2],
+        [76, '2', 4, 2],
     ])('counts real pages for %i records', async (total, requested, pages, page) => {
         const count = vi.fn().mockResolvedValue(total);
         const findMany = vi.fn().mockResolvedValue([]);
@@ -35,8 +35,8 @@ describe('paged income history', () => {
         });
         expect(findMany).toHaveBeenCalledWith(
             expect.objectContaining({
-                skip: (page - 1) * 20,
-                take: 20,
+                skip: (page - 1) * 25,
+                take: 25,
                 where: expect.objectContaining({ userId: 'owner', archivedAt: { not: null } }),
             }),
         );

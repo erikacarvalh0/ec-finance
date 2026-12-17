@@ -7,7 +7,7 @@ import styles from './index.module.css';
 import { IncomeHistoryTable } from './table';
 import { categoryOptions, INCOME_TYPE_OPTIONS } from '@/components/finance/select-options';
 import { FilterBar, FormField } from '@/components/form-field';
-import { Pagination } from '@/components/pagination';
+import { TableFooter } from '@/components/table-footer';
 
 export type IncomeHistoryRow = {
     id: string;
@@ -28,7 +28,8 @@ export function IncomeHistory({
     categories,
     rows,
     page,
-    pages,
+    size,
+    total,
     hasActive,
     hasArchived,
 }: {
@@ -36,20 +37,17 @@ export function IncomeHistory({
     categories: Array<{ id: string; name: string }>;
     rows: IncomeHistoryRow[];
     page: number;
-    pages: number;
+    size: number;
+    total: number;
     hasActive: boolean;
     hasArchived: boolean;
 }) {
-    function href(target: number) {
-        const query = new URLSearchParams();
-        for (const key of ['type', 'search', 'month', 'categoryId'] as const) {
-            const value = filters[key];
-            if (value) query.set(key, value);
-        }
-        if (filters.archived) query.set('view', 'archived');
-        query.set('page', String(target));
-        return '/incomes?' + query.toString();
+    const query = new URLSearchParams();
+    for (const key of ['type', 'search', 'month', 'categoryId'] as const) {
+        const value = filters[key];
+        if (value) query.set(key, value);
     }
+    if (filters.archived) query.set('view', 'archived');
     return (
         <section className={styles['income-history']} aria-labelledby="income-history-title">
             <header>
@@ -61,6 +59,7 @@ export function IncomeHistory({
                 )}
             </header>
             <FilterBar action="/incomes">
+                {filters.size && <input type="hidden" name="size" value={size} />}
                 {filters.archived && <input type="hidden" name="view" value="archived" />}
                 <MonthSelector key={filters.month ?? ''} month={filters.month ?? ''} filter />
                 <Select
@@ -83,7 +82,14 @@ export function IncomeHistory({
                 rows={rows}
                 categories={filters.archived ? undefined : categories.map(({ id, name }) => ({ id, name }))}
             />
-            <Pagination label="Paginação de entradas" page={page} pages={pages} href={href} />
+            <TableFooter
+                label="Paginação de entradas"
+                noun={['entrada', 'entradas']}
+                total={total}
+                page={page}
+                size={size}
+                url={'/incomes?' + query}
+            />
         </section>
     );
 }

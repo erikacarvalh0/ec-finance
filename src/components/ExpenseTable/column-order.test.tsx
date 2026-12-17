@@ -4,6 +4,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { ExpenseTable } from './index';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 vi.mock('@erikacarvalho/react/Table', () => ({
     Table: ({ data, children }: { data: Record<string, ReactNode>[]; children: ReactNode }) => (
         <table>

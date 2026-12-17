@@ -12,7 +12,7 @@ import { requirePageUser } from '@/lib/auth/require-user';
 import { formatDate, formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
 import { CategoryBadge } from '@/components/category-badge';
-import { DataTable } from '@/components/data-table';
+import { PagedTable } from '@/components/table-footer/paged-table';
 import { InvoiceImport } from '@/components/cards/invoice-import';
 import { PaymentNotices } from '@/components/cards/payment-notices';
 import { Notice } from '@/components/notice';
@@ -149,21 +149,27 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             <Card padding="lg">
                 <h2 className={styles.title}>Compras e parcelas</h2>
                 {invoice.lines.length === 0 && <EmptyState message="Nenhum lançamento neste ciclo." />}
-                <DataTable label="Compras e parcelas da fatura">
-                    <thead>
-                        <tr>
-                            <th>Data</th>
-                            <th>Descrição</th>
-                            <th>Categoria</th>
-                            <th>Parcela</th>
-                            <th data-align="end">Valor</th>
-                            <th>Origem</th>
-                            <th>Fixa</th>
-                            <th>Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {invoice.lines.map((line) => (
+                <PagedTable
+                    label="Compras e parcelas da fatura"
+                    noun={['lançamento', 'lançamentos']}
+                    initialSize={25}
+                    head={
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Descrição</th>
+                                <th>Categoria</th>
+                                <th>Parcela</th>
+                                <th data-align="end">Valor</th>
+                                <th>Origem</th>
+                                <th>Fixa</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                    }
+                    rows={invoice.lines.map((line) => ({
+                        id: line.id,
+                        node: (
                             <tr key={line.id}>
                                 <td>{formatDate(line.date)}</td>
                                 <td>{line.description}</td>
@@ -186,9 +192,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                                     )}
                                 </td>
                             </tr>
-                        ))}
-                    </tbody>
-                </DataTable>
+                        ),
+                    }))}
+                />
             </Card>
         </div>
     );

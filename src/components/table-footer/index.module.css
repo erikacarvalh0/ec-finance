@@ -1,0 +1,20 @@
+/* Under a table: rows per page, "Exibindo 1–10 de 40" and the pages. */
+.footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--finance-space-16);
+    margin-top: var(--finance-space-16);
+    color: var(--finance-ink);
+    font-size: var(--finance-font-12);
+
+    & nav {
+        margin-top: 0;
+    }
+}
+
+.size {
+    /* The width of the ECDS select, so its arrow sits at the end of the line. */
+    width: 190px;
+}

@@ -4,6 +4,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { ExpenseTable } from './index';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 vi.mock('@erikacarvalho/react/Table', () => ({
     Table: ({ data, children }: { data: Record<string, ReactNode>[]; children: ReactNode }) => (
         <table>
@@ -54,7 +56,7 @@ it('renders expense data and row actions without exposing the identifier', () =>
     expect(screen.queryByText('internal-id')).toBeNull();
 });
 
-it.each([1, 20, 21])('shows history pagination only when needed (%s rows)', (count) => {
+it.each([1, 25, 26])('shows history pagination only when needed (%s rows)', (count) => {
     const rows = Array.from({ length: count }, (_, index) => ({
         id: String(index),
         date: '18/11/2026',
@@ -68,13 +70,16 @@ it.each([1, 20, 21])('shows history pagination only when needed (%s rows)', (cou
         actions: null,
     }));
     render(<ExpenseTable rows={rows} />);
-    if (count <= 20) {
+    expect(
+        screen.getByText(`Exibindo 1–${Math.min(count, 25)} de ${count} ${count === 1 ? 'despesa' : 'despesas'}`),
+    ).toBeTruthy();
+    if (count <= 25) {
         expect(screen.queryByRole('navigation', { name: 'Paginação de despesas' })).toBeNull();
         expect(screen.queryByRole('button', { name: 'Próxima' })).toBeNull();
     } else {
         expect(screen.getByText('Página 1 de 2')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Próxima' }));
         expect(screen.getByText('Página 2 de 2')).toBeTruthy();
-        expect(screen.getByText('Despesa 20')).toBeTruthy();
+        expect(screen.getByText('Despesa 25')).toBeTruthy();
     }
 });

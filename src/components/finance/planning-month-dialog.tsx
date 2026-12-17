@@ -6,6 +6,7 @@ import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
 import kit from '@/components/form-kit/fields.module.css';
 import { StatusBadge } from '@/components/status-badge';
+import { TableFooter, usePaging } from '@/components/table-footer';
 import { formatMonth } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
 import { occurrenceStatusLabel, type OccurrenceKind, type OccurrenceStatus } from './occurrence-status';
@@ -69,6 +70,7 @@ export function PlanningMonthDialog({ month, onClose }: { month: Month; onClose:
 }
 
 function Entries({ title, kind, entries }: { title: string; kind: OccurrenceKind; entries: PlanningEntry[] }) {
+    const paging = usePaging(entries);
     return (
         <section className={styles.entries}>
             <h3>{title}</h3>
@@ -78,39 +80,47 @@ function Entries({ title, kind, entries }: { title: string; kind: OccurrenceKind
                     message={kind === 'income' ? 'Nenhuma entrada no mês.' : 'Nenhuma despesa no mês.'}
                 />
             ) : (
-                <DataTable label={title}>
-                    <thead>
-                        <tr>
-                            <th>Descrição</th>
-                            <th>Situação</th>
-                            <th data-align="end">Valor</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {entries.map((entry) => (
-                            <tr key={entry.key}>
-                                <th scope="row">
-                                    <span className={styles.description}>
-                                        {entry.description}
-                                        {entry.imported && <StatusBadge tone="imported">Importada</StatusBadge>}
-                                    </span>
-                                </th>
-                                <td>
-                                    {entry.expected ? (
-                                        <StatusBadge>Prevista</StatusBadge>
-                                    ) : entry.invoiceHref ? (
-                                        <Link href={entry.invoiceHref}>
-                                            {entry.status === 'SETTLED' ? 'Paga na fatura' : 'Na fatura'}
-                                        </Link>
-                                    ) : (
-                                        <StatusBadge>{occurrenceStatusLabel(kind, entry.status)}</StatusBadge>
-                                    )}
-                                </td>
-                                <td data-align="end">{formatCurrency(BigInt(entry.amountInCents))}</td>
+                <>
+                    <DataTable label={title}>
+                        <thead>
+                            <tr>
+                                <th>Descrição</th>
+                                <th>Situação</th>
+                                <th data-align="end">Valor</th>
                             </tr>
-                        ))}
-                    </tbody>
-                </DataTable>
+                        </thead>
+                        <tbody>
+                            {paging.visible.map((entry) => (
+                                <tr key={entry.key}>
+                                    <th scope="row">
+                                        <span className={styles.description}>
+                                            {entry.description}
+                                            {entry.imported && <StatusBadge tone="imported">Importada</StatusBadge>}
+                                        </span>
+                                    </th>
+                                    <td>
+                                        {entry.expected ? (
+                                            <StatusBadge>Prevista</StatusBadge>
+                                        ) : entry.invoiceHref ? (
+                                            <Link href={entry.invoiceHref}>
+                                                {entry.status === 'SETTLED' ? 'Paga na fatura' : 'Na fatura'}
+                                            </Link>
+                                        ) : (
+                                            <StatusBadge>{occurrenceStatusLabel(kind, entry.status)}</StatusBadge>
+                                        )}
+                                    </td>
+                                    <td data-align="end">{formatCurrency(BigInt(entry.amountInCents))}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </DataTable>
+                    <TableFooter
+                        label={`Paginação: ${title}`}
+                        noun={kind === 'income' ? ['entrada', 'entradas'] : ['despesa', 'despesas']}
+                        whenNeeded
+                        {...paging.footer}
+                    />
+                </>
             )}
         </section>
     );
