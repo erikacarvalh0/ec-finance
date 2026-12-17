@@ -12,7 +12,12 @@ import { useSubmitAction } from '@/components/shared/use-submit-action';
 import { formatDate, formatMonth } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
-import type { ImportRow, InvoiceStatement, ParsedInvoice } from '@/modules/transactions/invoice-rows';
+import {
+    sumRows,
+    type ImportRow,
+    type InvoiceStatement,
+    type ParsedInvoice,
+} from '@/modules/transactions/invoice-rows';
 import {
     fetchPaymentMatch,
     keepForLater,
@@ -181,6 +186,7 @@ export function InvoiceImportPanel({
     const suggested = [...(preview?.categories.values() ?? [])];
     const newCategories = [...new Set(suggested.filter((c) => c.id === null).map((c) => c.name))];
     const statement = preview?.statement;
+    const cards = preview?.cards ?? [];
 
     const payment = payPrevious ? preview?.payment : null;
 
@@ -270,6 +276,13 @@ export function InvoiceImportPanel({
                         {count('CONFLICT') > 0 && ` · ${count('CONFLICT')} em conflito`} · {preview.skipped.length}{' '}
                         ignorado(s)
                     </p>
+                    {cards.length > 0 && (
+                        <p className={styles.note}>
+                            {cards.length === 1
+                                ? `Cartão na fatura: final ${cards[0]}.`
+                                : `Cartões na fatura: finais ${new Intl.ListFormat('pt-BR').format(cards)}. Os lançamentos de todos entram neste cartão.`}
+                        </p>
+                    )}
                     {statement?.totalInCents &&
                         (statement.totalInCents === statement.readTotalInCents ? (
                             <p className={styles.check}>
@@ -288,6 +301,12 @@ export function InvoiceImportPanel({
                             Não encontrei o total da fatura no arquivo. Os lançamentos lidos somam{' '}
                             {formatCurrency(BigInt(statement.readTotalInCents))}: compare com a sua fatura antes de
                             importar.
+                        </p>
+                    )}
+                    {!statement && preview.rows.length > 0 && (
+                        <p className={styles.note}>
+                            Este arquivo não traz o total da fatura. Os lançamentos lidos somam{' '}
+                            {formatCurrency(BigInt(sumRows(preview.rows)))}: compare com a sua fatura antes de importar.
                         </p>
                     )}
                     {outside > 0 && (
@@ -332,7 +351,12 @@ export function InvoiceImportPanel({
                                         return (
                                             <tr key={row.providerTransactionId}>
                                                 <td>{day(row.date)}</td>
-                                                <td>{row.description}</td>
+                                                <td>
+                                                    {row.description}
+                                                    {row.foreignAmount && (
+                                                        <small className={styles.foreign}>{row.foreignAmount}</small>
+                                                    )}
+                                                </td>
                                                 <td className={styles.category}>
                                                     {category ? (
                                                         <CategoryBadge name={category.name} color={category.color} />

@@ -97,6 +97,7 @@ describe('InvoiceImport', () => {
             expect.stringMatching(/05\/11\/2026Padaria—R\$ 18,90Já importado/),
             expect.stringMatching(/10\/11\/2026LivrariaComprasR\$ 120,00Novo/),
         ]);
+        expect(within(dialog).getByText(/não traz o total da fatura.*somam R\$\s138,90/)).toBeTruthy();
         expect(within(dialog).getByText(/Serão criadas: Compras\./)).toBeTruthy();
         const pay = within(dialog).getByRole('checkbox', {
             name: /Marcar a fatura de novembro de 2026 como paga \(R\$\s500,00 em 20\/11\/2026\)/,
@@ -137,11 +138,16 @@ describe('InvoiceImport', () => {
             .mockResolvedValueOnce(
                 ok({
                     rows: [
-                        { ...row(padaria, 'Padaria', '2026-11-05', '1890'), outsidePeriod: true },
+                        {
+                            ...row(padaria, 'Padaria', '2026-11-05', '1890'),
+                            outsidePeriod: true,
+                            foreignAmount: 'USD 3,50',
+                        },
                         row(estorno, 'Estorno de loja', '2026-11-20', '-500'),
                     ],
                     skipped: [],
                     payments: [],
+                    cards: ['1111', '2222'],
                     statement: {
                         dueDate: '2026-12-03',
                         cycle: { from: '2026-10-27', to: '2026-11-26' },
@@ -170,6 +176,9 @@ describe('InvoiceImport', () => {
         );
 
         expect(await within(dialog).findByText(/Conferido: os lançamentos somam R\$ 13,90/)).toBeTruthy();
+        expect(within(dialog).getByText(/finais 1111 e 2222\. Os lançamentos de todos/)).toBeTruthy();
+        expect(within(dialog).getByText('USD 3,50')).toBeTruthy();
+        expect(within(dialog).queryByText(/não traz o total/)).toBeNull();
         expect(
             within(dialog).getByText(/não cai.*O cartão está com fechamento no dia 3, mas esta fatura segue o dia 27/),
         ).toBeTruthy();
