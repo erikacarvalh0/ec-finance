@@ -14,7 +14,8 @@
 
     & :global(.dialog) {
         box-sizing: border-box;
-        max-width: calc(100vw - 32px);
+        /* Without a cap, one long line of text stretches the dialog across the window. */
+        max-width: min(660px, calc(100vw - 32px));
         max-height: calc(100dvh - 32px);
         overflow-x: hidden;
         overflow-y: auto;
