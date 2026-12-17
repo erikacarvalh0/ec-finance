@@ -51,7 +51,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     return (
         <>
             <div className={`finance-page ${styles['expenses-page']}`}>
-                <ExpenseHeader cards={cards} categories={categories} />
+                <ExpenseHeader cards={cards} categories={categories} month={selectedMonth} />
                 {!archived && <PaymentNotices userId={user.id} period={selectedMonth} />}
                 <IndicatorGrid label="Indicadores de despesas">
                     <IndicatorCard title="Total do mês" value={formatCurrency(total)} icon="expense" />

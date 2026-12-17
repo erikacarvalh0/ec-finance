@@ -10,9 +10,11 @@ import { PageHeader } from '@/components/page-header';
 export function ExpenseHeader({
     categories,
     cards,
+    month,
 }: {
     categories: Array<{ id: string; name: string }>;
     cards: ImportCard[];
+    month: string;
 }) {
     const [open, setOpen] = useState(false);
     const [success, setSuccess] = useState('');
@@ -38,6 +40,7 @@ export function ExpenseHeader({
                 <NewExpenseDialog
                     cards={cards}
                     categories={categories}
+                    month={month}
                     onClose={() => setOpen(false)}
                     onSaved={(message) => {
                         setOpen(false);
