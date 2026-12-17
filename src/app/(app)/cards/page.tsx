@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getInvoicePaymentSummary } from '@/modules/cards/payment-service';
 import { getCardLimitOverview } from '@/modules/cards/limits';
+import { CardSpending } from '@/components/cards/card-spending';
 import { CardsManager } from '@/components/cards/cards-manager';
 import styles from './page.module.css';
 import { formatCurrency } from '@/lib/money';
@@ -59,19 +60,30 @@ export default async function CardsPage({
         balance: bigint | null;
         due: string | null;
         status: string;
+        /** Purchases, installments and credits on the invoice. */
+        count: number;
     }[] = [];
     // Bound concurrent queries while retaining totals across the complete filtered set.
     for (let offset = 0; offset < selected.length; offset += 8) {
         const batch = await Promise.all(
             selected.slice(offset, offset + 8).map(async (c) => {
                 if (!c.closingDay || !c.dueDay)
-                    return { id: c.id, name: c.name, total: null, balance: null, due: null, status: 'Não disponível' };
+                    return {
+                        id: c.id,
+                        name: c.name,
+                        total: null,
+                        balance: null,
+                        due: null,
+                        status: 'Não disponível',
+                        count: 0,
+                    };
                 const { invoice, payments, summary } = await getInvoicePaymentSummary(prisma, userId, c.id, month);
                 if (!invoice.lines.length && !payments.length) return null;
                 return {
                     id: c.id,
                     name: c.name,
                     total: invoice.totalInCents,
+                    count: invoice.lines.length,
                     balance: summary.balanceInCents,
                     due: formatDate(invoice.dueDate),
                     status: { OPEN: 'Aberta', CLOSED: 'Fechada', PARTIALLY_PAID: 'Parcialmente paga', PAID: 'Quitada' }[
@@ -110,6 +122,14 @@ export default async function CardsPage({
                     }))}
                     month={month}
                     selected={ids}
+                    aside={
+                        <CardSpending
+                            month={month}
+                            rows={rows.flatMap(({ id, name, total, count }) =>
+                                total === null || !count ? [] : [{ id, name, total, count }],
+                            )}
+                        />
+                    }
                 >
                     <IndicatorGrid label="Indicadores de cartões">
                         <IndicatorCard
