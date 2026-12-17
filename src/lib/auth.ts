@@ -5,6 +5,8 @@ import { PrismaAdapter } from '@auth/prisma-adapter';
 import { prisma } from '@/lib/prisma';
 import { logAuthFailure } from '@/lib/auth/monitoring';
 
+const DAY_IN_SECONDS = 24 * 60 * 60;
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
     adapter: PrismaAdapter(prisma),
     providers: [Google],
@@ -13,6 +15,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     session: {
         strategy: 'database',
+        // Ends after 7 days without use; each day of use renews it.
+        maxAge: 7 * DAY_IN_SECONDS,
+        updateAge: DAY_IN_SECONDS,
     },
     pages: {
         signIn: '/sign-in',

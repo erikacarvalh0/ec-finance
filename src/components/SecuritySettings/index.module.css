@@ -58,6 +58,30 @@
         }
     }
 
+    & .security-settings__sessions {
+        display: grid;
+        gap: var(--finance-space-16);
+
+        & button {
+            justify-self: end;
+        }
+
+        & p {
+            margin: 0;
+            color: var(--finance-color-text-muted);
+            font-size: var(--finance-font-14);
+            line-height: 20px;
+        }
+
+        & .security-settings__error {
+            color: var(--finance-color-danger);
+
+            &:empty {
+                display: none;
+            }
+        }
+    }
+
     & .security-settings__actions {
         margin-top: auto;
         padding-top: var(--gridSize2x, var(--finance-space-16));
