@@ -13,7 +13,7 @@ test('each investment type has the same color family in the chart and in the tab
         'Renda Fixa': ['rgb(0, 119, 122)', 'rgb(209, 231, 231)'],
         'Tesouro Direto': ['rgb(88, 201, 212)', 'rgb(225, 245, 247)'],
         'Renda Variável': ['rgb(255, 101, 132)', 'rgb(255, 227, 233)'],
-        Outros: ['rgb(245, 166, 35)', 'rgb(253, 239, 215)'],
+        Outros: ['rgb(0, 87, 90)', 'rgb(209, 225, 225)'],
     };
     try {
         await db.user.create({ data: { id: userId, name: 'E2E Colors', onboardedAt: new Date() } });
