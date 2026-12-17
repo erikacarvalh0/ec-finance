@@ -1,11 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Input } from '@erikacarvalho/react/Input';
 import { Select } from '@/components/ecds-v1/compat';
 import { Button } from '@/components/ecds-v1/compat';
 import { DatePicker } from '@/components/DatePicker';
 import { FormFeedback } from '@/components/FormFeedback';
+import { DataTable } from '@/components/data-table';
+import { SettingsSwitch } from '@/components/SettingsSwitch';
 import { InvestmentDialog } from '@/components/investments/investment-dialogs';
 import { MoneyInput } from '@/components/form-kit/money-input';
 import { FormDialog, fieldText, type FormValues } from '@/components/form-kit/form-dialog';
@@ -38,9 +40,10 @@ function validateOptional(value: string) {
 const cents = (values: FormValues, key: string) => parseReaisToCents(fieldText(values, key)) ?? BigInt(0);
 
 /**
- * "Nova meta": name, target, an optional deadline, and what is already saved,
- * typed in or taken from the balances of the investments checked here. Without
- * any investment, one can be registered on top, keeping what was typed.
+ * "Nova meta": name, target, an optional deadline, and what is already saved:
+ * typed in or, with "Ligar investimentos" on, taken from the balances of the
+ * investments checked in the table. Without any investment, one can be
+ * registered on top, keeping what was typed.
  */
 export function GoalDialog({
     investments,
@@ -53,27 +56,30 @@ export function GoalDialog({
 }) {
     const push = usePushLiveItems<GoalRow>(LIVE_LISTS.goals);
     const [created, setCreated] = useState<GoalInvestmentOption[]>([]);
+    const [linking, setLinking] = useState(false);
     const [selected, setSelected] = useState<string[]>([]);
     const [registering, setRegistering] = useState(false);
     // The page may refresh with the one just created.
     const options = [...investments, ...created.filter((item) => !investments.some(({ id }) => id === item.id))];
 
     async function submit(values: FormValues) {
+        if (linking && !selected.length) throw new Error('Marque ao menos um investimento.');
+        const linked = linking ? selected : [];
         const deadline = fieldText(values, 'deadline');
         const result = await createGoalAction(
             {
                 name: fieldText(values, 'goalName'),
                 targetInCents: cents(values, 'target').toString(),
-                savedInCents: selected.length ? '0' : cents(values, 'saved').toString(),
+                savedInCents: linking ? '0' : cents(values, 'saved').toString(),
                 ...(deadline ? { deadline } : {}),
             },
-            selected,
+            linked,
         );
         if (!result.ok) throw new Error('Não foi possível cadastrar a meta.');
         // The action revalidates the page (indicators) and returns the goal, shown right away.
         push(result.data.map((goal) => goalItem(goal, [], goal.funding)));
         // Other goals sharing these investments change too: the page reloads every goal.
-        if (selected.length) expectServerRender();
+        if (linked.length) expectServerRender();
         onSaved?.('Meta cadastrada.');
     }
 
@@ -89,37 +95,34 @@ export function GoalDialog({
                 {/* Not "name": the ECDS Input builds its id from it, and "Novo investimento", open on top, has a "name" too. */}
                 <Input name="goalName" label="Nome da meta" isRequired validate={validateName} customClass={kit.wide} />
                 <MoneyInput name="target" label="Valor-alvo" validate={validatePositive} />
-                <DatePicker name="deadline" label="Prazo (opcional)" type="date" />
-                {options.length ? (
-                    <InvestmentChoices
-                        legend="Ligar investimentos (opcional)"
-                        options={options}
-                        selected={selected}
-                        onChange={setSelected}
-                    />
-                ) : (
-                    <div className={styles.noInvestments}>
-                        <p className={[kit.hint, styles.fitText].join(' ')}>
-                            Guarda o dinheiro da meta em um investimento? Cadastre-o para o valor reservado seguir o
-                            saldo dele.
-                        </p>
-                        <Button type="button" variant="secondary" size="sm" onClick={() => setRegistering(true)}>
-                            Cadastrar investimento
-                        </Button>
-                    </div>
-                )}
-                {selected.length ? (
-                    <p className={[kit.hint, kit.wide, styles.fitText].join(' ')}>
-                        O valor reservado segue o saldo dos marcados. Um investimento em mais de uma meta é dividido
-                        igualmente entre elas.
-                    </p>
-                ) : (
+                <DatePicker name="deadline" label="Prazo" type="date" />
+                <div className={styles.linking}>
+                    <SettingsSwitch label="Ligar investimentos" checked={linking} onChange={setLinking} />
+                </div>
+                {!linking ? (
                     <MoneyInput
                         name="saved"
                         label="Valor já reservado"
                         isRequired={false}
                         validate={validateOptional}
                     />
+                ) : options.length ? (
+                    <div className={styles.linked}>
+                        <InvestmentChoices options={options} selected={selected} onChange={setSelected} />
+                        <p className={[kit.hint, styles.fitText].join(' ')}>
+                            O valor reservado segue o saldo dos marcados. Um investimento em mais de uma meta é dividido
+                            igualmente entre elas.
+                        </p>
+                    </div>
+                ) : (
+                    <div className={styles.noInvestments}>
+                        <p className={[kit.hint, styles.fitText].join(' ')}>
+                            Você ainda não tem investimentos. Cadastre um para ligá-lo à meta.
+                        </p>
+                        <Button type="button" variant="secondary" size="sm" onClick={() => setRegistering(true)}>
+                            Cadastrar investimento
+                        </Button>
+                    </div>
                 )}
             </FormDialog>
             {registering && (
@@ -135,43 +138,59 @@ export function GoalDialog({
     );
 }
 
-/** The investments a goal can use, one per line with its balance. */
+/** The investments a goal can use, with their balances and a checkbox to link each one. */
 function InvestmentChoices({
-    legend,
     options,
     selected,
     onChange,
 }: {
-    legend: string;
     options: readonly GoalInvestmentOption[];
     selected: readonly string[];
     onChange: (selected: string[]) => void;
 }) {
+    const id = useId();
     return (
-        <fieldset className={[styles.choices, kit.wide].join(' ')}>
-            <legend>{legend}</legend>
-            {options.map((investment) => (
-                <label key={investment.id}>
-                    <input
-                        type="checkbox"
-                        checked={selected.includes(investment.id)}
-                        onChange={(event) =>
-                            onChange(
-                                event.target.checked
-                                    ? [...selected, investment.id]
-                                    : selected.filter((id) => id !== investment.id),
-                            )
-                        }
-                    />
-                    <span>{investment.name}</span>
-                    <span className={styles.choiceValue}>
-                        {investment.balanceInCents === null
-                            ? 'Sem saldo'
-                            : formatCurrency(BigInt(investment.balanceInCents))}
-                    </span>
-                </label>
-            ))}
-        </fieldset>
+        <DataTable label="Investimentos" className={styles.choices}>
+            <thead>
+                <tr>
+                    <th scope="col">
+                        <span className="visually-hidden">Ligar</span>
+                    </th>
+                    <th scope="col">Investimento</th>
+                    <th scope="col" data-align="end">
+                        Saldo
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {options.map((investment) => (
+                    <tr key={investment.id}>
+                        <td>
+                            <input
+                                type="checkbox"
+                                id={`${id}-${investment.id}`}
+                                checked={selected.includes(investment.id)}
+                                onChange={(event) =>
+                                    onChange(
+                                        event.target.checked
+                                            ? [...selected, investment.id]
+                                            : selected.filter((item) => item !== investment.id),
+                                    )
+                                }
+                            />
+                        </td>
+                        <td>
+                            <label htmlFor={`${id}-${investment.id}`}>{investment.name}</label>
+                        </td>
+                        <td data-align="end">
+                            {investment.balanceInCents === null
+                                ? 'Sem saldo'
+                                : formatCurrency(BigInt(investment.balanceInCents))}
+                        </td>
+                    </tr>
+                ))}
+            </tbody>
+        </DataTable>
     );
 }
 
@@ -267,12 +286,7 @@ export function GoalInvestmentsDialog({
             onSubmit={submit}
         >
             {options.length ? (
-                <InvestmentChoices
-                    legend="Investimentos"
-                    options={options}
-                    selected={selected}
-                    onChange={setSelected}
-                />
+                <InvestmentChoices options={options} selected={selected} onChange={setSelected} />
             ) : (
                 <p className={kit.hint}>Nenhum investimento ativo. Cadastre um em Investimentos para ligá-lo à meta.</p>
             )}

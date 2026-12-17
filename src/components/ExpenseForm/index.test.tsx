@@ -20,7 +20,7 @@ it('shows installments only for supported payment methods and places card after 
     fireEvent.change(payment, { target: { value: 'Crédito' } });
     fireEvent.blur(payment);
     expect(screen.getByLabelText('Parcelas')).toBeTruthy();
-    const card = screen.getByLabelText('Cartão (opcional)');
+    const card = screen.getByLabelText('Cartão');
     expect(screen.getByLabelText('Data').compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 

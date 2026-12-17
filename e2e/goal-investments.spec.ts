@@ -94,6 +94,7 @@ test('a new goal registers its first investment and starts linked to it', async 
         await goal.getByLabel('Nome da meta').fill('Viagem nova');
         await goal.getByLabel('Valor-alvo').pressSequentially('2000000');
 
+        await goal.getByRole('switch', { name: 'Ligar investimentos' }).click();
         await goal.getByRole('button', { name: 'Cadastrar investimento' }).click();
         const investment = page.getByRole('dialog', { name: 'Novo investimento' });
         await investment.getByLabel('Descrição').fill('CDB da viagem');

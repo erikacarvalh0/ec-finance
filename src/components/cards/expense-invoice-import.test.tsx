@@ -134,6 +134,6 @@ describe('Nova despesa from the cards page', () => {
         await user.click(within(dialog).getByRole('switch', { name: 'Importar fatura' }));
         expect(within(dialog).getByLabelText('Descrição')).toBeTruthy();
         expect((within(dialog).getByLabelText('Forma de pagamento') as HTMLInputElement).value).toBe('Crédito');
-        expect((within(dialog).getByLabelText('Cartão (opcional)') as HTMLInputElement).value).toBe('Inter');
+        expect((within(dialog).getByLabelText('Cartão') as HTMLInputElement).value).toBe('Inter');
     });
 });
