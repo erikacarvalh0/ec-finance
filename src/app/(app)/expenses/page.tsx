@@ -4,6 +4,7 @@ import { Card } from '@/components/ecds-v1/compat';
 import { prisma } from '@/lib/prisma';
 import { listExpenseTableRecords } from '@/modules/expenses/table-history';
 import { ExpenseTable } from '@/components/ExpenseTable';
+import { PaymentNotices } from '@/components/cards/payment-notices';
 import { Notice } from '@/components/notice';
 import { LiveListGate } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
@@ -51,6 +52,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         <>
             <div className={`finance-page ${styles['expenses-page']}`}>
                 <ExpenseHeader cards={cards} categories={categories} />
+                {!archived && <PaymentNotices userId={user.id} period={selectedMonth} />}
                 <IndicatorGrid label="Indicadores de despesas">
                     <IndicatorCard title="Total do mês" value={formatCurrency(total)} icon="expense" />
                     <IndicatorCard

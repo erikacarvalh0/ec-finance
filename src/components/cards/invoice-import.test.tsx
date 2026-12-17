@@ -300,11 +300,13 @@ describe('InvoiceImport', () => {
         vi.stubGlobal('fetch', fetchMock);
         const { user, dialog } = await openAndUpload(onlyPayment);
         const keep = (await within(dialog).findByRole('checkbox', {
-            name: /Avisar na página desse mês/,
+            name: /Avisar nas despesas desse mês/,
         })) as HTMLInputElement;
         expect(keep.checked).toBe(true);
         await user.click(within(dialog).getByRole('button', { name: 'Salvar aviso' }));
-        expect(await within(dialog).findByText('O aviso aparece na página de novembro de 2026.')).toBeTruthy();
+        expect(
+            await within(dialog).findByText('O aviso aparece em Despesas e em Cartões, em novembro de 2026.'),
+        ).toBeTruthy();
         expect(fetchMock.mock.calls[1][0]).toBe('/api/cards/card-a/invoices/2026-12/imported-payments');
         expect(fetchMock.mock.calls[1][1].method).toBe('PUT');
     });

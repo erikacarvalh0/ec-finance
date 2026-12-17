@@ -49,7 +49,7 @@ export async function keepForLater(cardId: string, importedPeriod: string, { per
         errorMessage: `Não foi possível salvar o aviso da fatura de ${formatMonth(period)}.`,
         preferApiError: false,
     });
-    return `O aviso aparece na página de ${formatMonth(period)}.`;
+    return `O aviso aparece em Despesas e em Cartões, em ${formatMonth(period)}.`;
 }
 
 /** What the import does with the payment of the previous invoice found in the file. */
@@ -92,7 +92,7 @@ export function PreviousPayment({
             />
             <span>
                 {status === 'NO_INVOICE'
-                    ? `A fatura de ${month} foi paga (${paid}), mas não tem lançamentos aqui. Avisar na página desse mês que falta importá-la`
+                    ? `A fatura de ${month} foi paga (${paid}), mas não tem lançamentos aqui. Avisar nas despesas desse mês que falta importá-la`
                     : status === 'SETTLES'
                       ? `Marcar a fatura de ${month} como paga (${paid})`
                       : `Registrar um pagamento parcial na fatura de ${month} (${paid}; faltam ${formatCurrency(balance - total)})`}

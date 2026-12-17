@@ -7,18 +7,15 @@ export async function PaymentNotices({
     userId,
     period,
     cardIds,
-    onInvoicePage = false,
 }: {
     userId: string;
     period: string;
     cardIds?: string[];
-    onInvoicePage?: boolean;
 }) {
     const notices = await listPaymentNotices(prisma, userId, period, cardIds);
     return notices.map((notice) => (
         <PaymentNotice
             key={notice.cardId}
-            onInvoicePage={onInvoicePage}
             notice={{
                 ...notice,
                 amountInCents: notice.amountInCents.toString(),
