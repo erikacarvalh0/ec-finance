@@ -4,6 +4,7 @@ import { NextRequest } from 'next/server';
 const session = vi.hoisted(() => ({ auth: vi.fn() }));
 const db = vi.hoisted(() => ({ category: { findFirst: vi.fn() } }));
 const monthly = vi.hoisted(() => ({ getUserMonthlyCashflowReport: vi.fn() }));
+vi.mock('@/lib/rate-limit', () => ({ enforceRateLimit: vi.fn() }));
 vi.mock('@/lib/auth', () => session);
 vi.mock('@/lib/prisma', () => ({ prisma: db }));
 vi.mock('@/modules/reports/monthly', () => monthly);

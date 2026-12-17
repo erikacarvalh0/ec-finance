@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
+import { toErrorResponse } from '@/lib/error-response';
 import { requireCurrentUserId, UnauthorizedError } from '@/lib/auth/require-user';
 import { updateProfile } from '@/modules/settings/profile';
 
@@ -20,6 +21,6 @@ export async function PATCH(request: Request) {
         if (error instanceof z.ZodError || error instanceof SyntaxError) {
             return Response.json({ error: 'Nome inválido ou alteração não permitida.' }, { status: 400, headers });
         }
-        throw error;
+        return toErrorResponse(error);
     }
 }
