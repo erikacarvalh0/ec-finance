@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { iconBackgroundFor } from '@/modules/categories/colors';
+import { requireRoom } from '@/lib/account-limits';
 
 /**
  * Suggests a category for each purchase of an imported invoice, in this order:
@@ -171,6 +172,7 @@ export async function createMissingCategories(
 ) {
     const names = new Set(suggestions.flatMap((item) => (item && item.id === null ? [item.name] : [])));
     if (!names.size) return new Map<string, string>();
+    await requireRoom(transaction, userId, 'category', names.size);
     const last = await transaction.category.aggregate({
         where: { userId, type: 'EXPENSE' },
         _max: { sortOrder: true },

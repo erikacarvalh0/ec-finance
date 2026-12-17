@@ -35,6 +35,10 @@ describe('sign-in page', () => {
         expect(html).toContain('mesma conta Google que você usou da primeira vez');
     });
 
+    it('explains the limit of new accounts', async () => {
+        expect(await renderPage('SignupLimit')).toContain('Muitas contas novas foram criadas hoje');
+    });
+
     it.each([
         { error: 'AccessDenied' },
         { error: 'OAuthCallbackError' },

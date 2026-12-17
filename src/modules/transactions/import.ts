@@ -4,6 +4,7 @@ import { findImported, reconcileImportedTransactions } from './reconciliation';
 import { createMissingCategories, loadCategorizer } from './categorize';
 import { isKnownFixed } from '@/modules/expenses/fixed';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
+import { requireRoom } from '@/lib/account-limits';
 
 const itemSchema = z
     .object({
@@ -63,6 +64,7 @@ export async function importCardTransactions(
         if (preview.toImport.length === 0) {
             return { importedCount: 0, duplicateCount: preview.duplicates.length };
         }
+        await requireRoom(transaction, userId, 'expense', preview.toImport.length);
         // A purchase the user marked as fixed in another invoice comes already marked.
         const history = await transaction.expense.findMany({
             where: { userId, cardId, source: 'IMPORTED', archivedAt: null },

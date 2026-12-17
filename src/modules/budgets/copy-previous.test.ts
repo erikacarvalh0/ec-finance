@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { copyPreviousMonthBudgets, previousBudgetPeriod } from './copy-previous';
 
+// The limits are tested against the database in lib/account-limits.integration.test.ts.
+vi.mock('@/lib/account-limits', () => ({ requireRoom: vi.fn() }));
+
 const findMany = vi.fn();
 const createMany = vi.fn();
 const database = {

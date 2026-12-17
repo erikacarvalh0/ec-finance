@@ -1,10 +1,17 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ nextAuth: vi.fn((_config: unknown) => ({})) }));
 vi.mock('next-auth', () => ({ default: mocks.nextAuth }));
 vi.mock('next-auth/providers/google', () => ({ default: {} }));
 vi.mock('@auth/prisma-adapter', () => ({ PrismaAdapter: vi.fn() }));
-vi.mock('@/lib/prisma', () => ({ prisma: {} }));
+const db = vi.hoisted(() => ({ account: { findUnique: vi.fn() } }));
+vi.mock('@/lib/prisma', () => ({ prisma: db }));
+vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-real-ip': '203.0.113.7' }) }));
+const limit = vi.hoisted(() => ({ allowSignup: vi.fn() }));
+vi.mock('@/lib/auth/signup-limit', async (importActual) => ({
+    ...(await importActual<typeof import('./auth/signup-limit')>()),
+    allowSignup: limit.allowSignup,
+}));
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -42,4 +49,36 @@ it('returns only the user and the expiry as the session', async () => {
     expect(
         config.callbacks.session({ session: { id: 's1', sessionToken: 'secret', userId: 'u1', expires, user }, user }),
     ).toEqual({ user: { id: 'u1', name: 'Ana', email: 'ana@example.test', image: null }, expires });
+});
+
+describe('who may sign in', () => {
+    const google = { provider: 'google', providerAccountId: 'g-1' };
+    const signIn = async (account: unknown = google) => {
+        await import('./auth');
+        const config = mocks.nextAuth.mock.lastCall?.[0] as {
+            callbacks: { signIn: (input: unknown) => Promise<boolean | string> };
+        };
+        return config.callbacks.signIn({ account, profile: { email: 'ana@example.test', email_verified: true } });
+    };
+
+    it('opens an account for anyone below the limit, and explains the limit above it', async () => {
+        db.account.findUnique.mockResolvedValue(null);
+        limit.allowSignup.mockResolvedValue(true);
+        await expect(signIn()).resolves.toBe(true);
+        expect(limit.allowSignup).toHaveBeenCalledWith(db, '203.0.113.7', expect.any(String));
+
+        limit.allowSignup.mockResolvedValue(false);
+        await expect(signIn()).resolves.toBe('/sign-in?error=SignupLimit');
+    });
+
+    it('never counts someone who already has an account', async () => {
+        limit.allowSignup.mockReset();
+        db.account.findUnique.mockResolvedValue({ userId: 'u1' });
+        await expect(signIn()).resolves.toBe(true);
+        expect(limit.allowSignup).not.toHaveBeenCalled();
+    });
+
+    it('refuses other providers', async () => {
+        await expect(signIn(null)).resolves.toBe(false);
+    });
 });

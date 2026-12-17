@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parseGoalMovement, recordGoalMovement } from './movements';
 
+// The limits are tested against the database in lib/account-limits.integration.test.ts.
+vi.mock('@/lib/account-limits', () => ({ requireRoom: vi.fn() }));
+
 describe('financial goal movements', () => {
     it('accepts positive cent amounts and a supported type only', () => {
         expect(parseGoalMovement({ type: 'DEPOSIT', amountInCents: '500' })).toEqual({

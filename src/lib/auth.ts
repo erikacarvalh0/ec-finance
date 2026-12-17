@@ -1,4 +1,6 @@
+import { headers } from 'next/headers';
 import { canJoinBeta } from '@/lib/auth/beta-access';
+import { allowSignup, clientNetwork } from '@/lib/auth/signup-limit';
 import NextAuth from 'next-auth';
 import Google from 'next-auth/providers/google';
 import { PrismaAdapter } from '@auth/prisma-adapter';
@@ -18,12 +20,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         signIn: '/sign-in',
     },
     callbacks: {
-        signIn({ account, profile }) {
-            if (process.env.BETA_ALLOWED_EMAILS === undefined) return true;
-            return (
-                account?.provider === 'google' &&
-                canJoinBeta(process.env.BETA_ALLOWED_EMAILS, profile?.email, profile?.email_verified)
-            );
+        async signIn({ account, profile }) {
+            if (account?.provider !== 'google') return false;
+            if (!canJoinBeta(process.env.BETA_ALLOWED_EMAILS, profile?.email, profile?.email_verified)) return false;
+
+            // Only new accounts count for the limit; who already has one always gets in.
+            const { provider, providerAccountId } = account;
+            const known = await prisma.account.findUnique({
+                where: { provider_providerAccountId: { provider, providerAccountId } },
+                select: { userId: true },
+            });
+            if (known) return true;
+            const network = clientNetwork(await headers());
+            return (await allowSignup(prisma, network, process.env.AUTH_SECRET ?? '')) || '/sign-in?error=SignupLimit';
         },
         session({ session, user }) {
             // Built field by field: this is also the body of /api/auth/session, and with database

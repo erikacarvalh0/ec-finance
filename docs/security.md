@@ -12,6 +12,8 @@ Before processing production data: authenticate users server-side, authorize eac
 
 - `requireCurrentUserId` counts each API request and Server Action per user (`src/lib/rate-limit.ts`): 300 a minute, and 20 a minute for reading invoice PDFs. Above that the answer is 429 with `Retry-After`. The count is in the `RequestCount` table; if it cannot be written, the request goes on and `"event":"rate_limit.failure"` is logged. Pages and requests without a session are not counted.
 - `src/proxy.ts` answers 403 to API writes sent by pages of other sites (`src/lib/request-origin.ts`). Server Actions and Auth.js routes have their own check.
+- `src/lib/account-limits.ts` caps how many records of each kind an account holds (20,000 expenses, 5,000 incomes and so on), so that no account can fill the database. A service that creates records calls `requireRoom` first; above the cap the API answers 409.
+- `src/lib/auth/signup-limit.ts` allows 20 new accounts a day per network address (IPv6: per /64). Accounts that already exist are never counted or blocked. Only an HMAC of the address is stored, deleted from the next day on.
 
 ## Server error logs
 

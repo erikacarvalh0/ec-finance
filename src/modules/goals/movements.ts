@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
+import { requireRoom } from '@/lib/account-limits';
 
 const movementSchema = z
     .object({
@@ -52,6 +53,7 @@ export async function recordGoalMovement(
         if (changed.count !== 1) {
             throw new ConflictError('Goal not found, funded by investments or insufficient balance');
         }
+        await requireRoom(transaction, userId, 'financialGoalMovement');
         return transaction.financialGoalMovement.create({
             data: {
                 userId,

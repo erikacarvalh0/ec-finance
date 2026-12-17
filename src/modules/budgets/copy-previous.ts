@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { monthBounds } from './calculations';
+import { requireRoom } from '@/lib/account-limits';
 
 type Database = Pick<PrismaClient, 'categoryBudget'>;
 
@@ -22,6 +23,7 @@ export async function copyPreviousMonthBudgets(database: Database, userId: strin
         return { sourcePeriod, targetPeriod, copied: 0, found: 0 };
     }
 
+    await requireRoom(database, userId, 'categoryBudget', source.length);
     const result = await database.categoryBudget.createMany({
         data: source.map((budget) => ({
             userId,
