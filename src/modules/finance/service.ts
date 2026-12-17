@@ -7,6 +7,7 @@ import {
     investmentSnapshotInputSchema,
 } from './validation';
 import { NotFoundError, ValidationError } from '@/lib/errors';
+import { requireRoom } from '@/lib/account-limits';
 
 export type FinanceDatabase = Pick<
     PrismaClient,
@@ -64,6 +65,7 @@ export async function createExpense(
         }
     }
 
+    await requireRoom(database, userId, 'expense');
     return database.expense.create({
         data: {
             userId,
@@ -97,6 +99,7 @@ export async function createIncome(
     )
         throw new NotFoundError('Category not found');
 
+    await requireRoom(database, userId, 'income');
     return database.income.create({
         data: {
             userId,
@@ -119,6 +122,7 @@ export async function createInvestment(
     requireOwner(userId);
     const data = investmentInputSchema.parse(input);
 
+    await requireRoom(database, userId, 'investment');
     return database.investment.create({
         data: {
             userId,
@@ -165,6 +169,7 @@ export async function addInvestmentSnapshot(
         throw new NotFoundError('Investment not found');
     }
 
+    await requireRoom(database, userId, 'investmentSnapshot');
     return database.investmentSnapshot.create({
         data: {
             userId,

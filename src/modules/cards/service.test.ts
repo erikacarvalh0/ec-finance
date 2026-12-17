@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureCardCycle, createManualCard, getUserCardInvoice } from './service';
 
+// The limits are tested against the database in lib/account-limits.integration.test.ts.
+vi.mock('@/lib/account-limits', () => ({ requireRoom: vi.fn() }));
+
 const connectionUpsert = vi.fn();
 const cardCreate = vi.fn();
 const cardFind = vi.fn();

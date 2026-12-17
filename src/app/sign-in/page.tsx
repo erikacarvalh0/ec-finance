@@ -15,9 +15,11 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
     const errorMessage =
         error === 'OAuthAccountNotLinked'
             ? 'Entre com a mesma conta Google que você usou da primeira vez.'
-            : error
-              ? 'Não foi possível entrar. Tente novamente.'
-              : null;
+            : error === 'SignupLimit'
+              ? 'Muitas contas novas foram criadas hoje a partir desta rede. Tente de novo amanhã ou use outra conexão.'
+              : error
+                ? 'Não foi possível entrar. Tente novamente.'
+                : null;
 
     return (
         <main className="auth-page">

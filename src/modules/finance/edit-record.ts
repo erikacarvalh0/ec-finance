@@ -4,6 +4,7 @@ import { expenseWithEndSchema } from './validation';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { withSerializableRetry } from '@/lib/serializable';
 import { repeatsMonthly } from '@/modules/income/recurrence';
+import { requireRoom } from '@/lib/account-limits';
 
 type Database = Pick<
     PrismaClient,
@@ -282,6 +283,7 @@ export async function changeOwnedIncomeFrom(
                     throw new NotFoundError('Category not found');
                 }
 
+                await requireRoom(tx, userId, 'income');
                 const previous = await tx.income.findFirstOrThrow({ where: { id: incomeId, userId } });
                 await tx.income.update({
                     where: { id: incomeId, userId },

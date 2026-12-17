@@ -487,3 +487,13 @@ model RequestCount {
 
   @@id([userId, bucket])
 }
+
+/// New accounts per network address (keyed hash) and day (see lib/auth/signup-limit).
+model SignupCount {
+  addressHash String
+  day         DateTime @db.Date
+  count       Int
+
+  @@id([addressHash, day])
+  @@index([day])
+}

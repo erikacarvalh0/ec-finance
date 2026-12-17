@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { importCardTransactions } from './import';
 
+// The limits are tested against the database in lib/account-limits.integration.test.ts.
+vi.mock('@/lib/account-limits', () => ({ requireRoom: vi.fn() }));
+
 const input = [
     {
         providerTransactionId: 'p-1',

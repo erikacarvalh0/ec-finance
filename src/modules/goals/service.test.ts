@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { calculateGoalProgress, createFinancialGoal, listFinancialGoals } from './service';
 
+// The limits are tested against the database in lib/account-limits.integration.test.ts.
+vi.mock('@/lib/account-limits', () => ({ requireRoom: vi.fn() }));
+
 const create = vi.fn();
 const findMany = vi.fn();
 const db = { financialGoal: { create, findMany } } as unknown as Parameters<typeof createFinancialGoal>[0];

@@ -5,6 +5,7 @@ import { hasBillingCycle } from '@/modules/ledger/build';
 import { chargeAt, chargeStart, monthIndex } from '@/modules/ledger/charges';
 import { incomeOccursIn } from '@/modules/income/recurrence';
 import { withSerializableRetry } from '@/lib/serializable';
+import { requireRoom } from '@/lib/account-limits';
 
 type Database = Pick<PrismaClient, 'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence'>;
 
@@ -97,6 +98,7 @@ async function applyOccurrenceUpdate(
     };
 
     if (kind === 'expense') {
+        await requireRoom(database, userId, 'expenseOccurrence');
         return database.expenseOccurrence.upsert({
             where: {
                 expenseId_dueMonth: {
@@ -114,6 +116,7 @@ async function applyOccurrenceUpdate(
         });
     }
 
+    await requireRoom(database, userId, 'incomeOccurrence');
     return database.incomeOccurrence.upsert({
         where: {
             incomeId_dueMonth: {

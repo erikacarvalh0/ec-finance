@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeLedgerDatabase } from '@/modules/ledger/testing';
 import { getCategoryBudgetReport, setCategoryBudget } from './service';
 
+// The limits are tested against the database in lib/account-limits.integration.test.ts.
+vi.mock('@/lib/account-limits', () => ({ requireRoom: vi.fn() }));
+
 const categoryFind = vi.fn();
 const budgetUpsert = vi.fn();
 const budgetList = vi.fn();

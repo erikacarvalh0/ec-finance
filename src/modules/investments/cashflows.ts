@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { PrismaClient } from '@prisma/client';
 import { NotFoundError, ValidationError } from '@/lib/errors';
+import { requireRoom } from '@/lib/account-limits';
 
 type Database = Pick<PrismaClient, 'investment' | 'investmentCashflow'>;
 
@@ -39,6 +40,7 @@ export async function recordInvestmentCashflow(
         throw new NotFoundError('Investment not found');
     }
 
+    await requireRoom(database, userId, 'investmentCashflow');
     return database.investmentCashflow.create({
         data: {
             investmentId,

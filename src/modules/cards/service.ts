@@ -5,6 +5,7 @@ import { buildCardInvoice } from './invoice';
 import { previousPeriod } from './cycles';
 import { withSerializableRetry } from '@/lib/serializable';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
+import { requireRoom } from '@/lib/account-limits';
 
 type CardDatabase = Pick<PrismaClient, 'creditCard' | 'expense' | 'bankConnection'>;
 
@@ -39,6 +40,7 @@ export async function createManualCard(
     requireOwner(userId, 'new-card');
     const data = manualCardSchema.parse(input);
 
+    await requireRoom(database, userId, 'creditCard');
     const connection = await database.bankConnection.upsert({
         where: {
             userId_provider_externalItemId: {
