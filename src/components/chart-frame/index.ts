@@ -14,11 +14,13 @@ export function useChartFrame(count = 0) {
     const [width, setWidth] = useState(740);
     const ref = useCallback((svg: SVGSVGElement | null) => {
         if (!svg || typeof ResizeObserver === 'undefined') return;
-        const observer = new ResizeObserver(([entry]) => {
-            const next = Math.round(entry.contentRect.width);
+        // The room around it: the svg's own width follows the viewBox it is drawn with.
+        const room = svg.parentElement ?? svg;
+        const observer = new ResizeObserver(() => {
+            const next = Math.round(svg.getBoundingClientRect().width);
             if (next > 0) setWidth(next);
         });
-        observer.observe(svg);
+        observer.observe(room);
         return () => observer.disconnect();
     }, []);
     const narrow = width < 480;

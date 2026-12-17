@@ -466,6 +466,15 @@ body dialog .finance-dialog__subtitle {
     line-height: 1.5;
 }
 
+/*
+ * The ECDS dialog is position: relative, which an open modal turns into
+ * absolute: it sat at the top of the page, so on a page scrolled down its
+ * title was off screen. Fixed, it stays on the screen.
+ */
+body dialog.dialog:modal {
+    position: fixed;
+}
+
 /* Shared ECDS dialog heading: keep icon and title adjacent. */
 body dialog .dialog__header {
     display: flex;

@@ -196,11 +196,47 @@ const tooSmall = (page: Page, root = 'body') =>
         return [...new Set([...text, ...buttons])];
     }, root);
 
+/** The open dialog is inside the screen, scrolls only downwards and is easy to read and to tap. */
+async function dialogFits(page: Page, message: string) {
+    const dialog = page.locator('dialog[open]').last();
+    await expect(dialog, message).toBeVisible();
+    // After its opening animation, which scales it.
+    await dialog.evaluate((element) => Promise.all(element.getAnimations({ subtree: true }).map((a) => a.finished)));
+    await expect.soft.poll(() => tooSmall(page, 'dialog[open]'), { message, timeout: 4000 }).toEqual([]);
+    await expect.soft
+        .poll(
+            () =>
+                dialog.evaluate((element) => {
+                    const box = element.getBoundingClientRect();
+                    const wide = [element, ...element.querySelectorAll('*')].filter(
+                        (item) =>
+                            item.scrollWidth > item.clientWidth + 1 &&
+                            ['auto', 'scroll', 'hidden'].includes(getComputedStyle(item).overflowX) &&
+                            !item.matches('input, .visually-hidden') &&
+                            item.clientWidth > 1,
+                    );
+                    return [
+                        ...(box.left < 0 || box.right > window.innerWidth ? ['wider than the screen'] : []),
+                        ...(box.top < 0 || box.bottom > window.innerHeight
+                            ? [`taller than the screen: ${Math.round(box.top)} to ${Math.round(box.bottom)}`]
+                            : []),
+                        ...wide.map(
+                            (item) =>
+                                `scrolls sideways: <${item.tagName.toLowerCase()} ${item.getAttribute('aria-label') ?? item.className}> ${item.scrollWidth}/${item.clientWidth} ${(item.textContent ?? '').trim().slice(0, 30)}`,
+                        ),
+                    ];
+                }),
+            { message, timeout: 4000 },
+        )
+        .toEqual([]);
+}
+
 for (const path of ['/welcome', '/sign-in', '/privacy', '/terms'])
     test(`${path} fits the screen`, async ({ page }) => {
         await page.goto(path);
         await expect(page.getByRole('heading').first()).toBeVisible();
         await expect.poll(() => overflow(page)).toEqual(FITS);
+        if (test.info().project.name !== 'laptop') await expect.poll(() => tooSmall(page)).toEqual([]);
     });
 
 test('every signed-in page fits the screen', async ({ page, context }) => {
@@ -422,23 +458,7 @@ test('dialogs fit phones and tablets, down to the save button', async ({ page, c
             await page.getByRole('main').getByRole('button', { name, exact: true }).first().tap();
             const dialog = page.locator('dialog[open]');
             await expect(dialog).toBeVisible();
-            await expect.poll(() => tooSmall(page, 'dialog[open]'), { message: name }).toEqual([]);
-            await expect
-                .poll(
-                    () =>
-                        dialog.evaluate((element) => {
-                            const box = element.getBoundingClientRect();
-                            return (
-                                box.left >= 0 &&
-                                box.top >= 0 &&
-                                box.right <= window.innerWidth &&
-                                box.bottom <= window.innerHeight &&
-                                element.scrollWidth <= element.clientWidth
-                            );
-                        }),
-                    { message: name },
-                )
-                .toBe(true);
+            await dialogFits(page, name);
             const save = dialog.locator('button[type=submit]').last();
             await save.scrollIntoViewIfNeeded();
             await expect(save).toBeInViewport({ ratio: 1 });
@@ -461,5 +481,138 @@ test('a one-word tag stays on one line', async ({ page, context }) => {
         }
     } finally {
         await cleanup();
+    }
+});
+
+/** Opens the "…" menu named `menu` and picks `item`. */
+async function pick(page: Page, menu: RegExp | string, item: string) {
+    await page.getByRole('main').getByRole('button', { name: menu }).first().tap({ timeout: 10000 });
+    await page.getByRole('button', { name: item, exact: true }).last().tap({ timeout: 5000 });
+}
+
+test('the dialogs of a row, an invoice and the settings fit phones and tablets', async ({ page, context }) => {
+    test.skip(test.info().project.name === 'laptop', 'Covered by the desktop suite.');
+    test.slow();
+    const { cardId, investmentId, cleanup } = await signedInWithData(context);
+    const main = page.getByRole('main');
+    const invoice = new Date(
+        Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + (today.getUTCDate() >= 28 ? 1 : 0), 1),
+    );
+    const invoiceUrl = `/cards/${cardId}/invoices/${invoice.toISOString().slice(0, 7)}`;
+    const button = (name: string | RegExp) => main.getByRole('button', { name, exact: true }).first();
+    const steps: Array<[string, string, () => Promise<void>]> = [
+        ['Despesa: detalhes', '/expenses', () => pick(page, /^Ações de/, 'Ver detalhes')],
+        ['Despesa: editar', '/expenses', () => pick(page, /^Ações de/, 'Editar despesa')],
+        ['Entrada: editar', '/incomes', () => pick(page, /^Ações de/, 'Editar entrada')],
+        ['Entrada: recebimento', '/incomes', () => pick(page, /^Ações de/, 'Editar recebimento')],
+        ['Fatura: pagamento', invoiceUrl, () => button('Registrar pagamento').tap()],
+        ['Cartão: editar', '/cards', () => pick(page, /^Ações de Cart/, 'Editar cartão')],
+        ['Meta: movimentação', '/goals', () => pick(page, /^Ações de/, 'Registrar movimentação')],
+        ['Meta: ligar', '/goals', () => pick(page, /^Ações de/, 'Ligar investimentos')],
+        ['Meta: detalhes', '/goals', () => pick(page, /^Ações de/, 'Ver detalhes')],
+        ['Mês: lançamentos', '/forecast', () => pick(page, /^Ações de janeiro|^Ações de/, 'Ver lançamentos')],
+        ['Investimento: saldo', `/investments/${investmentId}`, () => button('Atualizar saldo').tap()],
+        ['Investimento: movimentação', `/investments/${investmentId}`, () => button('Registrar movimentação').tap()],
+        ['Investimento: editar', `/investments/${investmentId}`, () => pick(page, /^Mais ações de/, 'Editar')],
+        ['Orçamento: limite', '/budgets', () => pick(page, /^Ações de/, 'Editar limite')],
+        ['Orçamento: categoria', '/budgets', () => button('Nova categoria').tap()],
+        ['Configurações: nova categoria', '/settings', () => button('Nova categoria').tap()],
+        ['Configurações: editar categoria', '/settings', () => button(/^Editar Alimentação/).tap()],
+        ['Configurações: excluir categoria', '/settings', () => button(/^Excluir Alimentação/).tap()],
+        ['Configurações: excluir conta', '/settings', () => button('Excluir conta').tap()],
+    ];
+    try {
+        for (const [name, path, open] of steps)
+            await test.step(name, async () => {
+                await page.goto(path);
+                // One dialog that does not open does not stop the others from being checked.
+                const opened = await open().then(
+                    () => '',
+                    (error: Error) => error.message.split('\n')[0],
+                );
+                expect.soft(opened, name).toBe('');
+                if (!opened) await dialogFits(page, name);
+            });
+
+        await test.step('Importar fatura', async () => {
+            await page.goto(invoiceUrl);
+            await button('Importar fatura').tap();
+            const rows = Array.from({ length: 8 }, (_, i) => `${month}-0${i + 1},${LONG} ${i},${1234 + i}.56`);
+            await page.getByLabel('Arquivo da fatura (PDF, XLSX, CSV ou OFX)').setInputFiles({
+                name: 'nubank.csv',
+                mimeType: 'text/csv',
+                buffer: Buffer.from(['date,title,amount', ...rows].join('\n')),
+            });
+            await expect(page.getByRole('region', { name: 'Lançamentos encontrados no arquivo' })).toBeVisible();
+            await dialogFits(page, 'Importar fatura');
+        });
+
+        await test.step('Premissas e projeção', async () => {
+            await page.goto('/investments');
+            await button('Editar premissas').tap();
+            const dialog = page.getByRole('dialog', { name: 'Editar premissas' });
+            await dialog.getByLabel('Taxa esperada (%)').fill('12');
+            await dialog.getByRole('button', { name: 'Adicionar movimentação' }).tap();
+            await dialogFits(page, 'Premissas');
+            await dialog.getByRole('button', { name: 'Remover movimentação 1' }).tap();
+            await dialog.getByRole('button', { name: 'Salvar premissas' }).tap();
+            await expect(dialog).toBeHidden();
+            const chart = page.getByRole('img', { name: /^Comparação entre patrimônio projetado/ });
+            await chart.scrollIntoViewIfNeeded();
+            await expect.soft.poll(() => tooSmall(page)).toEqual([]);
+            await expect.soft.poll(() => overflow(page)).toEqual(FITS);
+        });
+    } finally {
+        await cleanup();
+    }
+});
+
+test('empty pages, archived lists and the first steps fit the screen', async ({ page, context }) => {
+    test.slow();
+    const db = new PrismaClient({
+        datasourceUrl: 'postgresql://postgres:postgres@127.0.0.1:5432/ec_finance_test?schema=public',
+    });
+    const userId = randomUUID();
+    const sessionToken = randomUUID();
+    try {
+        // A new account: no data, and the first steps on every page.
+        await db.user.create({ data: { id: userId, name: 'E2E Responsive' } });
+        await db.session.create({ data: { userId, sessionToken, expires: new Date(Date.now() + 3600000) } });
+        await context.addCookies([
+            {
+                name: 'authjs.session-token',
+                value: sessionToken,
+                url: 'http://127.0.0.1:3100',
+                httpOnly: true,
+                sameSite: 'Lax',
+            },
+        ]);
+        for (const path of [
+            '/expenses',
+            '/expenses?view=archived',
+            '/incomes',
+            '/incomes?view=archived',
+            '/investments',
+            '/forecast',
+            '/cards',
+            '/budgets',
+            '/goals',
+            '/reports',
+            '/settings',
+            '/',
+        ])
+            await test.step(path, async () => {
+                await page.goto(path);
+                await expect(page.getByRole('heading').first()).toBeVisible();
+                const steps = page.getByText(/^Você está a .* de organizar/);
+                if (path === '/expenses') await expect(steps).toBeVisible();
+                if (await steps.isVisible()) await steps.click();
+                await expect.soft.poll(() => overflow(page), { message: path, timeout: 4000 }).toEqual(FITS);
+                if (test.info().project.name !== 'laptop')
+                    await expect.soft.poll(() => tooSmall(page), { message: path, timeout: 4000 }).toEqual([]);
+            });
+    } finally {
+        await db.user.deleteMany({ where: { id: userId } });
+        await db.$disconnect();
     }
 });

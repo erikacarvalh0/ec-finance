@@ -1,4 +1,5 @@
 .panel {
+    min-width: 0;
     --scroll-surface: var(--finance-color-surface);
     background: var(--finance-color-surface);
     border: 1px solid var(--finance-color-border);
@@ -30,6 +31,7 @@
 }
 .editorFlowsHeader {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--finance-space-16);
@@ -43,8 +45,15 @@
     & > button {
         margin-top: var(--finance-space-16);
     }
+
+    /* Phones and tablets: date and type, then amount and the button. */
+    @media (max-width: 900px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 .panel > svg {
+    display: block;
+    min-width: 0;
     width: 100%;
     height: 260px;
 }
