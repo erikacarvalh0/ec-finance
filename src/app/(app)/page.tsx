@@ -7,6 +7,7 @@ import { FixedExpensesSection } from '@/components/dashboard/fixed-expenses-sect
 import { ForecastSection } from '@/components/dashboard/forecast-section';
 import { GoalsSection } from '@/components/dashboard/goals-section';
 import { IndicatorsSection, OverviewSection } from '@/components/dashboard/overview-section';
+import { PaymentNotices } from '@/components/cards/payment-notices';
 import { SectionSkeleton } from '@/components/layout/page-skeleton';
 import { periodKey, type DashboardScope } from '@/modules/dashboard/queries';
 import { currentMonthStart } from '@/lib/local-date';
@@ -38,6 +39,9 @@ export default async function DashboardPage({
         <div data-full-bleed className={dashboardStyles.main}>
             <div className={dashboardStyles.dashboard}>
                 <DashboardHeader name={user.name ?? user.email} month={periodKey(scope.year, scope.month)} />
+                <Suspense fallback={null}>
+                    <PaymentNotices userId={user.id} period={periodKey(scope.year, scope.month)} />
+                </Suspense>
                 <Suspense fallback={<SectionSkeleton height={140} />}>
                     <OverviewSection {...scope} />
                 </Suspense>

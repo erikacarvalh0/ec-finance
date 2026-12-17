@@ -68,14 +68,25 @@ describe('invoice payment reconciliation', () => {
         expect(summary.status).toBe('OPEN');
     });
 
-    it('rejects an overpaid invoice instead of hiding a negative balance', () => {
-        expect(() =>
+    it('reports what was paid beyond the total instead of hiding it', () => {
+        expect(
             summarizeInvoicePayments(
                 invoice,
                 [{ amountInCents: BigInt(12001) }],
                 new Date('2026-11-18T00:00:00.000Z'),
                 new Date('2026-11-10T00:00:00.000Z'),
             ),
-        ).toThrow('Payments exceed invoice total');
+        ).toMatchObject({ status: 'PAID', balanceInCents: BigInt(0), overpaidInCents: BigInt(1) });
+    });
+
+    it('owes nothing on an invoice of credits only', () => {
+        expect(
+            summarizeInvoicePayments(
+                { ...invoice, totalInCents: BigInt(-500) },
+                [],
+                new Date('2026-11-18T00:00:00.000Z'),
+                new Date('2026-11-10T00:00:00.000Z'),
+            ),
+        ).toMatchObject({ status: 'CLOSED', balanceInCents: BigInt(0), overpaidInCents: BigInt(0) });
     });
 });

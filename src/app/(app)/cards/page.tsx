@@ -13,6 +13,7 @@ import { formatDate, formatMonth } from '@/lib/format';
 import { Pagination } from '@/components/pagination';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
+import { PaymentNotices } from '@/components/cards/payment-notices';
 import { NewCardExpense } from '@/components/cards/new-card-expense';
 import { listCategories } from '@/modules/categories/service';
 
@@ -131,6 +132,7 @@ export default async function CardsPage({
                         />
                     </IndicatorGrid>
                 </CardsManager>
+                <PaymentNotices userId={userId} period={month} cardIds={selected.map((c) => c.id)} />
                 <Card padding="lg">
                     <header className={styles.sectionHeader}>
                         <h2 className={styles.title}>

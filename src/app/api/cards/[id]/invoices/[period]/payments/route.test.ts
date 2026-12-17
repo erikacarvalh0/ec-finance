@@ -65,6 +65,7 @@ describe('invoice payment API', () => {
                 totalInCents: BigInt(10000),
                 paidInCents: BigInt(3000),
                 balanceInCents: BigInt(7000),
+                overpaidInCents: BigInt(0),
             },
             payments: [
                 {

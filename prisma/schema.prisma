@@ -32,6 +32,7 @@ model User {
   incomeOccurrences  IncomeOccurrence[]
   invoicePayments    InvoicePayment[]
   cardCycles         CreditCardCycle[]
+  importedInvoicePayments ImportedInvoicePayment[]
   categoryBudgets    CategoryBudget[]
   financialGoals     FinancialGoal[]
   financialGoalMovements FinancialGoalMovement[]
@@ -104,6 +105,7 @@ model CreditCard {
   expenses          Expense[]
   invoicePayments   InvoicePayment[]
   cycleHistory      CreditCardCycle[]
+  importedPayments  ImportedInvoicePayment[]
 
   @@unique([connectionId, externalAccountId])
   @@unique([id, userId])
@@ -179,6 +181,8 @@ model Expense {
     source        ExpenseSource @default(MANUAL)
     /// The invoice's identifier of an imported purchase: importing the same invoice again skips it.
     externalId    String?
+    /// The invoice (YYYY-MM) this expense stands for as a whole, until its purchases are imported.
+    invoiceTotalFor String?
     endsOn        DateTime?     @db.Date
     archivedAt    DateTime?
     createdAt     DateTime      @default(now())
@@ -187,6 +191,7 @@ model Expense {
 
     @@unique([id, userId])
     @@unique([cardId, externalId])
+    @@unique([cardId, invoiceTotalFor])
     @@index([userId, createdAt])
 }
 
@@ -297,6 +302,25 @@ model InvoicePayment {
 
     @@unique([userId, cardId, idempotencyKey])
     @@index([userId, cardId, period])
+}
+
+/// A payment printed in an imported invoice for the one before it (`period`), when that one had no purchases:
+/// the month's pages show it until it is recorded as an InvoicePayment (same key) or dismissed.
+model ImportedInvoicePayment {
+  id            String     @id @default(cuid())
+  userId        String
+  cardId        String
+  period        String
+  importKey     String
+  amountInCents BigInt
+  paidAt        DateTime   @db.Date
+  dismissedAt   DateTime?
+  createdAt     DateTime   @default(now())
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  card          CreditCard @relation(fields: [cardId, userId], references: [id, userId], onDelete: Cascade)
+
+  @@unique([cardId, importKey])
+  @@index([userId, period])
 }
 
 /// A card's earlier billing cycle: invoices up to `untilPeriod` (YYYY-MM) close on `closingDay` and are due on

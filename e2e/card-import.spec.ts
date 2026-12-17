@@ -99,6 +99,7 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
         await page.getByRole('button', { name: 'Importar fatura' }).click();
         await dialog.getByLabel('Arquivo da fatura (PDF ou CSV)').setInputFiles(upload);
         await expect(dialog.getByText('0 novo(s) · 3 já importado(s) · 0 ignorado(s)')).toBeVisible();
+        await dialog.getByRole('checkbox', { name: /Avisar na página desse mês/ }).uncheck();
         await expect(dialog.getByRole('button', { name: 'Nada novo para importar' })).toBeDisabled();
         expect(await count()).toBe(3);
 
@@ -258,6 +259,35 @@ test('marks the previous invoice as paid from the payment printed in the next on
 
         await page.goto(`/cards/${cardId}/invoices/2026-11`);
         await expect(page.getByText('Status: Quitada')).toBeVisible();
+    } finally {
+        await cleanup();
+    }
+});
+
+test('records only the total of a paid invoice that was not imported', async ({ page, context }) => {
+    const { cardId, cleanup } = await signedInWithCard(context, 3, 10);
+    try {
+        await page.goto(`/cards/${cardId}/invoices/2026-12`);
+        const dialog = page.getByRole('dialog', { name: 'Importar fatura do Nubank' });
+        await expect(async () => {
+            await page.getByRole('button', { name: 'Importar fatura' }).click();
+            await expect(dialog).toBeVisible({ timeout: 1000 });
+        }).toPass();
+        await dialog.getByLabel('Arquivo da fatura (PDF ou CSV)').setInputFiles(upload);
+        await dialog.getByRole('button', { name: 'Importar 3 lançamentos' }).click();
+        await expect(dialog.getByText(/O aviso aparece na página de novembro de 2026\./)).toBeVisible();
+
+        const notice = page.getByRole('note').filter({ hasText: 'Vimos que a fatura de novembro de 2026' });
+        await page.goto('/?month=2026-11');
+        await expect(notice).toContainText('R$ 500,00 em 20/11/2026');
+        await page.goto('/cards?month=2026-11');
+        await expect(async () => {
+            await notice.getByRole('button', { name: 'Registrar só o total' }).click({ timeout: 1000 });
+            await expect(notice).toBeHidden({ timeout: 3000 });
+        }).toPass();
+        const row = page.getByRole('region', { name: 'Faturas' }).getByRole('row', { name: /Nubank E2E/ });
+        await expect(row).toContainText('Quitada');
+        await expect(row).toContainText('R$ 500,00');
     } finally {
         await cleanup();
     }

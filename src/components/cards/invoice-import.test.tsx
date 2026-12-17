@@ -264,7 +264,6 @@ describe('InvoiceImport', () => {
 
     it.each([
         ['EXCEEDS', /Podem faltar compras nessa fatura/],
-        ['NO_INVOICE', /Importe também essa fatura/],
         ['RECORDED', /já está registrado/],
     ])('only explains a payment it cannot record (%s)', async (status, text) => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(ok(match(status, '30000'))));
@@ -291,5 +290,22 @@ describe('InvoiceImport', () => {
         expect(
             await within(dialog).findByText(/1 lançamento importado\. Não foi possível registrar o pagamento/),
         ).toBeTruthy();
+    });
+
+    it('keeps the payment of an invoice that is not here, for a notice on its month', async () => {
+        const fetchMock = vi
+            .fn()
+            .mockResolvedValueOnce(ok(match('NO_INVOICE', '0')))
+            .mockResolvedValueOnce({ ok: true });
+        vi.stubGlobal('fetch', fetchMock);
+        const { user, dialog } = await openAndUpload(onlyPayment);
+        const keep = (await within(dialog).findByRole('checkbox', {
+            name: /Avisar na página desse mês/,
+        })) as HTMLInputElement;
+        expect(keep.checked).toBe(true);
+        await user.click(within(dialog).getByRole('button', { name: 'Salvar aviso' }));
+        expect(await within(dialog).findByText('O aviso aparece na página de novembro de 2026.')).toBeTruthy();
+        expect(fetchMock.mock.calls[1][0]).toBe('/api/cards/card-a/invoices/2026-12/imported-payments');
+        expect(fetchMock.mock.calls[1][1].method).toBe('PUT');
     });
 });
