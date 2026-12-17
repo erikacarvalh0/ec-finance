@@ -14,7 +14,7 @@ import '@erikacarvalho/react/styles.css';
 import './accessible-states.css';
 
 export const metadata: Metadata = {
-    title: 'EC Finance',
+    title: 'Finance',
     description: 'Gestão de finanças',
 };
 
