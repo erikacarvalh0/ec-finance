@@ -3,7 +3,7 @@ export const INVESTMENT_TYPES = [
     { name: 'Renda Fixa', color: '#00777A' },
     { name: 'Tesouro Direto', color: '#58C9D4' },
     { name: 'Renda Variável', color: '#FF6584' },
-    { name: 'Outros', color: '#F5A623' },
+    { name: 'Outros', color: '#00575A' },
 ] as const;
 
 /** Slices without a color of their own (institutions), largest first; the last is for the rest. */
