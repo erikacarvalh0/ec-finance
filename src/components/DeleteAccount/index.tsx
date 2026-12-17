@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { signOut } from 'next-auth/react';
+import { signIn, signOut } from 'next-auth/react';
 import { Button } from '@/components/ecds-v1/compat';
 import { AppDialog } from '@/components/app-dialog';
 import { DELETE_ACCOUNT_CONFIRMATION } from '@/modules/settings/account';
@@ -12,10 +12,13 @@ const INPUT_ID = 'delete-account-confirmation';
 /**
  * Settings card body that deletes the account. The dialog asks the user to type
  * the confirmation word; once the server deletes everything, the user is signed
- * out and sent to the sign-in page.
+ * out and sent to the sign-in page. Without a recent sign-in, the dialog asks
+ * the user to sign in again first.
  */
-export function DeleteAccount() {
+export function DeleteAccount({ signedInRecently }: { signedInRecently: boolean }) {
     const [open, setOpen] = useState(false);
+    const [recent, setRecent] = useState(signedInRecently);
+    const close = () => setOpen(false);
 
     return (
         <div className={styles['delete-account']}>
@@ -28,12 +31,53 @@ export function DeleteAccount() {
                     Excluir conta
                 </Button>
             </div>
-            {open ? <DeleteAccountDialog onClose={() => setOpen(false)} /> : null}
+            {open && recent ? <DeleteAccountDialog onClose={close} onStale={() => setRecent(false)} /> : null}
+            {open && !recent ? <SignInAgainDialog onClose={close} /> : null}
         </div>
     );
 }
 
-function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
+/** Signing out first makes the sign-in start a new session instead of keeping this one. */
+function SignInAgainDialog({ onClose }: { onClose: () => void }) {
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+
+    async function signInAgain() {
+        setBusy(true);
+        setError('');
+        try {
+            await signOut({ redirect: false });
+            await signIn('google', { redirectTo: '/settings' });
+        } catch {
+            setError('Não foi possível abrir o login. Tente de novo.');
+            setBusy(false);
+        }
+    }
+
+    return (
+        <AppDialog title="Entre de novo para continuar" onClose={onClose} busy={busy}>
+            <div className={styles['delete-account__dialog']}>
+                <p>
+                    Para proteger seus dados, a exclusão da conta só é liberada logo após o login. Entre de novo com a
+                    sua conta Google e volte a esta opção em até 10 minutos.
+                </p>
+                <p role="alert" className={styles['delete-account__error']}>
+                    {error}
+                </p>
+                <div className={styles['delete-account__actions']}>
+                    <Button variant="secondary" type="button" disabled={busy} onClick={onClose}>
+                        Cancelar
+                    </Button>
+                    <Button type="button" disabled={busy} onClick={() => void signInAgain()}>
+                        {busy ? 'Abrindo…' : 'Entrar de novo'}
+                    </Button>
+                </div>
+            </div>
+        </AppDialog>
+    );
+}
+
+function DeleteAccountDialog({ onClose, onStale }: { onClose: () => void; onStale: () => void }) {
     const [typed, setTyped] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -50,6 +94,7 @@ function DeleteAccountDialog({ onClose }: { onClose: () => void }) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ confirmation: DELETE_ACCOUNT_CONFIRMATION }),
             });
+            if (response.status === 403) return onStale();
             if (!response.ok) throw new Error();
             // The session went with the account; signing out clears its cookie.
             await signOut({ redirectTo: '/sign-in' });

@@ -47,6 +47,13 @@ it('returns only the user and the expiry as the session', async () => {
     const expires = '2027-01-16T00:00:00.000Z';
 
     expect(
-        config.callbacks.session({ session: { id: 's1', sessionToken: 'secret', userId: 'u1', expires, user }, user }),
-    ).toEqual({ user: { id: 'u1', name: 'Ana', email: 'ana@example.test', image: null }, expires });
+        config.callbacks.session({
+            session: { id: 's1', sessionToken: 'secret', userId: 'u1', expires, createdAt: new Date(0), user },
+            user,
+        }),
+    ).toEqual({
+        user: { id: 'u1', name: 'Ana', email: 'ana@example.test', image: null },
+        expires,
+        signedInAt: '1970-01-01T00:00:00.000Z',
+    });
 });

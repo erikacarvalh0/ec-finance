@@ -27,6 +27,7 @@ test('the session endpoint answers with the user and the expiry only', async ({ 
         expect(JSON.parse(body)).toEqual({
             user: { id: userId, name: 'E2E Session', email: null, image: null },
             expires: expect.any(String),
+            signedInAt: expect.any(String),
         });
     } finally {
         await db.user.deleteMany({ where: { id: userId } });
