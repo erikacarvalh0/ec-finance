@@ -19,11 +19,17 @@ const money = (n: number) => formatCurrency(n);
 const day = (iso: string) => formatDate(new Date(iso + 'T00:00:00Z'));
 export function PortfolioProjection({ items, today }: { items: Item[]; today: string }) {
     const [data, setData] = useState(items),
+        [rendered, setRendered] = useState(items),
         [scope, setScope] = useState('all'),
         [selected, setSelected] = useState<string[]>([]),
         [horizon, setHorizon] = useState('12'),
         [custom, setCustom] = useState(''),
         [editor, setEditor] = useState(false);
+    // A server render after a save brings new investments and balances.
+    if (items !== rendered) {
+        setRendered(items);
+        setData(items);
+    }
     const confirmation = useFormConfirmation();
     const start = new Date(today + 'T00:00:00Z');
     const month = (n: number) => {
