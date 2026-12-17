@@ -12,7 +12,7 @@ const { push, prefetch, pathname } = vi.hoisted(() => ({
     pathname: { value: '/expenses' },
 }));
 vi.mock('next/navigation', () => ({ usePathname: () => pathname.value, useRouter: () => ({ push, prefetch }) }));
-vi.mock('@erikacarvalho/react/Header', () => ({
+vi.mock('@erikacarvalho/design-system/Header', () => ({
     Header: ({
         links,
         footerContent,

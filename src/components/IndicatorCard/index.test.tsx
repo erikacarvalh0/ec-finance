@@ -3,7 +3,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IndicatorCard, IndicatorGrid } from './index';
 
-vi.mock('@erikacarvalho/react/Icons', () => ({
+vi.mock('@erikacarvalho/design-system/Icons', () => ({
     ArrowUp: () => null,
     ArrowDown: () => null,
     Wallet: () => null,

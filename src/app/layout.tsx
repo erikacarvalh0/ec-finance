@@ -3,13 +3,13 @@ import { preconnect } from 'react-dom';
 import { randomUUID } from 'node:crypto';
 import { LiveListProvider } from '@/components/live-list';
 import { ServerRenderStamp } from '@/components/server-render/stamp';
-import '@erikacarvalho/react/tokens.css';
+import '@erikacarvalho/design-system/tokens.css';
 import './globals.css';
 // Complete ECDS stylesheet (globals + every component). The DS no longer
 // injects CSS from JS, so it must load here: as a static <link> it styles the
 // server-rendered HTML on first paint. Kept after globals.css to preserve the
 // cascade the runtime injection used to produce.
-import '@erikacarvalho/react/styles.css';
+import '@erikacarvalho/design-system/styles.css';
 // Readable button and link states over the library's defaults (must stay after it).
 import './accessible-states.css';
 

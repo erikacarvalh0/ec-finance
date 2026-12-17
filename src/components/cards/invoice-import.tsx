@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Input } from '@erikacarvalho/react/Input';
+import { Input } from '@erikacarvalho/design-system/Input';
 import { AppDialog } from '@/components/app-dialog';
 import { CategoryBadge } from '@/components/category-badge';
 import { DataTable } from '@/components/data-table';

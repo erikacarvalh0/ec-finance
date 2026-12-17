@@ -1,7 +1,7 @@
 'use client';
 import { DonutChart } from '@/components/DonutChart';
 import { Select } from '@/components/ecds-v1/compat';
-import { Accordion } from '@erikacarvalho/react/Accordion';
+import { Accordion } from '@erikacarvalho/design-system/Accordion';
 import { DataTable } from '@/components/data-table';
 import { useState } from 'react';
 import { distributionColor } from '@/modules/investments/types';

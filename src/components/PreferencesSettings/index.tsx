@@ -2,7 +2,7 @@
 import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 
 import { useRef, useState } from 'react';
-import { Select } from '@erikacarvalho/react/Select';
+import { Select } from '@erikacarvalho/design-system/Select';
 import { SettingsFormActions } from '@/components/SettingsFormActions';
 import { SettingsSwitch } from '@/components/SettingsSwitch';
 import type { Preferences } from '@/modules/settings/preferences';

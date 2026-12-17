@@ -36,7 +36,7 @@ implemented them. The process is what keeps the result reliable:
   fixed it, and browser tests in CI now run against a production build
   ([#276](https://github.com/erikacarvalh0/ec-finance/pull/276)).
 - **Built on my own design system**,
-  [@erikacarvalho/react](https://github.com/erikacarvalh0/erikacarvalho-ds-v1).
+  [@erikacarvalho/design-system](https://github.com/erikacarvalh0/erikacarvalho-ds-v1).
 
 Open Finance is not connected: records are entered by hand or imported from files.
 
@@ -119,7 +119,7 @@ Use `/budgets` to create categories, configure monthly category limits and view 
 
 ## Design System
 
-The app consumes `@erikacarvalho/react` components from [erikacarvalho-ds-v1](https://github.com/erikacarvalh0/erikacarvalho-ds-v1). The package is built by `npm run setup:ds` from a pinned upstream Git commit. It has not been published to a package registry yet.
+The app consumes `@erikacarvalho/design-system` components from [erikacarvalho-ds-v1](https://github.com/erikacarvalh0/erikacarvalho-ds-v1). The package is built by `npm run setup:ds` from a pinned upstream Git commit. It has not been published to a package registry yet.
 
 ## Architecture and security
 

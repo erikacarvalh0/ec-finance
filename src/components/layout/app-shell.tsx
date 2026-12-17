@@ -6,10 +6,10 @@ import { Logo } from '@/components/logo';
 import { OnboardingChecklist } from '@/components/onboarding';
 import type { OnboardingStep } from '@/modules/onboarding/steps';
 import { useEffect, type ReactNode } from 'react';
-import { Link } from '@erikacarvalho/react/Link';
+import { Link } from '@erikacarvalho/design-system/Link';
 import { signOut } from 'next-auth/react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Header } from '@erikacarvalho/react/Header';
+import { Header } from '@erikacarvalho/design-system/Header';
 import {
     Dashboard,
     Wallet,
@@ -22,7 +22,7 @@ import {
     Bookmark,
     Logout,
     User,
-} from '@erikacarvalho/react/Icons';
+} from '@erikacarvalho/design-system/Icons';
 import styles from './app-shell.module.css';
 
 const navigation = [

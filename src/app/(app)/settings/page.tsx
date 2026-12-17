@@ -1,4 +1,4 @@
-import { User, Wallet, Info, Trash } from '@erikacarvalho/react/Icons';
+import { User, Wallet, Info, Trash } from '@erikacarvalho/design-system/Icons';
 import { SecuritySettings } from '@/components/SecuritySettings';
 import { getSecuritySettings } from '@/modules/settings/security';
 import { signedInRecently } from '@/lib/auth/recent-sign-in';

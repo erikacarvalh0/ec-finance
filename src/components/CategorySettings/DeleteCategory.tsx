@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Button } from '@erikacarvalho/react/Button';
+import { Button } from '@erikacarvalho/design-system/Button';
 import { Select } from '@/components/ecds-v1/compat';
 import { formatCurrency } from '@/lib/money';
 import { formatDate } from '@/lib/format';

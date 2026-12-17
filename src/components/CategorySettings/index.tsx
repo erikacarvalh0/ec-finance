@@ -1,7 +1,7 @@
 'use client';
 import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 import { useRef, useState } from 'react';
-import { Button } from '@erikacarvalho/react/Button';
+import { Button } from '@erikacarvalho/design-system/Button';
 import { AppDialog } from '@/components/app-dialog';
 import { CategoryForm } from '@/components/CategoryForm';
 import { CategoryTable } from '@/components/CategoryTable';

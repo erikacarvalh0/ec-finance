@@ -2,8 +2,8 @@
 
 import { useState, type RefObject } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Input } from '@erikacarvalho/react/Input';
-import { Select as DsSelect } from '@erikacarvalho/react/Select';
+import { Input } from '@erikacarvalho/design-system/Input';
+import { Select as DsSelect } from '@erikacarvalho/design-system/Select';
 import { Button } from '@/components/ecds-v1/compat';
 import { AppDialog } from '@/components/app-dialog';
 import { DatePicker } from '@/components/DatePicker';
