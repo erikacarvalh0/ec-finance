@@ -33,6 +33,8 @@ export function mapExpenseTableRow(
         state: entry.status,
         /** Paid on its own (a card purchase is paid with its invoice). */
         settleable: entry.invoice === null,
+        /** The card invoice that pays it, if any. */
+        invoice: entry.invoice && { cardId: entry.invoice.cardId, period: entry.invoice.period },
         date: brDate(entry.dueDate),
         // A card purchase counts on its invoice's due date; anything else is bought and paid the same day.
         purchaseDate: brDate(entry.invoice ? entry.invoice.purchasedOn : entry.dueDate),

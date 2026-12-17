@@ -106,6 +106,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                         <ExpenseTable
                             rows={rows}
                             categories={archived ? undefined : categories.map(({ id, name }) => ({ id, name }))}
+                            cards={cards.map(({ id, name }) => ({ id, name }))}
                         />
                     </Card>
                 </LiveListGate>

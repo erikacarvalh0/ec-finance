@@ -92,7 +92,7 @@ async function post(url: string, body: unknown) {
  * The bar shown above a table while rows are checked: change their category, or
  * mark them paid/received. `status.items` are the checked rows that can take it.
  * An empty list hides the button, or, with `status.unavailable`, disables it and
- * says why.
+ * says why. `status.note` shows for the checked rows the button leaves out.
  */
 export function BulkActionsBar({
     selection,
@@ -114,6 +114,7 @@ export function BulkActionsBar({
         kind: 'expense' | 'income';
         items: Array<{ sourceId: string; month: string }>;
         unavailable?: string;
+        note?: ReactNode;
     };
 }) {
     const router = useRouter();
@@ -209,6 +210,7 @@ export function BulkActionsBar({
                     {status.items.length === 0 && status.unavailable ? (
                         <p className={styles.note}>{status.unavailable}</p>
                     ) : null}
+                    {status.note ? <p className={styles.note}>{status.note}</p> : null}
                     <p className={styles.error} role="alert">
                         {error}
                     </p>
