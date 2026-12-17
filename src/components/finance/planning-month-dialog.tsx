@@ -116,8 +116,7 @@ function Entries({ title, kind, entries }: { title: string; kind: OccurrenceKind
                     </DataTable>
                     <TableFooter
                         label={`Paginação: ${title}`}
-                        noun={kind === 'income' ? ['entrada', 'entradas'] : ['despesa', 'despesas']}
-                        whenNeeded
+                        noun={kind === 'income' ? 'entradas' : 'despesas'}
                         {...paging.footer}
                     />
                 </>

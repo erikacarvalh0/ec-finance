@@ -175,7 +175,7 @@ export default async function CardsPage({
                         <PagedTable
                             key={month + ids.join()}
                             label="Faturas"
-                            noun={['fatura', 'faturas']}
+                            noun="faturas"
                             head={
                                 <thead>
                                     <tr>

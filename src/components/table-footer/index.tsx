@@ -13,24 +13,22 @@ const SMALLEST_SIZE = Number(PAGE_SIZE_OPTIONS[0].value);
 type Props = {
     /** Accessible name of the pages, e.g. "Paginação de despesas". */
     label: string;
-    /** What the rows are, singular and plural: ['despesa', 'despesas']. */
-    noun: readonly [string, string];
+    /** What the rows are, in the plural: "despesas". */
+    noun: string;
     total: number;
     page: number;
     size: number;
-    /** For secondary tables: nothing is shown while every row fits in the smallest page. */
-    whenNeeded?: boolean;
 } & (
     | { /** Server-side pages: the current URL; `page` and `size` are set on it. */ url: string; onChange?: never }
     | { /** Client-side pages (see usePaging). */ onChange: (page: number, size: number) => void; url?: never }
 );
 
-/** The footer of every table that can grow: "Itens por página", the range shown and the pages. */
-export function TableFooter({ label, noun, total, page, size, whenNeeded, url, onChange }: Props) {
+/** The footer of every table that can grow: "Itens por página", the range shown and the pages. Nothing while every row fits in the smallest page. */
+export function TableFooter({ label, noun, total, page, size, url, onChange }: Props) {
     const router = useRouter();
     // Two tables may share a page, and the ECDS Select derives its id from the name.
     const name = 'size' + useId();
-    if (total === 0 || (whenNeeded && total <= SMALLEST_SIZE)) return null;
+    if (total <= SMALLEST_SIZE) return null;
 
     const pages = Math.max(1, Math.ceil(total / size));
     const href = (nextPage: number, nextSize = size) => {
@@ -55,8 +53,7 @@ export function TableFooter({ label, noun, total, page, size, whenNeeded, url, o
                 />
             </div>
             <span>
-                Exibindo {(page - 1) * size + 1}–{Math.min(page * size, total)} de {total}{' '}
-                {total === 1 ? noun[0] : noun[1]}
+                Exibindo {(page - 1) * size + 1}–{Math.min(page * size, total)} de {total} {noun}
             </span>
             {onChange ? (
                 <Pagination label={label} page={page} pages={pages} onPageChange={(next) => onChange(next, size)} />

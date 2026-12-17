@@ -151,7 +151,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                 {invoice.lines.length === 0 && <EmptyState message="Nenhum lançamento neste ciclo." />}
                 <PagedTable
                     label="Compras e parcelas da fatura"
-                    noun={['lançamento', 'lançamentos']}
+                    noun="lançamentos"
                     initialSize={25}
                     head={
                         <thead>

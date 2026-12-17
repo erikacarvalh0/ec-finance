@@ -229,7 +229,7 @@ export function CardsManager({
                             as de faturas futuras. Por isso ele costuma ser maior que o total de uma fatura.
                         </p>
                     )}
-                    <TableFooter label="Paginação dos cartões" noun={['cartão', 'cartões']} {...paging.footer} />
+                    <TableFooter label="Paginação dos cartões" noun="cartões" {...paging.footer} />
                 </Panel>
                 {aside}
             </div>

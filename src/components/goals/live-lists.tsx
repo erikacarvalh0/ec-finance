@@ -148,7 +148,7 @@ export function GoalsTable({
                         })}
                     </tbody>
                 </DataTable>
-                <TableFooter label="Paginação das metas" noun={['meta', 'metas']} {...paging.footer} />
+                <TableFooter label="Paginação das metas" noun="metas" {...paging.footer} />
             </Card>
             {open && dialog.kind === 'movement' && (
                 <GoalMovementDialog

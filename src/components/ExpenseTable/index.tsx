@@ -135,7 +135,7 @@ export function ExpenseTable({
                     <th scope="col">Status</th>
                     <th scope="col">Ações</th>
                 </Table>
-                <TableFooter label="Paginação de despesas" noun={['despesa', 'despesas']} {...paging.footer} />
+                <TableFooter label="Paginação de despesas" noun="despesas" {...paging.footer} />
             </div>
         </RowSelectionProvider>
     );

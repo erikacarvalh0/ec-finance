@@ -181,7 +181,7 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
                     </DataTable>
                     <TableFooter
                         label="Paginação de investimentos"
-                        noun={['investimento', 'investimentos']}
+                        noun="investimentos"
                         total={visible.length}
                         page={page}
                         size={size}

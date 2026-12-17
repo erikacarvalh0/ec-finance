@@ -7,7 +7,7 @@ import { PagedTable } from './paged-table';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 afterEach(cleanup);
 
-const noun = ['saldo', 'saldos'] as const;
+const noun = 'saldos';
 const rows = (count: number) =>
     Array.from({ length: count }, (_, i) => ({
         id: String(i),
@@ -27,10 +27,10 @@ it('shows one page of the rows and the range', () => {
     expect(screen.getByText('Exibindo 11–12 de 12 saldos')).toBeTruthy();
 });
 
-it('keeps secondary tables clean while everything fits', () => {
-    const { rerender } = render(<PagedTable label="Saldos" noun={noun} head={<thead />} rows={rows(10)} whenNeeded />);
+it('shows nothing while every row fits in the smallest page', () => {
+    const { rerender } = render(<PagedTable label="Saldos" noun={noun} head={<thead />} rows={rows(10)} />);
     expect(screen.queryByText(/Exibindo/)).toBeNull();
-    rerender(<PagedTable label="Saldos" noun={noun} head={<thead />} rows={rows(11)} whenNeeded />);
+    rerender(<PagedTable label="Saldos" noun={noun} head={<thead />} rows={rows(11)} />);
     expect(screen.getByText(/Exibindo 1–10 de 11/)).toBeTruthy();
 });
 

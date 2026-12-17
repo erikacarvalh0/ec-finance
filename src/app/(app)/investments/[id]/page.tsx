@@ -160,9 +160,8 @@ export default async function InvestmentDetail({ params }: { params: Promise<{ i
                     >
                         <PagedTable
                             label="Saldos registrados"
-                            noun={['saldo', 'saldos']}
+                            noun="saldos"
                             liveKey={LIVE_LISTS.investmentSnapshots(investment.id)}
-                            whenNeeded
                             head={
                                 <thead>
                                     <tr>
@@ -201,9 +200,8 @@ export default async function InvestmentDetail({ params }: { params: Promise<{ i
                     >
                         <PagedTable
                             label="Aportes e resgates"
-                            noun={['movimentação', 'movimentações']}
+                            noun="movimentações"
                             liveKey={LIVE_LISTS.investmentCashflows(investment.id)}
-                            whenNeeded
                             head={
                                 <thead>
                                     <tr>

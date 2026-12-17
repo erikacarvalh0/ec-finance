@@ -16,16 +16,14 @@ export function PagedTable({
     liveKey = '',
     noun,
     initialSize,
-    whenNeeded,
 }: {
     label: string;
     /** The `<thead>`. */
     head: ReactNode;
     rows: readonly LiveRow[];
     liveKey?: string;
-    noun: readonly [string, string];
+    noun: string;
     initialSize?: number;
-    whenNeeded?: boolean;
 }) {
     const { visible, footer } = usePaging(useLiveItems(liveKey, rows), initialSize);
     return (
@@ -38,7 +36,7 @@ export function PagedTable({
                     ))}
                 </tbody>
             </DataTable>
-            <TableFooter label={`Paginação: ${label}`} noun={noun} whenNeeded={whenNeeded} {...footer} />
+            <TableFooter label={`Paginação: ${label}`} noun={noun} {...footer} />
         </>
     );
 }

@@ -185,7 +185,7 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                         }
                     />
                 )}
-                <TableFooter label="Paginação das categorias" noun={['categoria', 'categorias']} {...paging.footer} />
+                <TableFooter label="Paginação das categorias" noun="categorias" {...paging.footer} />
             </Card>
             {dialog === 'category' && <NewCategoryDialog onClose={close} onSaved={setMessage} />}
             {dialog === 'all' && <BulkBudgetDialog rows={rows} period={period} onClose={close} onSaved={setMessage} />}

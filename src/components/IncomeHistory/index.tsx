@@ -84,7 +84,7 @@ export function IncomeHistory({
             />
             <TableFooter
                 label="Paginação de entradas"
-                noun={['entrada', 'entradas']}
+                noun="entradas"
                 total={total}
                 page={page}
                 size={size}
