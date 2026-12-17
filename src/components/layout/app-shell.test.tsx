@@ -6,13 +6,6 @@ import { AppShell } from './app-shell';
 import { signOut } from 'next-auth/react';
 
 vi.mock('next-auth/react', () => ({ signOut: vi.fn().mockResolvedValue(undefined) }));
-vi.mock('@erikacarvalho/react/Button', () => ({
-    Button: ({ children, action }: { children: ReactNode; action: () => void }) => (
-        <button type="button" onClick={action}>
-            {children}
-        </button>
-    ),
-}));
 const { push, prefetch, pathname } = vi.hoisted(() => ({
     push: vi.fn(),
     prefetch: vi.fn(),
@@ -68,9 +61,23 @@ describe('AppShell', () => {
         expect(screen.getAllByRole('navigation')).toHaveLength(1);
         expect(screen.getByRole('navigation').getAttribute('data-fixed')).toBe('true');
         expect(screen.getByText('ec finance.')).toBeTruthy();
-        expect(within(screen.getByRole('navigation')).getByRole('button', { name: 'Sair' })).toBeTruthy();
+        expect(within(screen.getByRole('navigation')).getByTitle('Sair')).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Despesas' }).getAttribute('aria-current')).toBe('page');
         expect(within(screen.getByRole('main')).getByRole('heading', { name: 'Despesas' })).toBeTruthy();
+    });
+    it('lists the pages in order, with settings and sign-out apart', () => {
+        render(<AppShell>Conteúdo</AppShell>);
+        expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+            'Visão geral',
+            'Entradas',
+            'Despesas',
+            'Planejamento',
+            'Metas',
+            'Cartões e faturas',
+            'Investimentos',
+            'Orçamentos',
+            'Relatórios',
+        ]);
     });
     it('prefetches every navigation route', () => {
         render(<AppShell>Conteúdo</AppShell>);
@@ -91,11 +98,13 @@ describe('AppShell', () => {
     it('marks settings as active', () => {
         pathname.value = '/settings';
         render(<AppShell>Configurações</AppShell>);
-        expect(screen.getByRole('link', { name: 'Configurações' }).getAttribute('aria-current')).toBe('page');
+        expect(screen.getByTitle('Configurações').getAttribute('aria-current')).toBe('page');
+        fireEvent.click(screen.getByTitle('Configurações'));
+        expect(push).toHaveBeenCalledWith('/settings');
     });
     it('signs out from the shared footer', async () => {
         render(<AppShell>Conteúdo</AppShell>);
-        fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
+        fireEvent.click(screen.getByTitle('Sair'));
         await waitFor(() => expect(signOut).toHaveBeenCalledWith({ redirectTo: '/sign-in' }));
     });
 });
