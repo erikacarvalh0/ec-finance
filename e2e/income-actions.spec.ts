@@ -160,8 +160,15 @@ test('changes the category of several incomes and marks them received from the t
                 }),
             ),
         );
+        // An income counts as received unless its month says otherwise.
+        await db.incomeOccurrence.create({
+            data: { userId, incomeId: incomes[1].id, dueMonth: new Date('2020-01-01T00:00:00Z'), status: 'PENDING' },
+        });
         await page.goto('/incomes');
         const table = page.getByRole('region', { name: 'Histórico de entradas' });
+        const rowB = table.getByRole('row').filter({ hasText: 'Projeto B' });
+        await expect(table.getByRole('row').filter({ hasText: 'Projeto A' })).toContainText('Recebido');
+        await expect(rowB).toContainText('Pendente');
         // Oldest first.
         await expect(table.locator('tbody tr').first()).toContainText('Projeto A');
         await table.getByRole('checkbox', { name: 'Selecionar todas as linhas' }).check();
@@ -173,12 +180,15 @@ test('changes the category of several incomes and marks them received from the t
         await expect(page.getByText('Categoria alterada em 2 entradas.')).toBeVisible();
         await expect(table.getByRole('row').filter({ hasText: 'Projeto B' })).toContainText('Freela E2E');
 
+        // Nothing to mark when every checked income is already received.
+        const receive = bar.getByRole('button', { name: 'Marcar como recebidas' });
+        await table.getByRole('checkbox', { name: 'Selecionar Projeto A' }).check();
+        await expect(bar).toBeVisible();
+        await expect(receive).toHaveCount(0);
         await table.getByRole('checkbox', { name: 'Selecionar Projeto B' }).check();
-        await page
-            .getByRole('region', { name: 'Ações em lote' })
-            .getByRole('button', { name: 'Marcar como recebidas' })
-            .click();
+        await receive.click();
         await expect(page.getByText('1 entrada marcada como recebida.')).toBeVisible();
+        await expect(rowB).toContainText('Recebido');
         const occurrence = await db.incomeOccurrence.findFirstOrThrow({ where: { incomeId: incomes[1].id } });
         expect([occurrence.dueMonth.toISOString().slice(0, 7), occurrence.status]).toEqual(['2020-01', 'SETTLED']);
     } finally {
