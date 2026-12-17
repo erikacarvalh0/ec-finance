@@ -496,3 +496,10 @@ body .option__container {
     overflow-y: auto;
     box-shadow: 0 4px 16px #0002;
 }
+
+/* The design system draws the menu button's lines only on hover, which a phone never has. */
+.header .header__nav-icon .header__hamburguer,
+.header .header__nav-icon .header__hamburguer::before,
+.header .header__nav-icon .header__hamburguer::after {
+    width: 25px;
+}
