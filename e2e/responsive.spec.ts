@@ -287,6 +287,13 @@ test('the phone menu shows its button, opens and leads to another page', async (
         await button.tap();
         const link = page.getByRole('banner').getByText('Despesas', { exact: true });
         await expect(link).toBeInViewport({ ratio: 1 });
+        // On a short screen the menu scrolls inside what shows, down to its last link.
+        await page.setViewportSize({ width: 390, height: 420 });
+        await expect(page.locator('.header__menu')).toHaveCSS('height', '420px');
+        const last = page.getByRole('banner').getByText('Sair', { exact: true });
+        await last.scrollIntoViewIfNeeded();
+        await expect(last).toBeInViewport({ ratio: 1 });
+        await page.setViewportSize({ width: 390, height: 844 });
         await link.tap();
         await expect(page).toHaveURL(/\/expenses/);
         await expect(page.getByRole('heading', { name: 'Despesas', exact: true })).toBeVisible();

@@ -534,3 +534,14 @@ body .option__container {
 .header .header__nav-icon .header__hamburguer::after {
     width: 25px;
 }
+
+/*
+ * The design system makes the phone menu 100vh tall, which on Android includes
+ * the part behind Chrome's bottom bar: its last links were hidden there. 100dvh
+ * is only what shows, with the bar or without it.
+ */
+@media (max-width: 767px) {
+    .header .header__menu {
+        height: 100dvh;
+    }
+}
