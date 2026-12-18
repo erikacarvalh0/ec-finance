@@ -87,9 +87,13 @@ export function InvoicePayments({
                 <DataTable label="Pagamentos da fatura">
                     <thead>
                         <tr>
-                            <th>Data do pagamento</th>
-                            <th data-align="end">Valor pago</th>
-                            <th className={styles.actions}>Ações</th>
+                            <th scope="col">Data do pagamento</th>
+                            <th scope="col" data-align="end">
+                                Valor pago
+                            </th>
+                            <th scope="col" className={styles.actions}>
+                                Ações
+                            </th>
                         </tr>
                     </thead>
                     <tbody>

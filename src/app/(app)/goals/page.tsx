@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
 import { listFinancialGoals } from '@/modules/goals/service';
 import { GoalsTable } from '@/components/goals/live-lists';
@@ -11,6 +12,8 @@ import { goalItem } from './rows';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { PageHeader } from '@/components/page-header';
 import styles from './page.module.css';
+
+export const metadata: Metadata = { title: 'Metas | Finance' };
 
 export const dynamic = 'force-dynamic';
 

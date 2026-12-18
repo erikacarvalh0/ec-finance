@@ -84,9 +84,11 @@ function Entries({ title, kind, entries }: { title: string; kind: OccurrenceKind
                     <DataTable label={title} cards>
                         <thead>
                             <tr>
-                                <th>Descrição</th>
-                                <th>Situação</th>
-                                <th data-align="end">Valor</th>
+                                <th scope="col">Descrição</th>
+                                <th scope="col">Situação</th>
+                                <th scope="col" data-align="end">
+                                    Valor
+                                </th>
                             </tr>
                         </thead>
                         <tbody>

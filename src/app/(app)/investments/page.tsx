@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { InvestmentFilters } from '@/components/InvestmentFilters';
@@ -23,6 +24,8 @@ import { DevelopmentNotice } from '@/components/notice';
 import { TableFooter } from '@/components/table-footer';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
+
+export const metadata: Metadata = { title: 'Investimentos | Finance' };
 
 export const dynamic = 'force-dynamic';
 

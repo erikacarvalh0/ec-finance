@@ -1,9 +1,12 @@
+import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
 import { getCategoryBudgetReport } from '@/modules/budgets/service';
 import { listCategories } from '@/modules/categories/service';
 import { BudgetOverview } from '@/components/budgets/overview';
 import { currentMonth } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
+
+export const metadata: Metadata = { title: 'Orçamentos | Finance' };
 
 export const dynamic = 'force-dynamic';
 export default async function BudgetsPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {

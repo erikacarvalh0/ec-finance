@@ -337,11 +337,13 @@ export function InvoiceImportPanel({
                             <DataTable label="Lançamentos encontrados no arquivo" cards>
                                 <thead>
                                     <tr>
-                                        <th>Data</th>
-                                        <th>Descrição</th>
-                                        <th>Categoria</th>
-                                        <th data-align="end">Valor</th>
-                                        <th>Situação</th>
+                                        <th scope="col">Data</th>
+                                        <th scope="col">Descrição</th>
+                                        <th scope="col">Categoria</th>
+                                        <th scope="col" data-align="end">
+                                            Valor
+                                        </th>
+                                        <th scope="col">Situação</th>
                                     </tr>
                                 </thead>
                                 <tbody>

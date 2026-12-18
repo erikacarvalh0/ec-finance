@@ -42,7 +42,7 @@ export function CategoryTable({
 
     return (
         <div className={styles['category-table']}>
-            <table className={styles['category-table__table']}>
+            <table className={styles['category-table__table']} aria-label="Categorias">
                 <thead>
                     <tr>
                         <th scope="col">Ordem</th>

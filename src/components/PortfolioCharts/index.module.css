@@ -70,9 +70,6 @@
 .coverage {
     margin-top: var(--finance-space-24);
 }
-.coverage :global(.accordion__item) {
-    overflow: auto;
-}
 /* "dez. de 2026" on one line. */
 .month {
     white-space: nowrap;

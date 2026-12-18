@@ -38,6 +38,8 @@ export function ExpenseArchiveButton({
             updateExpenses({ remove: [id] });
             setConfirming(false);
             onSuccess?.();
+            // Announced by the shared confirmation.
+            return archived ? 'Despesa restaurada.' : 'Despesa arquivada.';
         });
     }
 

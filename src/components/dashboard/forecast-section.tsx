@@ -30,7 +30,7 @@ export async function ForecastSection({ userId, year, month }: DashboardScope) {
                 aria-label="Previsão dos próximos meses"
                 tabIndex={0}
             >
-                <table className={overviewStyles['dashboard-overview__table']}>
+                <table className={overviewStyles['dashboard-overview__table']} aria-label="Previsão dos próximos meses">
                     <thead>
                         <tr>
                             <th scope="col">Mês</th>

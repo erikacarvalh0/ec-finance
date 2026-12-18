@@ -31,7 +31,12 @@ export function InvestmentChart({ name, snapshots }: { name: string; snapshots: 
 
     return (
         <figure className={styles.chart}>
-            <svg ref={ref} viewBox={`0 0 ${width} 260`} role="img" aria-label={`Evolução do saldo de ${name}`}>
+            <svg
+                ref={ref}
+                viewBox={`0 0 ${width} 260`}
+                role="img"
+                aria-label={`Evolução do saldo de ${name}. Os valores estão na tabela Saldos registrados.`}
+            >
                 {[0, 1, 2, 3, 4].map((step) => {
                     const value = floor + ((max - floor) * step) / 4;
                     return (

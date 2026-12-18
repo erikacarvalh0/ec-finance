@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Card } from '@/components/ecds-v1/compat';
 import { NotFoundError, ValidationError } from '@/lib/errors';
@@ -19,6 +20,12 @@ import { Notice } from '@/components/notice';
 import { EmptyState } from '@/components/empty-state';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import styles from './page.module.css';
+
+export async function generateMetadata({ params }: { params: Promise<{ period: string }> }): Promise<Metadata> {
+    const { period } = await params;
+    const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(period);
+    return { title: `${valid ? `Fatura de ${formatMonth(period)}` : 'Fatura'} | Finance` };
+}
 
 export const dynamic = 'force-dynamic';
 
@@ -157,14 +164,16 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                     head={
                         <thead>
                             <tr>
-                                <th>Data</th>
-                                <th>Descrição</th>
-                                <th>Categoria</th>
-                                <th>Parcela</th>
-                                <th data-align="end">Valor</th>
-                                <th>Origem</th>
-                                <th>Fixa</th>
-                                <th>Ações</th>
+                                <th scope="col">Data</th>
+                                <th scope="col">Descrição</th>
+                                <th scope="col">Categoria</th>
+                                <th scope="col">Parcela</th>
+                                <th scope="col" data-align="end">
+                                    Valor
+                                </th>
+                                <th scope="col">Origem</th>
+                                <th scope="col">Fixa</th>
+                                <th scope="col">Ações</th>
                             </tr>
                         </thead>
                     }

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
 import { Card } from '@/components/ecds-v1/compat';
@@ -19,6 +20,8 @@ import { formatCurrency } from '@/lib/money';
 import styles from './page.module.css';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { formatPercent } from '@/lib/format';
+
+export const metadata: Metadata = { title: 'Despesas | Finance' };
 
 export const dynamic = 'force-dynamic';
 
