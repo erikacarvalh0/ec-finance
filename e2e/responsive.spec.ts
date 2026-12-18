@@ -426,6 +426,29 @@ test('the other lists are cards on small screens', async ({ page, context }) => 
     }
 });
 
+test('the first column of the report covers the amounts that scroll under it, the total included', async ({
+    page,
+    context,
+}) => {
+    const { cleanup } = await signedInWithData(context);
+    try {
+        await page.goto('/reports');
+        const table = page.getByRole('region', { name: 'Dados do período' });
+        await expect(table.locator('tfoot')).toBeVisible();
+        const seeThrough = await table.locator('tr > :first-child').evaluateAll((cells) =>
+            cells
+                .filter((cell) => {
+                    const { position, backgroundColor } = getComputedStyle(cell);
+                    return position === 'sticky' && /^transparent$|, 0\)$/.test(backgroundColor);
+                })
+                .map((cell) => cell.textContent),
+        );
+        expect(seeThrough).toEqual([]);
+    } finally {
+        await cleanup();
+    }
+});
+
 test('the monthly chart starts at the current month', async ({ page, context }) => {
     const { cleanup } = await signedInWithData(context);
     try {
