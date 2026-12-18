@@ -160,13 +160,25 @@ export function PlanningView({ months }: { months: PlanningMonth[] }) {
                 <DataTable label="Saldo mês a mês" cards className={styles.table}>
                     <thead>
                         <tr>
-                            <th>Mês</th>
-                            <th>Situação</th>
-                            <th data-align="end">Entradas</th>
-                            <th data-align="end">Despesas</th>
-                            <th data-align="end">Saldo</th>
-                            {active && <th data-align="end">Saldo simulado</th>}
-                            <th className={styles.actions}>Ações</th>
+                            <th scope="col">Mês</th>
+                            <th scope="col">Situação</th>
+                            <th scope="col" data-align="end">
+                                Entradas
+                            </th>
+                            <th scope="col" data-align="end">
+                                Despesas
+                            </th>
+                            <th scope="col" data-align="end">
+                                Saldo
+                            </th>
+                            {active && (
+                                <th scope="col" data-align="end">
+                                    Saldo simulado
+                                </th>
+                            )}
+                            <th scope="col" className={styles.actions}>
+                                Ações
+                            </th>
                         </tr>
                     </thead>
                     <tbody>

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { Card } from '@/components/ecds-v1/compat';
 import Link from 'next/link';
@@ -16,6 +17,8 @@ import { EmptyState } from '@/components/empty-state';
 import { PaymentNotices } from '@/components/cards/payment-notices';
 import { NewCardExpense } from '@/components/cards/new-card-expense';
 import { listCategories } from '@/modules/categories/service';
+
+export const metadata: Metadata = { title: 'Cartões e faturas | Finance' };
 
 export const dynamic = 'force-dynamic';
 const label = (period: string) => formatMonth(period);
@@ -181,13 +184,17 @@ export default async function CardsPage({
                             head={
                                 <thead>
                                     <tr>
-                                        <th>Cartão</th>
-                                        <th>Mês de referência</th>
-                                        <th>Vencimento</th>
-                                        <th data-align="end">Total</th>
-                                        <th data-align="end">Em aberto</th>
-                                        <th>Status</th>
-                                        <th>Ações</th>
+                                        <th scope="col">Cartão</th>
+                                        <th scope="col">Mês de referência</th>
+                                        <th scope="col">Vencimento</th>
+                                        <th scope="col" data-align="end">
+                                            Total
+                                        </th>
+                                        <th scope="col" data-align="end">
+                                            Em aberto
+                                        </th>
+                                        <th scope="col">Status</th>
+                                        <th scope="col">Ações</th>
                                     </tr>
                                 </thead>
                             }

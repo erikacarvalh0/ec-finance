@@ -20,7 +20,7 @@ export function DataTable({
     className,
     children,
 }: {
-    /** Names the scroll region, so keyboard users can scroll it. */
+    /** Names the scroll region, so keyboard users can scroll it, and the table in it. */
     label: string;
     numbers?: 'after-first';
     cards?: boolean;
@@ -35,6 +35,7 @@ export function DataTable({
             tabIndex={0}
         >
             <table
+                aria-label={label}
                 className={[styles.table, numbers === 'after-first' && styles.numbers, cards && styles.cards, className]
                     .filter(Boolean)
                     .join(' ')}

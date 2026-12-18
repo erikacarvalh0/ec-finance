@@ -175,7 +175,7 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
                         ref={ref}
                         viewBox={`0 0 ${width} 260`}
                         role="img"
-                        aria-label="Comparação entre patrimônio projetado e base sem rendimento"
+                        aria-label="Comparação entre patrimônio projetado e base sem rendimento. Os valores estão em Consultar valores por data."
                     >
                         {[0, 1, 2, 3, 4].map((i) => (
                             <g key={i}>

@@ -128,6 +128,9 @@ export function ExpenseTable({
                 className={[styles['expense-table'], categories && styles['expense-table--selectable']]
                     .filter(Boolean)
                     .join(' ')}
+                // The ECDS Table takes no name of its own.
+                role="group"
+                aria-label="Despesas"
             >
                 <Table
                     paginationConfig={{ itemsPerPage: paging.footer.size, maxPagesNums: 0 }}

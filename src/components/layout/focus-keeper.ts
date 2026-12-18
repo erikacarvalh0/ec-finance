@@ -7,6 +7,7 @@ const FOCUSABLE =
 const ROW = 'tr, li, [role="row"]';
 const QUIET = 150;
 const WAIT = 600;
+const RETURN = 2000;
 
 /** A control, and how to find it again when its list is drawn anew: its tag and its name. */
 type Key = { node: HTMLElement; tag: string; name: string };
@@ -65,6 +66,8 @@ export function useFocusKeeper() {
         let spot: Spot | null = null;
         let timer: ReturnType<typeof setTimeout> | undefined;
         let since = 0;
+        /** Focus was put on a stand-in: if what was lost comes back soon, it goes back there. */
+        let standIn: { on: HTMLElement; lost: Key; until: number } | null = null;
         const remember = (event: FocusEvent) => {
             const element = event.target;
             // A dialog gives focus back to its opener by itself.
@@ -82,11 +85,29 @@ export function useFocusKeeper() {
         const decide = () => {
             timer = undefined;
             const active = document.activeElement;
+            if (standIn) {
+                const { on, lost, until } = standIn;
+                // Moved on, or too late: the stand-in is where focus is now.
+                if (performance.now() > until || (active !== on && active !== document.body)) standIn = null;
+                else {
+                    const back = find(lost);
+                    if (back) {
+                        standIn = null;
+                        back.focus();
+                        return;
+                    }
+                }
+            }
             if (active && active !== document.body) return;
             if (!spot || document.querySelector('dialog[open]')) return;
             // Still there: focus left it on purpose (a click on an empty part of the page).
             if (usable(spot.self.node)) return;
-            target(spot)?.focus();
+            const lost = spot.self;
+            const on = target(spot);
+            if (!on) return;
+            // On a slow device the row can take longer to come back than the wait above.
+            if (!find(lost)) standIn = { on, lost: standIn?.lost ?? lost, until: performance.now() + RETURN };
+            on.focus();
         };
 
         // A list often takes a row out and puts it back a moment later: decide once

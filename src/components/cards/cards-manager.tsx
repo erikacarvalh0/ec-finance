@@ -6,7 +6,7 @@ import { Input } from '@erikacarvalho/design-system/Input';
 import { Select as DsSelect } from '@erikacarvalho/design-system/Select';
 import { refreshServerData } from '@/components/server-render/watchdog';
 import { Button, Card as Panel, Input as CompatInput, Select } from '@/components/ecds-v1/compat';
-import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
+import { confirmSaved } from '@/components/FormFeedback';
 import styles from '@/app/(app)/cards/page.module.css';
 import { useLiveItems, usePushLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
@@ -85,6 +85,7 @@ export function CardsManager({
             });
             if (!response.ok) throw Error();
             refreshServerData(router);
+            confirmSaved(c.archivedAt ? 'Cartão restaurado.' : 'Cartão arquivado.');
         } catch {
             setArchiveError('Não foi possível atualizar o cartão.');
         } finally {
@@ -167,11 +168,13 @@ export function CardsManager({
                         <DataTable label="Meus cartões" cards>
                             <thead>
                                 <tr>
-                                    <th>Cartão</th>
-                                    <th>Fechamento</th>
-                                    <th>Vencimento</th>
-                                    <th data-align="end">Limite informado</th>
-                                    <th>Ações</th>
+                                    <th scope="col">Cartão</th>
+                                    <th scope="col">Fechamento</th>
+                                    <th scope="col">Vencimento</th>
+                                    <th scope="col" data-align="end">
+                                        Limite informado
+                                    </th>
+                                    <th scope="col">Ações</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -287,7 +290,6 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
     const [busy, setBusy] = useState(false),
         [error, setError] = useState('');
     const router = useRouter(),
-        confirmation = useFormConfirmation(),
         pushCards = usePushLiveItems<Card>(LIVE_LISTS.cards);
 
     const save: NonNullable<ComponentProps<typeof Form>['handleSubmit']> = async (values) => {
@@ -297,7 +299,6 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
         const limit = text('limit');
         setBusy(true);
         setError('');
-        confirmation.clear();
         try {
             const res = await fetch(card ? '/api/cards/' + encodeURIComponent(card.id) : '/api/cards', {
                 method: card ? 'PATCH' : 'POST',
@@ -322,7 +323,8 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
                 pushCards([{ ...created, estimate: null }]);
             }
             dirty.current = false;
-            confirmation.confirm('Cartão salvo.');
+            // Not through the dialog's FormFeedback: the dialog closes before it could send it.
+            confirmSaved('Cartão salvo.');
             refreshServerData(router);
             close();
         } catch (failure) {
@@ -440,7 +442,6 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
             <p className={kit.feedback} role="alert">
                 {error}
             </p>
-            <FormFeedback message={confirmation.message} />
         </AppDialog>
     );
 }

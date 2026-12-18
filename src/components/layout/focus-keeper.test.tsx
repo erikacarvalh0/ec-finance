@@ -8,7 +8,7 @@ import { useFocusKeeper } from './focus-keeper';
 afterEach(cleanup);
 
 /** A list whose rows can be removed, or drawn again from scratch. */
-function List({ initial }: { initial: string[] }) {
+function List({ initial, delay = 30 }: { initial: string[]; delay?: number }) {
     useFocusKeeper();
     const [rows, setRows] = useState(initial);
     const [round, setRound] = useState(0);
@@ -31,7 +31,7 @@ function List({ initial }: { initial: string[] }) {
                             onClick={() => {
                                 // Saved: out of the list, and back a moment later.
                                 setRows(rows.filter((other) => other !== row));
-                                setTimeout(() => setRows(rows), 30);
+                                setTimeout(() => setRows(rows), delay);
                             }}
                         >
                             Salvar {row}
@@ -78,6 +78,27 @@ describe('useFocusKeeper', () => {
         screen.getByRole('button', { name: 'Ações de Mercado' }).focus();
         fireEvent.click(screen.getByRole('button', { name: 'Salvar Mercado' }));
         await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Ações de Mercado'));
+    });
+
+    it('goes back when the row returns late, on a slow device', async () => {
+        render(<List initial={['Aluguel', 'Mercado', 'Luz']} delay={500} />);
+        const name = () => document.activeElement?.getAttribute('aria-label');
+        screen.getByRole('button', { name: 'Ações de Mercado' }).focus();
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar Mercado' }));
+        await waitFor(() => expect(name()).toBe('Ações de Luz'));
+        await waitFor(() => expect(name()).toBe('Ações de Mercado'));
+    });
+
+    it('stays where the person went when the row returns late', async () => {
+        render(<List initial={['Aluguel', 'Mercado', 'Luz']} delay={500} />);
+        const name = () => document.activeElement?.getAttribute('aria-label');
+        screen.getByRole('button', { name: 'Ações de Mercado' }).focus();
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar Mercado' }));
+        await waitFor(() => expect(name()).toBe('Ações de Luz'));
+        screen.getByRole('button', { name: 'Ações de Aluguel' }).focus();
+        await screen.findByRole('button', { name: 'Ações de Mercado' });
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        expect(name()).toBe('Ações de Aluguel');
     });
 
     it('leaves focus alone after a click on an empty part of the page', async () => {

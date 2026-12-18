@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { User, Wallet, Info, Trash } from '@erikacarvalho/design-system/Icons';
 import { SecuritySettings } from '@/components/SecuritySettings';
 import { getSecuritySettings } from '@/modules/settings/security';
@@ -12,6 +13,8 @@ import { SettingsCard } from '@/components/SettingsCard';
 import { DeleteAccount } from '@/components/DeleteAccount';
 import { LegalLinks } from '@/components/legal/legal-page';
 import { requirePageUser } from '@/lib/auth/require-user';
+
+export const metadata: Metadata = { title: 'Configurações | Finance' };
 
 export const dynamic = 'force-dynamic';
 

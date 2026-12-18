@@ -69,3 +69,5 @@ independent of the current month.
 The GitHub Actions pipeline (`.github/workflows/ci.yml`) has three jobs on every PR: `build` (`npm ci`, Design System, Prisma Client, lint, coverage, typecheck and `next build`), `postgres-integration` (PostgreSQL 16 and the integration suite) and `browser-smoke` (migrations on a disposable database and the Playwright suite on a production build).
 
 Unit tests still use mocks, while the integration job runs against a real disposable PostgreSQL instance. Review migration and deployment safeguards before handling production financial data. See [PostgreSQL integration tests](database-testing.md).
+
+What the tests cannot check about accessibility (screen reader, keyboard in the main flow, zoom) is in the [accessibility checklist](accessibility-checklist.md).

@@ -87,11 +87,14 @@
 }
 .income,
 .incomeKey {
-    background: var(--finance-color-19b8aa);
+    /* 3.5:1 on the card (WCAG 1.4.11); the old #19b8aa was 2.5:1. */
+    background: var(--finance-color-chart-income);
 }
+/* Stripes, not only another color, tell expenses from incomes (WCAG 1.4.1). */
 .expense,
 .expenseKey {
-    background: var(--finance-color-danger-strong);
+    background: var(--finance-color-danger-strong)
+        repeating-linear-gradient(-45deg, rgb(255 255 255 / 40%) 0 2px, transparent 2px 6px);
 }
 .incomeKey,
 .expenseKey,
@@ -104,7 +107,8 @@
 .projected .income,
 .projected .expense,
 .projectedKey {
-    opacity: 0.45;
+    /* Not lighter: the outline has to stay at 3:1. */
+    opacity: 0.6;
     outline: 1px dashed var(--finance-ink);
     outline-offset: -1px;
 }

@@ -119,3 +119,52 @@ test('every signed-in page and the main dialogs pass axe', async ({ page, contex
         await cleanup();
     }
 });
+
+test('every page has its own title, ordered headings and named tables', async ({ page, context }) => {
+    test.slow();
+    const { cardId, investmentId, cleanup } = await signedInWithData(context);
+    const titles: string[] = [];
+    try {
+        for (const path of [
+            '/',
+            `/expenses?month=${month}`,
+            `/incomes?month=${month}`,
+            '/investments',
+            `/investments/${investmentId}`,
+            '/forecast',
+            '/cards',
+            `/cards/${cardId}/invoices/${month}`,
+            `/budgets?month=${month}`,
+            '/goals',
+            '/reports',
+            '/settings',
+            '/page-that-does-not-exist',
+        ])
+            await test.step(path, async () => {
+                await page.goto(path);
+                await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+                await expect.soft(page, path).toHaveTitle(/^.+ \| Finance$/);
+                titles.push(await page.title());
+                const found = await page.evaluate(() => {
+                    const levels = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')]
+                        .filter((heading) => heading.checkVisibility() && !heading.closest('dialog'))
+                        .map((heading) => Number(heading.tagName[1]));
+                    return {
+                        skippedLevels: levels.filter((level, index) => index > 0 && level > levels[index - 1] + 1),
+                        unnamedTables: [...document.querySelectorAll('table')].filter(
+                            (table) =>
+                                !table.getAttribute('aria-label') &&
+                                !table.caption &&
+                                // The ECDS Table takes no name: the group around it has it.
+                                !table.closest('[role="group"][aria-label]'),
+                        ).length,
+                        headersWithoutScope: document.querySelectorAll('thead th:not([scope])').length,
+                    };
+                });
+                expect.soft(found, path).toEqual({ skippedLevels: [], unnamedTables: 0, headersWithoutScope: 0 });
+            });
+        expect(new Set(titles).size, titles.join(', ')).toBe(titles.length);
+    } finally {
+        await cleanup();
+    }
+});

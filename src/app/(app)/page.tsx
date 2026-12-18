@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import dashboardStyles from '@/components/DashboardLayout/index.module.css';
 import overviewStyles from '@/components/dashboard/overview-details.module.css';
@@ -12,6 +13,8 @@ import { SectionSkeleton } from '@/components/layout/page-skeleton';
 import { periodKey, type DashboardScope } from '@/modules/dashboard/queries';
 import { currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
+
+export const metadata: Metadata = { title: 'Visão geral | Finance' };
 
 export const dynamic = 'force-dynamic';
 
