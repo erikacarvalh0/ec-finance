@@ -74,7 +74,7 @@ export function GoalsTable({
                 <header className={styles.header}>
                     <h2>Suas metas</h2>
                 </header>
-                <DataTable label="Metas">
+                <DataTable label="Metas" cards>
                     <thead>
                         <tr>
                             <th scope="col">Meta</th>
@@ -96,11 +96,13 @@ export function GoalsTable({
                             const progress = progressOf(goal);
                             return (
                                 <tr key={goal.id}>
-                                    <th scope="row" className={styles.name}>
+                                    <th scope="row" data-card="title" className={styles.name}>
                                         {goal.name}
                                     </th>
-                                    <td>{deadlineLabel(goal.deadline)}</td>
-                                    <td data-align="end">
+                                    <td data-card="start" data-label="Prazo">
+                                        {deadlineLabel(goal.deadline)}
+                                    </td>
+                                    <td data-card="amount" data-label="Reservado" data-align="end">
                                         {formatCurrency(BigInt(goal.savedInCents))}
                                         {goal.investments.length > 0 && (
                                             <span className={styles.source}>
@@ -108,8 +110,10 @@ export function GoalsTable({
                                             </span>
                                         )}
                                     </td>
-                                    <td data-align="end">{formatCurrency(BigInt(goal.targetInCents))}</td>
-                                    <td>
+                                    <td data-card="end" data-label="Objetivo" data-align="end">
+                                        {formatCurrency(BigInt(goal.targetInCents))}
+                                    </td>
+                                    <td data-card="wide" data-label="Progresso">
                                         <span className={styles.progress}>
                                             <progress
                                                 value={progress.percentage}
@@ -119,7 +123,7 @@ export function GoalsTable({
                                             <span>{progress.percentage}%</span>
                                         </span>
                                     </td>
-                                    <td className={styles.actions}>
+                                    <td data-card="actions" className={styles.actions}>
                                         <RowActions
                                             label={`Ações de ${goal.name}`}
                                             items={[
@@ -249,7 +253,7 @@ function GoalDetailsDialog({
 /** Each linked investment's balance and the part of it that counts for the goal. */
 function GoalInvestmentShares({ goal }: { goal: GoalRow }) {
     return (
-        <DataTable label="Investimentos da meta">
+        <DataTable label="Investimentos da meta" cards>
             <thead>
                 <tr>
                     <th scope="col">Investimento</th>
@@ -265,21 +269,23 @@ function GoalInvestmentShares({ goal }: { goal: GoalRow }) {
             <tbody>
                 {goal.investments.map((investment) => (
                     <tr key={investment.id}>
-                        <td>
+                        <td data-card="title">
                             {investment.name}
                             {investment.archived && <span className={styles.source}>Arquivado, não conta</span>}
                         </td>
-                        <td data-align="end">
+                        <td data-card="start" data-label="Saldo" data-align="end">
                             {investment.balanceInCents === null
                                 ? 'Sem saldo'
                                 : formatCurrency(BigInt(investment.balanceInCents))}
                         </td>
-                        <td>
+                        <td data-card="end" data-label="Dividido com">
                             {investment.goalCount === 1
                                 ? 'Só esta meta'
                                 : plural(investment.goalCount - 1, 'outra meta', 'outras metas')}
                         </td>
-                        <td data-align="end">{formatCurrency(BigInt(investment.shareInCents))}</td>
+                        <td data-card="amount" data-label="Nesta meta" data-align="end">
+                            {formatCurrency(BigInt(investment.shareInCents))}
+                        </td>
                     </tr>
                 ))}
             </tbody>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type ComponentProps, type RefObject } from 'react';
-import { Form } from '@erikacarvalho/react/Form';
+import { Form } from '@erikacarvalho/design-system/Form';
 import { AppDialog } from '@/components/app-dialog';
 import { errorText } from '@/lib/error-text';
 import kit from './fields.module.css';

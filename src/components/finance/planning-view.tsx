@@ -82,7 +82,7 @@ export function PlanningView({ months }: { months: PlanningMonth[] }) {
                     </Button>
                 }
             />
-            <FilterBar onSubmit={(event) => event.preventDefault()}>
+            <FilterBar summary={[`${horizon} meses`]} onSubmit={(event) => event.preventDefault()}>
                 <Select
                     name="horizon"
                     label="Próximos meses"
@@ -157,16 +157,28 @@ export function PlanningView({ months }: { months: PlanningMonth[] }) {
                         </Button>
                     )}
                 </header>
-                <DataTable label="Saldo mês a mês" className={styles.table}>
+                <DataTable label="Saldo mês a mês" cards className={styles.table}>
                     <thead>
                         <tr>
-                            <th>Mês</th>
-                            <th>Situação</th>
-                            <th data-align="end">Entradas</th>
-                            <th data-align="end">Despesas</th>
-                            <th data-align="end">Saldo</th>
-                            {active && <th data-align="end">Saldo simulado</th>}
-                            <th className={styles.actions}>Ações</th>
+                            <th scope="col">Mês</th>
+                            <th scope="col">Situação</th>
+                            <th scope="col" data-align="end">
+                                Entradas
+                            </th>
+                            <th scope="col" data-align="end">
+                                Despesas
+                            </th>
+                            <th scope="col" data-align="end">
+                                Saldo
+                            </th>
+                            {active && (
+                                <th scope="col" data-align="end">
+                                    Saldo simulado
+                                </th>
+                            )}
+                            <th scope="col" className={styles.actions}>
+                                Ações
+                            </th>
                         </tr>
                     </thead>
                     <tbody>
@@ -178,23 +190,29 @@ export function PlanningView({ months }: { months: PlanningMonth[] }) {
                                     key={month.period}
                                     className={month.when === 'current' ? styles.current : undefined}
                                 >
-                                    <th scope="row" className={styles.month}>
+                                    <th scope="row" data-card="title" className={styles.month}>
                                         {label}
                                     </th>
-                                    <td>
+                                    <td data-card="status">
                                         <StatusBadge tone={WHEN_TONES[month.when]}>
                                             {WHEN_LABELS[month.when]}
                                         </StatusBadge>
                                     </td>
-                                    <td data-align="end">{money(BigInt(month.incomeInCents))}</td>
-                                    <td data-align="end">{money(BigInt(month.expenseInCents))}</td>
-                                    <td data-align="end">{balanceCell(BigInt(month.balanceInCents))}</td>
+                                    <td data-card="start" data-label="Entradas" data-align="end">
+                                        {money(BigInt(month.incomeInCents))}
+                                    </td>
+                                    <td data-card="end" data-label="Despesas" data-align="end">
+                                        {money(BigInt(month.expenseInCents))}
+                                    </td>
+                                    <td data-card="amount" data-label="Saldo" data-align="end">
+                                        {balanceCell(BigInt(month.balanceInCents))}
+                                    </td>
                                     {active && (
-                                        <td data-align="end">
+                                        <td data-card="wide" data-label="Saldo simulado" data-align="end">
                                             {simulatedMonth === undefined ? '—' : balanceCell(simulatedMonth)}
                                         </td>
                                     )}
-                                    <td className={styles.actions}>
+                                    <td data-card="actions" className={styles.actions}>
                                         <RowActions
                                             label={`Ações de ${label}`}
                                             items={[{ label: 'Ver lançamentos', onSelect: () => setOpened(month) }]}

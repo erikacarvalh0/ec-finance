@@ -75,6 +75,7 @@ export function MonthField({
     const trigger = useRef<HTMLButtonElement>(null);
     const panelId = useId();
     const labelId = useId();
+    const valueId = useId();
 
     useLayoutEffect(() => {
         if (!open) return;
@@ -133,7 +134,8 @@ export function MonthField({
                 ref={trigger}
                 type="button"
                 className={styles.monthControl}
-                aria-labelledby={labelId}
+                // "Mês dezembro de 2026": the visible month is part of its name (WCAG 2.5.3).
+                aria-labelledby={`${labelId} ${valueId}`}
                 aria-haspopup="dialog"
                 aria-expanded={open}
                 aria-controls={open ? panelId : undefined}
@@ -145,7 +147,9 @@ export function MonthField({
                     setOpen(!open);
                 }}
             >
-                <span className={styles.monthValue}>{isMonth(current) ? formatMonth(current) : emptyLabel}</span>
+                <span id={valueId} className={styles.monthValue}>
+                    {isMonth(current) ? formatMonth(current) : emptyLabel}
+                </span>
             </button>
             {name !== undefined && <input type="hidden" name={name} value={current} />}
             {open && (

@@ -1,5 +1,7 @@
 import {
+    cardEndings,
     describe,
+    foreignAmountIn,
     isSummary,
     monthInFileName,
     monthNumber,
@@ -140,6 +142,8 @@ type Charge = {
     date: PrintedDate | null;
     text: string;
     amounts: Amount[];
+    /** The purchase in its own currency, on its line or just below it. */
+    foreign?: string;
     upcoming: boolean;
 };
 
@@ -170,7 +174,15 @@ function readCharges(lines: readonly WordLine[]) {
                     const rest = words.slice(next);
                     const amounts = amountsIn(rest);
                     const text = textOf(rest.slice(0, amounts[0].first));
-                    charges.push({ line: number, column, date, text, amounts, upcoming });
+                    charges.push({
+                        line: number,
+                        column,
+                        date,
+                        text,
+                        amounts,
+                        upcoming,
+                        foreign: foreignAmountIn(textOf(rest)),
+                    });
                     continue;
                 }
                 // Headings and continuations start with the list; the rest is a side panel.
@@ -192,6 +204,7 @@ function readCharges(lines: readonly WordLine[]) {
                             upcoming,
                         });
                 } else if (last && /^\(?parcela \d/.test(heading) && !amountsIn(words).length) last.text += ` ${text}`;
+                else if (last && number - last.line <= 2) last.foreign ??= foreignAmountIn(text);
             }
         });
     }
@@ -311,7 +324,7 @@ export function parseInvoicePdf(
 
     type Line = { charge: Parameters<ReturnType<typeof createRowCollector>['add']>; upcoming: boolean };
     const skipped: [number, string][] = [];
-    const read = printed.flatMap(({ line, date: day, text, upcoming }, index): Line[] => {
+    const read = printed.flatMap(({ line, date: day, text, upcoming, foreign }, index): Line[] => {
         const { cents: value, minus } = picked[index];
         // "LOJA USD 20,00 Cotação R$ 5,36": the purchase in its own currency.
         const { store, installment } = splitInstallment(
@@ -328,7 +341,12 @@ export function parseInvoicePdf(
             return [];
         }
         const negative = minus === 'minus' || (minus === 'loose' && !separator);
-        return [{ charge: [line, date, description, signed(description, negative ? -value : value)], upcoming }];
+        return [
+            {
+                charge: [line, date, description, signed(description, negative ? -value : value), undefined, foreign],
+                upcoming,
+            },
+        ];
     });
 
     const collect = (entries: readonly Line[]) => {
@@ -353,6 +371,7 @@ export function parseInvoicePdf(
     const day = closing ? Number(closing.slice(8)) : null;
     return {
         ...invoice,
+        cards: cardEndings(lines.map(({ words }) => textOf(words))),
         statement: {
             totalInCents: confirms.has(readTotal) ? readTotal : (totals[0]?.toString() ?? null),
             readTotalInCents: readTotal,

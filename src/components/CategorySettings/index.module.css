@@ -78,13 +78,18 @@
             position: absolute;
             top: 0;
             left: var(--gridSizeDefault);
-            font-size: var(--gridSizeDefault);
+            font-size: var(--finance-font-12);
             font-weight: 700;
             text-transform: uppercase;
             color: var(--alert, var(--finance-color-danger));
             transform: none;
         }
     }
+}
+
+/* The field labels of its dialogs, as in the app's other forms. */
+.category-settings :global(.dialog) :global(.input-container .label) {
+    font-size: var(--finance-font-12);
 }
 
 .category-settings__delete {

@@ -12,7 +12,12 @@
     --finance-color-disabled-surface: #e6e8eb;
     --finance-color-disabled-text: #55595f;
     --finance-color-disabled-border: #c4c8cc;
-    --finance-color-field-line: #50c8d6;
+    /* The line under a field: 3:1 on the app's backgrounds (WCAG 1.4.11). */
+    --finance-color-field-line: #2798a5;
+    /* A field's label and a fact's name above its value: 4.5:1 (WCAG 1.4.3). */
+    --finance-color-field-label: var(--finance-color-primary);
+    /* The brand's light aqua: the logo and decoration only, never text or a field's line. */
+    --finance-color-brand-aqua: #50c8d6;
     --finance-color-text-muted: #626b85;
     --finance-color-danger-strong: #bd3847;
     --finance-color-surface-highlight: #d5f3f1;
@@ -29,7 +34,7 @@
     --finance-feedback-success-content: #16624e;
 
     /* Remaining palette (one-off colors, named by value). */
-    --finance-color-19b8aa: #19b8aa;
+    --finance-color-chart-income: #13998d;
     --finance-color-566079: #566079;
     --finance-color-eaf7f7: #eaf7f7;
     --finance-color-fff3e0: #fff3e0;
@@ -195,6 +200,19 @@ a {
     min-height: 100vh;
 }
 
+/*
+ * A shadow on the side where a sideways scroll has more to show. The card's
+ * color covers it at the ends: white, or the card's own `--scroll-surface`.
+ */
+.scroll-cue {
+    --cue: var(--scroll-surface, #fff);
+    background:
+        linear-gradient(to right, var(--cue) 40%, transparent) left / 32px 100% local no-repeat,
+        linear-gradient(to left, var(--cue) 40%, transparent) right / 32px 100% local no-repeat,
+        linear-gradient(to right, rgb(16 17 39 / 12%), transparent) left / 12px 100% scroll no-repeat,
+        linear-gradient(to left, rgb(16 17 39 / 12%), transparent) right / 12px 100% scroll no-repeat;
+}
+
 .table-scroll {
     overflow-x: auto;
 }
@@ -356,6 +374,73 @@ th {
     background: transparent;
 }
 
+/*
+ * Where focus is (WCAG 2.4.7). The design system's reset removes every
+ * outline; a component that draws its own focus keeps it (its rule is more
+ * specific). Text fields show focus with their line instead.
+ */
+:focus-visible:where(:not(input:not([type='checkbox'], [type='radio']), textarea, select)) {
+    outline: 2px solid var(--finance-color-primary);
+    outline-offset: 2px;
+}
+
+/* ECDS rings a rounded button in its text color: white around a filled one, on a white page. */
+body .button:not(.button--outline, .finance-ds-button-ghost):focus-visible {
+    outline-color: var(--finance-color-primary);
+}
+
+/* An open ECDS accordion stops at the height of the screen and cuts the rest off: let it grow. */
+body .accordion input:checked ~ .accordion__item {
+    max-height: none;
+    overflow: visible;
+}
+
+/*
+ * Less motion when the system asks for it (WCAG 2.3.3): no smooth scrolling,
+ * and animations and transitions end at once. They still run, for an instant,
+ * so code that waits for their end goes on.
+ */
+@media (prefers-reduced-motion: reduce) {
+    html,
+    body * {
+        scroll-behavior: auto !important;
+    }
+
+    *,
+    *::before,
+    *::after,
+    ::backdrop {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        transition-delay: 0s !important;
+    }
+}
+
+/* The target of "Pular para o conteúdo": focused, not a control. */
+main:focus {
+    outline: none;
+}
+
+.skip-link {
+    position: fixed;
+    top: var(--finance-space-8);
+    left: var(--finance-space-8);
+    z-index: 1000;
+    padding: 12px var(--finance-space-16);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--finance-color-primary-strong);
+    font-weight: 600;
+    box-shadow: 0 2px 12px rgb(0 0 0 / 20%);
+    transform: translateY(calc(-100% - var(--finance-space-16)));
+
+    &:focus {
+        transform: none;
+    }
+}
+
 /* Shared application typography, including locally composed ECDS controls. */
 body {
     color: var(--finance-ink);
@@ -453,6 +538,23 @@ body dialog .finance-dialog__subtitle {
     line-height: 1.5;
 }
 
+/*
+ * The ECDS dialog is position: relative, which an open modal turns into
+ * absolute: it sat at the top of the page, so on a page scrolled down its
+ * title was off screen. Fixed, it stays on the screen.
+ */
+body dialog.dialog:modal {
+    position: fixed;
+}
+
+/*
+ * ECDS field labels: its light aqua is 1.9:1. Above its `.input + .label`,
+ * below its `.input.error + .label`, so the error color still shows.
+ */
+body .input + .label {
+    color: var(--finance-color-field-label);
+}
+
 /* Shared ECDS dialog heading: keep icon and title adjacent. */
 body dialog .dialog__header {
     display: flex;
@@ -483,7 +585,40 @@ body dialog .dialog__title {
  * text. Put it under the label, starting after the icon.
  */
 .header__menu-link::after {
-    bottom: -4px;
+    /* 4px under a 22px line, however tall the link is. */
+    bottom: calc(50% - 15px);
+}
+
+/*
+ * On phones the menu button stays at the top while the header scrolls away.
+ * `sticky` would leave with the header, its parent, so it is fixed where it
+ * already was, over the page and under the open menu (100).
+ */
+@media (max-width: 767px) {
+    /* What gets focus scrolls clear of the button, 16px + 59px (WCAG 2.4.11). */
+    html {
+        scroll-padding-top: 88px;
+    }
+    .header .header__nav {
+        /* The room the button had, so the header keeps its height. */
+        min-height: 59px;
+    }
+    .header .header__nav-icon {
+        position: fixed;
+        top: var(--gridSize2x, 16px);
+        right: var(--gridSize2x, 16px);
+        z-index: 50;
+        width: 60px;
+        height: 59px;
+    }
+}
+
+/* Finger-sized menu links, in the same places. */
+@media (max-width: 900px) {
+    .header .header__menu-link {
+        min-height: 44px;
+        margin-block: -11px;
+    }
 }
 
 .header__menu-link:has(.header__item-icon)::after {
@@ -495,4 +630,22 @@ body .option__container {
     overflow-x: hidden;
     overflow-y: auto;
     box-shadow: 0 4px 16px #0002;
+}
+
+/* The design system draws the menu button's lines only on hover, which a phone never has. */
+.header .header__nav-icon .header__hamburguer,
+.header .header__nav-icon .header__hamburguer::before,
+.header .header__nav-icon .header__hamburguer::after {
+    width: 25px;
+}
+
+/*
+ * The design system makes the phone menu 100vh tall, which on Android includes
+ * the part behind Chrome's bottom bar: its last links were hidden there. 100dvh
+ * is only what shows, with the bar or without it.
+ */
+@media (max-width: 767px) {
+    .header .header__menu {
+        height: 100dvh;
+    }
 }

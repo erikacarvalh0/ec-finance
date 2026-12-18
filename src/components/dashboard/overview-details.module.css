@@ -3,7 +3,8 @@
     --overview-accent-soft: var(--acquaLight, var(--finance-color-e7f4f0));
     --overview-ink: var(--finance-ink, var(--finance-ink));
     --overview-border: var(--finance-card-border, var(--finance-color-border));
-    --overview-muted: var(--secondaryText, var(--finance-color-687989));
+    /* 4.5:1 on the cards and on the table's header. */
+    --overview-muted: var(--finance-color-text-muted);
     display: grid;
     gap: var(--finance-section-gap, var(--finance-space-24));
     min-width: 0;
@@ -53,6 +54,7 @@
     }
 
     & .dashboard-overview__table-scroll {
+        --scroll-surface: var(--finance-color-surface);
         overflow-x: auto;
         max-width: 100%;
     }
@@ -105,7 +107,7 @@
         margin-left: var(--finance-space-8);
         padding: 3px var(--finance-space-8);
         border-radius: 99px;
-        color: var(--overview-accent);
+        color: var(--finance-color-primary-strong);
         background: var(--finance-color-d5ebe4);
         font-size: var(--finance-font-11);
         font-weight: 700;
@@ -293,6 +295,33 @@
 
     & .dashboard-overview__outline-action:hover {
         background: var(--overview-accent-soft);
+    }
+
+    @media (max-width: 900px) {
+        /* The month stays in sight while the amounts scroll. */
+        & .dashboard-overview__table :is(td, th):first-child {
+            position: sticky;
+            left: 0;
+            z-index: 1;
+            background: var(--scroll-surface);
+        }
+        & .dashboard-overview__table th:first-child {
+            background: var(--finance-color-f0f3f6);
+        }
+        & .dashboard-overview__row--current td:first-child {
+            background: var(--finance-color-eaf6f2);
+        }
+
+        /* Finger-sized links, in the same place. */
+        & .dashboard-overview__link {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            margin-block: -12px;
+        }
+        & .dashboard-overview__footer-link {
+            padding-block: var(--finance-space-12);
+        }
     }
 
     @media (max-width: 800px) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { Select as EcdsSelect } from '@erikacarvalho/react/Select';
+import { Select as EcdsSelect } from '@erikacarvalho/design-system/Select';
 import { useFilterChange } from '@/components/form-field/filter-bar';
 
 export type SelectOption = { value: string; label: string };

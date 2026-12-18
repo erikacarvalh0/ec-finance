@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { Card } from '@/components/ecds-v1/compat';
 import Link from 'next/link';
@@ -16,6 +17,8 @@ import { EmptyState } from '@/components/empty-state';
 import { PaymentNotices } from '@/components/cards/payment-notices';
 import { NewCardExpense } from '@/components/cards/new-card-expense';
 import { listCategories } from '@/modules/categories/service';
+
+export const metadata: Metadata = { title: 'Cartões e faturas | Finance' };
 
 export const dynamic = 'force-dynamic';
 const label = (period: string) => formatMonth(period);
@@ -176,17 +179,22 @@ export default async function CardsPage({
                         <PagedTable
                             key={month + ids.join()}
                             label="Faturas"
+                            cards
                             noun="faturas"
                             head={
                                 <thead>
                                     <tr>
-                                        <th>Cartão</th>
-                                        <th>Mês de referência</th>
-                                        <th>Vencimento</th>
-                                        <th data-align="end">Total</th>
-                                        <th data-align="end">Em aberto</th>
-                                        <th>Status</th>
-                                        <th>Ações</th>
+                                        <th scope="col">Cartão</th>
+                                        <th scope="col">Mês de referência</th>
+                                        <th scope="col">Vencimento</th>
+                                        <th scope="col" data-align="end">
+                                            Total
+                                        </th>
+                                        <th scope="col" data-align="end">
+                                            Em aberto
+                                        </th>
+                                        <th scope="col">Status</th>
+                                        <th scope="col">Ações</th>
                                     </tr>
                                 </thead>
                             }
@@ -194,17 +202,19 @@ export default async function CardsPage({
                                 id: row.id,
                                 node: (
                                     <tr key={row.id}>
-                                        <td>{row.name}</td>
-                                        <td>{label(month)}</td>
-                                        <td>{row.due ?? 'Não disponível'}</td>
-                                        <td data-align="end">
+                                        <td data-card="title">{row.name}</td>
+                                        <td data-card="hidden">{label(month)}</td>
+                                        <td data-card="start" data-label="Vencimento">
+                                            {row.due ?? 'Não disponível'}
+                                        </td>
+                                        <td data-card="amount" data-label="Total" data-align="end">
                                             {row.total === null ? 'A consultar' : formatCurrency(row.total)}
                                         </td>
-                                        <td data-align="end">
+                                        <td data-card="end" data-label="Em aberto" data-align="end">
                                             {row.balance === null ? '—' : formatCurrency(row.balance)}
                                         </td>
-                                        <td>{row.status}</td>
-                                        <td>
+                                        <td data-card="status">{row.status}</td>
+                                        <td data-card="link">
                                             <Link
                                                 className={styles.rowLink}
                                                 href={`/cards/${row.id}/invoices/${month}`}

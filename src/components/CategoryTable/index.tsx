@@ -1,4 +1,4 @@
-import { Button } from '@erikacarvalho/react/Button';
+import { Button } from '@erikacarvalho/design-system/Button';
 import type { ManagedCategory } from '@/modules/categories/management';
 import styles from './index.module.css';
 import { EmptyState } from '@/components/empty-state';
@@ -42,7 +42,7 @@ export function CategoryTable({
 
     return (
         <div className={styles['category-table']}>
-            <table className={styles['category-table__table']}>
+            <table className={styles['category-table__table']} aria-label="Categorias">
                 <thead>
                     <tr>
                         <th scope="col">Ordem</th>

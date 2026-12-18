@@ -51,6 +51,12 @@
     white-space: nowrap;
 }
 
+.foreign {
+    display: block;
+    color: var(--finance-color-text-muted);
+    font-size: inherit;
+}
+
 .payment {
     display: flex;
     align-items: flex-start;

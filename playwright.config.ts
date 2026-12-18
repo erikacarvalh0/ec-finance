@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+const RESPONSIVE = /responsive\.spec\.ts/;
+
 export default defineConfig({
     testDir: './e2e',
     fullyParallel: true,
@@ -10,6 +12,21 @@ export default defineConfig({
         trace: 'retain-on-failure',
         ...devices['Desktop Chrome'],
     },
+    // The whole suite runs on a desktop; the other sizes only check that each page fits.
+    projects: [
+        { name: 'desktop', testIgnore: RESPONSIVE },
+        {
+            name: 'mobile',
+            testMatch: RESPONSIVE,
+            use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+        },
+        {
+            name: 'tablet',
+            testMatch: RESPONSIVE,
+            use: { viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true },
+        },
+        { name: 'laptop', testMatch: RESPONSIVE, use: { viewport: { width: 1024, height: 768 } } },
+    ],
     webServer: {
         // CI tests a production build, as deployed (the dev server also races
         // when parallel tests compile pages for the first time).

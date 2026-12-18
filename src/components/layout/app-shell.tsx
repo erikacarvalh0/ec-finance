@@ -3,13 +3,14 @@
 import { useFloatingSelectOptions } from '@/components/select-placement';
 import { Confirmations } from '@/components/FormFeedback';
 import { Logo } from '@/components/logo';
+import { useFocusKeeper } from './focus-keeper';
 import { OnboardingChecklist } from '@/components/onboarding';
 import type { OnboardingStep } from '@/modules/onboarding/steps';
 import { useEffect, type ReactNode } from 'react';
-import { Link } from '@erikacarvalho/react/Link';
+import { Link } from '@erikacarvalho/design-system/Link';
 import { signOut } from 'next-auth/react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Header } from '@erikacarvalho/react/Header';
+import { Header } from '@erikacarvalho/design-system/Header';
 import {
     Dashboard,
     Wallet,
@@ -22,7 +23,7 @@ import {
     Bookmark,
     Logout,
     User,
-} from '@erikacarvalho/react/Icons';
+} from '@erikacarvalho/design-system/Icons';
 import styles from './app-shell.module.css';
 
 const navigation = [
@@ -37,6 +38,12 @@ const navigation = [
     { href: '/reports', label: 'Relatórios', Icon: ChartBar },
 ];
 const SETTINGS = '/settings';
+
+/** On phones the menu opens over the page, and the design system leaves it open after a choice. */
+const closeMenu = () => {
+    const toggle = document.querySelector<HTMLInputElement>('.header__toggle');
+    if (toggle?.checked) toggle.click();
+};
 
 export function AppShell({
     children,
@@ -54,6 +61,11 @@ export function AppShell({
         [...navigation.map(({ href }) => href), SETTINGS].forEach((href) => router.prefetch(href));
     }, [router]);
     useFloatingSelectOptions();
+    useFocusKeeper();
+    const go = (href: string) => {
+        closeMenu();
+        router.push(href);
+    };
     const isActive = (href: string) =>
         href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
     const items = navigation.map(({ Icon, href, label }) => ({
@@ -64,13 +76,17 @@ export function AppShell({
     }));
     return (
         <div className="layout">
+            {/* The first stop of the keyboard: past the menu, straight to the page (WCAG 2.4.1). */}
+            <a className="skip-link" href="#conteudo">
+                Pular para o conteúdo
+            </a>
             <Header
                 isFixed
                 title="Finance"
                 logo={<Logo negative />}
                 logoHref="/"
                 links={items}
-                routerContext={(href: string) => router.push(href)}
+                routerContext={go}
                 footerContent={
                     <div className={styles.footer}>
                         <FooterLink
@@ -78,7 +94,7 @@ export function AppShell({
                             label="Configurações"
                             icon={<User />}
                             isActive={isActive(SETTINGS)}
-                            onSelect={() => router.push(SETTINGS)}
+                            onSelect={() => go(SETTINGS)}
                         />
                         <FooterLink
                             href="/sign-in"
@@ -89,7 +105,7 @@ export function AppShell({
                     </div>
                 }
             />
-            <main>
+            <main id="conteudo" tabIndex={-1}>
                 <OnboardingChecklist initialSteps={onboarding} />
                 {children}
             </main>

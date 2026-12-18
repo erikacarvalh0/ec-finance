@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Bookmark } from '@erikacarvalho/react/Icons';
+import { Bookmark } from '@erikacarvalho/design-system/Icons';
 import { Card } from '@/components/ecds-v1/compat';
 import dashboardStyles from '@/components/DashboardLayout/index.module.css';
 import overviewStyles from '@/components/dashboard/overview-details.module.css';

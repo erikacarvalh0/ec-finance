@@ -16,6 +16,7 @@ export function PagedTable({
     liveKey = '',
     noun,
     initialSize,
+    cards,
 }: {
     label: string;
     /** The `<thead>`. */
@@ -24,11 +25,13 @@ export function PagedTable({
     liveKey?: string;
     noun: string;
     initialSize?: number;
+    /** Rows as cards on small screens (see DataTable). */
+    cards?: boolean;
 }) {
     const { visible, footer } = usePaging(useLiveItems(liveKey, rows), initialSize);
     return (
         <>
-            <DataTable label={label}>
+            <DataTable label={label} cards={cards}>
                 {head}
                 <tbody>
                     {visible.map((row) => (

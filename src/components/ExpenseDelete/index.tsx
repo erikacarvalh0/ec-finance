@@ -6,6 +6,7 @@ import { refreshServerData } from '@/components/server-render/watchdog';
 import { Button } from '@/components/ecds-v1/compat';
 import { useUpdateLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
+import { confirmSaved } from '@/components/FormFeedback';
 
 export function ExpenseDelete({ id, description, onClose }: { id: string; description: string; onClose: () => void }) {
     const router = useRouter();
@@ -30,6 +31,7 @@ export function ExpenseDelete({ id, description, onClose }: { id: string; descri
             updateExpenses({ remove: [id] });
             refreshServerData(router);
             onClose();
+            confirmSaved('Despesa excluída.');
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Não foi possível excluir.');
         } finally {

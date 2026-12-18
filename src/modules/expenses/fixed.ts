@@ -1,8 +1,10 @@
 import type { PrismaClient } from '@prisma/client';
 import { NotFoundError } from '@/lib/errors';
+import { cleanStoreName } from '@/modules/transactions/store-name';
 
-/** How purchases of different invoices are recognized as the same one: by description. */
-export const purchaseName = (description: string) => description.trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
+/** How purchases of different invoices are recognized as the same one: by description, without the payment processor (older imports kept it). */
+export const purchaseName = (description: string) =>
+    cleanStoreName(description.trim()).replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
 
 type Purchase = { description: string; amountInCents: bigint };
 

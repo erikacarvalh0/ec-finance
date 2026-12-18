@@ -1,9 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { AppDialog } from '@/components/app-dialog';
-import { Form } from '@erikacarvalho/react/Form';
-import { Input } from '@erikacarvalho/react/Input';
-import { Select } from '@erikacarvalho/react/Select';
+import { Form } from '@erikacarvalho/design-system/Form';
+import { Input } from '@erikacarvalho/design-system/Input';
+import { Select } from '@erikacarvalho/design-system/Select';
 import { DatePicker } from '@/components/DatePicker';
 import { Button } from '@/components/ecds-v1/compat';
 import kit from '@/components/form-kit/fields.module.css';

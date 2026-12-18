@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { Card } from '@/components/ecds-v1/compat';
 import { formatMonth } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
+import { compactCurrency } from '@/components/chart-frame/compact';
+import { ChartScroll } from './scroll';
 import styles from './index.module.css';
 
 /** "jun.": the year goes on its own line, so many months fit side by side. */
@@ -38,7 +40,8 @@ export function CashflowChart({
         return value > max ? value : max;
     }, BigInt(1));
     const height = (cents: bigint) => Math.max(0, (Number(cents) / Number(maximum)) * 100) + '%';
-    const hasProjection = months.some((month) => month.projected);
+    const firstProjected = months.findIndex((month) => month.projected);
+    const hasProjection = firstProjected >= 0;
 
     return (
         <Card padding="lg">
@@ -57,17 +60,25 @@ export function CashflowChart({
                     {actions}
                 </div>
             </header>
-            <div className={styles.scroll}>
+            <ChartScroll
+                label={`${title} (gráfico)`}
+                period={hasProjection ? months[Math.max(0, firstProjected - 1)].period : undefined}
+                className={`${styles.scroll} scroll-cue`}
+            >
                 <div className={styles.chart} role="img" aria-label={label}>
                     <div className={styles.axis}>
                         {[4, 3, 2, 1, 0].map((n) => (
-                            <span key={n}>{formatCurrency((maximum * BigInt(n)) / BigInt(4))}</span>
+                            <span key={n}>
+                                <span className={styles.full}>{formatCurrency((maximum * BigInt(n)) / BigInt(4))}</span>
+                                <span className={styles.compact}>{compactCurrency((Number(maximum) * n) / 4)}</span>
+                            </span>
                         ))}
                     </div>
                     <div className={styles.groups}>
                         {months.map((m) => (
                             <div
                                 key={m.period}
+                                data-period={m.period}
                                 className={[styles.group, m.projected && styles.projected].filter(Boolean).join(' ')}
                             >
                                 <div className={styles.bars}>
@@ -93,7 +104,7 @@ export function CashflowChart({
                         ))}
                     </div>
                 </div>
-            </div>
+            </ChartScroll>
         </Card>
     );
 }

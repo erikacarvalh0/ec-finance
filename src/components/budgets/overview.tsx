@@ -9,6 +9,7 @@ import { LIVE_LISTS } from '@/components/live-list/keys';
 import styles from './overview.module.css';
 import kit from '@/components/form-kit/fields.module.css';
 import { FilterBar, FormField } from '@/components/form-field';
+import { formatMonth } from '@/lib/format';
 import { MonthField } from '@/components/form-field/month-field';
 import { FormFeedback } from '@/components/FormFeedback';
 import { formatCurrency } from '@/lib/money';
@@ -72,7 +73,7 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                     </>
                 }
             />
-            <FilterBar action="/budgets">
+            <FilterBar action="/budgets" summary={[formatMonth(period)]}>
                 <MonthField label="Mês de referência" name="period" defaultValue={period} required />
             </FilterBar>
             <FormFeedback message={message} />
@@ -119,7 +120,7 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                     </FormField>
                 </div>
                 {filtered.length > 0 ? (
-                    <DataTable label="Orçamento por categoria">
+                    <DataTable label="Orçamento por categoria" cards>
                         <thead>
                             <tr>
                                 <th scope="col">Categoria</th>
@@ -144,12 +145,16 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                                     status = situation(s, l);
                                 return (
                                     <tr key={r.id}>
-                                        <td>
+                                        <td data-card="title">
                                             <CategoryBadge name={r.name} color={r.color} />
                                         </td>
-                                        <td data-align="end">{money(s)}</td>
-                                        <td data-align="end">{l === null ? 'Não definido' : money(l)}</td>
-                                        <td>
+                                        <td data-card="amount" data-label="Gasto" data-align="end">
+                                            {money(s)}
+                                        </td>
+                                        <td data-card="start" data-label="Limite" data-align="end">
+                                            {l === null ? 'Não definido' : money(l)}
+                                        </td>
+                                        <td data-card="wide" data-label="Execução">
                                             {p === null ? (
                                                 '—'
                                             ) : (
@@ -163,10 +168,10 @@ export function BudgetOverview({ period, rows: serverRows }: { period: string; r
                                                 </span>
                                             )}
                                         </td>
-                                        <td>
+                                        <td data-card="status">
                                             <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
                                         </td>
-                                        <td data-align="end">
+                                        <td data-card="actions" data-align="end">
                                             <RowActions
                                                 label={'Ações de ' + r.name}
                                                 items={[

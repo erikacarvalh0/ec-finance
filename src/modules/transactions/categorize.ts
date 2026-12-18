@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { iconBackgroundFor } from '@/modules/categories/colors';
 import { requireRoom } from '@/lib/account-limits';
+import { cleanStoreName } from './store-name';
 
 /**
  * Suggests a category for each purchase of an imported invoice, in this order:
@@ -96,9 +97,9 @@ const plain = (text: string) =>
         .replace(/[^a-z0-9]+/g, ' ')
         .trim();
 
-/** The store behind a line: without its installment number, and a refund under the purchase's own name. */
+/** The store behind a line: without the payment processor and its installment number, and a refund under the purchase's own name. */
 const storeOf = (description: string) =>
-    plain(description)
+    plain(cleanStoreName(description))
         .replace(/\bparcela \d+( \d+)?$/, '')
         .replace(/^(estorno|reembolso|desconto) d[eo] /, '')
         .trim();

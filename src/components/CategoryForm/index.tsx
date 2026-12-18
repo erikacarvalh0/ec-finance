@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
-import { Input } from '@erikacarvalho/react/Input';
-import { Form } from '@erikacarvalho/react/Form';
-import { Select } from '@erikacarvalho/react/Select';
+import { Input } from '@erikacarvalho/design-system/Input';
+import { Form } from '@erikacarvalho/design-system/Form';
+import { Select } from '@erikacarvalho/design-system/Select';
 import { CATEGORY_COLORS, iconBackgroundFor } from '@/modules/categories/colors';
 import type { ManagedCategory } from '@/modules/categories/management';
 import { CATEGORY_SYMBOLS } from '@/components/CategoryTable/symbols';

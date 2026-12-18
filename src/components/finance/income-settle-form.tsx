@@ -1,8 +1,8 @@
 'use client';
 
 import { useRef, useState, type ComponentProps } from 'react';
-import { Form } from '@erikacarvalho/react/Form';
-import { Select } from '@erikacarvalho/react/Select';
+import { Form } from '@erikacarvalho/design-system/Form';
+import { Select } from '@erikacarvalho/design-system/Select';
 import { MoneyInput } from '@/components/form-kit/money-input';
 import kit from '@/components/form-kit/fields.module.css';
 import { formatMonth } from '@/lib/format';

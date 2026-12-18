@@ -60,3 +60,143 @@
         white-space: nowrap;
     }
 }
+
+/* Each row as a card (see `cards` in DataTable), with the same look as ExpenseTable's. */
+@media (max-width: 900px) {
+    .scroll.cardsScroll {
+        background: none;
+    }
+
+    .table.cards {
+        &,
+        & thead,
+        & tbody {
+            display: block;
+        }
+
+        & thead th {
+            display: none;
+
+            &:has(input) {
+                display: block;
+                width: auto;
+                height: auto;
+                padding: 0 var(--finance-space-12) var(--finance-space-12);
+                border: 0;
+                background: none;
+                text-align: left;
+            }
+        }
+
+        & tbody {
+            display: grid;
+            gap: var(--finance-space-12);
+        }
+
+        & tbody tr {
+            display: grid;
+            grid-template-columns: [select main] minmax(0, 1.4fr) [side] minmax(0, 1fr) [actions] 44px [end];
+            gap: var(--finance-space-8) var(--finance-space-12);
+            align-items: start;
+            padding: var(--finance-space-12);
+            border: 1px solid var(--finance-color-border);
+            border-radius: 12px;
+
+            &:has([data-card='select']) {
+                grid-template-columns:
+                    [select] auto [main] minmax(0, 1.4fr) [side] minmax(0, 1fr)
+                    [actions] 44px [end];
+            }
+        }
+
+        & tbody :is(td, th) {
+            order: 2;
+            width: auto;
+            min-width: 0;
+            height: auto;
+            padding: 0;
+            border: 0;
+            text-align: left;
+            font-size: var(--finance-font-14);
+            overflow-wrap: anywhere;
+        }
+
+        & [data-label]::before {
+            content: attr(data-label);
+            display: block;
+            color: var(--finance-color-text-muted);
+            font-size: var(--finance-font-12);
+            font-weight: 400;
+            line-height: 16px;
+        }
+
+        & [data-card='select'] {
+            grid-area: 1 / select;
+        }
+        & [data-card='title'] {
+            grid-area: 1 / main / auto / actions;
+            font-weight: 700;
+            line-height: 24px;
+        }
+        & [data-card='actions'] {
+            grid-area: 1 / actions;
+            justify-self: end;
+
+            & button {
+                min-width: 44px;
+                min-height: 44px;
+                /* A large target without making the first line taller. */
+                margin: -14px -8px -6px 0;
+            }
+        }
+        & [data-card='amount'] {
+            grid-area: 2 / main;
+            font-size: var(--finance-font-16);
+            font-weight: 700;
+            line-height: 24px;
+        }
+        & [data-card='status'] {
+            grid-area: 2 / side / auto / end;
+            justify-self: end;
+        }
+        & [data-card='tags'] {
+            order: 1;
+            grid-column: main / end;
+        }
+        & [data-card='start'] {
+            grid-column: main / side;
+        }
+        & [data-card='end'] {
+            grid-column: side / end;
+        }
+        & [data-card='wide'] {
+            grid-column: main / end;
+        }
+        & [data-card='link'] {
+            order: 3;
+            grid-column: main / end;
+
+            & a {
+                display: inline-flex;
+                align-items: center;
+                min-height: 44px;
+            }
+        }
+        & [data-card='hidden'] {
+            display: none;
+        }
+    }
+}
+
+/* Wide tables of numbers keep the first column in sight while they scroll. */
+@media (max-width: 900px) {
+    .numbers :is(td, th):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        white-space: nowrap;
+    }
+    .numbers :is(tbody, tfoot) :is(td, th):first-child {
+        background: var(--scroll-surface, #fff);
+    }
+}

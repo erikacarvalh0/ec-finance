@@ -60,7 +60,7 @@
 
     & dt {
         text-transform: uppercase;
-        color: var(--acqua);
+        color: var(--finance-color-field-label);
         font-weight: bold;
         font-size: var(--finance-font-12);
     }
