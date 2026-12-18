@@ -48,7 +48,7 @@
             white-space: nowrap;
             text-overflow: ellipsis;
             font-size: var(--finance-font-14);
-            color: var(--field-accent, var(--finance-color-field-line));
+            color: var(--field-label, var(--finance-color-field-label));
             text-transform: uppercase;
             pointer-events: none;
         }

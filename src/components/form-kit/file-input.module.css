@@ -15,7 +15,7 @@
     line-height: 16px;
     font-weight: 600;
     text-transform: uppercase;
-    color: var(--finance-color-field-line);
+    color: var(--finance-color-field-label);
 }
 
 .row {

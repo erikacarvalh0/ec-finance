@@ -90,7 +90,7 @@
         font-size: var(--finance-font-12);
         font-weight: 600;
         text-transform: uppercase;
-        color: var(--finance-color-field-line);
+        color: var(--finance-color-field-label);
     }
     & label {
         display: inline-flex;

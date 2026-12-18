@@ -13,6 +13,9 @@ import { formatCurrency } from '@/lib/money';
 import { formatMonth } from '@/lib/format';
 const money = (v: string) => formatCurrency(Number(v));
 const label = (p: string) => formatMonth(p, 'short');
+/** A point's name and tooltip: the same words, so a voice command can say what is shown (WCAG 2.5.3). */
+const pointName = (r: { period: string; total: string; known: number; eligible: number; carried: number }) =>
+    `${label(r.period)}: ${money(r.total)}, ${r.known} de ${r.eligible} avaliações, ${r.carried} reaproveitadas`;
 export function PortfolioCharts({ data }: { data: ReturnType<typeof portfolioCharts> }) {
     const [period, setPeriod] = useState('6');
     const [group, setGroup] = useState<'types' | 'institutions'>('types');
@@ -91,18 +94,7 @@ export function PortfolioCharts({ data }: { data: ReturnType<typeof portfolioCha
                                         <circle
                                             tabIndex={0}
                                             role="button"
-                                            aria-label={
-                                                label(r.period) +
-                                                ': ' +
-                                                money(r.total) +
-                                                ', ' +
-                                                r.known +
-                                                ' de ' +
-                                                r.eligible +
-                                                ' avaliações, ' +
-                                                r.carried +
-                                                ' reaproveitadas'
-                                            }
+                                            aria-label={pointName(r)}
                                             cx={x(i)}
                                             cy={y(r.total)}
                                             r="5"
@@ -117,7 +109,7 @@ export function PortfolioCharts({ data }: { data: ReturnType<typeof portfolioCha
                                                 }
                                             }}
                                         >
-                                            <title>{`${label(r.period)} · ${money(r.total)} · ${r.known}/${r.eligible} · ${r.carried} reaproveitadas`}</title>
+                                            <title>{pointName(r)}</title>
                                         </circle>
                                     )}
                                 </g>

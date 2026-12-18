@@ -7,7 +7,7 @@
         line-height: 16px;
         font-weight: 600;
         text-transform: uppercase;
-        color: var(--field-accent, var(--finance-color-field-line));
+        color: var(--field-label, var(--finance-color-field-label));
     }
 
     & input:not([type='hidden']),
