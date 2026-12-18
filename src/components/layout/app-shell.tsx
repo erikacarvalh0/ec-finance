@@ -3,6 +3,7 @@
 import { useFloatingSelectOptions } from '@/components/select-placement';
 import { Confirmations } from '@/components/FormFeedback';
 import { Logo } from '@/components/logo';
+import { useFocusKeeper } from './focus-keeper';
 import { OnboardingChecklist } from '@/components/onboarding';
 import type { OnboardingStep } from '@/modules/onboarding/steps';
 import { useEffect, type ReactNode } from 'react';
@@ -60,6 +61,7 @@ export function AppShell({
         [...navigation.map(({ href }) => href), SETTINGS].forEach((href) => router.prefetch(href));
     }, [router]);
     useFloatingSelectOptions();
+    useFocusKeeper();
     const go = (href: string) => {
         closeMenu();
         router.push(href);
@@ -74,6 +76,10 @@ export function AppShell({
     }));
     return (
         <div className="layout">
+            {/* The first stop of the keyboard: past the menu, straight to the page (WCAG 2.4.1). */}
+            <a className="skip-link" href="#conteudo">
+                Pular para o conteúdo
+            </a>
             <Header
                 isFixed
                 title="Finance"
@@ -99,7 +105,7 @@ export function AppShell({
                     </div>
                 }
             />
-            <main>
+            <main id="conteudo" tabIndex={-1}>
                 <OnboardingChecklist initialSteps={onboarding} />
                 {children}
             </main>

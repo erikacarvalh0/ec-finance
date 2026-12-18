@@ -65,9 +65,17 @@ describe('AppShell', () => {
         expect(screen.getByRole('link', { name: 'Despesas' }).getAttribute('aria-current')).toBe('page');
         expect(within(screen.getByRole('main')).getByRole('heading', { name: 'Despesas' })).toBeTruthy();
     });
+    it('starts with a link past the menu, to the page', () => {
+        render(<AppShell>Conteúdo</AppShell>);
+        const skip = screen.getAllByRole('link')[0];
+        expect(skip.textContent).toBe('Pular para o conteúdo');
+        expect(skip.getAttribute('href')).toBe('#conteudo');
+        expect(screen.getByRole('main').id).toBe('conteudo');
+    });
     it('lists the pages in order, with settings and sign-out apart', () => {
         render(<AppShell>Conteúdo</AppShell>);
-        expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+        const links = screen.getAllByRole('link').filter((link) => link.textContent !== 'Pular para o conteúdo');
+        expect(links.map((link) => link.textContent)).toEqual([
             'Visão geral',
             'Entradas',
             'Despesas',

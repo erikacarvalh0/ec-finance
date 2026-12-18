@@ -374,6 +374,44 @@ th {
     background: transparent;
 }
 
+/*
+ * Where focus is (WCAG 2.4.7). The design system's reset removes every
+ * outline; a component that draws its own focus keeps it (its rule is more
+ * specific). Text fields show focus with their line instead.
+ */
+:focus-visible:where(:not(input:not([type='checkbox'], [type='radio']), textarea, select)) {
+    outline: 2px solid var(--finance-color-primary);
+    outline-offset: 2px;
+}
+
+/* ECDS rings a rounded button in its text color: white around a filled one, on a white page. */
+body .button:not(.button--outline, .finance-ds-button-ghost):focus-visible {
+    outline-color: var(--finance-color-primary);
+}
+
+/* The target of "Pular para o conteúdo": focused, not a control. */
+main:focus {
+    outline: none;
+}
+
+.skip-link {
+    position: fixed;
+    top: var(--finance-space-8);
+    left: var(--finance-space-8);
+    z-index: 1000;
+    padding: 12px var(--finance-space-16);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--finance-color-primary-strong);
+    font-weight: 600;
+    box-shadow: 0 2px 12px rgb(0 0 0 / 20%);
+    transform: translateY(calc(-100% - var(--finance-space-16)));
+
+    &:focus {
+        transform: none;
+    }
+}
+
 /* Shared application typography, including locally composed ECDS controls. */
 body {
     color: var(--finance-ink);
