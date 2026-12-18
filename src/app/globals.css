@@ -509,6 +509,26 @@ body dialog .dialog__title {
     bottom: calc(50% - 15px);
 }
 
+/*
+ * On phones the menu button stays at the top while the header scrolls away.
+ * `sticky` would leave with the header, its parent, so it is fixed where it
+ * already was, over the page and under the open menu (100).
+ */
+@media (max-width: 767px) {
+    .header .header__nav {
+        /* The room the button had, so the header keeps its height. */
+        min-height: 59px;
+    }
+    .header .header__nav-icon {
+        position: fixed;
+        top: var(--gridSize2x, 16px);
+        right: var(--gridSize2x, 16px);
+        z-index: 50;
+        width: 60px;
+        height: 59px;
+    }
+}
+
 /* Finger-sized menu links, in the same places. */
 @media (max-width: 900px) {
     .header .header__menu-link {
