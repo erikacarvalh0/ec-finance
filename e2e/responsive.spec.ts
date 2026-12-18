@@ -303,6 +303,29 @@ test('the phone menu shows its button, opens and leads to another page', async (
     }
 });
 
+test('the phone menu button stays at the top while the page scrolls', async ({ page, context }) => {
+    test.skip(test.info().project.name !== 'mobile', 'Wider screens have the menu always open.');
+    const { cleanup } = await signedInWithData(context);
+    try {
+        await page.goto('/reports');
+        const button = page.locator('.header__nav-icon');
+        await expect(page.getByRole('heading', { name: /^Dados do período/ })).toBeVisible();
+        const place = await button.boundingBox();
+        await page.evaluate(() => window.scrollTo(0, 600));
+        await expect(page.locator('.header__brand')).not.toBeInViewport();
+        expect(await button.boundingBox()).toEqual(place);
+
+        // Opening and closing the menu leaves the page where it was.
+        await button.tap();
+        await expect(page.getByRole('banner').getByText('Despesas', { exact: true })).toBeInViewport({ ratio: 1 });
+        await page.locator('.header__menu-button').tap();
+        await expect(page.getByRole('banner').getByText('Despesas', { exact: true })).not.toBeInViewport();
+        expect(await page.evaluate(() => window.scrollY)).toBe(600);
+    } finally {
+        await cleanup();
+    }
+});
+
 test('expenses are cards on small screens, with every field and action at hand', async ({ page, context }) => {
     test.skip(test.info().project.name === 'laptop', 'Laptops have the table.');
     const { cleanup } = await signedInWithData(context);
