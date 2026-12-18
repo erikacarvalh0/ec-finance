@@ -91,6 +91,8 @@ test('the first Tab offers to skip the menu', async ({ page, context }) => {
     const { cleanup } = await signedInWithData(context);
     try {
         await page.goto('/');
+        // While it says "Carregando…" the page has no control to go to.
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await page.keyboard.press('Tab');
         const skip = page.getByRole('link', { name: 'Pular para o conteúdo' });
         await expect(skip).toBeFocused();
