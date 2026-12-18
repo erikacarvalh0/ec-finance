@@ -3,7 +3,8 @@
     --overview-accent-soft: var(--acquaLight, var(--finance-color-e7f4f0));
     --overview-ink: var(--finance-ink, var(--finance-ink));
     --overview-border: var(--finance-card-border, var(--finance-color-border));
-    --overview-muted: var(--secondaryText, var(--finance-color-687989));
+    /* 4.5:1 on the cards and on the table's header. */
+    --overview-muted: var(--finance-color-text-muted);
     display: grid;
     gap: var(--finance-section-gap, var(--finance-space-24));
     min-width: 0;
@@ -106,7 +107,7 @@
         margin-left: var(--finance-space-8);
         padding: 3px var(--finance-space-8);
         border-radius: 99px;
-        color: var(--overview-accent);
+        color: var(--finance-color-primary-strong);
         background: var(--finance-color-d5ebe4);
         font-size: var(--finance-font-11);
         font-weight: 700;

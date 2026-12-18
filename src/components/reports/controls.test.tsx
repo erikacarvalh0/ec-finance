@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { chooseOption } from '@/test/select';
-import { pickMonth } from '@/test/month';
+import { pickMonth, monthButton } from '@/test/month';
 import { ExportButton, ReportControls } from './controls';
 
 const push = vi.fn();
@@ -54,9 +54,7 @@ describe('ReportControls', () => {
                 'Informe os dois meses em ordem cronológica, com intervalo máximo de 12 meses.',
             ),
         );
-        expect(screen.getByRole('button', { name: 'Mês inicial' }).getAttribute('aria-describedby')).toBe(
-            'report-range-error',
-        );
+        expect(monthButton('Mês inicial').getAttribute('aria-describedby')).toBe('report-range-error');
         expect(push).not.toHaveBeenCalled();
     });
 

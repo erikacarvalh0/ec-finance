@@ -16,7 +16,7 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    color: var(--field-accent, var(--finance-color-field-line));
+    color: var(--field-label, var(--finance-color-field-label));
     font-size: var(--finance-font-12);
     font-weight: 600;
     line-height: 16px;

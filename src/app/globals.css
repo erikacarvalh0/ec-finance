@@ -12,7 +12,12 @@
     --finance-color-disabled-surface: #e6e8eb;
     --finance-color-disabled-text: #55595f;
     --finance-color-disabled-border: #c4c8cc;
-    --finance-color-field-line: #50c8d6;
+    /* The line under a field: 3:1 on the app's backgrounds (WCAG 1.4.11). */
+    --finance-color-field-line: #2798a5;
+    /* A field's label and a fact's name above its value: 4.5:1 (WCAG 1.4.3). */
+    --finance-color-field-label: var(--finance-color-primary);
+    /* The brand's light aqua: the logo and decoration only, never text or a field's line. */
+    --finance-color-brand-aqua: #50c8d6;
     --finance-color-text-muted: #626b85;
     --finance-color-danger-strong: #bd3847;
     --finance-color-surface-highlight: #d5f3f1;
@@ -473,6 +478,14 @@ body dialog .finance-dialog__subtitle {
  */
 body dialog.dialog:modal {
     position: fixed;
+}
+
+/*
+ * ECDS field labels: its light aqua is 1.9:1. Above its `.input + .label`,
+ * below its `.input.error + .label`, so the error color still shows.
+ */
+body .input + .label {
+    color: var(--finance-color-field-label);
 }
 
 /* Shared ECDS dialog heading: keep icon and title adjacent. */

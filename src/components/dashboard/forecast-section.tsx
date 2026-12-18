@@ -24,7 +24,12 @@ export async function ForecastSection({ userId, year, month }: DashboardScope) {
                 Parcelas e recorrências calculadas a partir dos registros existentes. São previsões, não cobranças
                 confirmadas.
             </p>
-            <div className={`${overviewStyles['dashboard-overview__table-scroll']} scroll-cue`}>
+            <div
+                className={`${overviewStyles['dashboard-overview__table-scroll']} scroll-cue`}
+                role="region"
+                aria-label="Previsão dos próximos meses"
+                tabIndex={0}
+            >
                 <table className={overviewStyles['dashboard-overview__table']}>
                     <thead>
                         <tr>
