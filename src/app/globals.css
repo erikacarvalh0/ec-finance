@@ -595,6 +595,10 @@ body dialog .dialog__title {
  * already was, over the page and under the open menu (100).
  */
 @media (max-width: 767px) {
+    /* What gets focus scrolls clear of the button, 16px + 59px (WCAG 2.4.11). */
+    html {
+        scroll-padding-top: 88px;
+    }
     .header .header__nav {
         /* The room the button had, so the header keeps its height. */
         min-height: 59px;
