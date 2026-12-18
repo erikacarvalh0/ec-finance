@@ -253,7 +253,7 @@ function GoalDetailsDialog({
 /** Each linked investment's balance and the part of it that counts for the goal. */
 function GoalInvestmentShares({ goal }: { goal: GoalRow }) {
     return (
-        <DataTable label="Investimentos da meta">
+        <DataTable label="Investimentos da meta" cards>
             <thead>
                 <tr>
                     <th scope="col">Investimento</th>
@@ -269,21 +269,23 @@ function GoalInvestmentShares({ goal }: { goal: GoalRow }) {
             <tbody>
                 {goal.investments.map((investment) => (
                     <tr key={investment.id}>
-                        <td>
+                        <td data-card="title">
                             {investment.name}
                             {investment.archived && <span className={styles.source}>Arquivado, não conta</span>}
                         </td>
-                        <td data-align="end">
+                        <td data-card="start" data-label="Saldo" data-align="end">
                             {investment.balanceInCents === null
                                 ? 'Sem saldo'
                                 : formatCurrency(BigInt(investment.balanceInCents))}
                         </td>
-                        <td>
+                        <td data-card="end" data-label="Dividido com">
                             {investment.goalCount === 1
                                 ? 'Só esta meta'
                                 : plural(investment.goalCount - 1, 'outra meta', 'outras metas')}
                         </td>
-                        <td data-align="end">{formatCurrency(BigInt(investment.shareInCents))}</td>
+                        <td data-card="amount" data-label="Nesta meta" data-align="end">
+                            {formatCurrency(BigInt(investment.shareInCents))}
+                        </td>
                     </tr>
                 ))}
             </tbody>

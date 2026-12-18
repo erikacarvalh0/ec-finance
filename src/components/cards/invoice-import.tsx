@@ -334,7 +334,7 @@ export function InvoiceImportPanel({
                     )}
                     {preview.rows.length > 0 && (
                         <div className={styles.table}>
-                            <DataTable label="Lançamentos encontrados no arquivo">
+                            <DataTable label="Lançamentos encontrados no arquivo" cards>
                                 <thead>
                                     <tr>
                                         <th>Data</th>
@@ -350,14 +350,16 @@ export function InvoiceImportPanel({
                                         const status = preview.status.get(row.providerTransactionId) ?? 'NEW';
                                         return (
                                             <tr key={row.providerTransactionId}>
-                                                <td>{day(row.date)}</td>
-                                                <td>
+                                                <td data-card="start" data-label="Data">
+                                                    {day(row.date)}
+                                                </td>
+                                                <td data-card="title">
                                                     {row.description}
                                                     {row.foreignAmount && (
                                                         <small className={styles.foreign}>{row.foreignAmount}</small>
                                                     )}
                                                 </td>
-                                                <td className={styles.category}>
+                                                <td data-card="tags" className={styles.category}>
                                                     {category ? (
                                                         <CategoryBadge name={category.name} color={category.color} />
                                                     ) : status === 'NEW' ? (
@@ -366,8 +368,10 @@ export function InvoiceImportPanel({
                                                         '—'
                                                     )}
                                                 </td>
-                                                <td data-align="end">{formatCurrency(BigInt(row.amountInCents))}</td>
-                                                <td>{STATUS_LABELS[status]}</td>
+                                                <td data-card="amount" data-align="end">
+                                                    {formatCurrency(BigInt(row.amountInCents))}
+                                                </td>
+                                                <td data-card="status">{STATUS_LABELS[status]}</td>
                                             </tr>
                                         );
                                     })}
