@@ -35,6 +35,9 @@
 }
 
 .back {
+    /* Above the title, which reaches into its 44px touch area on phones. */
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: var(--finance-space-4);
