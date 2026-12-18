@@ -196,7 +196,7 @@
         z-index: 1;
         white-space: nowrap;
     }
-    .numbers tbody :is(td, th):first-child {
+    .numbers :is(tbody, tfoot) :is(td, th):first-child {
         background: var(--scroll-surface, #fff);
     }
 }
