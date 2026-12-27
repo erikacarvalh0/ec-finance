@@ -7,6 +7,7 @@ import { currentMonth } from '@/lib/local-date';
 import { INCOME_TYPES } from '@/modules/income/types';
 import type { IncomeHistoryRecord } from '@/modules/income/paged-history';
 import { incomeOccursIn } from '@/modules/income/recurrence';
+import { periodStart } from '@/lib/period';
 
 type Category = { id: string; name: string; color?: string };
 
@@ -16,7 +17,7 @@ type Category = { id: string; name: string; color?: string };
  * occur then.
  */
 function receiveMonth(income: IncomeHistoryRecord, month = currentMonth()) {
-    if (incomeOccursIn(income, new Date(month + '-01T00:00:00Z'))) return month;
+    if (incomeOccursIn(income, periodStart(month))) return month;
     return (income.date ?? income.createdAt).toISOString().slice(0, 7);
 }
 

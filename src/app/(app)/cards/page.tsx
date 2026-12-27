@@ -17,6 +17,7 @@ import { EmptyState } from '@/components/empty-state';
 import { PaymentNotices } from '@/components/cards/payment-notices';
 import { NewCardExpense } from '@/components/cards/new-card-expense';
 import { listCategories } from '@/modules/categories/service';
+import { isPeriod } from '@/lib/period';
 
 export const metadata: Metadata = { title: 'Cartões e faturas | Finance' };
 
@@ -30,10 +31,7 @@ export default async function CardsPage({
     const user = await requirePageUser();
     const userId = user.id,
         query = await searchParams;
-    const month =
-        typeof query.month === 'string' && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(query.month)
-            ? query.month
-            : currentMonth();
+    const month = isPeriod(query.month) ? query.month : currentMonth();
     const cards = await prisma.creditCard.findMany({
         where: { userId },
         select: {

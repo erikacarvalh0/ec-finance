@@ -6,8 +6,12 @@ import {
     investmentInputSchema,
     investmentSnapshotInputSchema,
 } from './validation';
-import { NotFoundError, ValidationError } from '@/lib/errors';
+import { NotFoundError } from '@/lib/errors';
 import { requireRoom } from '@/lib/account-limits';
+import { parseCents } from '@/lib/money';
+import { utcDate } from '@/lib/period';
+import { requireOwnedCard } from '@/modules/cards/ownership';
+import { requireOwnedCategory } from '@/modules/categories/ownership';
 
 export type FinanceDatabase = Pick<
     PrismaClient,
@@ -20,21 +24,6 @@ function requireOwner(userId: string): void {
     }
 }
 
-/** Amounts arrive already in cents (validated as digits by zod); this only enforces the bigint range. */
-function parseCentsAmount(amount: string): bigint {
-    const cents = BigInt(amount);
-
-    if (cents > BigInt('9223372036854775807')) {
-        throw new ValidationError('Amount exceeds the supported range');
-    }
-
-    return cents;
-}
-
-function toDate(date: string): Date {
-    return new Date(date + 'T00:00:00.000Z');
-}
-
 export async function createExpense(
     database: FinanceDatabase,
     userId: string,
@@ -44,25 +33,11 @@ export async function createExpense(
     const data = expenseWithEndSchema.parse(input);
 
     if (data.cardId) {
-        const card = await database.creditCard.findFirst({
-            where: { id: data.cardId, userId },
-            select: { id: true },
-        });
-
-        if (!card) {
-            throw new NotFoundError('Card not found');
-        }
+        await requireOwnedCard(database, userId, data.cardId);
     }
 
     if (data.categoryId) {
-        const category = await database.category.findFirst({
-            where: { id: data.categoryId, userId, type: 'EXPENSE' },
-            select: { id: true },
-        });
-
-        if (!category) {
-            throw new NotFoundError('Category not found');
-        }
+        await requireOwnedCategory(database, userId, data.categoryId, 'EXPENSE');
     }
 
     await requireRoom(database, userId, 'expense');
@@ -70,12 +45,12 @@ export async function createExpense(
         data: {
             userId,
             description: data.description,
-            amountInCents: parseCentsAmount(data.amountInCents),
+            amountInCents: parseCents(data.amountInCents),
             paymentMethod: data.paymentMethod,
             type: data.type,
-            date: data.date ? toDate(data.date) : null,
+            date: data.date ? utcDate(data.date) : null,
             installments: data.installments,
-            ...(data.endsOn ? { endsOn: toDate(data.endsOn) } : {}),
+            ...(data.endsOn ? { endsOn: utcDate(data.endsOn) } : {}),
             ...(data.cardId ? { cardId: data.cardId } : {}),
             ...(data.categoryId ? { categoryId: data.categoryId } : {}),
         },
@@ -90,26 +65,19 @@ export async function createIncome(
     requireOwner(userId);
     const data = incomeInputSchema.parse(input);
 
-    if (
-        data.categoryId &&
-        !(await database.category.findFirst({
-            where: { id: data.categoryId, userId, type: 'INCOME' },
-            select: { id: true },
-        }))
-    )
-        throw new NotFoundError('Category not found');
+    if (data.categoryId) await requireOwnedCategory(database, userId, data.categoryId, 'INCOME');
 
     await requireRoom(database, userId, 'income');
     return database.income.create({
         data: {
             userId,
             type: data.type,
-            amountInCents: parseCentsAmount(data.amountInCents),
+            amountInCents: parseCents(data.amountInCents),
             ...(data.categoryId ? { categoryId: data.categoryId } : {}),
             responsible: data.type === 'RECURRING' ? (data.responsible ?? null) : null,
             description: data.description ?? null,
-            date: data.date ? toDate(data.date) : null,
-            endsOn: data.type === 'RECURRING' && data.endsOn ? toDate(data.endsOn) : null,
+            date: data.date ? utcDate(data.date) : null,
+            endsOn: data.type === 'RECURRING' && data.endsOn ? utcDate(data.endsOn) : null,
         },
     });
 }
@@ -130,15 +98,15 @@ export async function createInvestment(
             ...(data.type ? { type: data.type } : {}),
             ...(data.institution ? { institution: data.institution } : {}),
             ...(data.product ? { product: data.product } : {}),
-            ...(data.appliedAt ? { appliedAt: toDate(data.appliedAt) } : {}),
-            ...(data.maturityAt ? { maturityAt: toDate(data.maturityAt) } : {}),
+            ...(data.appliedAt ? { appliedAt: utcDate(data.appliedAt) } : {}),
+            ...(data.maturityAt ? { maturityAt: utcDate(data.maturityAt) } : {}),
             ...(data.contractedRate ? { contractedRate: data.contractedRate } : {}),
             ...(data.amountInCents && data.appliedAt
                 ? {
                       snapshots: {
                           create: {
-                              amountInCents: parseCentsAmount(data.amountInCents),
-                              recordedAt: toDate(data.appliedAt),
+                              amountInCents: parseCents(data.amountInCents),
+                              recordedAt: utcDate(data.appliedAt),
                           },
                       },
                   }
@@ -174,8 +142,8 @@ export async function addInvestmentSnapshot(
         data: {
             userId,
             investmentId,
-            amountInCents: parseCentsAmount(data.amountInCents),
-            recordedAt: toDate(data.recordedAt),
+            amountInCents: parseCents(data.amountInCents),
+            recordedAt: utcDate(data.recordedAt),
         },
     });
 }

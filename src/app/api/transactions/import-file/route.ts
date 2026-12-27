@@ -5,6 +5,7 @@ import { toErrorResponse } from '@/lib/error-response';
 import { InvoiceFileError } from '@/modules/transactions/invoice-rows';
 import { InvoicePasswordError } from '@/modules/transactions/pdf-text';
 import { MAX_INVOICE_BYTES, readInvoice } from '@/modules/transactions/read-invoice';
+import { isPeriod } from '@/lib/period';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
         const closingDay = Number(form?.get('closingDay'));
         if (
             !(file instanceof File) ||
-            !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(period) ||
+            !isPeriod(period) ||
             !Number.isInteger(closingDay) ||
             closingDay < 1 ||
             closingDay > 31

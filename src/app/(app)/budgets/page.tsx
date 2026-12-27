@@ -5,6 +5,7 @@ import { listCategories } from '@/modules/categories/service';
 import { BudgetOverview } from '@/components/budgets/overview';
 import { currentMonth } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
+import { isPeriod } from '@/lib/period';
 
 export const metadata: Metadata = { title: 'Orçamentos | Finance' };
 
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic';
 export default async function BudgetsPage({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
     const user = await requirePageUser();
     const { period: requested } = await searchParams;
-    const period = requested && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(requested) ? requested : currentMonth();
+    const period = isPeriod(requested) ? requested : currentMonth();
     const [report, saved, categories] = await Promise.all([
         getCategoryBudgetReport(prisma, user.id, period),
         prisma.categoryBudget.findMany({

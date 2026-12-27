@@ -1,3 +1,5 @@
+import { isPeriod } from '@/lib/period';
+
 export interface MonthlyRecordedCashflow {
     period: string;
     incomeInCents: bigint;
@@ -17,8 +19,7 @@ export function summarizeAnnualCashflow(year: number, months: MonthlyRecordedCas
     let monthsWithRecords = 0;
 
     for (const month of months) {
-        const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month.period);
-        if (!match || Number(match[1]) !== year || seen.has(month.period)) {
+        if (!isPeriod(month.period) || Number(month.period.slice(0, 4)) !== year || seen.has(month.period)) {
             throw new Error('Invalid or duplicate annual reporting period');
         }
         seen.add(month.period);

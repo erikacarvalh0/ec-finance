@@ -6,6 +6,7 @@ import {
     maskReaisInput,
     parseReaisToCents,
     reaisInputToCents,
+    parseCents,
 } from './money';
 
 describe('parseReaisToCents', () => {
@@ -111,5 +112,14 @@ describe('money fields with the currency', () => {
         expect(parseReaisToCents('R$ 1.234,56')).toBe(BigInt(123456));
         expect(parseReaisToCents('R$ 12,50')).toBe(BigInt(1250));
         expect(parseReaisToCents('R$ ')).toBeNull();
+    });
+});
+
+describe('parseCents', () => {
+    it('accepts what the database holds and refuses anything beyond it', () => {
+        expect(parseCents('9223372036854775807')).toBe(BigInt('9223372036854775807'));
+        expect(parseCents('-9223372036854775808')).toBe(BigInt('-9223372036854775808'));
+        expect(() => parseCents('9223372036854775808')).toThrow('Amount exceeds the supported range');
+        expect(() => parseCents('-9223372036854775809', 'Out of range')).toThrow('Out of range');
     });
 });

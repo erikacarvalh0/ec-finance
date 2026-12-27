@@ -4,6 +4,7 @@ import { requireCurrentUserId } from '@/lib/auth/require-user';
 import { toErrorResponse } from '@/lib/error-response';
 import { getCategoryBudgetReport, setCategoryBudget } from '@/modules/budgets/service';
 import { currentMonth } from '@/lib/local-date';
+import { PERIOD } from '@/lib/period';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
         const userId = await requireCurrentUserId();
         const { period, limits } = z
             .object({
-                period: z.string().regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/),
+                period: z.string().regex(PERIOD),
                 limits: z
                     .array(
                         z.object({

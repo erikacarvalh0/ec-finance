@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { NotFoundError, ValidationError } from '@/lib/errors';
 import { repeatsMonthly } from '@/modules/income/recurrence';
 import { withSerializableRetry } from '@/lib/serializable';
+import { utcDate } from '@/lib/period';
 
 type Database = Pick<PrismaClient, 'expense' | 'income'>;
 type RecurrenceKind = 'expense' | 'income';
@@ -37,7 +38,7 @@ async function applyRecurrenceEnd(
     }
 
     const validatedDate = dateSchema.parse(endDate);
-    const endsOn = new Date(`${validatedDate}T00:00:00.000Z`);
+    const endsOn = utcDate(validatedDate);
 
     if (kind === 'expense') {
         const expense = await database.expense.findFirst({

@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
-import { buildCardInvoice } from './invoice';
-import { previousPeriod } from './cycles';
+import { buildCardInvoice, invoiceMonth } from './invoice';
 import { withSerializableRetry } from '@/lib/serializable';
-import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
+import { ConflictError, NotFoundError } from '@/lib/errors';
 import { requireRoom } from '@/lib/account-limits';
+import { shiftPeriod, PERIOD, addMonthsClamped } from '@/lib/period';
+import { formatMonth } from '@/lib/format';
 
 type CardDatabase = Pick<PrismaClient, 'creditCard' | 'expense' | 'bankConnection'>;
 
@@ -87,8 +88,6 @@ export async function listUserCards(database: CardDatabase, userId: string) {
     });
 }
 
-const periodSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
-
 /**
  * Updates a card's name, limit and billing cycle. Once the card has purchases,
  * a new closing or due day applies from an invoice on (`effectiveFrom`,
@@ -106,7 +105,7 @@ export async function configureCardCycle(
         .extend({
             name: z.string().trim().min(1).max(100).optional(),
             creditLimitInCents: limitSchema,
-            effectiveFrom: periodSchema.nullable().optional(),
+            effectiveFrom: z.string().regex(PERIOD).nullable().optional(),
         })
         .parse(input);
     const { creditLimitInCents, effectiveFrom, ...fields } = parsed;
@@ -145,14 +144,14 @@ export async function configureCardCycle(
                         const lastChange = card.cycleHistory[0]?.untilPeriod;
                         if (lastChange && effectiveFrom <= lastChange)
                             throw new ConflictError(
-                                `As datas já mudaram depois da fatura de ${formatPeriod(lastChange)}. Escolha uma fatura posterior.`,
+                                `As datas já mudaram depois da fatura de ${formatMonth(lastChange)}. Escolha uma fatura posterior.`,
                             );
                         // Invoices up to the month before keep the old days.
                         await tx.creditCardCycle.create({
                             data: {
                                 userId,
                                 cardId,
-                                untilPeriod: previousPeriod(effectiveFrom),
+                                untilPeriod: shiftPeriod(effectiveFrom, -1),
                                 closingDay: card.closingDay,
                                 dueDay: card.dueDay,
                             },
@@ -166,13 +165,6 @@ export async function configureCardCycle(
             },
             { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
         ),
-    );
-}
-
-function formatPeriod(period: string) {
-    const [year, month] = period.split('-').map(Number);
-    return new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-        new Date(Date.UTC(year, month - 1, 1)),
     );
 }
 
@@ -193,13 +185,9 @@ export async function getUserCardInvoice(database: CardDatabase, userId: string,
         throw new NotFoundError('Card not found');
     }
 
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
-        throw new ValidationError('Invalid invoice period');
-    }
-
-    const [year, month] = period.split('-').map(Number);
-    const afterInvoiceMonth = new Date(Date.UTC(year, month, 1));
-    const earliestInstallment = new Date(Date.UTC(year, month - 121, 1));
+    const month = invoiceMonth(period);
+    const afterInvoiceMonth = addMonthsClamped(month, 1);
+    const earliestInstallment = addMonthsClamped(month, -120);
 
     const expenses = await database.expense.findMany({
         where: {

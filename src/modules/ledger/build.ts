@@ -1,16 +1,9 @@
 import { cardChargeInPeriod, getInvoiceDueDate } from '@/modules/cards/invoice';
 import { cycleForPeriod, invoicePeriodFor, type PastCycle } from '@/modules/cards/cycles';
 import { incomeOccursIn, repeatsMonthly, type IncomeType } from '@/modules/income/recurrence';
-import {
-    chargeAt,
-    chargeStart,
-    monthFromIndex,
-    monthIndex,
-    periodKey,
-    type ChargeSchedule,
-    addMonthsClamped,
-} from './charges';
+import { chargeAt, chargeStart, type ChargeSchedule } from './charges';
 import { expectImportedFixed } from './projection';
+import { monthFromIndex, monthIndex, periodKey, addMonthsClamped } from '@/lib/period';
 
 /**
  * The month ledger: every income and expense of a month, on a cash basis.

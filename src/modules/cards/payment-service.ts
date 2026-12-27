@@ -4,6 +4,9 @@ import { getUserCardInvoice } from './service';
 import { summarizeInvoicePayments } from './payments';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { requireRoom } from '@/lib/account-limits';
+import { parseCents } from '@/lib/money';
+import { utcDate } from '@/lib/period';
+import { getInvoiceClosingDate, invoiceMonth } from './invoice';
 
 export type PaymentDatabase = Pick<PrismaClient, 'creditCard' | 'expense' | 'bankConnection' | 'invoicePayment'>;
 
@@ -17,28 +20,6 @@ const paymentSchema = z.object({
 });
 
 export type InvoicePaymentInput = z.input<typeof paymentSchema>;
-
-function parsePeriod(period: string): Date {
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
-        throw new ValidationError('Invalid invoice period');
-    }
-
-    const [year, month] = period.split('-').map(Number);
-    const date = new Date(Date.UTC(year, month - 1, 1));
-
-    if (date.getUTCFullYear() !== year) {
-        throw new ValidationError('Invalid invoice period');
-    }
-
-    return date;
-}
-
-function invoiceClosingDate(period: string, closingDay: number): Date {
-    const start = parsePeriod(period);
-    const last = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).getUTCDate();
-
-    return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), Math.min(closingDay, last)));
-}
 
 export async function getInvoicePaymentSummary(
     database: PaymentDatabase,
@@ -75,7 +56,7 @@ export async function getInvoicePaymentSummary(
     return {
         invoice,
         payments,
-        summary: summarizeInvoicePayments(invoice, payments, now, invoiceClosingDate(period, invoice.closingDay)),
+        summary: summarizeInvoicePayments(invoice, payments, now, getInvoiceClosingDate(period, invoice.closingDay)),
     };
 }
 
@@ -90,13 +71,9 @@ export async function recordInvoicePayment(
         throw new Error('Authenticated user and card ID are required');
     }
 
-    parsePeriod(period);
+    invoiceMonth(period);
     const payload = paymentSchema.parse(input);
-    const amountInCents = BigInt(payload.amountInCents);
-
-    if (amountInCents > BigInt('9223372036854775807')) {
-        throw new ValidationError('Payment exceeds the supported range');
-    }
+    const amountInCents = parseCents(payload.amountInCents);
 
     const existing = await database.invoicePayment.findUnique({
         where: {
@@ -134,7 +111,7 @@ export async function recordInvoicePayment(
             period,
             idempotencyKey: payload.idempotencyKey,
             amountInCents,
-            paidAt: new Date(`${payload.paidAt}T00:00:00.000Z`),
+            paidAt: utcDate(payload.paidAt),
         },
     });
 }
@@ -151,7 +128,7 @@ export async function deleteInvoicePayment(
         throw new Error('Authenticated user, card ID and payment ID are required');
     }
 
-    parsePeriod(period);
+    invoiceMonth(period);
     const { count } = await database.invoicePayment.deleteMany({ where: { id: paymentId, userId, cardId, period } });
 
     if (count === 0) {

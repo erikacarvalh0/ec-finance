@@ -1,7 +1,8 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
-import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
+import { ConflictError, NotFoundError } from '@/lib/errors';
 import { requireRoom } from '@/lib/account-limits';
+import { parseCents, MAX_CENTS } from '@/lib/money';
 
 const movementSchema = z
     .object({
@@ -15,10 +16,7 @@ const movementSchema = z
 
 export function parseGoalMovement(input: unknown) {
     const parsed = movementSchema.parse(input);
-    const amountInCents = BigInt(parsed.amountInCents);
-    if (amountInCents > BigInt('9223372036854775807')) {
-        throw new ValidationError('Invalid goal movement amount');
-    }
+    const amountInCents = parseCents(parsed.amountInCents, 'Invalid goal movement amount');
     return { type: parsed.type, amountInCents };
 }
 
@@ -41,7 +39,7 @@ export async function recordGoalMovement(
                 investments: { none: {} },
                 ...(parsed.type === 'WITHDRAWAL'
                     ? { savedInCents: { gte: parsed.amountInCents } }
-                    : { savedInCents: { lte: BigInt('9223372036854775807') - parsed.amountInCents } }),
+                    : { savedInCents: { lte: MAX_CENTS - parsed.amountInCents } }),
             },
             data: {
                 savedInCents:

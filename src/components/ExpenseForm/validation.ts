@@ -1,9 +1,10 @@
 import { toCents } from '@/components/finance/form-utils';
+import { MAX_CENTS } from '@/lib/money';
 
 export function validateAmount(value: string) {
     try {
         const cents = BigInt(toCents(value));
-        if (cents <= BigInt(0) || cents > BigInt('9223372036854775807')) return 'Informe um valor positivo válido.';
+        if (cents <= BigInt(0) || cents > MAX_CENTS) return 'Informe um valor positivo válido.';
     } catch {
         return 'Informe um valor com até duas casas decimais.';
     }

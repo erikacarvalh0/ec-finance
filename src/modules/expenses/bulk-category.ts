@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { NotFoundError } from '@/lib/errors';
+import { requireOwnedCategory } from '@/modules/categories/ownership';
 
 export async function bulkReclassifyExpenses(
     database: Pick<PrismaClient, '$transaction'>,
@@ -18,15 +19,7 @@ export async function bulkReclassifyExpenses(
         throw new Error('Invalid bulk classification');
     }
     return database.$transaction(async (tx) => {
-        if (
-            categoryId !== null &&
-            !(await tx.category.findFirst({
-                where: { id: categoryId, userId, type: 'EXPENSE' },
-                select: { id: true },
-            }))
-        ) {
-            throw new NotFoundError('Category not found');
-        }
+        if (categoryId !== null) await requireOwnedCategory(tx, userId, categoryId, 'EXPENSE');
         const result = await tx.expense.updateMany({
             where: { id: { in: ids }, userId },
             data: { categoryId },

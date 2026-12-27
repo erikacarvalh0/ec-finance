@@ -21,6 +21,7 @@ import { formatCurrency, parseReaisToCents } from '@/lib/money';
 import { sendJson } from '@/lib/send-json';
 import { invoicePaymentItem, type InvoicePaymentItem } from './invoice-payment-item';
 import styles from './invoice-payments.module.css';
+import { utcDate } from '@/lib/period';
 
 /**
  * The manual payments of an invoice: a table (with "Excluir pagamento" in each
@@ -98,7 +99,7 @@ export function InvoicePayments({
                     </thead>
                     <tbody>
                         {payments.map((payment) => {
-                            const date = formatDate(new Date(payment.paidAt + 'T00:00:00Z'));
+                            const date = formatDate(utcDate(payment.paidAt));
                             return (
                                 <tr key={payment.id}>
                                     <td>{date}</td>

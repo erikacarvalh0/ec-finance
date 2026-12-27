@@ -2,16 +2,18 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { hasBillingCycle } from '@/modules/ledger/build';
-import { chargeAt, chargeStart, monthIndex } from '@/modules/ledger/charges';
+import { chargeAt, chargeStart } from '@/modules/ledger/charges';
 import { incomeOccursIn } from '@/modules/income/recurrence';
 import { withSerializableRetry } from '@/lib/serializable';
 import { requireRoom } from '@/lib/account-limits';
+import { parseCents } from '@/lib/money';
+import { monthIndex, periodStart, PERIOD } from '@/lib/period';
 
 type Database = Pick<PrismaClient, 'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence'>;
 
 const updateSchema = z
     .object({
-        month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+        month: z.string().regex(PERIOD),
         status: z.enum(['PENDING', 'SETTLED', 'CANCELED']),
         actualAmountInCents: z
             .string()
@@ -60,8 +62,7 @@ async function applyOccurrenceUpdate(
     }
 
     const parsed = updateSchema.parse(input);
-    const [year, month] = parsed.month.split('-').map(Number);
-    const dueMonth = new Date(Date.UTC(year, month - 1, 1));
+    const dueMonth = periodStart(parsed.month);
 
     // The month must be one the ledger charges (or credits) this source in.
     let exists: boolean;
@@ -85,11 +86,7 @@ async function applyOccurrenceUpdate(
         throw new NotFoundError('Forecast occurrence not found');
     }
 
-    const amount = parsed.actualAmountInCents !== undefined ? BigInt(parsed.actualAmountInCents) : null;
-
-    if (amount !== null && amount > BigInt('9223372036854775807')) {
-        throw new ValidationError('Recorded amount exceeds the supported range');
-    }
+    const amount = parsed.actualAmountInCents !== undefined ? parseCents(parsed.actualAmountInCents) : null;
 
     const data = {
         status: parsed.status,
@@ -136,7 +133,7 @@ async function applyOccurrenceUpdate(
 
 const bulkSchema = z.object({
     items: z
-        .array(z.object({ sourceId: z.string().trim().min(1), month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) }))
+        .array(z.object({ sourceId: z.string().trim().min(1), month: z.string().regex(PERIOD) }))
         .min(1)
         .max(100),
     status: z.enum(['PENDING', 'SETTLED']),

@@ -1,5 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { NotFoundError } from '@/lib/errors';
+import { requireOwnedCategory } from '@/modules/categories/ownership';
 
 /** Moves several incomes to one income category (or none), all or nothing. */
 export async function bulkReclassifyIncomes(
@@ -19,15 +20,7 @@ export async function bulkReclassifyIncomes(
         throw new Error('Invalid bulk classification');
     }
     return database.$transaction(async (tx) => {
-        if (
-            categoryId !== null &&
-            !(await tx.category.findFirst({
-                where: { id: categoryId, userId, type: 'INCOME' },
-                select: { id: true },
-            }))
-        ) {
-            throw new NotFoundError('Category not found');
-        }
+        if (categoryId !== null) await requireOwnedCategory(tx, userId, categoryId, 'INCOME');
         const result = await tx.income.updateMany({
             where: { id: { in: ids }, userId },
             data: { categoryId },
