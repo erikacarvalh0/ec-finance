@@ -2,8 +2,8 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-    esbuild: {
-        jsx: 'automatic',
+    oxc: {
+        jsx: { runtime: 'automatic' },
     },
     resolve: {
         alias: {
@@ -22,12 +22,13 @@ export default defineConfig({
             reporter: ['text', 'lcov'],
             include: ['src/modules/**/*.ts', 'src/lib/**/*.ts', 'src/app/api/**/*.ts'],
             exclude: ['src/**/*.test.ts', 'src/**/*.d.ts'],
-            // Measured on widening the scope: lines/statements 77.77%, functions 85.99%, branches 85.34%.
+            // Vitest 4 counts by syntax tree, so its numbers are not comparable with Vitest 3's.
+            // Measured on the upgrade: lines 88.04%, statements 87.34%, functions 87.14%, branches 81.61%.
             thresholds: {
-                lines: 76,
-                functions: 84,
-                branches: 83,
-                statements: 76,
+                lines: 86,
+                functions: 85,
+                branches: 80,
+                statements: 85,
             },
         },
     },

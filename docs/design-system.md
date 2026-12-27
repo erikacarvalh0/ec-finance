@@ -8,7 +8,7 @@ The package has not been published to a registry yet. `npm run setup:ds` runs `s
 
 1. fetches the pinned upstream commit (`revision`) into a temporary directory;
 2. stamps the revision into the package version (`1.0.0-df4cf28`). Upstream always says `1.0.0`, and webpack's persistent cache, which Vercel keeps between builds, treats a `node_modules` package as unchanged while its version is the same, so without the stamp a new pin could ship the previous code;
-3. builds the package with `npm pack` and installs the tarball without saving it to `package.json`.
+3. builds the package with `npm pack` and installs the tarball without saving it to `package.json`. The install reads `package-lock.json`, so every other package keeps its locked version.
 
 The same command runs in CI and in `vercel-build`. The `ECDS v1 setup validation` workflow checks that the installed package comes from erikacarvalho-ds-v1.
 
