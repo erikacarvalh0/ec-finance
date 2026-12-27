@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Card } from '@/components/ecds-v1/compat';
 import { prisma } from '@/lib/prisma';
 import { InvestmentChart } from '@/components/finance/investment-chart';
@@ -20,6 +21,8 @@ import { formatCurrency } from '@/lib/money';
 import { formatNumber } from '@/lib/format';
 import kit from '@/components/form-kit/fields.module.css';
 import styles from './page.module.css';
+
+export const metadata: Metadata = { title: 'Detalhes do investimento | Finance' };
 
 export const dynamic = 'force-dynamic';
 

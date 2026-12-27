@@ -13,6 +13,18 @@
     }
 }
 
+/* A finger-sized button, without making its row taller. */
+@media (max-width: 900px) {
+    .actions > button {
+        min-width: 44px;
+        min-height: 44px;
+        margin: -12px;
+    }
+    .menu .item {
+        min-height: 44px;
+    }
+}
+
 .menu {
     display: grid;
     position: fixed;

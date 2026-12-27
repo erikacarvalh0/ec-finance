@@ -1,8 +1,11 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Button, Card } from '@/components/ecds-v1/compat';
 import { LegalLinks } from '@/components/legal/legal-page';
 import { Logo } from '@/components/logo';
 import { auth, signIn } from '@/lib/auth';
+
+export const metadata: Metadata = { title: 'Entrar | Finance' };
 
 export const dynamic = 'force-dynamic';
 

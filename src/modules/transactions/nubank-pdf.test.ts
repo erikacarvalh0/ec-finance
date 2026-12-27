@@ -179,6 +179,13 @@ describe('parseNubankInvoicePdf', () => {
         expect(statement).toMatchObject({ dueDate: '2027-01-03', cycle: null, totalInCents: null });
     });
 
+    it('finds the card and the amount in dollars below a purchase', () => {
+        expect(result.cards).toEqual(['1111']);
+        expect(result.rows.filter((r) => r.foreignAmount).map((r) => [r.description, r.foreignAmount])).toEqual([
+            ['Loja Online - NuPay', 'USD 20,00'],
+        ]);
+    });
+
     it('rejects a PDF that is not a Nubank card invoice', () => {
         expect(() => parseNubankInvoicePdf(row(1, 700, [[50, 'Extrato da conta']]), target)).toThrow(InvoiceFileError);
     });

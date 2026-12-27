@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { Input } from '@erikacarvalho/react/Input';
+import { Input } from '@erikacarvalho/design-system/Input';
 import { Select } from '@/components/ecds-v1/compat';
 import { Button } from '@/components/ecds-v1/compat';
 import { DatePicker } from '@/components/DatePicker';

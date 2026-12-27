@@ -49,20 +49,23 @@ function useSelection() {
     return selection;
 }
 
-/** The checkbox of the header cell: checks or clears every row listed. */
+/** The checkbox of the header cell: checks or clears every row listed. Where rows are cards, its text shows too. */
 export function SelectAllCheckbox() {
     const selection = useSelection();
     return (
-        <input
-            type="checkbox"
-            className={styles.checkbox}
-            aria-label="Selecionar todas as linhas"
-            checked={selection.all}
-            ref={(input) => {
-                if (input) input.indeterminate = selection.some;
-            }}
-            onChange={selection.toggleAll}
-        />
+        <label className={styles.selectAll}>
+            <input
+                type="checkbox"
+                className={styles.checkbox}
+                aria-label="Selecionar todas as linhas"
+                checked={selection.all}
+                ref={(input) => {
+                    if (input) input.indeterminate = selection.some;
+                }}
+                onChange={selection.toggleAll}
+            />
+            <span>Selecionar todas</span>
+        </label>
     );
 }
 

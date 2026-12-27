@@ -1,8 +1,11 @@
+import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
 import { getUserLedger } from '@/modules/ledger/repository';
 import { PlanningView, type PlanningMonth } from '@/components/finance/planning-view';
 import { currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
+
+export const metadata: Metadata = { title: 'Planejamento | Finance' };
 
 export const dynamic = 'force-dynamic';
 

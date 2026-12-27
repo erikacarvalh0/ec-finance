@@ -1,4 +1,4 @@
-import { monthOffset, shiftMonths } from './invoice-rows';
+import { monthOffset, parseAmount, shiftMonths } from './invoice-rows';
 
 /** The pieces of an invoice line, in the ways Brazilian banks print them. */
 
@@ -148,3 +148,39 @@ export const isSummary = (description: string) =>
     /^(\(?[=+-]\)?\s*)?(total$|subtotal|total (a|da|de|do|das|dos|desta|geral|para|em|parcelado|cartao|fatura|r\$)\b|saldo (anterior|atual|total|da|do|de|desta|em|fatura|devedor|financiado)\b|limite\b|vencimento\b|valor (total|da|do|a|minimo)\b|pagamento minimo\b|melhor (dia|data)\b|fechamento\b)/.test(
         plain(description),
     );
+
+const CURRENCY = 'USD|US\\$|EUR|GBP|ARS|CLP|UYU|MXN|CAD|AUD|CHF';
+/** "4,66 USD 5,36": the number before the currency is the purchase, and the one after it is the exchange rate. */
+const FOREIGN = [
+    new RegExp(`(?<![\\d.,])(?<value>\\d[\\d.,]{0,14}[.,]\\d{2}) (?<currency>${CURRENCY})(?![A-Za-z])`),
+    new RegExp(`(?<![A-Za-z])(?<currency>${CURRENCY}) ?(?<value>\\d[\\d.,]{0,14}[.,]\\d{2})(?![\\d.,])`),
+];
+
+/** An amount in another currency, always written the same way: "USD 1.234,56". */
+export function formatForeign(currency: string, value: string) {
+    const cents = parseAmount(value);
+    if (!cents) return undefined;
+    const digits = String(abs(cents)).padStart(3, '0');
+    const whole = digits.slice(0, -2).replace(/\B(?=(\d{3})+$)/g, '.');
+    return `${currency === 'US$' ? 'USD' : currency} ${whole},${digits.slice(-2)}`;
+}
+const abs = (cents: bigint) => (cents < BigInt(0) ? -cents : cents);
+
+/** The amount in another currency printed in a text: "USD 20.00", "US USD 4,66 | Cotação R$ 5,36". */
+export function foreignAmountIn(text: string) {
+    const match = FOREIGN.map((pattern) => pattern.exec(text.slice(0, 500))).find(Boolean);
+    return match ? formatForeign(match.groups!.currency, match.groups!.value) : undefined;
+}
+
+/** Last digits of the cards printed in some lines: "•••• 1111", "1111 XXXX XXXX 1111", "cartão (final 1111)". */
+export function cardEndings(lines: readonly string[]) {
+    const found = new Set<string>();
+    for (const line of lines) {
+        const text = plain(line.slice(0, 500));
+        for (const [, ending] of text.matchAll(/[•*x]{4}[ -]?(\d{4})(?!\d)/g)) found.add(ending);
+        for (const [, ending] of text.matchAll(/cartao[^\d]{0,20}\bfinal (\d{4})(?!\d)/g)) found.add(ending);
+    }
+    return [...found].slice(0, MAX_CARDS);
+}
+/** More cards than an invoice lists. */
+export const MAX_CARDS = 20;

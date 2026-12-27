@@ -1,4 +1,4 @@
-import { Info } from '@erikacarvalho/react/Icons';
+import { Info } from '@erikacarvalho/design-system/Icons';
 import { SignOutEverywhere } from './sign-out-everywhere';
 import styles from './index.module.css';
 

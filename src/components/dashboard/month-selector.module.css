@@ -1,4 +1,10 @@
 .month-selector {
     width: 348px;
     max-width: 100%;
+
+    /* Its fixed width would hold the page at 388px: on a 320px screen, or at 400% zoom, it shrinks (WCAG 1.4.10). */
+    @media (max-width: 387px) {
+        width: 100%;
+        min-width: 240px;
+    }
 }

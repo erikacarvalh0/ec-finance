@@ -52,7 +52,7 @@ export function IncomeHistoryTable({
                     }}
                 />
             )}
-            <DataTable label="Histórico de entradas">
+            <DataTable label="Histórico de entradas" cards>
                 <thead>
                     <tr>
                         {categories ? (
@@ -75,28 +75,30 @@ export function IncomeHistoryTable({
                     {rows.map((row) => (
                         <tr key={row.id}>
                             {categories ? (
-                                <td className={styles.select}>
+                                <td data-card="select" className={styles.select}>
                                     <RowCheckbox id={row.id} label={row.description} />
                                 </td>
                             ) : null}
-                            <td className={styles.nowrap}>{row.date}</td>
-                            <td>{row.description}</td>
-                            <td>
+                            <td data-card="start" data-label="Data" className={styles.nowrap}>
+                                {row.date}
+                            </td>
+                            <td data-card="title">{row.description}</td>
+                            <td data-card="end" data-label="Tipo">
                                 <CategoryBadge
                                     name={row.type}
                                     color={INCOME_TYPES.find((item) => item.name === row.type)?.color}
                                 />
                             </td>
-                            <td>
+                            <td data-card="tags">
                                 <CategoryBadge name={row.category} color={row.categoryColor} />
                             </td>
-                            <td data-align="end" className={styles.amount}>
+                            <td data-card="amount" data-align="end" className={styles.amount}>
                                 {row.amount}
                             </td>
-                            <td>
+                            <td data-card="status">
                                 <StatusBadge>{occurrenceStatusLabel('income', row.status)}</StatusBadge>
                             </td>
-                            <td>{row.actions}</td>
+                            <td data-card="actions">{row.actions}</td>
                         </tr>
                     ))}
                 </tbody>

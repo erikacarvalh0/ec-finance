@@ -25,6 +25,10 @@ export const PAGE_SIZE_OPTIONS: readonly SelectOption[] = [10, 25, 50].map((size
 
 export const NO_CATEGORY_OPTION: SelectOption = { value: '', label: 'Sem categoria' };
 
+/** The label of a chosen option, for a FilterBar's summary; nothing for "all". */
+export const chosenLabel = (options: ReadonlyArray<SelectOption>, value?: string) =>
+    value ? options.find((option) => option.value === value)?.label : undefined;
+
 export function categoryOptions(categories: ReadonlyArray<{ id: string; name: string }>): SelectOption[] {
     return categories.map((category) => ({ value: category.id, label: category.name }));
 }

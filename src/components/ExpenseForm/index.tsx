@@ -4,10 +4,10 @@ import { DatePicker } from '@/components/DatePicker';
 
 import { useRef, useState, type ComponentProps } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Accordion } from '@erikacarvalho/react/Accordion';
-import { Input } from '@erikacarvalho/react/Input';
-import { Select } from '@erikacarvalho/react/Select';
-import { Form } from '@erikacarvalho/react/Form';
+import { Accordion } from '@erikacarvalho/design-system/Accordion';
+import { Input } from '@erikacarvalho/design-system/Input';
+import { Select } from '@erikacarvalho/design-system/Select';
+import { Form } from '@erikacarvalho/design-system/Form';
 import { Card } from '@/components/ecds-v1/compat';
 import { createExpenseAction, updateExpenseAction } from '@/app/(app)/expenses/actions';
 import { toCents, useFeedback } from '@/components/finance/form-utils';

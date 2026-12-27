@@ -16,7 +16,7 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    color: var(--field-accent, var(--finance-color-field-line));
+    color: var(--field-label, var(--finance-color-field-label));
     font-size: var(--finance-font-12);
     font-weight: 600;
     line-height: 16px;
@@ -124,4 +124,16 @@
     color: var(--finance-color-primary);
     padding: 0;
     cursor: pointer;
+}
+
+@media (max-width: 900px) {
+    /* Finger-sized, ending where the field ends. */
+    .trigger > button {
+        width: 44px;
+        height: 40px;
+        margin-right: -12px;
+    }
+    .calendar button {
+        min-height: 40px;
+    }
 }

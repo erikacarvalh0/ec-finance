@@ -7,7 +7,7 @@
         line-height: 16px;
         font-weight: 600;
         text-transform: uppercase;
-        color: var(--field-accent, var(--finance-color-field-line));
+        color: var(--field-label, var(--finance-color-field-label));
     }
 
     & input:not([type='hidden']),
@@ -26,5 +26,9 @@
             outline: none;
             border-bottom: 3px solid var(--field-focus, var(--finance-color-primary));
         }
+    }
+
+    & :global(.input-container .label) {
+        font-size: var(--finance-font-12);
     }
 }

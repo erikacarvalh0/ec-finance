@@ -1,7 +1,10 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { auth } from '@/lib/auth';
 import { AppShell } from '@/components/layout/app-shell';
+
+export const metadata: Metadata = { title: 'Página não encontrada | Finance' };
 
 /**
  * Rendered per request, not prerendered: the enforced CSP (src/proxy.ts) needs

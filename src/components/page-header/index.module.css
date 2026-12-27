@@ -1,5 +1,6 @@
 .header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--finance-space-20);
@@ -12,7 +13,14 @@
 }
 
 .text {
+    /* Below this width the actions go to the next line. */
+    flex: 1 1 240px;
     min-width: 0;
+
+    @media (max-width: 600px) {
+        flex: none;
+        max-width: 100%;
+    }
 
     & h1 {
         margin: 0;
@@ -27,6 +35,9 @@
 }
 
 .back {
+    /* Above the title, which reaches into its 44px touch area on phones. */
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: var(--finance-space-4);
@@ -40,17 +51,18 @@
     &:focus-visible {
         text-decoration: underline;
     }
+
+    /* Finger-sized, in the same place. */
+    @media (max-width: 900px) {
+        min-height: 44px;
+        margin-block: -12px -4px;
+    }
 }
 
 .actions {
     display: flex;
     flex-wrap: wrap;
-    flex-shrink: 0;
+    max-width: 100%;
     align-items: center;
     gap: var(--finance-space-12);
-    margin-left: auto;
-
-    @media (max-width: 600px) {
-        margin-left: 0;
-    }
 }

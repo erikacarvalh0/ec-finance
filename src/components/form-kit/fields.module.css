@@ -48,7 +48,7 @@
             white-space: nowrap;
             text-overflow: ellipsis;
             font-size: var(--finance-font-14);
-            color: var(--field-accent, var(--finance-color-field-line));
+            color: var(--field-label, var(--finance-color-field-label));
             text-transform: uppercase;
             pointer-events: none;
         }
@@ -113,6 +113,13 @@
 
     @media (max-width: 480px) {
         grid-template-columns: 1fr;
+    }
+}
+
+/* Tablets: two columns at most, so no label is cut ("Encerrar recorrência em"). */
+@media (min-width: 481px) and (max-width: 900px) {
+    .fields:not(.one) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 

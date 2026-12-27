@@ -29,13 +29,13 @@ export function ExpenseInstallments({
             <p>Total: {formatAmount(BigInt(expense.amountInCents))}</p>
             <p>Pago: {formatAmount(paid)}</p>
             <p>Pendente: {formatAmount(pending)}</p>
-            <table>
+            <table aria-label="Parcelas">
                 <thead>
                     <tr>
-                        <th>Parcela</th>
-                        <th>Vencimento</th>
-                        <th>Valor previsto</th>
-                        <th>Status</th>
+                        <th scope="col">Parcela</th>
+                        <th scope="col">Vencimento</th>
+                        <th scope="col">Valor previsto</th>
+                        <th scope="col">Status</th>
                     </tr>
                 </thead>
                 <tbody>

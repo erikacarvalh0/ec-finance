@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { listCategories } from '@/modules/categories/service';
 import { prisma } from '@/lib/prisma';
 import { getPagedIncomeHistory } from '@/modules/income/paged-history';
@@ -10,6 +11,8 @@ import styles from './page.module.css';
 import { buildIncomeRows } from './rows';
 import { parseIncomesView, type IncomesSearchParams } from './view';
 import { requirePageUser } from '@/lib/auth/require-user';
+
+export const metadata: Metadata = { title: 'Entradas | Finance' };
 
 export const dynamic = 'force-dynamic';
 

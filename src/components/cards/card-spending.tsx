@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CreditCard } from '@erikacarvalho/react/Icons';
+import { CreditCard } from '@erikacarvalho/design-system/Icons';
 import { Card } from '@/components/ecds-v1/compat';
 import overviewStyles from '@/components/dashboard/overview-details.module.css';
 import { EmptyState } from '@/components/empty-state';

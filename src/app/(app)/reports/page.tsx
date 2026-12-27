@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { ReportControls, ExportButton } from '@/components/reports/controls';
 import { Card } from '@/components/ecds-v1/compat';
@@ -17,6 +18,8 @@ import { PageHeader } from '@/components/page-header';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
 import { CashflowChart } from '@/components/cashflow-chart';
+
+export const metadata: Metadata = { title: 'Relatórios | Finance' };
 
 export const dynamic = 'force-dynamic';
 
@@ -134,10 +137,10 @@ export default async function ReportsPage({
                     <DataTable label="Dados do período" numbers="after-first">
                         <thead>
                             <tr>
-                                <th>Mês</th>
-                                <th>Entradas</th>
-                                <th>Despesas</th>
-                                <th>Resultado</th>
+                                <th scope="col">Mês</th>
+                                <th scope="col">Entradas</th>
+                                <th scope="col">Despesas</th>
+                                <th scope="col">Resultado</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -172,10 +175,10 @@ export default async function ReportsPage({
                         <DataTable label="Comparativo anual" numbers="after-first">
                             <thead>
                                 <tr>
-                                    <th>Ano</th>
-                                    <th>Entradas</th>
-                                    <th>Despesas</th>
-                                    <th>Resultado</th>
+                                    <th scope="col">Ano</th>
+                                    <th scope="col">Entradas</th>
+                                    <th scope="col">Despesas</th>
+                                    <th scope="col">Resultado</th>
                                 </tr>
                             </thead>
                             <tbody>

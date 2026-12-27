@@ -3,6 +3,10 @@
     flex-direction: column;
     min-width: 0;
 
+    & :global(.input-container .label) {
+        font-size: var(--finance-font-12);
+    }
+
     & .profile-settings__fields {
         border: 0;
         padding: 0;
@@ -57,7 +61,7 @@
         & small {
             display: block;
             font-size: var(--finance-font-12);
-            color: var(--finance-color-bdbdbd);
+            color: var(--finance-color-text-muted);
             padding-left: var(--finance-space-8);
         }
     }
@@ -80,7 +84,7 @@
         & .profile-settings__form:global(.form) {
             grid-template-columns: minmax(0, 1fr) auto auto;
 
-            & > :global(.input-container) {
+            & > :global(.input-container):not(.profile-settings__email) {
                 grid-column: 1 / -1;
             }
 

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ManagedCategory } from '@/modules/categories/management';
-import { Input } from '@erikacarvalho/react/Input';
+import { Input } from '@erikacarvalho/design-system/Input';
 import { CategoryForm } from '.';
 
 afterEach(() => {

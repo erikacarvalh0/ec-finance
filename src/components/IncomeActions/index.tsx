@@ -10,6 +10,7 @@ import { Button } from '@/components/ecds-v1/compat';
 import styles from './index.module.css';
 import { useUpdateLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
+import { confirmSaved } from '@/components/FormFeedback';
 
 type Record = IncomeRecord;
 type Action = 'settle' | 'edit' | 'archive';
@@ -47,6 +48,7 @@ export function IncomeActions({
             updateIncomes({ remove: [record.id] });
             close();
             refreshServerData(router);
+            confirmSaved(archived ? 'Entrada restaurada.' : 'Entrada arquivada.');
         } catch (e) {
             setError(e instanceof Error ? e.message : 'Falha ao atualizar.');
         } finally {

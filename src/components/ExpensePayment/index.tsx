@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { refreshServerData } from '@/components/server-render/watchdog';
 import styles from './index.module.css';
 import { Button } from '@/components/ecds-v1/compat';
+import { confirmSaved } from '@/components/FormFeedback';
 
 export function ExpensePayment({
     id,
@@ -51,6 +52,7 @@ export function ExpensePayment({
             setConfirming(false);
             onSuccess?.();
             refreshServerData(router);
+            confirmSaved(paid ? 'Pagamento desfeito.' : 'Despesa marcada como paga.');
         } catch (error) {
             setMessage(error instanceof Error ? error.message : 'Erro inesperado.');
         } finally {

@@ -8,6 +8,10 @@
         text-align: left;
         font-size: var(--settings-description-size, 16px);
 
+        & th {
+            white-space: nowrap;
+        }
+
         & th,
         & td {
             height: 46px;
@@ -76,5 +80,15 @@
         overflow: hidden;
         clip-path: inset(50%);
         white-space: nowrap;
+    }
+
+    @media (max-width: 900px) {
+        & .category-table__actions {
+            gap: 0;
+        }
+        & .category-table__action:global(.button) {
+            width: 40px;
+            height: 40px;
+        }
     }
 }

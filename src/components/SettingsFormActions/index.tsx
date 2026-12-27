@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@erikacarvalho/react/Button';
+import { Button } from '@erikacarvalho/design-system/Button';
 import styles from './index.module.css';
 
 export function SettingsFormActions({

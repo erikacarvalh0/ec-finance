@@ -1,7 +1,20 @@
 import { Input, Select } from '@/components/ecds-v1/compat';
 import { FilterBar, FormField } from '@/components/form-field';
 import { MonthSelector } from '@/components/dashboard/month-selector';
-import { categoryOptions, EXPENSE_TYPE_OPTIONS, PAYMENT_METHOD_OPTIONS } from '@/components/finance/select-options';
+import {
+    categoryOptions,
+    chosenLabel,
+    EXPENSE_TYPE_OPTIONS,
+    PAYMENT_METHOD_OPTIONS,
+} from '@/components/finance/select-options';
+import { formatMonth } from '@/lib/format';
+
+const STATUS_OPTIONS = [
+    { value: '', label: 'Todos' },
+    { value: 'PENDING', label: 'Pendente' },
+    { value: 'SETTLED', label: 'Paga' },
+    { value: 'CANCELED', label: 'Cancelada' },
+];
 
 export function ExpenseFilters({
     archived,
@@ -23,19 +36,19 @@ export function ExpenseFilters({
     status?: string;
 }) {
     return (
-        <FilterBar action="/expenses">
+        <FilterBar
+            action="/expenses"
+            summary={[
+                month && formatMonth(month),
+                chosenLabel(STATUS_OPTIONS, status),
+                chosenLabel(EXPENSE_TYPE_OPTIONS, type),
+                chosenLabel(categoryOptions(categories), categoryId),
+                chosenLabel(PAYMENT_METHOD_OPTIONS, paymentMethod),
+                search && `"${search}"`,
+            ]}
+        >
             {archived && <input type="hidden" name="view" value="archived" />}
-            <Select
-                name="status"
-                label="Status"
-                defaultValue={status ?? ''}
-                options={[
-                    { value: '', label: 'Todos' },
-                    { value: 'PENDING', label: 'Pendente' },
-                    { value: 'SETTLED', label: 'Paga' },
-                    { value: 'CANCELED', label: 'Cancelada' },
-                ]}
-            />
+            <Select name="status" label="Status" defaultValue={status ?? ''} options={STATUS_OPTIONS} />
             <MonthSelector month={month ?? ''} filter />
             <Select
                 name="type"

@@ -15,17 +15,19 @@
 
     & .donut-chart__center {
         position: absolute;
-        inset: 30px;
+        inset: 32px;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         text-align: center;
         overflow-wrap: anywhere;
+        line-height: 1.3;
         color: var(--finance-ink);
         font-size: var(--finance-font-14);
         & strong {
-            font-size: var(--finance-font-18);
+            /* Seven-figure totals fit inside the ring. */
+            font-size: var(--finance-font-16);
         }
     }
 

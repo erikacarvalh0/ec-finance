@@ -2,7 +2,7 @@
 
 import { useRef, useState, type ComponentProps } from 'react';
 import { useRouter } from 'next/navigation';
-import { Form } from '@erikacarvalho/react/Form';
+import { Form } from '@erikacarvalho/design-system/Form';
 import { Button } from '@/components/ecds-v1/compat';
 import { AppDialog } from '@/components/app-dialog';
 import { DataTable } from '@/components/data-table';
@@ -87,9 +87,13 @@ export function InvoicePayments({
                 <DataTable label="Pagamentos da fatura">
                     <thead>
                         <tr>
-                            <th>Data do pagamento</th>
-                            <th data-align="end">Valor pago</th>
-                            <th className={styles.actions}>Ações</th>
+                            <th scope="col">Data do pagamento</th>
+                            <th scope="col" data-align="end">
+                                Valor pago
+                            </th>
+                            <th scope="col" className={styles.actions}>
+                                Ações
+                            </th>
                         </tr>
                     </thead>
                     <tbody>

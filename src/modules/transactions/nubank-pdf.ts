@@ -7,6 +7,7 @@ import {
     type InvoiceStatement,
     type ParsedInvoice,
 } from './invoice-rows';
+import { cardEndings, foreignAmountIn } from './invoice-fields';
 import { toLines, type PdfTextItem } from './pdf-lines';
 
 export type NubankStatement = InvoiceStatement & {
@@ -89,7 +90,12 @@ export function parseNubankInvoicePdf(
             return;
         }
         const date = DAY_MONTH.exec(cells[0] ?? '');
-        if (!date) return;
+        if (!date) {
+            // "USD 20.00", below the purchase.
+            const last = charges.at(-1);
+            if (last && line - last[0] <= 2) last[5] ??= foreignAmountIn(cells.join(' '));
+            return;
+        }
         const description = cells
             .slice(1, -1)
             .filter((cell) => !CARD_DIGITS.test(cell))
@@ -112,6 +118,7 @@ export function parseNubankInvoicePdf(
 
     return {
         ...collector.result(),
+        cards: cardEndings(text),
         statement: {
             dueDate: `${dueYear}-${pad(dueMonth)}-${due[1]}`,
             cycle,

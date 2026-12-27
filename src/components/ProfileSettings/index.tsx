@@ -4,9 +4,9 @@ import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
 import { useId, useRef, useState, type ComponentProps } from 'react';
 import { useRouter } from 'next/navigation';
 import { refreshServerData } from '@/components/server-render/watchdog';
-import { Input } from '@erikacarvalho/react/Input';
-import { Form } from '@erikacarvalho/react/Form';
-import { Button } from '@erikacarvalho/react/Button';
+import { Input } from '@erikacarvalho/design-system/Input';
+import { Form } from '@erikacarvalho/design-system/Form';
+import { Button } from '@erikacarvalho/design-system/Button';
 import { validateProfileName } from '@/modules/settings/profile-validation';
 import styles from './index.module.css';
 

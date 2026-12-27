@@ -2,7 +2,7 @@
 
 import { type ReactNode } from 'react';
 import Link from 'next/link';
-import { Table } from '@erikacarvalho/react/Table';
+import { Table } from '@erikacarvalho/design-system/Table';
 import { useLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { formatMonth } from '@/lib/format';
@@ -54,7 +54,8 @@ export type ExpenseTableRow = {
 
 /**
  * The month's expenses. With `categories` (the active list), rows can be checked
- * to change their category or mark them paid at once.
+ * to change their category or mark them paid at once. On phones and tablets
+ * each row is a card (only CSS: see index.module.css).
  */
 export function ExpenseTable({
     rows: serverRows,
@@ -127,6 +128,9 @@ export function ExpenseTable({
                 className={[styles['expense-table'], categories && styles['expense-table--selectable']]
                     .filter(Boolean)
                     .join(' ')}
+                // The ECDS Table takes no name of its own.
+                role="group"
+                aria-label="Despesas"
             >
                 <Table
                     paginationConfig={{ itemsPerPage: paging.footer.size, maxPagesNums: 0 }}

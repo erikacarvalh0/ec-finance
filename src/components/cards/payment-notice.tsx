@@ -30,6 +30,8 @@ export function PaymentNotice({ notice }: { notice: Serialized }) {
                 errorMessage: 'Não foi possível registrar. Recarregue a página e tente de novo.',
                 preferApiError: false,
             });
+            // Returned: announced by the shared confirmation.
+            return registerTotal ? 'Pagamento e total da fatura registrados.' : 'Pagamento registrado.';
         });
     const dismiss = () =>
         run(async () => {
@@ -38,6 +40,7 @@ export function PaymentNotice({ notice }: { notice: Serialized }) {
                 errorMessage: 'Não foi possível dispensar o aviso.',
                 preferApiError: false,
             });
+            return 'Aviso dispensado.';
         });
 
     return (

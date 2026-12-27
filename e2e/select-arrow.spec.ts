@@ -61,6 +61,9 @@ test('the arrow of every select sits inside its field', async ({ context, page }
             ]) {
                 await page.goto(path);
                 await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+                // On phones the fields wait behind the filters button.
+                const filters = page.getByRole('button', { name: 'Filtros', exact: true });
+                if (width === 390 && (await filters.count())) await filters.click();
                 const arrows = page.locator('.input-container .input__btn-select');
                 await expect(arrows.first(), `${path} at ${width}px`).toBeVisible();
                 // How far each arrow is from the end of its field's line: always 8px inside.

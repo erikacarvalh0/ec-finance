@@ -81,24 +81,26 @@ function Entries({ title, kind, entries }: { title: string; kind: OccurrenceKind
                 />
             ) : (
                 <>
-                    <DataTable label={title}>
+                    <DataTable label={title} cards>
                         <thead>
                             <tr>
-                                <th>Descrição</th>
-                                <th>Situação</th>
-                                <th data-align="end">Valor</th>
+                                <th scope="col">Descrição</th>
+                                <th scope="col">Situação</th>
+                                <th scope="col" data-align="end">
+                                    Valor
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
                             {paging.visible.map((entry) => (
                                 <tr key={entry.key}>
-                                    <th scope="row">
+                                    <th scope="row" data-card="title">
                                         <span className={styles.description}>
                                             {entry.description}
                                             {entry.imported && <StatusBadge tone="imported">Importada</StatusBadge>}
                                         </span>
                                     </th>
-                                    <td>
+                                    <td data-card="status">
                                         {entry.expected ? (
                                             <StatusBadge>Prevista</StatusBadge>
                                         ) : entry.invoiceHref ? (
@@ -109,7 +111,9 @@ function Entries({ title, kind, entries }: { title: string; kind: OccurrenceKind
                                             <StatusBadge>{occurrenceStatusLabel(kind, entry.status)}</StatusBadge>
                                         )}
                                     </td>
-                                    <td data-align="end">{formatCurrency(BigInt(entry.amountInCents))}</td>
+                                    <td data-card="amount" data-align="end">
+                                        {formatCurrency(BigInt(entry.amountInCents))}
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>

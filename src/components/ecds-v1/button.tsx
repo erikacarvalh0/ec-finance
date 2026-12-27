@@ -1,6 +1,6 @@
 'use client';
 import type { ComponentPropsWithoutRef, ReactNode } from 'react';
-import { Button as EcdsButton } from '@erikacarvalho/react/Button';
+import { Button as EcdsButton } from '@erikacarvalho/design-system/Button';
 type Props = ComponentPropsWithoutRef<'button'> & {
     size?: 'sm' | 'md' | 'lg';
     variant?: 'primary' | 'secondary' | 'ghost' | 'danger';

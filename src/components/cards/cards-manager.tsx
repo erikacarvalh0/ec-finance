@@ -1,17 +1,18 @@
 'use client';
 import { useState, useRef, type ComponentProps, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { Form } from '@erikacarvalho/react/Form';
-import { Input } from '@erikacarvalho/react/Input';
-import { Select as DsSelect } from '@erikacarvalho/react/Select';
+import { Form } from '@erikacarvalho/design-system/Form';
+import { Input } from '@erikacarvalho/design-system/Input';
+import { Select as DsSelect } from '@erikacarvalho/design-system/Select';
 import { refreshServerData } from '@/components/server-render/watchdog';
 import { Button, Card as Panel, Input as CompatInput, Select } from '@/components/ecds-v1/compat';
-import { FormFeedback, useFormConfirmation } from '@/components/FormFeedback';
+import { confirmSaved } from '@/components/FormFeedback';
 import styles from '@/app/(app)/cards/page.module.css';
 import { useLiveItems, usePushLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { formatCurrency, parseReaisToCents } from '@/lib/money';
 import { FilterBar, FormField } from '@/components/form-field';
+import { formatMonth } from '@/lib/format';
 import { MonthField } from '@/components/form-field/month-field';
 import { PageHeader } from '@/components/page-header';
 import { TableFooter, usePaging } from '@/components/table-footer';
@@ -84,6 +85,7 @@ export function CardsManager({
             });
             if (!response.ok) throw Error();
             refreshServerData(router);
+            confirmSaved(c.archivedAt ? 'Cartão restaurado.' : 'Cartão arquivado.');
         } catch {
             setArchiveError('Não foi possível atualizar o cartão.');
         } finally {
@@ -108,6 +110,7 @@ export function CardsManager({
                 actions={<Button onClick={() => setEditing('new')}>Novo cartão</Button>}
             />
             <FilterBar
+                summary={[formatMonth(period), cards.find((c) => c.id === cardId)?.name ?? 'Todos os cartões']}
                 onSubmit={(event) => {
                     event.preventDefault();
                     apply(cardId);
@@ -145,7 +148,7 @@ export function CardsManager({
                     <p role="status" className={kit.feedback}>
                         {archiveError}
                     </p>
-                    <FilterBar onSubmit={(event) => event.preventDefault()}>
+                    <FilterBar collapsible={false} onSubmit={(event) => event.preventDefault()}>
                         <FormField label="Buscar cartão" wide>
                             <CompatInput
                                 type="search"
@@ -162,23 +165,29 @@ export function CardsManager({
                             message={cards.length ? 'Nenhum cartão encontrado.' : 'Nenhum cartão cadastrado.'}
                         />
                     ) : (
-                        <DataTable label="Meus cartões">
+                        <DataTable label="Meus cartões" cards>
                             <thead>
                                 <tr>
-                                    <th>Cartão</th>
-                                    <th>Fechamento</th>
-                                    <th>Vencimento</th>
-                                    <th data-align="end">Limite informado</th>
-                                    <th>Ações</th>
+                                    <th scope="col">Cartão</th>
+                                    <th scope="col">Fechamento</th>
+                                    <th scope="col">Vencimento</th>
+                                    <th scope="col" data-align="end">
+                                        Limite informado
+                                    </th>
+                                    <th scope="col">Ações</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {paging.visible.map((c) => (
                                     <tr key={c.id}>
-                                        <td>{c.name}</td>
-                                        <td>{c.closingDay ? `Dia ${c.closingDay}` : 'Não informado'}</td>
-                                        <td>{c.dueDay ? `Dia ${c.dueDay}` : 'Não informado'}</td>
-                                        <td data-align="end">
+                                        <td data-card="title">{c.name}</td>
+                                        <td data-card="start" data-label="Fechamento">
+                                            {c.closingDay ? `Dia ${c.closingDay}` : 'Não informado'}
+                                        </td>
+                                        <td data-card="end" data-label="Vencimento">
+                                            {c.dueDay ? `Dia ${c.dueDay}` : 'Não informado'}
+                                        </td>
+                                        <td data-card="wide" data-label="Limite informado" data-align="end">
                                             {c.creditLimitInCents === null
                                                 ? 'Não informado'
                                                 : formatCurrency(Number(c.creditLimitInCents))}
@@ -194,7 +203,7 @@ export function CardsManager({
                                                 </>
                                             )}
                                         </td>
-                                        <td>
+                                        <td data-card="actions">
                                             <RowActions
                                                 label={'Ações de ' + c.name}
                                                 items={[
@@ -281,7 +290,6 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
     const [busy, setBusy] = useState(false),
         [error, setError] = useState('');
     const router = useRouter(),
-        confirmation = useFormConfirmation(),
         pushCards = usePushLiveItems<Card>(LIVE_LISTS.cards);
 
     const save: NonNullable<ComponentProps<typeof Form>['handleSubmit']> = async (values) => {
@@ -291,7 +299,6 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
         const limit = text('limit');
         setBusy(true);
         setError('');
-        confirmation.clear();
         try {
             const res = await fetch(card ? '/api/cards/' + encodeURIComponent(card.id) : '/api/cards', {
                 method: card ? 'PATCH' : 'POST',
@@ -316,7 +323,8 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
                 pushCards([{ ...created, estimate: null }]);
             }
             dirty.current = false;
-            confirmation.confirm('Cartão salvo.');
+            // Not through the dialog's FormFeedback: the dialog closes before it could send it.
+            confirmSaved('Cartão salvo.');
             refreshServerData(router);
             close();
         } catch (failure) {
@@ -434,7 +442,6 @@ function CardDialog({ card, close }: { card?: Card; close: () => void }) {
             <p className={kit.feedback} role="alert">
                 {error}
             </p>
-            <FormFeedback message={confirmation.message} />
         </AppDialog>
     );
 }

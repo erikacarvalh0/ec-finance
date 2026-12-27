@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
 import { Card } from '@/components/ecds-v1/compat';
@@ -19,6 +20,8 @@ import { formatCurrency } from '@/lib/money';
 import styles from './page.module.css';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { formatPercent } from '@/lib/format';
+
+export const metadata: Metadata = { title: 'Despesas | Finance' };
 
 export const dynamic = 'force-dynamic';
 
@@ -95,12 +98,12 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                                     ou, se você configurou assim no cartão, o mês do vencimento. É quando o dinheiro sai
                                     da sua conta (regime de caixa).
                                 </p>
-                                <p>
-                                    Exemplo: num cartão que fecha dia 26 e vence dia 3, uma compra de 20/11 entra na
-                                    fatura de novembro e aparece em novembro (ou em dezembro, se você paga no
-                                    vencimento). Por isso a tabela mostra o vencimento da fatura e, ao lado, a data da
-                                    compra.
-                                </p>
+                                <details>
+                                    <summary>Ver exemplo</summary>
+                                    Num cartão que fecha dia 26 e vence dia 3, uma compra de 20/11 entra na fatura de
+                                    novembro e aparece em novembro (ou em dezembro, se você paga no vencimento). Por
+                                    isso a tabela mostra o vencimento da fatura e, ao lado, a data da compra.
+                                </details>
                             </Notice>
                         )}
                         <ExpenseTable

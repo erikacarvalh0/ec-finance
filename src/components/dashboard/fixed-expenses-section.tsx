@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Calendar } from '@erikacarvalho/react/Icons';
+import { Calendar } from '@erikacarvalho/design-system/Icons';
 import { Card } from '@/components/ecds-v1/compat';
 import dashboardStyles from '@/components/DashboardLayout/index.module.css';
 import overviewStyles from '@/components/dashboard/overview-details.module.css';
@@ -44,7 +44,8 @@ export async function FixedExpensesSection({ userId, year, month }: DashboardSco
                             {fixedPreview.count} {fixedPreview.count === 1 ? 'despesa' : 'despesas'}
                         </small>
                     </div>
-                    <ul>
+                    {/* It scrolls inside the card: reachable by keyboard. */}
+                    <ul tabIndex={0} aria-label="Despesas fixas do mês">
                         {fixedPreview.rows.map((row) => (
                             <li key={row.key}>
                                 <div>

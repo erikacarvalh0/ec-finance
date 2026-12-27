@@ -1,4 +1,5 @@
 import { getInvoicePeriod } from '@/modules/cards/invoice';
+import { cleanStoreName } from './store-name';
 
 /** One charge ready for `/api/transactions/import-preview`. */
 export type ImportRow = {
@@ -12,6 +13,8 @@ export type ImportRow = {
     outsidePeriod: boolean;
     /** The category printed in the file, if any. */
     category?: string;
+    /** A purchase abroad in its own currency ("USD 4,66"), when the file says so; only shown in the preview. */
+    foreignAmount?: string;
 };
 export type SkippedRow = { line: number; description: string; reason: string };
 /** A payment of an earlier invoice printed in the file (see cards/imported-payments.ts). */
@@ -35,7 +38,13 @@ export type InvoiceStatement = {
     /** A closing day that fits these purchases in the invoice when the card's own does not; null if it does. */
     suggestedClosingDay: number | null;
 };
-export type ParsedInvoice = { rows: ImportRow[]; skipped: SkippedRow[]; payments: ImportedPayment[] };
+export type ParsedInvoice = {
+    rows: ImportRow[];
+    skipped: SkippedRow[];
+    payments: ImportedPayment[];
+    /** Last four digits of the cards printed in the file, to compare with the card being imported. */
+    cards?: string[];
+};
 
 /** A file the readers cannot use; the message is shown to the user. */
 export class InvoiceFileError extends Error {}
@@ -89,7 +98,8 @@ const periodOf = (date: string, closingDay: number) => getInvoicePeriod(new Date
  *   that puts them in the invoice being imported, or closer to it.
  * - Invoice files have no ids, so each row gets a deterministic one from its
  *   date, amount and description (plus a counter for identical rows): importing
- *   the same invoice twice is recognized as duplicates.
+ *   the same invoice twice is recognized as duplicates. The id keeps the
+ *   description as printed, so cleaning the store's name never changes it.
  */
 export function createRowCollector({
     period,
@@ -115,7 +125,14 @@ export function createRowCollector({
         skip(line: number, description: string, reason: string) {
             skipped.push({ line, description: description || '—', reason });
         },
-        add(line: number, date: string, rawDescription: string, cents: bigint, category?: string) {
+        add(
+            line: number,
+            date: string,
+            rawDescription: string,
+            cents: bigint,
+            category?: string,
+            foreignAmount?: string,
+        ) {
             const description = rawDescription.trim().replace(/\s+/g, ' ');
             if (cents === BigInt(0)) {
                 this.skip(line, description, 'Valor zero.');
@@ -142,12 +159,13 @@ export function createRowCollector({
                     0,
                     255,
                 ),
-                description: description.slice(0, 255),
+                description: cleanStoreName(description).slice(0, 255),
                 amountInCents: cents.toString(),
                 occurredAt: `${occurred}T12:00:00-03:00`,
                 date,
                 outsidePeriod: periodOf(occurred, closingDay) !== period,
                 ...(category ? { category: category.slice(0, 100) } : {}),
+                ...(foreignAmount ? { foreignAmount } : {}),
             });
         },
         result(): ParsedInvoice {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
-import { Dialog } from '@erikacarvalho/react/Dialog';
+import { Dialog } from '@erikacarvalho/design-system/Dialog';
 import styles from './index.module.css';
 
 /**

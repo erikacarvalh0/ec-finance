@@ -88,6 +88,8 @@ export function RowActions({
                                 disabled={item.disabled}
                                 onClick={() => {
                                     setOpen(false);
+                                    // Focus back on "…" first: a dialog the item opens gives focus back to it when it closes.
+                                    triggerRef.current?.querySelector('button')?.focus();
                                     item.onSelect();
                                 }}
                             >

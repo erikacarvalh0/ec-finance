@@ -74,6 +74,30 @@ describe('readInvoice', () => {
         expect(statement).toMatchObject({ totalInCents: '103880', readTotalInCents: '103880' });
     });
 
+    it('finds the cards and the amount in dollars, in PDF and CSV', async () => {
+        const details = async (file: Uint8Array) => {
+            const { cards, rows } = await readInvoice(file, october);
+            return [cards, rows.filter((r) => r.foreignAmount).map((r) => [r.description, r.foreignAmount])];
+        };
+        const abroad = [['SITE EXTERIOR', 'USD 4,66']];
+        expect(await details(PDF_INVOICES.Itaú())).toEqual([['1111'], abroad]);
+        expect((await details(PDF_INVOICES.C6()))[1]).toEqual(abroad);
+        expect(await details(bytes(TEXT_INVOICES['C6 (CSV)']))).toEqual([['1111', '2222'], abroad]);
+        for (const bank of ['Santander', 'Inter', 'Mercado Pago'] as const)
+            expect((await readInvoice(PDF_INVOICES[bank](), october)).cards).toEqual(['1111']);
+        expect((await readInvoice(portoInvoice(), { period: '2026-09', closingDay: 27 })).cards).toEqual([
+            '1111',
+            '2222',
+        ]);
+    });
+
+    it('cleans the store but keeps the id of the text as printed', async () => {
+        const { rows } = await readInvoice(bytes('data;descricao;valor\n05/09/2026;PG *LOJA TESTE;10,00'), target);
+        expect(rows).toMatchObject([
+            { description: 'LOJA TESTE', providerTransactionId: 'fatura:2026-09-05:1000:pg *loja teste' },
+        ]);
+    });
+
     it('reads text in the old Windows encoding', async () => {
         const text = Uint8Array.from('data;descrição;valor\n05/09/2026;Pão;10,00', (char) => char.charCodeAt(0));
         expect(summary((await readInvoice(text, target)).rows)).toEqual(['2026-09-05 Pão 1000']);
@@ -99,6 +123,7 @@ describe('readInvoice', () => {
         await fails(Uint8Array.from([0x89, 0x50, 0, 0])).toThrow('Não reconheci o arquivo');
         await fails(Uint8Array.from([0xd0, 0xcf, 0x11, 0xe0])).toThrow('.xls antigas');
         await fails(bytes('OFXHEADER:100\n<OFX></OFX>')).toThrow('não tem lançamentos');
+        await fails(buildTextPdf([])).toThrow(/imagem escaneada.*CSV, Excel \(XLSX\) ou OFX/);
         await fails(new Uint8Array(2 * 1024 * 1024 + 1)).toThrow('passa de 2 MB');
         await fails(buildTextPdf([{ page: 1, x: 50, y: 700, text: 'Contrato do cartão' }])).toThrow(
             'Não encontrei os lançamentos',

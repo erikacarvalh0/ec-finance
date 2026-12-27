@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useRef, useState } from 'react';
-import { Card } from '@erikacarvalho/react/Card';
+import { Card } from '@erikacarvalho/design-system/Card';
 import type { summarizeLedgerIndicators } from '@/modules/reports/financial-indicators';
 import { ProgressBar } from '@/components/ProgressBar';
 import styles from './index.module.css';

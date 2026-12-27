@@ -27,25 +27,33 @@ export function investmentRow(i: InvestmentRowData): LiveRow {
         id: i.id,
         node: (
             <tr key={i.id}>
-                <td className={styles.nameCell}>
+                <td data-card="title" className={styles.nameCell}>
                     <Link className={styles.investmentLink} href={'/investments/' + i.id}>
                         <strong>{i.name}</strong>
                     </Link>
                     <small className={styles.product}>{i.product}</small>
                 </td>
-                <td>
+                <td data-card="tags">
                     <CategoryBadge name={i.type ?? 'Não informado'} color={investmentTypeColor(i.type)} />
                 </td>
-                <td>{i.institution ?? '—'}</td>
-                <td data-align="end">{i.balance}</td>
-                <td>{i.valuedAt}</td>
-                <td data-align="end">{i.share}</td>
-                <td>
+                <td data-card="wide" data-label="Instituição">
+                    {i.institution ?? '—'}
+                </td>
+                <td data-card="amount" data-label="Último saldo" data-align="end">
+                    {i.balance}
+                </td>
+                <td data-card="start" data-label="Avaliado em">
+                    {i.valuedAt}
+                </td>
+                <td data-card="end" data-label="Participação" data-align="end">
+                    {i.share}
+                </td>
+                <td data-card="status">
                     <span className={styles.badge} data-status={i.status}>
                         {i.status}
                     </span>
                 </td>
-                <td data-align="end">
+                <td data-card="actions" data-align="end">
                     <InvestmentRowActions
                         investment={{
                             id: i.id,

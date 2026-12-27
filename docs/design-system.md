@@ -2,12 +2,12 @@
 
 Upstream: https://github.com/erikacarvalh0/erikacarvalho-ds-v1
 
-EC Finance consumes `@erikacarvalho/react` from **erikacarvalho-ds-v1**. Components are imported through per-component entrypoints such as `@erikacarvalho/react/Button`, `/Card`, `/Chart`, `/Icons` and `/Sidebar`. Project adapters live in `src/components/ecds-v1`: `compat.tsx` exposes the field and layout primitives used by forms.
+EC Finance consumes `@erikacarvalho/design-system` from **erikacarvalho-ds-v1**. Components are imported through per-component entrypoints such as `@erikacarvalho/design-system/Button`, `/Card`, `/Chart`, `/Icons` and `/Sidebar`. Project adapters live in `src/components/ecds-v1`: `compat.tsx` exposes the field and layout primitives used by forms.
 
 The package has not been published to a registry yet. `npm run setup:ds` runs `scripts/setup-design-system-v1.mjs`, which:
 
 1. fetches the pinned upstream commit (`revision`) into a temporary directory;
-2. stamps the revision into the package version (`1.0.0-ca03874`). Upstream always says `1.0.0`, and webpack's persistent cache, which Vercel keeps between builds, treats a `node_modules` package as unchanged while its version is the same, so without the stamp a new pin could ship the previous code;
+2. stamps the revision into the package version (`1.0.0-df4cf28`). Upstream always says `1.0.0`, and webpack's persistent cache, which Vercel keeps between builds, treats a `node_modules` package as unchanged while its version is the same, so without the stamp a new pin could ship the previous code;
 3. builds the package with `npm pack` and installs the tarball without saving it to `package.json`.
 
 The same command runs in CI and in `vercel-build`. The `ECDS v1 setup validation` workflow checks that the installed package comes from erikacarvalho-ds-v1.

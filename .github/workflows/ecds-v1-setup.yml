@@ -12,4 +12,4 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: node scripts/setup-design-system-v1.mjs
-      - run: node -e "const p=require('@erikacarvalho/react/package.json');if(!p.repository.url.includes('ds-v1'))throw Error('Wrong package')"
+      - run: node -e "const p=require('@erikacarvalho/design-system/package.json');if(!p.repository.url.includes('ds-v1'))throw Error('Wrong package')"
