@@ -1,7 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { incomesInRangeWhere } from '@/modules/income/recurrence';
 import { buildLedger, MAX_LEDGER_MONTHS, totalLedgerMonth, type LedgerMonth } from './build';
-import { monthFromIndex, monthIndex, periodKey } from './charges';
+import { monthFromIndex, monthIndex, periodKey } from '@/lib/period';
 
 export type LedgerDatabase = Pick<
     PrismaClient,

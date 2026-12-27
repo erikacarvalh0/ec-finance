@@ -22,6 +22,8 @@ import { AppDialog } from '@/components/app-dialog';
 import { RowActions } from '@/components/row-actions';
 import { MoneyInput } from '@/components/form-kit/money-input';
 import kit from '@/components/form-kit/fields.module.css';
+import { shiftPeriod } from '@/lib/period';
+import { getInvoicePeriod } from '@/modules/cards/invoice';
 
 type Card = {
     id: string;
@@ -257,23 +259,14 @@ function validateLimit(value: string) {
     if (cents === null || cents <= BigInt(0)) return 'Informe um limite maior que zero.';
 }
 
-const monthLabel = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-
-/** The invoice open today for a card that closes on `closingDay` (the month it closes in, see cards/invoice). */
-function openInvoicePeriod(closingDay: number, today = new Date()) {
-    const year = today.getFullYear(),
-        month = today.getMonth();
-    const closing = Math.min(closingDay, new Date(Date.UTC(year, month + 1, 0)).getUTCDate());
-    return new Date(Date.UTC(year, today.getDate() >= closing ? month + 1 : month, 1));
-}
-
 /** Invoices a new cycle can start from: a year back (the bank may have changed it already) to a year ahead. */
 function invoiceOptions(closingDay: number) {
-    const open = openInvoicePeriod(closingDay);
+    const now = new Date();
+    const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    const open = getInvoicePeriod(today, closingDay);
     return Array.from({ length: 25 }, (_, index) => {
-        const date = new Date(Date.UTC(open.getUTCFullYear(), open.getUTCMonth() - 12 + index, 1));
-        const value = `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
-        const label = monthLabel.format(date);
+        const value = shiftPeriod(open, index - 12);
+        const label = formatMonth(value);
         return { value, label: index === 12 ? `${label} (fatura aberta)` : label };
     });
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonthsClamped, chargeAt, type ChargeSchedule } from './charges';
+import { chargeAt, type ChargeSchedule } from './charges';
 
 const d = (value: string) => new Date(value + 'T00:00:00.000Z');
 const schedule = (overrides: Partial<ChargeSchedule> = {}): ChargeSchedule => ({
@@ -49,12 +49,5 @@ describe('expense charges', () => {
         const undated = schedule({ date: null, createdAt: d('2026-05-10') });
         expect(chargeAt(undated, 0)?.scheduleMonth).toEqual(d('2026-05-01'));
         expect(chargeAt(undated, -1)).toBeNull();
-    });
-
-    it('clamps to the last day of shorter months, leap years included', () => {
-        expect(addMonthsClamped(d('2026-01-31'), 1)).toEqual(d('2026-02-28'));
-        expect(addMonthsClamped(d('2028-01-31'), 1)).toEqual(d('2028-02-29'));
-        expect(addMonthsClamped(d('2026-01-31'), 2)).toEqual(d('2026-03-31'));
-        expect(() => addMonthsClamped(d('2026-01-31'), 0.5)).toThrow();
     });
 });

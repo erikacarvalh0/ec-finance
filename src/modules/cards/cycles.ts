@@ -1,22 +1,11 @@
 import { getInvoicePeriod } from './invoice';
+import { shiftPeriod } from '@/lib/period';
 
 /** An earlier billing cycle: invoices up to `untilPeriod` (YYYY-MM, inclusive) used these days. */
 export type PastCycle = { untilPeriod: string; closingDay: number; dueDay: number };
 
 /** The card's current days plus the cycles it had before (in any order). */
 export type CycledCard = { closingDay: number; dueDay: number; cycleHistory?: readonly PastCycle[] };
-
-function nextPeriod(period: string) {
-    const [year, month] = period.split('-').map(Number);
-    const date = new Date(Date.UTC(year, month, 1));
-    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
-}
-
-export function previousPeriod(period: string) {
-    const [year, month] = period.split('-').map(Number);
-    const date = new Date(Date.UTC(year, month - 2, 1));
-    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
-}
 
 /** Oldest first, each with the first invoice it covers (`from`, null for the oldest) and its last (`until`). */
 function cyclesOf(card: CycledCard) {
@@ -25,7 +14,7 @@ function cyclesOf(card: CycledCard) {
     let from: string | null = null;
     for (const cycle of past) {
         all.push({ from, until: cycle.untilPeriod, closingDay: cycle.closingDay, dueDay: cycle.dueDay });
-        from = nextPeriod(cycle.untilPeriod);
+        from = shiftPeriod(cycle.untilPeriod, 1);
     }
     all.push({ from, until: null, closingDay: card.closingDay, dueDay: card.dueDay });
     return all;

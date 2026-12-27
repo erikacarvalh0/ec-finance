@@ -2,6 +2,7 @@ import type { LiveRow } from '@/components/live-list';
 import { SnapshotRowActions } from '@/components/investments/investment-actions';
 import { formatDate } from '@/lib/format';
 import { formatCurrency } from '@/lib/money';
+import { utcDate } from '@/lib/period';
 
 // Table rows of the investment detail page, shared by the page and the dialogs
 // that add to them. Both tables list the newest first, so added rows go on top.
@@ -10,7 +11,7 @@ type Snapshot = { id: string; amountInCents: bigint | string; recordedAt: Date |
 type Cashflow = { id: string; type: string; amountInCents: bigint | string; occurredAt: Date | string };
 
 const isoDate = (value: Date | string) => (typeof value === 'string' ? value : value.toISOString()).slice(0, 10);
-const shownDate = (value: Date | string) => formatDate(new Date(isoDate(value) + 'T00:00:00Z'));
+const shownDate = (value: Date | string) => formatDate(utcDate(isoDate(value)));
 
 export function snapshotItem(investmentId: string, investmentName: string, snapshot: Snapshot): LiveRow {
     const plain = {

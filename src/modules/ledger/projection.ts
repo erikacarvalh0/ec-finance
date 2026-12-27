@@ -1,5 +1,5 @@
 import { purchaseName } from '@/modules/expenses/fixed';
-import { periodKey } from './charges';
+import { periodKey } from '@/lib/period';
 
 /**
  * Expected repetitions of the imported purchases marked as fixed, for Planejamento only.

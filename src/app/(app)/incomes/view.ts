@@ -1,5 +1,6 @@
 import { parseIncomeArchiveView } from '@/modules/income/archive-view';
 import type { HistoryQuery } from '@/modules/income/paged-history';
+import { isPeriod } from '@/lib/period';
 
 export type IncomesSearchParams = {
     type?: string;
@@ -18,7 +19,7 @@ export function parseIncomesView(params: IncomesSearchParams) {
     const filters: Omit<HistoryQuery, 'archived'> = {
         type: TYPES.find((type) => type === params.type),
         search: (typeof params.search === 'string' ? params.search : '').slice(0, 100).trim(),
-        month: /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month ?? '') ? params.month : undefined,
+        month: isPeriod(params.month) ? params.month : undefined,
         categoryId: typeof params.categoryId === 'string' ? params.categoryId.slice(0, 200) : undefined,
         page: typeof params.page === 'string' ? params.page : undefined,
         size: typeof params.size === 'string' ? params.size : undefined,

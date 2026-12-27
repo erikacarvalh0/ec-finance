@@ -2,14 +2,16 @@ import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { monthBounds, summarizeCategoryBudgets } from './calculations';
 import { getUserLedger, type LedgerDatabase } from '@/modules/ledger/repository';
-import { NotFoundError, ValidationError } from '@/lib/errors';
 import { requireRoom } from '@/lib/account-limits';
+import { parseCents } from '@/lib/money';
+import { requireOwnedCategory } from '@/modules/categories/ownership';
+import { PERIOD } from '@/lib/period';
 
 export type BudgetDatabase = Pick<PrismaClient, 'category' | 'categoryBudget'> & LedgerDatabase;
 
 const budgetSchema = z.object({
     categoryId: z.string().trim().min(1),
-    period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+    period: z.string().regex(PERIOD),
     limitInCents: z
         .string()
         .regex(/^[1-9][0-9]*$/)
@@ -23,20 +25,9 @@ export async function setCategoryBudget(database: BudgetDatabase, userId: string
 
     const parsed = budgetSchema.parse(input);
     monthBounds(parsed.period);
-    const limitInCents = BigInt(parsed.limitInCents);
+    const limitInCents = parseCents(parsed.limitInCents);
 
-    if (limitInCents > BigInt('9223372036854775807')) {
-        throw new ValidationError('Budget amount exceeds supported range');
-    }
-
-    const category = await database.category.findFirst({
-        where: { id: parsed.categoryId, userId, type: 'EXPENSE' },
-        select: { id: true },
-    });
-
-    if (!category) {
-        throw new NotFoundError('Category not found');
-    }
+    await requireOwnedCategory(database, userId, parsed.categoryId, 'EXPENSE');
 
     await requireRoom(database, userId, 'categoryBudget');
     return database.categoryBudget.upsert({

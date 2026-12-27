@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { MonthField } from '@/components/form-field/month-field';
 import styles from './month-selector.module.css';
+import { isPeriod } from '@/lib/period';
 
 /**
  * The dashboard's month: navigates on change. With `filter`, it is a plain
@@ -21,7 +22,7 @@ export function MonthSelector({ month, filter = false }: { month: string; filter
             value={month}
             required
             onChange={(value) => {
-                if (/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(value)) {
+                if (isPeriod(value)) {
                     router.push('/?month=' + value);
                 }
             }}

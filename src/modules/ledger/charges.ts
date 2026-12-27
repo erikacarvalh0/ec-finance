@@ -1,3 +1,5 @@
+import { monthFromIndex, monthIndex } from '@/lib/period';
+
 /** What decides when an expense charges: shared by the month ledger and the card invoices. */
 export interface ChargeSchedule {
     amountInCents: bigint;
@@ -17,37 +19,6 @@ export interface Charge {
     installmentCount: number;
     /** First day of the month this charge belongs to in the expense's own schedule (its occurrence key). */
     scheduleMonth: Date;
-}
-
-export function monthIndex(date: Date): number {
-    return date.getUTCFullYear() * 12 + date.getUTCMonth();
-}
-
-export function monthFromIndex(index: number): Date {
-    return new Date(Date.UTC(Math.floor(index / 12), index % 12, 1));
-}
-
-export function periodKey(date: Date): string {
-    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
-}
-
-export function periodIndex(period: string): number {
-    const [year, month] = period.split('-').map(Number);
-    return year * 12 + month - 1;
-}
-
-/** The same day `offset` months later, clamped to that month's last day (Jan 31 + 1 → Feb 28). */
-export function addMonthsClamped(date: Date, offset: number): Date {
-    if (!Number.isInteger(offset) || Number.isNaN(date.getTime())) {
-        throw new Error('Invalid calendar date');
-    }
-
-    const year = date.getUTCFullYear();
-    const month = date.getUTCMonth();
-    const day = date.getUTCDate();
-    const endOfTarget = new Date(Date.UTC(year, month + offset + 1, 0)).getUTCDate();
-
-    return new Date(Date.UTC(year, month + offset, Math.min(day, endOfTarget)));
 }
 
 export function chargeStart(expense: Pick<ChargeSchedule, 'date' | 'createdAt'>): Date {

@@ -5,6 +5,7 @@ import { formatCurrency } from '@/lib/money';
 import { compactCurrency } from '@/components/chart-frame/compact';
 import { ChartScroll } from './scroll';
 import styles from './index.module.css';
+import { periodStart } from '@/lib/period';
 
 /** "jun.": the year goes on its own line, so many months fit side by side. */
 const monthOnly = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' });
@@ -97,7 +98,7 @@ export function CashflowChart({
                                     className={m.incomeInCents < m.expenseInCents ? styles.negative : undefined}
                                     title={formatMonth(m.period)}
                                 >
-                                    <span>{monthOnly.format(new Date(m.period + '-01T00:00:00Z'))}</span>
+                                    <span>{monthOnly.format(periodStart(m.period))}</span>
                                     <span>{m.period.slice(0, 4)}</span>
                                 </small>
                             </div>

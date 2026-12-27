@@ -1,5 +1,6 @@
 import { currentMonth } from '@/lib/local-date';
 import { parseExpenseArchiveView } from '@/modules/expenses/archive-view';
+import { isPeriod } from '@/lib/period';
 
 export type ExpensesSearchParams = {
     type?: string;
@@ -23,8 +24,7 @@ const pick = <T extends string>(options: readonly T[], value: unknown) => option
  * the user is looking at.
  */
 export function parseExpensesView(query: ExpensesSearchParams) {
-    const month =
-        typeof query.month === 'string' && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(query.month) ? query.month : undefined;
+    const month = isPeriod(query.month) ? query.month : undefined;
     const categoryId =
         typeof query.categoryId === 'string' ? query.categoryId.trim().slice(0, 200) || undefined : undefined;
     return {

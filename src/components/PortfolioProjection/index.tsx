@@ -15,9 +15,10 @@ import styles from './index.module.css';
 import { useChartFrame } from '@/components/chart-frame';
 import { formatCurrency } from '@/lib/money';
 import { formatDate, formatMonth } from '@/lib/format';
+import { addMonthsClamped, utcDate } from '@/lib/period';
 type Item = ProjectionItem;
 const money = (n: number) => formatCurrency(n);
-const day = (iso: string) => formatDate(new Date(iso + 'T00:00:00Z'));
+const day = (iso: string) => formatDate(utcDate(iso));
 export function PortfolioProjection({ items, today }: { items: Item[]; today: string }) {
     const [data, setData] = useState(items),
         [rendered, setRendered] = useState(items),
@@ -32,15 +33,8 @@ export function PortfolioProjection({ items, today }: { items: Item[]; today: st
         setData(items);
     }
     const confirmation = useFormConfirmation();
-    const start = new Date(today + 'T00:00:00Z');
-    const month = (n: number) => {
-        const d = new Date(start);
-        d.setUTCDate(1);
-        d.setUTCMonth(d.getUTCMonth() + n);
-        const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-        d.setUTCDate(Math.min(start.getUTCDate(), last));
-        return d.toISOString().slice(0, 10);
-    };
+    const start = utcDate(today);
+    const month = (n: number) => addMonthsClamped(start, n).toISOString().slice(0, 10);
     const end = horizon === 'custom' ? custom : month(Number(horizon));
     const valid = end > today && end <= month(120);
     const dates = valid

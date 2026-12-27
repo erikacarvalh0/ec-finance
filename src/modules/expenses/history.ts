@@ -1,13 +1,11 @@
 import { z } from 'zod';
+import { PERIOD } from '@/lib/period';
 
 const filters = z.object({
     type: z.enum(['FIXED', 'VARIABLE']).optional(),
     paymentMethod: z.enum(['PIX', 'CREDIT', 'DEBIT', 'AUTOMATIC_DEBIT', 'OTHER']).optional(),
     search: z.string().trim().max(100).optional(),
-    month: z
-        .string()
-        .regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/)
-        .optional(),
+    month: z.string().regex(PERIOD).optional(),
     categoryId: z.string().trim().min(1).max(200).optional(),
     status: z.enum(['PENDING', 'SETTLED', 'CANCELED']).optional(),
     archived: z.boolean().optional(),

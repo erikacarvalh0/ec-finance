@@ -2,10 +2,13 @@ import { z } from 'zod';
 import type { PrismaClient } from '@prisma/client';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { formatMonth } from '@/lib/format';
-import { invoicePeriodFor, previousPeriod } from './cycles';
+import { invoicePeriodFor } from './cycles';
 import { matchPayments, paymentsSchema, type PaymentMatchStatus } from './imported-payments';
 import { recordInvoicePayment, type PaymentDatabase } from './payment-service';
 import { getUserCardInvoice } from './service';
+import { shiftPeriod, utcDate } from '@/lib/period';
+import { requireOwnedCard } from './ownership';
+import { getInvoiceClosingDate, invoiceMonth } from './invoice';
 
 // Payments printed in an imported invoice for a previous one without purchases. They are kept
 // apart from the real payments and shown on that month until the user imports the invoice,
@@ -35,17 +38,10 @@ export async function keepImportedPayments(
     importedPeriod: string,
     input: unknown,
 ) {
-    if (
-        !z
-            .string()
-            .regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/)
-            .safeParse(importedPeriod).success
-    )
-        throw new ValidationError('Invalid invoice period');
+    invoiceMonth(importedPeriod);
     const payments = paymentsSchema.parse(input);
-    const card = await database.creditCard.findFirst({ where: { id: cardId, userId }, select: { id: true } });
-    if (!card) throw new NotFoundError('Card not found');
-    const period = previousPeriod(importedPeriod);
+    await requireOwnedCard(database, userId, cardId);
+    const period = shiftPeriod(importedPeriod, -1);
     await database.$transaction(
         payments.map(({ id, paidAt, amountInCents }) =>
             database.importedInvoicePayment.upsert({
@@ -56,7 +52,7 @@ export async function keepImportedPayments(
                     period,
                     importKey: id,
                     amountInCents: BigInt(amountInCents),
-                    paidAt: new Date(`${paidAt}T00:00:00.000Z`),
+                    paidAt: utcDate(paidAt),
                 },
                 // Asked for again: a dismissed notice comes back.
                 update: { period, dismissedAt: null },
@@ -133,9 +129,7 @@ export async function listPaymentNotices(
 
 /** The day before the invoice closes: the last one whose purchases fall in it. */
 export function lastPurchaseDay(period: string, closingDay: number) {
-    const [year, month] = period.split('-').map(Number);
-    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-    return new Date(Date.UTC(year, month - 1, Math.min(closingDay, lastDay) - 1));
+    return new Date(getInvoiceClosingDate(period, closingDay).getTime() - 86_400_000);
 }
 
 /**

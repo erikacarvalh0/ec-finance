@@ -9,6 +9,7 @@ import { sendJson } from '@/lib/send-json';
 import type { PaymentNotice as NoticeData } from '@/modules/cards/payment-notices';
 import { InvoiceImport } from './invoice-import';
 import styles from './payment-notice.module.css';
+import { utcDate } from '@/lib/period';
 
 type Serialized = Omit<NoticeData, 'amountInCents' | 'balanceInCents'> & {
     amountInCents: string;
@@ -21,7 +22,7 @@ export function PaymentNotice({ notice }: { notice: Serialized }) {
     const { cardId, cardName, period, status } = notice;
     const url = `/api/cards/${cardId}/invoices/${period}/payment-notice`;
     const amount = formatCurrency(BigInt(notice.amountInCents));
-    const dates = notice.paidAt.map((date) => formatDate(new Date(date + 'T00:00:00Z'))).join(' e ');
+    const dates = notice.paidAt.map((date) => formatDate(utcDate(date))).join(' e ');
 
     const settle = (registerTotal: boolean) =>
         run(async () => {

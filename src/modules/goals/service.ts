@@ -2,6 +2,8 @@ import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { ValidationError } from '@/lib/errors';
 import { requireRoom } from '@/lib/account-limits';
+import { MAX_CENTS } from '@/lib/money';
+import { utcDate } from '@/lib/period';
 
 type Database = Pick<PrismaClient, 'financialGoal'>;
 
@@ -21,11 +23,9 @@ const inputSchema = z
     })
     .strict();
 
-const maxAmount = BigInt('9223372036854775807');
-
 function parseDeadline(value: string | undefined) {
     if (!value) return null;
-    const date = new Date(`${value}T00:00:00.000Z`);
+    const date = utcDate(value);
     if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
         throw new ValidationError('Invalid goal deadline');
     }
@@ -47,9 +47,9 @@ export async function createFinancialGoal(database: Database, userId: string, in
 
     if (
         targetInCents <= BigInt(0) ||
-        targetInCents > maxAmount ||
+        targetInCents > MAX_CENTS ||
         savedInCents > targetInCents ||
-        savedInCents > maxAmount
+        savedInCents > MAX_CENTS
     ) {
         throw new ValidationError('Invalid goal amounts');
     }

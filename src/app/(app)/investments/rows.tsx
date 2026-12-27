@@ -4,6 +4,7 @@ import { summarizeInvestmentPerformance } from '@/modules/investments/performanc
 import { formatCurrency } from '@/lib/money';
 import { currentDate } from '@/lib/local-date';
 import { formatDate, formatNumber } from '@/lib/format';
+import { utcDate } from '@/lib/period';
 
 type Database = Parameters<typeof listInvestments>[0];
 export type PortfolioInvestment = Awaited<ReturnType<typeof listInvestments>>[number];
@@ -32,7 +33,7 @@ export function investmentStatus(i: PortfolioInvestment, now: Date) {
         ? 'Arquivado'
         : !i.maturityAt
           ? 'Ativo'
-          : i.maturityAt < new Date(`${currentDate(now)}T00:00:00Z`)
+          : i.maturityAt < utcDate(currentDate(now))
             ? 'Vencido'
             : i.maturityAt.getTime() - now.getTime() <= 30 * 86400000
               ? 'Vencendo'

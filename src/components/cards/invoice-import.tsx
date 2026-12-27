@@ -26,6 +26,7 @@ import {
     type PaymentMatch,
 } from './previous-payment';
 import styles from './invoice-import.module.css';
+import { utcDate } from '@/lib/period';
 
 type Status = 'NEW' | 'DUPLICATE' | 'CONFLICT';
 type Parsed = ParsedInvoice & { statement?: InvoiceStatement };
@@ -45,7 +46,7 @@ const toPayload = ({ providerTransactionId, description, amountInCents, occurred
     occurredAt,
     ...(category ? { category } : {}),
 });
-const day = (date: string) => formatDate(new Date(date + 'T00:00:00Z'));
+const day = (date: string) => formatDate(utcDate(date));
 
 const ACCEPT = [
     '.pdf,application/pdf',

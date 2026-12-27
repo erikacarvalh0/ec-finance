@@ -4,6 +4,7 @@ import { sendJson } from '@/lib/send-json';
 import type { PaymentMatchStatus } from '@/modules/cards/imported-payments';
 import type { ImportedPayment } from '@/modules/transactions/invoice-rows';
 import styles from './invoice-import.module.css';
+import { utcDate } from '@/lib/period';
 
 /** The answer of `/api/cards/[id]/invoices/[period]/imported-payments`. */
 export type PaymentMatch = {
@@ -68,7 +69,7 @@ export function PreviousPayment({
     const month = formatMonth(match.period);
     const balance = BigInt(match.balanceInCents);
     const total = payments.reduce((sum, payment) => sum + BigInt(payment.amountInCents), BigInt(0));
-    const dates = payments.map(({ paidAt }) => formatDate(new Date(paidAt + 'T00:00:00Z'))).join(' e ');
+    const dates = payments.map(({ paidAt }) => formatDate(utcDate(paidAt))).join(' e ');
     const paid = `${formatCurrency(total)} em ${dates}`;
 
     if (status === 'RECORDED') {

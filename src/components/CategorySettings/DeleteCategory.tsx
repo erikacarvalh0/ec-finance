@@ -6,6 +6,7 @@ import { formatCurrency } from '@/lib/money';
 import { formatDate } from '@/lib/format';
 import type { CategoryUsage, ManagedCategory } from '@/modules/categories/management';
 import styles from './index.module.css';
+import { utcDate } from '@/lib/period';
 
 const KIND_LABELS = { expense: 'Despesa', income: 'Entrada' } as const;
 
@@ -93,7 +94,7 @@ export function DeleteCategory({
                         <tbody>
                             {records.map((r) => (
                                 <tr key={r.kind + r.id}>
-                                    <td>{r.date ? formatDate(new Date(r.date + 'T00:00:00Z')) : '—'}</td>
+                                    <td>{r.date ? formatDate(utcDate(r.date)) : '—'}</td>
                                     <td>{r.description}</td>
                                     <td>{KIND_LABELS[r.kind]}</td>
                                     <td>{formatCurrency(BigInt(r.amountInCents))}</td>

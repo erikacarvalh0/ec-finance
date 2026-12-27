@@ -1,6 +1,8 @@
 import type { PrismaClient } from '@prisma/client';
 import { investmentSnapshotInputSchema } from '@/modules/finance/validation';
-import { NotFoundError, ValidationError } from '@/lib/errors';
+import { NotFoundError } from '@/lib/errors';
+import { parseCents } from '@/lib/money';
+import { utcDate } from '@/lib/period';
 
 type Database = Pick<PrismaClient, 'investment' | 'investmentSnapshot'>;
 
@@ -39,11 +41,7 @@ export async function correctInvestmentSnapshot(
 ) {
     requireIds(userId, investmentId, snapshotId);
     const data = investmentSnapshotInputSchema.parse(input);
-    const amountInCents = BigInt(data.amountInCents);
-
-    if (amountInCents > BigInt('9223372036854775807')) {
-        throw new ValidationError('Amount exceeds the supported range');
-    }
+    const amountInCents = parseCents(data.amountInCents);
 
     await requireOwnedSnapshot(database, userId, investmentId, snapshotId);
 
@@ -51,7 +49,7 @@ export async function correctInvestmentSnapshot(
         where: { id: snapshotId },
         data: {
             amountInCents,
-            recordedAt: new Date(`${data.recordedAt}T00:00:00.000Z`),
+            recordedAt: utcDate(data.recordedAt),
         },
     });
 }

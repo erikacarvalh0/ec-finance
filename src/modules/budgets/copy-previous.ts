@@ -1,13 +1,13 @@
 import type { PrismaClient } from '@prisma/client';
 import { monthBounds } from './calculations';
 import { requireRoom } from '@/lib/account-limits';
+import { shiftPeriod } from '@/lib/period';
 
 type Database = Pick<PrismaClient, 'categoryBudget'>;
 
 export function previousBudgetPeriod(period: string): string {
-    const { start } = monthBounds(period);
-    const previous = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() - 1, 1));
-    return `${previous.getUTCFullYear()}-${String(previous.getUTCMonth() + 1).padStart(2, '0')}`;
+    monthBounds(period); // Refuses an invalid period.
+    return shiftPeriod(period, -1);
 }
 
 export async function copyPreviousMonthBudgets(database: Database, userId: string, targetPeriod: string) {

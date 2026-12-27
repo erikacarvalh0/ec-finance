@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getInvoicePeriod, getInvoiceDueDate, buildCardInvoice } from './invoice';
+import { getInvoicePeriod, getInvoiceDueDate, buildCardInvoice, getInvoiceClosingDate } from './invoice';
 
 const card = {
     id: 'card-a',
@@ -23,6 +23,12 @@ describe('credit-card invoice calendar', () => {
         expect(getInvoicePeriod(new Date('2027-02-28T00:00:00.000Z'), 31)).toBe('2027-03');
         expect(getInvoicePeriod(new Date('2028-02-28T00:00:00.000Z'), 31)).toBe('2028-02');
         expect(getInvoicePeriod(new Date('2028-02-29T00:00:00.000Z'), 31)).toBe('2028-03');
+    });
+
+    it('closes on the last day of a month shorter than the closing day, and refuses an invalid period', () => {
+        expect(getInvoiceClosingDate('2026-02', 31)).toEqual(new Date('2026-02-28T00:00:00.000Z'));
+        expect(getInvoiceClosingDate('2026-03', 10)).toEqual(new Date('2026-03-10T00:00:00.000Z'));
+        expect(() => getInvoiceClosingDate('2026-13', 10)).toThrow('Invalid invoice period');
     });
 
     it('calculates a due date after the invoice closes', () => {

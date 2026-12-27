@@ -5,6 +5,7 @@ import { formatMonth } from '@/lib/format';
 import { currentDate } from '@/lib/local-date';
 import styles from './index.module.css';
 import { useFilterChange } from './filter-bar';
+import { isPeriod } from '@/lib/period';
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const MONTH_NAMES = [
@@ -23,7 +24,6 @@ const MONTH_NAMES = [
 ];
 const PANEL_WIDTH = 264;
 const PANEL_HEIGHT = 230;
-const isMonth = (value: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value);
 
 /** Fixed under the field (or above it when there is no room), so no card or dialog clips it. */
 function placePanel(anchor: DOMRect): CSSProperties {
@@ -69,7 +69,7 @@ export function MonthField({
     const current = value ?? internal;
     const [open, setOpen] = useState(false);
     const filterChanged = useFilterChange();
-    const [year, setYear] = useState(() => Number((isMonth(current) ? current : currentDate()).slice(0, 4)));
+    const [year, setYear] = useState(() => Number((isPeriod(current) ? current : currentDate()).slice(0, 4)));
     const [placement, setPlacement] = useState<CSSProperties>({});
     const root = useRef<HTMLDivElement>(null);
     const trigger = useRef<HTMLButtonElement>(null);
@@ -143,12 +143,12 @@ export function MonthField({
                 data-invalid={invalid || undefined}
                 aria-describedby={describedBy}
                 onClick={() => {
-                    if (!open) setYear(Number((isMonth(current) ? current : today).slice(0, 4)));
+                    if (!open) setYear(Number((isPeriod(current) ? current : today).slice(0, 4)));
                     setOpen(!open);
                 }}
             >
                 <span id={valueId} className={styles.monthValue}>
-                    {isMonth(current) ? formatMonth(current) : emptyLabel}
+                    {isPeriod(current) ? formatMonth(current) : emptyLabel}
                 </span>
             </button>
             {name !== undefined && <input type="hidden" name={name} value={current} />}

@@ -13,6 +13,7 @@ import { SectionSkeleton } from '@/components/layout/page-skeleton';
 import { periodKey, type DashboardScope } from '@/modules/dashboard/queries';
 import { currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
+import { isPeriod } from '@/lib/period';
 
 export const metadata: Metadata = { title: 'Visão geral | Finance' };
 
@@ -31,7 +32,7 @@ export default async function DashboardPage({
 
     const thisMonth = currentMonthStart();
     const requested = (await searchParams).month;
-    const valid = typeof requested === 'string' && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(requested);
+    const valid = isPeriod(requested);
     const scope: DashboardScope = {
         userId: user.id,
         year: valid ? Number(requested.slice(0, 4)) : thisMonth.getUTCFullYear(),

@@ -20,10 +20,12 @@ import { Notice } from '@/components/notice';
 import { EmptyState } from '@/components/empty-state';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import styles from './page.module.css';
+import { isPeriod, periodStart } from '@/lib/period';
+import { getInvoiceClosingDate } from '@/modules/cards/invoice';
 
 export async function generateMetadata({ params }: { params: Promise<{ period: string }> }): Promise<Metadata> {
     const { period } = await params;
-    const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(period);
+    const valid = isPeriod(period);
     return { title: `${valid ? `Fatura de ${formatMonth(period)}` : 'Fatura'} | Finance` };
 }
 
@@ -60,17 +62,8 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
     const { invoice, payments, summary } = record;
     const card = await prisma.creditCard.findFirst({ where: { id, userId: user.id }, select: { name: true } });
     if (!card) notFound();
-    const date = new Date(period + '-01T00:00:00Z');
-    const closing = new Date(
-        Date.UTC(
-            date.getUTCFullYear(),
-            date.getUTCMonth(),
-            Math.min(
-                invoice.closingDay,
-                new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate(),
-            ),
-        ),
-    );
+    const date = periodStart(period);
+    const closing = getInvoiceClosingDate(period, invoice.closingDay);
     const adjustments = summarizeInvoiceAdjustments(invoice.lines);
     const statusLabels = {
         OPEN: 'Aberta',
