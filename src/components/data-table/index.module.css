@@ -200,3 +200,20 @@
         background: var(--scroll-surface, #fff);
     }
 }
+
+@media print {
+    .scroll {
+        overflow: visible;
+    }
+    .table tr {
+        break-inside: avoid;
+    }
+    .table :is(tbody, tfoot) :is(td, th) {
+        height: auto;
+        padding-block: var(--finance-space-8);
+    }
+    /* Nothing scrolls, and a sticky cell's background covers the lines between rows. */
+    .numbers :is(td, th):first-child {
+        position: static;
+    }
+}

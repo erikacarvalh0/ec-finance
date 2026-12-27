@@ -92,3 +92,24 @@
 .error {
     color: var(--finance-color-danger-strong);
 }
+
+/* What only makes sense on the screen: page title, filters and buttons. */
+.screenOnly {
+    display: contents;
+}
+
+@media print {
+    .screenOnly {
+        display: none;
+    }
+    .page,
+    .panels {
+        gap: var(--finance-space-16);
+    }
+    .panels {
+        grid-template-columns: 1fr;
+    }
+    .category {
+        break-inside: avoid;
+    }
+}
