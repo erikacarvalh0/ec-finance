@@ -13,6 +13,21 @@ each user's data kept separate. The interface is in Brazilian Portuguese.
 It is also where I study AI-assisted development: how to plan work for coding agents and
 keep what they deliver reliable.
 
+![Visão geral: the month's balance, cash flow and spending by category](docs/images/overview.png)
+
+|                                                                                             |                                                                                                   |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **Planning:** past months and the next ones, with what is already registered                | **Card invoices:** purchases, installments and payments, by hand or imported from the bank's file |
+| ![Planejamento: chart of incomes and expenses by month](docs/images/forecast.png)           | ![A card's invoice with its total, balance and purchases](docs/images/invoice.png)                |
+| **Budgets:** a monthly limit for each category                                              | **Investments:** portfolio evolution and distribution                                             |
+| ![Orçamentos: spending against the limit of each category](docs/images/budgets.png)         | ![Investimentos: evolution and distribution of the portfolio](docs/images/investments.png)        |
+
+On a phone, tables become cards and the menu stays at hand:
+
+<img src="docs/images/phone-overview.png" width="260" alt="Visão geral on a phone"> <img src="docs/images/phone-expenses.png" width="260" alt="Despesas on a phone, one card per expense">
+
+<sub>Invented data. To take the screenshots again, see [scripts/readme-screenshots.mjs](scripts/readme-screenshots.mjs).</sub>
+
 ## How it was built
 
 I defined the requirements, scope and priorities, and directed AI coding agents that
