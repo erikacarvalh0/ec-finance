@@ -2,8 +2,8 @@ import type { ReactNode } from 'react';
 import styles from './index.module.css';
 
 /**
- * A line across the top of a page or section: a warning (e.g. an area still in
- * development) or, with tone "info", an explanation of how the page works.
+ * A line across the top of a page or section: a warning or, with tone "info",
+ * an explanation of how the page works.
  */
 export function Notice({ children, tone = 'warning' }: { children: ReactNode; tone?: 'warning' | 'info' }) {
     return (
@@ -32,23 +32,5 @@ export function Notice({ children, tone = 'warning' }: { children: ReactNode; to
             </svg>
             <div>{children}</div>
         </aside>
-    );
-}
-
-/**
- * The warning on an area still in development: problems go by email, with the
- * area's name in the subject ("Finance - Orçamentos").
- */
-export function DevelopmentNotice({ area }: { area: string }) {
-    const subject = `Finance - ${area}`;
-
-    return (
-        <Notice>
-            Esta área ainda está em desenvolvimento. Se encontrar algum problema, mande um email para{' '}
-            <a href={`mailto:hello@erikacarvalho.dev?subject=${encodeURIComponent(subject)}`}>
-                hello@erikacarvalho.dev
-            </a>{' '}
-            com o assunto &quot;{subject}&quot;. Agradecemos a colaboração e paciência!
-        </Notice>
     );
 }

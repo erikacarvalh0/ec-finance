@@ -20,7 +20,6 @@ import { investmentRowData, loadPortfolio, matchesInvestmentFilters, type Invest
 import { currentDate, currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { PageHeader } from '@/components/page-header';
-import { DevelopmentNotice } from '@/components/notice';
 import { TableFooter } from '@/components/table-footer';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
@@ -101,7 +100,6 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
     return (
         <>
             <div className={`finance-page ${styles.investments}`}>
-                <DevelopmentNotice area="Investimentos" />
                 <PageHeader
                     title="Investimentos"
                     description="Acompanhe sua carteira de investimentos."
