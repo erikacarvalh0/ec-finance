@@ -11,19 +11,13 @@ import { sendJson } from '@/lib/send-json';
 import { incomeOccursIn } from '@/modules/income/recurrence';
 import { toCents, useFeedback } from './form-utils';
 import type { IncomeRecord } from './income-form';
+import { periodStart, shiftPeriod, utcDate } from '@/lib/period';
 
 const STATUS_OPTIONS = [
     { value: 'SETTLED', label: 'Recebida' },
     { value: 'CANCELED', label: 'Não recebida' },
     { value: 'PENDING', label: 'Ainda não recebida' },
 ];
-
-const monthStart = (month: string) => new Date(month + '-01T00:00:00Z');
-const shift = (month: string, offset: number) => {
-    const date = monthStart(month);
-    date.setUTCMonth(date.getUTCMonth() + offset);
-    return date.toISOString().slice(0, 7);
-};
 
 /**
  * The months an income can be settled in: those it occurs in, from a year ago
@@ -32,12 +26,12 @@ const shift = (month: string, offset: number) => {
 export function settleMonths(record: Pick<IncomeRecord, 'type' | 'date' | 'endsOn'>, today = currentMonth()) {
     const income = {
         type: record.type,
-        date: record.date ? new Date(record.date + 'T00:00:00Z') : null,
-        createdAt: monthStart(today),
-        endsOn: record.endsOn ? new Date(record.endsOn + 'T00:00:00Z') : null,
+        date: record.date ? utcDate(record.date) : null,
+        createdAt: periodStart(today),
+        endsOn: record.endsOn ? utcDate(record.endsOn) : null,
     };
-    return Array.from({ length: 14 }, (_, index) => shift(today, 1 - index)).filter((month) =>
-        incomeOccursIn(income, monthStart(month)),
+    return Array.from({ length: 14 }, (_, index) => shiftPeriod(today, 1 - index)).filter((month) =>
+        incomeOccursIn(income, periodStart(month)),
     );
 }
 

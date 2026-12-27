@@ -18,12 +18,12 @@ import { calculateGoalProgress } from '@/modules/goals/progress';
 import { GoalContributionProjection } from './goal-contribution-projection';
 import { GoalDialogButton, GoalInvestmentsDialog, GoalMovementDialog } from './goal-dialogs';
 import styles from './goals-table.module.css';
+import { utcDate } from '@/lib/period';
 
 // Client lists of the goals page, so goals and movements just added show up
 // right away (see live-list). Items are built on the server (src/app/(app)/goals/rows.tsx).
 
-const deadlineLabel = (deadline: string | null) =>
-    deadline ? formatDate(new Date(deadline + 'T00:00:00Z')) : 'Sem prazo';
+const deadlineLabel = (deadline: string | null) => (deadline ? formatDate(utcDate(deadline)) : 'Sem prazo');
 
 function progressOf(goal: GoalRow) {
     return calculateGoalProgress(BigInt(goal.savedInCents), BigInt(goal.targetInCents));

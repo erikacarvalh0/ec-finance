@@ -2,6 +2,8 @@
 // src/lib/money.ts (formatCurrency). Dates in the database are UTC midnight
 // calendar dates, so they are always formatted in UTC.
 
+import { periodStart } from './period';
+
 const percentFormat = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 1 });
 const signedPercentFormat = new Intl.NumberFormat('pt-BR', {
     style: 'percent',
@@ -26,7 +28,7 @@ export function formatDate(date: Date): string {
 
 /** Month (a Date or "YYYY-MM") → "dezembro de 2026" (long) or "dez. de 2026" (short). */
 export function formatMonth(month: Date | string, style: 'long' | 'short' = 'long'): string {
-    const date = typeof month === 'string' ? new Date(`${month.slice(0, 7)}-01T00:00:00Z`) : month;
+    const date = typeof month === 'string' ? periodStart(month.slice(0, 7)) : month;
     return monthFormats[style].format(date);
 }
 

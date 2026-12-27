@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { monthIndex } from '@/lib/period';
 
 export type IncomeType = 'RECURRING' | 'OTHER';
 
@@ -8,8 +9,6 @@ export function repeatsMonthly(type: IncomeType) {
 }
 
 export const REPEATING_TYPES: IncomeType[] = ['RECURRING'];
-
-const monthIndex = (date: Date) => date.getUTCFullYear() * 12 + date.getUTCMonth();
 
 type Occurring = { type: IncomeType; date: Date | null; createdAt: Date; endsOn?: Date | null };
 

@@ -4,6 +4,7 @@ import { getUserLedger, type LedgerDatabase } from '@/modules/ledger/repository'
 import { parseExpenseHistoryFilters, type ExpenseHistoryFilters } from './history';
 import { currentMonth } from '@/lib/local-date';
 import { formatCurrency } from '@/lib/money';
+import { periodStart } from '@/lib/period';
 
 const labels = { PENDING: 'Pendente', SETTLED: 'Paga', CANCELED: 'Cancelada' } as const;
 const methods: Record<string, string> = {
@@ -80,7 +81,7 @@ export async function listExpenseTableRecords(
     if (!userId.trim()) throw new Error('Authenticated user ID is required');
     const filters = parseExpenseHistoryFilters(input);
     const month = filters.month ?? currentMonth();
-    const [ledger] = await getUserLedger(database, userId, new Date(month + '-01T00:00:00Z'), 1, {
+    const [ledger] = await getUserLedger(database, userId, periodStart(month), 1, {
         archived: filters.archived === true,
     });
     const search = filters.search?.toLocaleLowerCase('pt-BR');

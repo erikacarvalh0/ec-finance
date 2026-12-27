@@ -1,4 +1,5 @@
-import { addMonthsClamped, chargeAt } from '@/modules/ledger/charges';
+import { chargeAt } from '@/modules/ledger/charges';
+import { addMonthsClamped } from '@/lib/period';
 
 export type InstallmentOccurrence = {
     month: string;

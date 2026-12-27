@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
+import { utcDate } from '@/lib/period';
 
 /**
  * New accounts a day from one network address. It is per day, not forever:
@@ -46,7 +47,7 @@ export async function allowSignup(
     const addressHash = createHmac('sha256', secret).update(`signup:${network}`).digest('hex');
     const day = now.toISOString().slice(0, 10);
     try {
-        await db.signupCount.deleteMany({ where: { day: { lt: new Date(`${day}T00:00:00.000Z`) } } });
+        await db.signupCount.deleteMany({ where: { day: { lt: utcDate(day) } } });
         const rows = await db.$queryRaw<{ count: number }[]>`
             INSERT INTO "SignupCount" ("addressHash", "day", "count")
             VALUES (${addressHash}, ${day}::date, 1)

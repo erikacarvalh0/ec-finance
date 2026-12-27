@@ -18,6 +18,7 @@ import type { ExpenseTableRow } from '@/components/ExpenseTable';
 import { MoneyInput } from '@/components/form-kit/money-input';
 import kit from '@/components/form-kit/fields.module.css';
 import { validateDescription, validateInstallments } from './validation';
+import { addMonthsClamped, utcDate } from '@/lib/period';
 
 const paymentOptions = [
     { value: 'PIX', label: 'Pix' },
@@ -73,12 +74,7 @@ export function ExpenseForm({
     // Same calendar as the list's default month (lib/local-date).
     const today = currentDate();
     const first = record?.firstDueDate || today;
-    const end = new Date(first + 'T00:00:00Z');
-    const day = end.getUTCDate();
-    end.setUTCDate(1);
-    end.setUTCFullYear(end.getUTCFullYear() + 2);
-    const last = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() + 1, 0)).getUTCDate();
-    end.setUTCDate(Math.min(day, last));
+    const end = addMonthsClamped(utcDate(first), 24);
     const [revision, setRevision] = useState(0);
     const saving = useRef(false);
 

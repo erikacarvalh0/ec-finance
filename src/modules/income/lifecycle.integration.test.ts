@@ -5,7 +5,7 @@ import { createIncome } from '@/modules/finance/service';
 import { updateOwnedIncome } from '@/modules/finance/edit-record';
 import { getUserCashflowForecast } from '@/modules/forecast/repository';
 import { setIncomeArchived } from './archive';
-import { listFilteredIncomes } from './history';
+import { getPagedIncomeHistory } from './paged-history';
 
 if (!(process.env.DATABASE_URL ?? '').includes('ec_finance_test')) {
     throw new Error('Income lifecycle requires ec_finance_test.');
@@ -40,13 +40,16 @@ describe('PostgreSQL income lifecycle', () => {
         expect(months.map((month) => month.incomeTotalInCents)).toEqual([BigInt(12000), BigInt(12000), BigInt(0)]);
         expect(await setIncomeArchived(prisma, otherId, income.id, true)).toBe(false);
         expect(await setIncomeArchived(prisma, ownerId, income.id, true)).toBe(true);
-        expect((await listFilteredIncomes(prisma, ownerId, { search: 'Rent' })).incomes).toHaveLength(0);
-        expect((await listFilteredIncomes(prisma, ownerId, { archived: true, type: 'RECURRING' })).incomes[0].id).toBe(
-            income.id,
-        );
+        expect(
+            (await getPagedIncomeHistory(prisma, ownerId, { search: 'Rent', archived: false })).incomes,
+        ).toHaveLength(0);
+        expect(
+            (await getPagedIncomeHistory(prisma, ownerId, { archived: true, type: 'RECURRING' })).incomes[0].id,
+        ).toBe(income.id);
         expect(await setIncomeArchived(prisma, ownerId, income.id, false)).toBe(true);
-        expect((await listFilteredIncomes(prisma, ownerId, { search: 'Rent' })).incomes[0].amountInCents).toBe(
-            BigInt(12000),
-        );
+        expect(
+            (await getPagedIncomeHistory(prisma, ownerId, { search: 'Rent', archived: false })).incomes[0]
+                .amountInCents,
+        ).toBe(BigInt(12000));
     });
 });

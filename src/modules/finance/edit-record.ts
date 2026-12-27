@@ -5,6 +5,10 @@ import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { withSerializableRetry } from '@/lib/serializable';
 import { repeatsMonthly } from '@/modules/income/recurrence';
 import { requireRoom } from '@/lib/account-limits';
+import { parseCents } from '@/lib/money';
+import { monthFromIndex, monthIndex, utcDate } from '@/lib/period';
+import { requireOwnedCard } from '@/modules/cards/ownership';
+import { requireOwnedCategory } from '@/modules/categories/ownership';
 
 type Database = Pick<
     PrismaClient,
@@ -47,17 +51,7 @@ const incomeEditSchema = z.discriminatedUnion('type', [
 ]);
 
 function toDate(value: string | null | undefined): Date | null {
-    return value ? new Date(`${value}T00:00:00.000Z`) : null;
-}
-
-function requireValidAmount(value: string): bigint {
-    const cents = BigInt(value);
-
-    if (cents > BigInt('9223372036854775807')) {
-        throw new ValidationError('Amount exceeds the supported range');
-    }
-
-    return cents;
+    return value ? utcDate(value) : null;
 }
 
 // Serializable: the "no settled occurrences" check and the update must not
@@ -86,7 +80,7 @@ async function applyExpenseUpdate(
     }
 
     const data = expenseEditSchema.parse(input);
-    const amountInCents = requireValidAmount(data.amountInCents);
+    const amountInCents = parseCents(data.amountInCents);
     const existing = await database.expense.findFirst({
         where: { id: expenseId, userId },
         select: { id: true, type: true, installments: true, source: true, cardId: true, amountInCents: true },
@@ -112,23 +106,11 @@ async function applyExpenseUpdate(
     }
 
     if (data.categoryId) {
-        const category = await database.category.findFirst({
-            where: { id: data.categoryId, userId, type: 'EXPENSE' },
-            select: { id: true },
-        });
-
-        if (!category) {
-            throw new NotFoundError('Category not found');
-        }
+        await requireOwnedCategory(database, userId, data.categoryId, 'EXPENSE');
     }
 
-    if (
-        !imported &&
-        data.cardId &&
-        !(await database.creditCard.findFirst({ where: { id: data.cardId, userId }, select: { id: true } }))
-    ) {
-        throw new NotFoundError('Card not found');
-    }
+    if (!imported && data.cardId) await requireOwnedCard(database, userId, data.cardId);
+
     return database.expense.update({
         where: { id: expenseId, userId },
         data: {
@@ -176,7 +158,7 @@ async function applyIncomeUpdate(
     }
 
     const data = incomeEditSchema.parse(input);
-    const amountInCents = requireValidAmount(data.amountInCents);
+    const amountInCents = parseCents(data.amountInCents);
     const existing = await database.income.findFirst({
         where: { id: incomeId, userId },
         select: { id: true, type: true },
@@ -198,14 +180,7 @@ async function applyIncomeUpdate(
         throw new ConflictError('Settled occurrences prevent editing');
     }
 
-    if (
-        data.categoryId &&
-        !(await database.category.findFirst({
-            where: { id: data.categoryId, userId, type: 'INCOME' },
-            select: { id: true },
-        }))
-    )
-        throw new NotFoundError('Category not found');
+    if (data.categoryId) await requireOwnedCategory(database, userId, data.categoryId, 'INCOME');
 
     return database.income.update({
         where: { id: incomeId, userId },
@@ -220,9 +195,6 @@ async function applyIncomeUpdate(
         },
     });
 }
-
-const monthIndex = (date: Date) => date.getUTCFullYear() * 12 + date.getUTCMonth();
-const monthStart = (date: Date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 
 /**
  * Changes a recurring income from `effectiveFrom` on (e.g. a raise), keeping
@@ -275,15 +247,8 @@ export async function changeOwnedIncomeFrom(
                 if (data.endsOn && data.endsOn < effectiveFrom) {
                     throw new ValidationError('End date must not precede the change date');
                 }
-                if (
-                    data.type === 'RECURRING' &&
-                    data.categoryId &&
-                    !(await tx.category.findFirst({
-                        where: { id: data.categoryId, userId, type: 'INCOME' },
-                        select: { id: true },
-                    }))
-                ) {
-                    throw new NotFoundError('Category not found');
+                if (data.type === 'RECURRING' && data.categoryId) {
+                    await requireOwnedCategory(tx, userId, data.categoryId, 'INCOME');
                 }
 
                 await requireRoom(tx, userId, 'income');
@@ -291,13 +256,13 @@ export async function changeOwnedIncomeFrom(
                 await tx.income.update({
                     where: { id: incomeId, userId },
                     // The last day of the month before the change: that month still has the old amount.
-                    data: { endsOn: new Date(monthStart(from).getTime() - 86400000) },
+                    data: { endsOn: new Date(monthFromIndex(monthIndex(from)).getTime() - 86400000) },
                 });
                 const created = await tx.income.create({
                     data: {
                         userId,
                         type: data.type,
-                        amountInCents: requireValidAmount(data.amountInCents),
+                        amountInCents: parseCents(data.amountInCents),
                         categoryId:
                             data.type === 'RECURRING' && data.categoryId !== undefined
                                 ? data.categoryId
@@ -311,7 +276,7 @@ export async function changeOwnedIncomeFrom(
                     select: { id: true },
                 });
                 await tx.incomeOccurrence.updateMany({
-                    where: { incomeId, userId, dueMonth: { gte: monthStart(from) } },
+                    where: { incomeId, userId, dueMonth: { gte: monthFromIndex(monthIndex(from)) } },
                     data: { incomeId: created.id },
                 });
                 return { income: { id: incomeId, archivedAt: existing.archivedAt }, createdId: created.id };

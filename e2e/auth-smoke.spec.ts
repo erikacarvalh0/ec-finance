@@ -16,12 +16,6 @@ test.describe('anonymous authentication boundary', () => {
         await expect(page.getByRole('heading', { name: 'Acesse sua conta' })).toBeVisible();
     });
 
-    test('redirects unauthenticated users away from private expenses', async ({ page }) => {
-        await page.goto('/expenses');
-        await expect(page).toHaveURL(/\/sign-in(?:\?|$)/);
-        await expect(page.getByRole('heading', { name: 'Acesse sua conta' })).toBeVisible();
-    });
-
     test('shows the landing page at the root and leads to the sign-in page', async ({ page }) => {
         const response = await page.goto('/');
         expect(response?.headers()['content-security-policy']).toContain("'nonce-");

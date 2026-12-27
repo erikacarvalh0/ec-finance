@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { incomesInRangeWhere } from './recurrence';
+import { addMonthsClamped, isPeriod, periodStart } from '@/lib/period';
 
 const PAGE_SIZES = [10, 25, 50];
 const DEFAULT_PAGE_SIZE = 25;
@@ -17,8 +18,8 @@ export type HistoryQuery = {
 export function incomeHistoryWhere(userId: string, filters: HistoryQuery): Prisma.IncomeWhereInput {
     if (!userId.trim()) throw new Error('Authenticated user ID is required');
     const { type, search, month, categoryId, archived } = filters;
-    const from = month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? new Date(month + '-01T00:00:00Z') : null;
-    const to = from ? new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 1)) : null;
+    const from = isPeriod(month) ? periodStart(month) : null;
+    const to = from ? addMonthsClamped(from, 1) : null;
     return {
         userId,
         archivedAt: archived ? { not: null } : null,

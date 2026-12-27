@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { PrismaClient } from '@prisma/client';
 import { getUserCardInvoice } from './service';
-import { previousPeriod } from './cycles';
+import { shiftPeriod } from '@/lib/period';
 
 type Database = Pick<PrismaClient, 'creditCard' | 'expense' | 'bankConnection' | 'invoicePayment'>;
 
@@ -87,7 +87,7 @@ export async function matchImportedPayments(
     const payments = paymentsSchema
         .parse(input)
         .map((payment) => ({ ...payment, amountInCents: BigInt(payment.amountInCents) }));
-    const previous = previousPeriod(period);
+    const previous = shiftPeriod(period, -1);
     // Checks the owner and the period format.
     const invoice = await getUserCardInvoice(database, userId, cardId, previous);
     const recorded = await database.invoicePayment.findMany({

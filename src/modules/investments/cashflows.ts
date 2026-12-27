@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import type { PrismaClient } from '@prisma/client';
-import { NotFoundError, ValidationError } from '@/lib/errors';
+import { NotFoundError } from '@/lib/errors';
 import { requireRoom } from '@/lib/account-limits';
+import { parseCents } from '@/lib/money';
+import { utcDate } from '@/lib/period';
 
 type Database = Pick<PrismaClient, 'investment' | 'investmentCashflow'>;
 
@@ -25,11 +27,7 @@ export async function recordInvestmentCashflow(
     }
 
     const parsed = cashflowSchema.parse(input);
-    const amountInCents = BigInt(parsed.amountInCents);
-
-    if (amountInCents > BigInt('9223372036854775807')) {
-        throw new ValidationError('Amount exceeds the supported range');
-    }
+    const amountInCents = parseCents(parsed.amountInCents);
 
     const investment = await database.investment.findFirst({
         where: { id: investmentId, userId },
@@ -47,7 +45,7 @@ export async function recordInvestmentCashflow(
             userId,
             type: parsed.type,
             amountInCents,
-            occurredAt: new Date(`${parsed.occurredAt}T00:00:00.000Z`),
+            occurredAt: utcDate(parsed.occurredAt),
         },
     });
 }

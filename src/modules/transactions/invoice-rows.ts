@@ -1,5 +1,6 @@
 import { getInvoicePeriod } from '@/modules/cards/invoice';
 import { cleanStoreName } from './store-name';
+import { addMonthsClamped, utcDate, periodIndex } from '@/lib/period';
 
 /** One charge ready for `/api/transactions/import-preview`. */
 export type ImportRow = {
@@ -75,15 +76,10 @@ export function parseAmount(value: string): bigint | null {
 }
 
 /** How many months `to` is after `from` (both YYYY-MM). */
-export const monthOffset = (from: string, to: string) =>
-    (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7));
+export const monthOffset = (from: string, to: string) => periodIndex(to) - periodIndex(from);
 
 export function shiftMonths(date: string, months: number): string {
-    const [year, month, day] = date.split('-').map(Number);
-    const target = new Date(Date.UTC(year, month - 1 + months, 1));
-    const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
-    target.setUTCDate(Math.min(day, last));
-    return target.toISOString().slice(0, 10);
+    return addMonthsClamped(utcDate(date), months).toISOString().slice(0, 10);
 }
 
 const periodOf = (date: string, closingDay: number) => getInvoicePeriod(new Date(date + 'T12:00:00Z'), closingDay);

@@ -1,4 +1,5 @@
 import type { PrismaClient } from '@prisma/client';
+import { MAX_CENTS, MIN_CENTS } from '@/lib/money';
 
 type Candidate = {
     providerTransactionId: string;
@@ -48,8 +49,8 @@ export function reconcileImportedTransactions(candidates: Candidate[], existing:
             !candidate.providerTransactionId.trim() ||
             !candidate.description.trim() ||
             candidate.amountInCents === BigInt(0) ||
-            candidate.amountInCents > BigInt('9223372036854775807') ||
-            candidate.amountInCents < BigInt('-9223372036854775808') ||
+            candidate.amountInCents > MAX_CENTS ||
+            candidate.amountInCents < MIN_CENTS ||
             Number.isNaN(candidate.occurredAt.getTime())
         ) {
             throw new Error('Invalid imported transaction');

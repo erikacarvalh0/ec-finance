@@ -40,6 +40,9 @@ jobs:
             - name: Run automated tests and check coverage
               run: npm run test:coverage
 
+            - name: Test the staging migration gate
+              run: npm run test:staging-gate
+
             - name: Validate TypeScript
               run: npm run typecheck
 

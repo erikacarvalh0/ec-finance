@@ -1,7 +1,16 @@
-import { addMonthsClamped } from '@/modules/ledger/charges';
 import { ValidationError } from '@/lib/errors';
-import { chargeAt, chargeStart, periodIndex, type Charge, type ChargeSchedule } from '@/modules/ledger/charges';
+import { chargeAt, chargeStart, type Charge, type ChargeSchedule } from '@/modules/ledger/charges';
 import { cycleForPeriod, invoicePeriodFor, type CycledCard, type PastCycle } from './cycles';
+import {
+    addMonthsClamped,
+    periodIndex,
+    clampedDay,
+    isPeriod,
+    monthFromIndex,
+    monthIndex,
+    periodKey,
+    periodStart,
+} from '@/lib/period';
 
 export interface InvoiceCard {
     id: string;
@@ -50,35 +59,19 @@ interface InvoiceLine {
     fixed: boolean;
 }
 
-function monthStart(date: Date): Date {
-    return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
-}
-
-function monthKey(date: Date): string {
-    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
-}
-
-function lastDay(year: number, monthIndex: number): number {
-    return new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
-}
-
 function validDay(day: number | null): day is number {
     return Number.isInteger(day) && day !== null && day >= 1 && day <= 31;
 }
 
-function validMonth(period: string): Date {
-    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) {
-        throw new ValidationError('Invalid invoice period');
-    }
+/** The month of an invoice; refuses anything but YYYY-MM. */
+export function invoiceMonth(period: string): Date {
+    if (!isPeriod(period)) throw new ValidationError('Invalid invoice period');
+    return periodStart(period);
+}
 
-    const [year, month] = period.split('-').map(Number);
-    const parsed = new Date(Date.UTC(year, month - 1, 1));
-
-    if (parsed.getUTCFullYear() !== year) {
-        throw new ValidationError('Invalid invoice period');
-    }
-
-    return parsed;
+/** The day an invoice closes: `closingDay`, or the month's last day when it is shorter. */
+export function getInvoiceClosingDate(period: string, closingDay: number): Date {
+    return clampedDay(invoiceMonth(period), closingDay);
 }
 
 export function getInvoicePeriod(date: Date, closingDay: number): string {
@@ -86,40 +79,23 @@ export function getInvoicePeriod(date: Date, closingDay: number): string {
         throw new Error('Invalid billing cycle date');
     }
 
-    const start = monthStart(date);
-    const closingDate = Math.min(closingDay, lastDay(start.getUTCFullYear(), start.getUTCMonth()));
-    const periodStart = date.getUTCDate() >= closingDate ? addMonthsClamped(start, 1) : start;
-
-    return monthKey(periodStart);
+    const closed = date.getUTCDate() >= clampedDay(date, closingDay).getUTCDate();
+    return periodKey(monthFromIndex(monthIndex(date) + (closed ? 1 : 0)));
 }
 
 export function getInvoiceDueDate(period: string, closingDay: number, dueDay: number): Date {
-    const start = validMonth(period);
+    const month = invoiceMonth(period);
 
     if (!validDay(closingDay) || !validDay(dueDay)) {
         throw new Error('Invalid billing cycle');
     }
 
-    const closing = Math.min(closingDay, lastDay(start.getUTCFullYear(), start.getUTCMonth()));
-    const thisMonthDue = Math.min(dueDay, lastDay(start.getUTCFullYear(), start.getUTCMonth()));
-
-    if (thisMonthDue > closing) {
-        return new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), thisMonthDue));
-    }
-
-    const nextMonth = addMonthsClamped(start, 1);
-
-    return new Date(
-        Date.UTC(
-            nextMonth.getUTCFullYear(),
-            nextMonth.getUTCMonth(),
-            Math.min(dueDay, lastDay(nextMonth.getUTCFullYear(), nextMonth.getUTCMonth())),
-        ),
-    );
+    const due = clampedDay(month, dueDay);
+    return due > clampedDay(month, closingDay) ? due : clampedDay(addMonthsClamped(month, 1), dueDay);
 }
 
 export function buildCardInvoice(card: InvoiceCard, period: string, expenses: CardExpense[]) {
-    validMonth(period);
+    invoiceMonth(period);
 
     if (!validDay(card.closingDay) || !validDay(card.dueDay)) {
         throw new ValidationError('Card billing cycle is not configured');

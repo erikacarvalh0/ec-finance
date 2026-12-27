@@ -4,14 +4,25 @@
  * Amounts travel as integer cents (bigint on the server, decimal strings in
  * JSON). User input is typed in reais ("150", "150,5", "150.50").
  */
+import { ValidationError } from './errors';
 
 const REAIS_INPUT = /^(\d+)(?:[.,](\d{1,2}))?$/;
 /** The masked form the money fields show, e.g. "1.234,56". */
 const GROUPED_REAIS_INPUT = /^\d{1,3}(?:\.\d{3})+,\d{1,2}$/;
 const HUNDRED = BigInt(100);
 const ZERO = BigInt(0);
+/** What a PostgreSQL BIGINT column holds. */
+export const MAX_CENTS = BigInt('9223372036854775807');
+export const MIN_CENTS = BigInt('-9223372036854775808');
 
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+/** Cents from a request (digits already validated by its schema), refused when the database cannot hold them. */
+export function parseCents(digits: string, errorMessage = 'Amount exceeds the supported range'): bigint {
+    const cents = BigInt(digits);
+    if (cents > MAX_CENTS || cents < MIN_CENTS) throw new ValidationError(errorMessage);
+    return cents;
+}
 
 /**
  * Parses a reais amount typed by the user into integer cents.

@@ -1,6 +1,8 @@
 import type { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
-import { NotFoundError, ValidationError } from '@/lib/errors';
+import { NotFoundError } from '@/lib/errors';
+import { parseCents } from '@/lib/money';
+import { requireOwnedCard } from './ownership';
 
 type Database = Pick<PrismaClient, 'creditCard' | 'expense' | 'invoicePayment'>;
 
@@ -37,15 +39,8 @@ export async function configureCardLimit(
 ) {
     if (!userId.trim() || !cardId.trim()) throw new Error('Authenticated owner and card ID required');
     const parsed = limitSchema.parse(input);
-    const creditLimitInCents = BigInt(parsed.creditLimitInCents);
-    if (creditLimitInCents > BigInt('9223372036854775807')) {
-        throw new ValidationError('Card limit exceeds supported range');
-    }
-    const card = await database.creditCard.findFirst({
-        where: { id: cardId, userId },
-        select: { id: true, creditLimitInCents: true },
-    });
-    if (!card) throw new NotFoundError('Card not found');
+    const creditLimitInCents = parseCents(parsed.creditLimitInCents);
+    await requireOwnedCard(database, userId, cardId);
     return database.creditCard.update({
         where: { id: cardId, userId },
         data: { creditLimitInCents },
