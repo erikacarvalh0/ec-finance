@@ -23,11 +23,13 @@ describe('the app database client', () => {
             dueDay: 3,
         };
 
+        // Functions, so that each attempt starts only when it is awaited: a transaction starts at once, and one
+        // refused while the other attempt is still running would be an unhandled rejection.
         for (const attempt of [
-            prisma.creditCard.create({ data }),
-            prisma.$transaction((tx) => tx.creditCard.create({ data })),
+            () => prisma.creditCard.create({ data }),
+            () => prisma.$transaction((tx) => tx.creditCard.create({ data })),
         ]) {
-            const error: Error = await attempt.then(
+            const error: Error = await attempt().then(
                 () => Promise.reject(new Error('expected a refusal')),
                 (reason) => reason,
             );
