@@ -1,0 +1,59 @@
+/*
+ * Paper and PDF: the page without the app around it, in its own colors.
+ * Relatórios adds a letterhead (components/reports/letterhead.tsx).
+ *
+ * Not in globals.css: Next splits the root stylesheets once they pass 100 KB
+ * together, which loads the design system's reset before globals.css and
+ * changes the headings of every page.
+ */
+@media print {
+    * {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+    :root,
+    body {
+        background: #fff;
+    }
+    body .header,
+    .skip-link {
+        display: none;
+    }
+    .layout {
+        display: block;
+        min-height: 0;
+    }
+    main {
+        max-width: none;
+        padding: 0;
+    }
+    .scroll-cue {
+        background: none;
+    }
+    article {
+        break-inside: avoid;
+    }
+    h2 {
+        break-after: avoid;
+    }
+}
+
+@page {
+    size: A4;
+    margin: 12mm 12mm 16mm;
+
+    @bottom-left {
+        content: 'Finance';
+        color: #00686b;
+        font:
+            700 9pt Nunito,
+            sans-serif;
+    }
+    @bottom-right {
+        content: 'Página ' counter(page) ' de ' counter(pages);
+        color: #626b85;
+        font:
+            9pt Nunito,
+            sans-serif;
+    }
+}

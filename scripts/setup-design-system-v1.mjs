@@ -22,5 +22,6 @@ try {
   run('npm',['pack']);
   const packs = readdirSync(temp).filter(name=>name.endsWith('.tgz'));
   if(packs.length!==1) throw Error('Expected exactly one package');
-  run('npm',['install','--include=dev','--no-save','--package-lock=false',join(temp,packs[0])],root);
+  // Reads package-lock.json, so the other packages keep their locked versions; --no-save leaves it unchanged.
+  run('npm',['install','--include=dev','--no-save',join(temp,packs[0])],root);
 } finally { rmSync(temp,{recursive:true,force:true}); }
