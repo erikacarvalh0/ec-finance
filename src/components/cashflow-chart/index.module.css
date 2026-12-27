@@ -149,3 +149,21 @@
         }
     }
 }
+
+/* On paper there is nothing to scroll: every month shares the width of the page. */
+@media print {
+    .scroll {
+        overflow: visible;
+    }
+    .chart {
+        width: 100%;
+        height: 220px;
+    }
+    .axis {
+        position: static;
+    }
+    .groups,
+    .group {
+        min-width: 0;
+    }
+}

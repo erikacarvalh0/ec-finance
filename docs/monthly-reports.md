@@ -21,3 +21,7 @@ The reports page also compares the previous and current UTC calendar year. It qu
 ## CSV export
 
 The "Dados do período" card has an "Exportar CSV" button that downloads the same rows as its table: the applied months and category, through `/api/reports/cashflow?from=YYYY-MM&to=YYYY-MM[&category=…]` (the same 1–12 month range the page accepts). The route requires authentication and uses the existing owner-scoped report query, including linked expense deduplication. The file is written for spreadsheets set to Portuguese: `;` between columns, Portuguese headers (`Mês;Entradas;Despesas;Resultado`) and month names, money formatted as on screen (`R$ 1.234,56`, negative as `-R$ 1.234,56`) and a final `Total` row. It has a UTF-8 BOM and CRLF line endings, is named `relatorio-YYYY-MM-a-YYYY-MM.csv` (or `relatorio-YYYY-MM.csv` for one month), and is private and not cached.
+
+## PDF export
+
+"Exportar PDF", at the top of /reports, opens the browser's print dialog, which saves as PDF. There is no server-generated file. The print styles (`reports/print.css` and `@media print` in the modules of the components on the page) replace the menu, filters and buttons with a letterhead that shows the applied period, the category and when the data was read. The suggested file name is `Relatório financeiro YYYY-MM a YYYY-MM - Finance`. The page numbers in the footer need a browser that supports CSS page margin boxes.

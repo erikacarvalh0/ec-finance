@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { ReportControls, ExportButton } from '@/components/reports/controls';
+import { Letterhead } from '@/components/reports/letterhead';
+import { PdfButton } from '@/components/reports/pdf-button';
 import { Card } from '@/components/ecds-v1/compat';
+import './print.css';
 import styles from './page.module.css';
 import { prisma } from '@/lib/prisma';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
@@ -87,21 +90,37 @@ export default async function ReportsPage({
     return (
         <>
             <div className={`finance-page ${styles.page}`}>
-                <PageHeader
-                    title="Relatórios financeiros"
-                    description="Analise entradas e despesas registradas, sem projeções futuras ou investimentos como renda."
+                <Letterhead
+                    period={
+                        firstPeriod === range.lastPeriod
+                            ? formatMonth(firstPeriod)
+                            : `${formatMonth(firstPeriod)} a ${formatMonth(range.lastPeriod)}`
+                    }
+                    category={categoryLabel}
+                    now={now}
                 />
-                <ReportControls
-                    key={range.from.toISOString() + range.lastPeriod + category}
-                    from={range.from.toISOString().slice(0, 7)}
-                    to={range.lastPeriod}
-                    category={category ?? ''}
-                    categories={categories}
-                    invalid={invalid}
-                />
-                <p className={styles.note}>
-                    Período aplicado: {monthLabel(firstPeriod)} a {monthLabel(range.lastPeriod)} · {categoryLabel}
-                </p>
+                <div className={styles.screenOnly}>
+                    <PageHeader
+                        title="Relatórios financeiros"
+                        description="Analise entradas e despesas registradas, sem projeções futuras ou investimentos como renda."
+                        actions={
+                            <PdfButton
+                                fileName={`Relatório financeiro ${[...new Set([firstPeriod, range.lastPeriod])].join(' a ')} - Finance`}
+                            />
+                        }
+                    />
+                    <ReportControls
+                        key={range.from.toISOString() + range.lastPeriod + category}
+                        from={range.from.toISOString().slice(0, 7)}
+                        to={range.lastPeriod}
+                        category={category ?? ''}
+                        categories={categories}
+                        invalid={invalid}
+                    />
+                    <p className={styles.note}>
+                        Período aplicado: {monthLabel(firstPeriod)} a {monthLabel(range.lastPeriod)} · {categoryLabel}
+                    </p>
+                </div>
                 {category && (
                     <p className={styles.note}>
                         Entradas não fazem parte do recorte por categoria de despesa. Resultado e taxa refletem esse
@@ -132,7 +151,9 @@ export default async function ReportsPage({
                 <Card padding="lg">
                     <header className={styles.sectionHeader}>
                         <h2>Dados do período — {categoryLabel}</h2>
-                        <ExportButton href={periodCsv} label="Exportar CSV dos dados do período" />
+                        <span className={styles.screenOnly}>
+                            <ExportButton href={periodCsv} label="Exportar CSV dos dados do período" />
+                        </span>
                     </header>
                     <DataTable label="Dados do período" numbers="after-first">
                         <thead>
@@ -167,7 +188,9 @@ export default async function ReportsPage({
                     <Card padding="lg">
                         <header className={styles.sectionHeader}>
                             <h2>Comparativo anual</h2>
-                            <ExportButton href={annualCsv} label="Exportar CSV do comparativo anual" />
+                            <span className={styles.screenOnly}>
+                                <ExportButton href={annualCsv} label="Exportar CSV do comparativo anual" />
+                            </span>
                         </header>
                         <p className={styles.note}>
                             {years[0]} e {years[1]}, todas as categorias, independente do filtro do relatório.

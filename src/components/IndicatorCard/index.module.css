@@ -98,3 +98,22 @@
     background: var(--finance-color-surface-accent);
     border-color: var(--finance-color-surface-highlight);
 }
+
+/* On paper: four to a line, without icons. */
+@media print {
+    .indicator-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--finance-space-12);
+    }
+    .indicator-card {
+        min-height: 0;
+        padding: var(--finance-space-12);
+
+        & .indicator-card__icon {
+            display: none;
+        }
+        & .indicator-card__value {
+            overflow: visible;
+        }
+    }
+}
