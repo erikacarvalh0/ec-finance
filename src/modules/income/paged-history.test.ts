@@ -18,6 +18,9 @@ describe('paged income history', () => {
             expect.arrayContaining([incomesInRangeWhere(new Date('2026-01-01'), new Date('2026-02-01'))]),
         );
     });
+    it('rejects a blank owner', () => {
+        expect(() => incomeHistoryWhere(' ', { archived: false })).toThrow();
+    });
     it.each([
         [0, '9', 0, 1],
         [1, '1', 1, 1],
