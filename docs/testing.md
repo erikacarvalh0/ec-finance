@@ -32,7 +32,7 @@ npm run typecheck
 npm run build
 ```
 
-The coverage gate (`vitest.config.ts`) measures `src/modules`, `src/lib` and `src/app/api`. Thresholds: **76% lines and statements, 84% functions, 83% branches**, a little below the measured values. Components (`src/components`) are not measured yet. Coverage percentage alone cannot prove security.
+The coverage gate (`vitest.config.ts`) measures `src/modules`, `src/lib` and `src/app/api`. Thresholds: **86% lines, 85% statements and functions, 80% branches**, a little below the measured values. Components (`src/components`) are not measured yet. Coverage percentage alone cannot prove security.
 
 ## Card invoice E2E
 
