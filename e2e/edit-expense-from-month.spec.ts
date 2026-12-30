@@ -73,7 +73,8 @@ test('edits a recurring expense with paid months from the month on screen on', a
     for (const [month, method, status] of [
         ['2020-10', 'Pix', 'Paga'],
         ['2020-11', 'Pix', 'Paga'],
-        ['2021-01', 'Débito automático', 'Pendente'],
+        // Debited on its own since its due date passed.
+        ['2021-01', 'Débito automático', 'Paga'],
     ]) {
         await page.goto(`/expenses?month=${month}`);
         await expect(row).toHaveCount(1);
@@ -86,6 +87,22 @@ test('edits a recurring expense with paid months from the month on screen on', a
         ['PIX', null],
         ['AUTOMATIC_DEBIT', '2020-12'],
     ]);
+
+    // The debit failed in January: it stays pending. In February it was not charged at all.
+    for (const [month, item, status] of [
+        ['2021-01', 'Marcar como pendente', 'Pendente'],
+        ['2021-02', 'Remover deste mês', 'Cancelada'],
+        ['2021-02', 'Restaurar neste mês', 'Paga'],
+    ]) {
+        await page.goto(`/expenses?month=${month}`);
+        await row.getByRole('button', { name: 'Ações de Luz' }).click();
+        await page.getByRole('button', { name: item, exact: true }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Confirmar' }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(row).toContainText(status);
+        await page.reload();
+        await expect(row).toContainText(status);
+    }
 });
 
 test('archives a recurring expense from the month on screen on, never its history', async ({ page, luz }) => {

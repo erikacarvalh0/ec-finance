@@ -1,6 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { incomesInRangeWhere } from '@/modules/income/recurrence';
 import { buildLedger, MAX_LEDGER_MONTHS, totalLedgerMonth, type LedgerMonth } from './build';
+import { currentDate } from '@/lib/local-date';
 import { monthFromIndex, monthIndex, periodKey } from '@/lib/period';
 
 export type LedgerDatabase = Pick<
@@ -129,6 +130,7 @@ export async function getUserLedger(
         expenseAdjustments: expenseAdjustments.map(({ expenseId, ...rest }) => ({ sourceId: expenseId, ...rest })),
         incomeAdjustments: incomeAdjustments.map(({ incomeId, ...rest }) => ({ sourceId: incomeId, ...rest })),
         invoicePayments,
+        today: currentDate(),
         expectFixedFrom: options.expectFixedFrom,
     });
 

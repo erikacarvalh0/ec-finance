@@ -1,4 +1,5 @@
-import { chargeAt } from '@/modules/ledger/charges';
+import { chargeAt, paidOnItsOwn } from '@/modules/ledger/charges';
+import { currentDate } from '@/lib/local-date';
 import { addMonthsClamped } from '@/lib/period';
 
 export type InstallmentOccurrence = {
@@ -14,11 +15,13 @@ export function getExpenseInstallments(
         amountInCents: string;
         firstDueDate: string;
         installments: number;
+        paymentMethod?: string;
         /** The months it is limited to, when the rest was archived. */
         startsOn?: string;
         endsOn?: string;
     },
     occurrences: InstallmentOccurrence[],
+    today = currentDate(),
 ) {
     const byMonth = new Map(occurrences.map((item) => [item.month, item]));
 
@@ -41,12 +44,13 @@ export function getExpenseInstallments(
         .map((item) => {
             const date = item.dueDate.toISOString().slice(0, 10);
             const occurrence = byMonth.get(date.slice(0, 7));
+            const debited = paidOnItsOwn(expense.paymentMethod ?? '', item.dueDate, today);
 
             return {
                 number: item.installmentNumber,
                 date,
                 amountInCents: item.amountInCents,
-                status: occurrence?.status ?? 'PENDING',
+                status: occurrence?.status ?? (debited ? 'SETTLED' : 'PENDING'),
                 actualAmountInCents:
                     occurrence?.actualAmountInCents == null
                         ? item.amountInCents

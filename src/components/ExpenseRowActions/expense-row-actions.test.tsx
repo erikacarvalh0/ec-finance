@@ -71,6 +71,7 @@ type SetupProps = {
     type?: 'FIXED' | 'VARIABLE';
     settleable?: boolean;
     imported?: boolean;
+    paymentMethod?: string;
 };
 
 function setup(props: SetupProps = {}) {
@@ -83,6 +84,7 @@ function setup(props: SetupProps = {}) {
                 installments: props.installments ?? 1,
                 type: props.type ?? 'VARIABLE',
                 imported: props.imported,
+                paymentMethod: props.paymentMethod ?? expense.paymentMethod,
             }}
             settleable={props.settleable}
             archived={props.archived ?? false}
@@ -190,5 +192,10 @@ describe('ExpenseRowActions', () => {
         await setup({ archived: true }).choose('Excluir permanentemente');
         expect(screen.getByRole('dialog', { name: 'Mercado' })).toBeTruthy();
         expect(screen.getByText('expense-delete')).toBeTruthy();
+    });
+
+    it('offers to remove from the month an automatic debit already paid on its own', async () => {
+        const items = await setup({ type: 'FIXED', state: 'SETTLED', paymentMethod: 'AUTOMATIC_DEBIT' }).menuItems();
+        expect(items).toContain('Remover deste mês');
     });
 });

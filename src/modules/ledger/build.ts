@@ -1,7 +1,7 @@
 import { cardChargeInPeriod, getInvoiceDueDate } from '@/modules/cards/invoice';
 import { cycleForPeriod, invoicePeriodFor, type PastCycle } from '@/modules/cards/cycles';
 import { incomeOccursIn, repeatsMonthly, type IncomeType } from '@/modules/income/recurrence';
-import { chargeAt, chargeStart, type ChargeSchedule } from './charges';
+import { chargeAt, chargeStart, paidOnItsOwn, type ChargeSchedule } from './charges';
 import { expectImportedFixed } from './projection';
 import { monthFromIndex, monthIndex, periodKey, addMonthsClamped } from '@/lib/period';
 
@@ -15,7 +15,8 @@ import { monthFromIndex, monthIndex, periodKey, addMonthsClamped } from '@/lib/p
  *   "Fatura de" month), or in the month it is due when the card says so (`paymentMonth`).
  * - A salary or recurring income counts in every month it repeats.
  * - Settling an occurrence records its actual amount; cancelling it removes it
- *   from the totals. An income counts as received unless marked otherwise.
+ *   from the totals. An income counts as received unless marked otherwise, and
+ *   so does an automatic debit as paid, from its due date on.
  *
  * Every total of the app (overview, expenses, incomes, planning, reports) is
  * built from these entries, so they cannot disagree.
@@ -131,6 +132,8 @@ export interface LedgerInput {
     expenseAdjustments: LedgerAdjustment[];
     incomeAdjustments: LedgerAdjustment[];
     invoicePayments: LedgerInvoicePayment[];
+    /** YYYY-MM-DD: automatic debits due until this day are paid. */
+    today: string;
     /**
      * The current month: also expects the imported fixed purchases from it on (see
      * projection.ts). Only for planning; elsewhere the ledger has real charges only.
@@ -171,7 +174,7 @@ function invoiceDueDate(card: CycledLedgerCard, period: string) {
     return getInvoiceDueDate(period, cycle.closingDay, cycle.dueDay);
 }
 
-/** `byDefault`: an expense is pending until paid; an income counts as received unless marked otherwise. */
+/** `byDefault`: an expense is pending until paid (or debited on its own); an income counts as received unless marked otherwise. */
 function effective(planned: bigint, adjustment: LedgerAdjustment | undefined, byDefault: OccurrenceStatus = 'PENDING') {
     const status = adjustment?.status ?? byDefault;
     if (status === 'CANCELED') return { status, effectiveAmountInCents: BigInt(0) };
@@ -302,13 +305,15 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
             const charge = chargeAt(expected ?? expense, chargeOffset);
             if (!charge) continue;
             const adjustment = expenseAdjustments.get(adjustmentKey(expense.id, charge.scheduleMonth));
+            const dueDate = addMonthsClamped(firstDue, chargeOffset);
+            const debited = paidOnItsOwn(expense.paymentMethod, dueDate, input.today);
             expenses.push({
                 ...base,
                 key: `expense:${expense.id}:${period}`,
                 amountInCents: charge.amountInCents,
-                ...effective(charge.amountInCents, adjustment),
-                dueDate: addMonthsClamped(firstDue, chargeOffset),
-                chargeDate: addMonthsClamped(firstDue, chargeOffset),
+                ...effective(charge.amountInCents, adjustment, debited ? 'SETTLED' : 'PENDING'),
+                dueDate,
+                chargeDate: dueDate,
                 installmentNumber: charge.installmentNumber,
                 installmentCount: charge.installmentCount,
                 invoice: null,

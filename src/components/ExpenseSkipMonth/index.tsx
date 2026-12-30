@@ -35,7 +35,7 @@ export function ExpenseSkipMonth({
         <div>
             <p>
                 {skipped
-                    ? 'Ela voltará como pendente e contará no total deste mês. Os outros meses não mudam.'
+                    ? 'Ela voltará a contar no total deste mês. Os outros meses não mudam.'
                     : 'Ela ficará como cancelada e não contará no total deste mês. Os outros meses não mudam, e você poderá restaurá-la depois.'}
             </p>
             <div className={styles['expense-skip-month__actions']}>

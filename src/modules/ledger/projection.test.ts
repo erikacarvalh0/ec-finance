@@ -34,6 +34,7 @@ function totals(expenses: LedgerExpenseSource[], overrides: Partial<LedgerInput>
         expenseAdjustments: [],
         incomeAdjustments: [],
         invoicePayments: [],
+        today: '2026-12-10',
         expectFixedFrom: d('2026-04-01'),
         ...overrides,
     }).map((month) => Number(month.expenseTotalInCents));
@@ -51,6 +52,7 @@ describe('expected imported fixed purchases', () => {
             expenseAdjustments: [],
             incomeAdjustments: [],
             invoicePayments: [],
+            today: '2026-12-10',
             expectFixedFrom: d('2026-04-01'),
         });
         expect(march.expenses[0].expected).toBeUndefined();

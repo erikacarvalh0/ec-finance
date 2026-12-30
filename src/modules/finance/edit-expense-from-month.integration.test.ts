@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaClient, type Prisma } from '@prisma/client';
 import { updateOwnedExpense } from './edit-record';
 import { getUserLedger } from '@/modules/ledger/repository';
 import { getUserCardInvoice } from '@/modules/cards/service';
-import { periodStart } from '@/lib/period';
+import { updateForecastOccurrence } from '@/modules/forecast/occurrences';
+import { currentMonthStart } from '@/lib/local-date';
+import { monthFromIndex, monthIndex, periodKey, periodStart } from '@/lib/period';
 
 if (!(process.env.DATABASE_URL ?? '').includes('ec_finance_test')) {
     throw new Error('Editing an expense from a month requires ec_finance_test.');
@@ -98,7 +100,13 @@ describe('PostgreSQL expense edited from a month on', () => {
     }
     const paid = { '2026-10': 'SETTLED', '2026-11': 'SETTLED', '2026-12': 'SETTLED' } as const;
 
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     it('changes the payment method from the month on, paid months included', async () => {
+        // An automatic debit is paid from its due date on.
+        vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T15:00:00Z') });
         const id = await luz({}, paid);
         await updateOwnedExpense(prisma, userId, id, {
             ...edit,
@@ -262,5 +270,69 @@ describe('PostgreSQL expense edited from a month on', () => {
             ...from('2026-12'),
         });
         expect(await months('2026-10', 4)).toHaveLength(3);
+    });
+
+    describe('automatic debit', () => {
+        // Due on the 10th since three months ago: debited until last month, and not yet next month.
+        const now = periodKey(currentMonthStart());
+        const month = (offset: number) => periodKey(monthFromIndex(monthIndex(periodStart(now)) + offset));
+        const debit = (marks: Parameters<typeof luz>[1] = {}) =>
+            luz({ paymentMethod: 'AUTOMATIC_DEBIT', date: day(month(-3) + '-10') }, marks);
+        const ledgerOf = async (offset: number) =>
+            (await getUserLedger(prisma, userId, periodStart(month(offset)), 1))[0].expenses.map(
+                (item) => `${item.paymentMethod} ${item.status}`,
+            );
+        const setStatus = (id: string, offset: number, status: 'PENDING' | 'SETTLED' | 'CANCELED') =>
+            updateForecastOccurrence(prisma, userId, 'expense', id, { month: month(offset), status });
+        const toPix = (offset: number) => ({
+            ...edit,
+            date: month(offset) + '-10',
+            paymentMethod: 'PIX' as const,
+            from: { month: month(offset), chargeMonth: month(offset) },
+        });
+
+        it('keeps paid the months it already paid when it changes to Pix', async () => {
+            const id = await debit({ [month(-1)]: 'CANCELED' });
+            await updateOwnedExpense(prisma, userId, id, toPix(-2));
+            expect(await ledgerOf(-3)).toEqual(['AUTOMATIC_DEBIT SETTLED']);
+            expect(await ledgerOf(-2)).toEqual(['PIX SETTLED']);
+            expect(await ledgerOf(-1)).toEqual(['PIX CANCELED']);
+            expect(await ledgerOf(1)).toEqual(['PIX PENDING']);
+        });
+
+        it('keeps them paid when edited in its first month too', async () => {
+            const id = await debit();
+            await updateOwnedExpense(prisma, userId, id, toPix(-3));
+            expect(await ledgerOf(-3)).toEqual(['PIX SETTLED']);
+            expect(await ledgerOf(-1)).toEqual(['PIX SETTLED']);
+            expect(await ledgerOf(1)).toEqual(['PIX PENDING']);
+        });
+
+        it('writes no marks for an edit that keeps the payment method', async () => {
+            const id = await debit();
+            await updateOwnedExpense(prisma, userId, id, { ...toPix(-3), paymentMethod: 'AUTOMATIC_DEBIT' });
+            expect(await prisma.expenseOccurrence.count({ where: { userId } })).toBe(0);
+        });
+
+        it('stays pending once marked as failed, and can be paid again', async () => {
+            const id = await debit();
+            await setStatus(id, -1, 'PENDING');
+            expect(await ledgerOf(-1)).toEqual(['AUTOMATIC_DEBIT PENDING']);
+            await setStatus(id, -1, 'SETTLED');
+            expect(await ledgerOf(-1)).toEqual(['AUTOMATIC_DEBIT SETTLED']);
+        });
+
+        it('is paid on its own again after an early payment is undone or a canceled month is restored', async () => {
+            const id = await debit();
+            await setStatus(id, 1, 'SETTLED');
+            expect(await ledgerOf(1)).toEqual(['AUTOMATIC_DEBIT SETTLED']);
+            await setStatus(id, 1, 'PENDING');
+            expect(await ledgerOf(1)).toEqual(['AUTOMATIC_DEBIT PENDING']);
+            await setStatus(id, -1, 'CANCELED');
+            expect(await ledgerOf(-1)).toEqual(['AUTOMATIC_DEBIT CANCELED']);
+            await setStatus(id, -1, 'PENDING');
+            expect(await ledgerOf(-1)).toEqual(['AUTOMATIC_DEBIT SETTLED']);
+            expect(await prisma.expenseOccurrence.count({ where: { userId } })).toBe(0);
+        });
     });
 });
