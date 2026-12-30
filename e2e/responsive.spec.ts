@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { overflow } from './support/layout';
-import { LONG, month, signedInWithData, today } from './support/rich-account';
+import { LONG, month, signedInWithData } from './support/rich-account';
 
 /**
  * Every page at phone, tablet and small laptop widths (the `mobile`, `tablet`
@@ -219,13 +219,10 @@ test('expenses are cards on small screens, with every field and action at hand',
 test('incomes and invoice purchases are cards on small screens', async ({ page, context }) => {
     test.skip(test.info().project.name === 'laptop', 'Laptops have the table.');
     const { cardId, cleanup } = await signedInWithData(context);
-    const invoice = new Date(
-        Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + (today.getUTCDate() >= 28 ? 1 : 0), 1),
-    );
     try {
         for (const [path, text, amount] of [
             [`/incomes?month=${month}`, 'Salário da empresa com nome comprido 1', /R\$\s1\.234\.567,89/],
-            [`/cards/${cardId}/invoices/${invoice.toISOString().slice(0, 7)}`, `${LONG} 1`, /R\$\s123\.456,79/],
+            [`/cards/${cardId}/invoices/${month}`, `${LONG} 1`, /R\$\s123\.456,79/],
         ] as const) {
             await page.goto(path);
             const card = page.getByRole('row').filter({ hasText: text }).first();
@@ -410,10 +407,7 @@ test('the dialogs of a row, an invoice and the settings fit phones and tablets',
     test.slow();
     const { cardId, investmentId, cleanup } = await signedInWithData(context);
     const main = page.getByRole('main');
-    const invoice = new Date(
-        Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + (today.getUTCDate() >= 28 ? 1 : 0), 1),
-    );
-    const invoiceUrl = `/cards/${cardId}/invoices/${invoice.toISOString().slice(0, 7)}`;
+    const invoiceUrl = `/cards/${cardId}/invoices/${month}`;
     const button = (name: string | RegExp) => main.getByRole('button', { name, exact: true }).first();
     const steps: Array<[string, string, () => Promise<void>]> = [
         ['Despesa: detalhes', '/expenses', () => pick(page, /^Ações de/, 'Ver detalhes')],
