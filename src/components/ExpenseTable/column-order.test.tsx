@@ -35,6 +35,7 @@ it('keeps cells aligned with headers regardless of input property order', () => 
                     actions: 'Menu',
                     status: 'Pendente',
                     amount: 'R$ 10',
+                    countedInCents: '1000',
                     installments: '1/1',
                     paymentMethod: 'Pix',
                     category: 'Casa',

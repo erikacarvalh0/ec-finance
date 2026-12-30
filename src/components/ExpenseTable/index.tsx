@@ -9,6 +9,7 @@ import { formatMonth } from '@/lib/format';
 
 import styles from './index.module.css';
 import { TableFooter, usePaging } from '@/components/table-footer';
+import { TableTotal } from '@/components/table-footer/table-total';
 import { EmptyState } from '@/components/empty-state';
 import { CategoryBadge } from '@/components/category-badge';
 import { StatusBadge, type StatusBadgeTone } from '@/components/status-badge';
@@ -38,6 +39,8 @@ export type ExpenseTableRow = {
     installments: string;
     amount: string;
     status: string;
+    /** What it adds to the table's total, in cents (nothing once canceled). */
+    countedInCents: string;
     /** Imported from a card invoice (not registered by hand). */
     imported?: boolean;
     /** When it was bought; `date` is when it is paid (a card purchase: its invoice's due date). */
@@ -87,6 +90,7 @@ export function ExpenseTable({
         ).values(),
     ];
     const paging = usePaging(rows, 25);
+    const canceled = rows.filter((row) => row.state === 'CANCELED').length;
 
     if (!rows.length) {
         return <EmptyState message="Nenhuma despesa registrada." />;
@@ -168,6 +172,14 @@ export function ExpenseTable({
                     <th scope="col">Status</th>
                     <th scope="col">Ações</th>
                 </Table>
+                <TableTotal
+                    totalInCents={rows.reduce((sum, row) => sum + BigInt(row.countedInCents), BigInt(0))}
+                    count={rows.length - canceled}
+                    noun={['despesa', 'despesas']}
+                    paged={rows.length > paging.footer.size}
+                    left={canceled}
+                    leftNoun={['cancelada não entra', 'canceladas não entram']}
+                />
                 <TableFooter label="Paginação de despesas" noun="despesas" {...paging.footer} />
             </div>
         </RowSelectionProvider>
