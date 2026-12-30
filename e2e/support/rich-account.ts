@@ -5,7 +5,12 @@ import type { BrowserContext } from '@playwright/test';
 // The account the responsive and accessibility specs open every page with.
 
 export const month = new Date().toISOString().slice(0, 7);
-export const today = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+/** The card closes on this day: a purchase from it on goes to the next month's invoice. */
+const CLOSING_DAY = 28;
+/** Today, but never past the day before the card closes, so the purchases stay in this month's invoice. */
+const today = new Date(
+    `${month}-${String(Math.min(new Date().getUTCDate(), CLOSING_DAY - 1)).padStart(2, '0')}T00:00:00Z`,
+);
 export const LONG = 'Supermercado e padaria do bairro com um nome bem comprido';
 
 /** A signed-in user with something on every page, long names and large amounts included. */
@@ -42,7 +47,7 @@ export async function signedInWithData(context: BrowserContext) {
                 connectionId: connection.id,
                 externalAccountId: `manual:${userId}`,
                 name: 'Cartão de crédito internacional',
-                closingDay: 28,
+                closingDay: CLOSING_DAY,
                 dueDay: 5,
                 creditLimitInCents: BigInt(5000000),
             },
