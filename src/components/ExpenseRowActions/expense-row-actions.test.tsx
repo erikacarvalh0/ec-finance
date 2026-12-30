@@ -14,6 +14,13 @@ vi.mock('@/components/ExpensePayment', () => ({
         </p>
     ),
 }));
+vi.mock('@/components/ExpenseSkipMonth', () => ({
+    ExpenseSkipMonth: ({ skipped, month }: { skipped: boolean; month: string }) => (
+        <p>
+            expense-skip-month skipped={String(skipped)} month={month}
+        </p>
+    ),
+}));
 vi.mock('@/components/ExpenseInstallments', () => ({ ExpenseInstallments: () => <p>expense-installments</p> }));
 vi.mock('@/components/ExpenseDelete', () => ({ ExpenseDelete: () => <p>expense-delete</p> }));
 vi.mock('@/components/finance/expense-archive-button', () => ({
@@ -56,12 +63,27 @@ const row = {
     state: 'PENDING',
 };
 
-function setup(props: { state?: string; archived?: boolean; installments?: number } = {}) {
+type SetupProps = {
+    state?: string;
+    archived?: boolean;
+    installments?: number;
+    type?: 'FIXED' | 'VARIABLE';
+    settleable?: boolean;
+    imported?: boolean;
+};
+
+function setup(props: SetupProps = {}) {
     const user = userEvent.setup();
     render(
         <ExpenseRowActions
             row={{ ...row, state: props.state ?? 'PENDING' }}
-            expense={{ ...expense, installments: props.installments ?? 1 }}
+            expense={{
+                ...expense,
+                installments: props.installments ?? 1,
+                type: props.type ?? 'VARIABLE',
+                imported: props.imported,
+            }}
+            settleable={props.settleable}
             archived={props.archived ?? false}
             categories={[]}
             occurrences={[]}
@@ -71,6 +93,7 @@ function setup(props: { state?: string; archived?: boolean; installments?: numbe
     const menuItems = async () => {
         await openMenu();
         const items = ['Ver detalhes', 'Editar despesa', 'Marcar como paga', 'Marcar como pendente']
+            .concat(['Remover deste mês', 'Restaurar neste mês'])
             .concat(['Visualizar parcelas', 'Arquivar despesa', 'Restaurar despesa', 'Excluir permanentemente'])
             .filter((name) => screen.queryByRole('button', { name }));
         await openMenu();
@@ -129,6 +152,37 @@ describe('ExpenseRowActions', () => {
         await setup().choose(item);
         expect(screen.getByRole('dialog', { name: title })).toBeTruthy();
         expect(screen.getByText(content)).toBeTruthy();
+    });
+
+    it('offers to remove a pending recurring expense from the month, and to restore it once removed', async () => {
+        expect(await setup({ type: 'FIXED' }).menuItems()).toContain('Remover deste mês');
+        cleanup();
+        expect(await setup({ type: 'FIXED', state: 'CANCELED' }).menuItems()).toEqual([
+            'Ver detalhes',
+            'Editar despesa',
+            'Restaurar neste mês',
+            'Arquivar despesa',
+        ]);
+    });
+
+    it.each<[string, SetupProps]>([
+        ['paid', { type: 'FIXED', state: 'SETTLED' }],
+        ['paid with a card invoice', { type: 'FIXED', settleable: false }],
+        ['in installments', { type: 'FIXED', installments: 3 }],
+        ['imported', { type: 'FIXED', imported: true }],
+        ['archived', { type: 'FIXED', archived: true }],
+        ['not recurring', { type: 'VARIABLE' }],
+    ])('does not offer to remove from the month an expense that is %s', async (_, props) => {
+        expect(await setup(props).menuItems()).not.toContain('Remover deste mês');
+    });
+
+    it.each([
+        ['Remover deste mês', 'PENDING', 'Remover Mercado de dezembro de 2026?', 'false'],
+        ['Restaurar neste mês', 'CANCELED', 'Restaurar Mercado em dezembro de 2026?', 'true'],
+    ])('"%s" asks first, naming the month', async (item, state, title, skipped) => {
+        await setup({ type: 'FIXED', state }).choose(item);
+        expect(screen.getByRole('dialog', { name: title })).toBeTruthy();
+        expect(screen.getByText(`expense-skip-month skipped=${skipped} month=2026-12`)).toBeTruthy();
     });
 
     it('opens the permanent delete confirmation for archived expenses', async () => {

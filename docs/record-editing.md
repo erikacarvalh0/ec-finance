@@ -18,6 +18,10 @@ Fixed monthly expenses and recurring income support an optional end date. A sepa
 
 An end date is inclusive by calendar month. Future months after the selected end month are omitted from the forecast. Other kinds of expenses and income cannot be ended as recurring entries.
 
+## Leaving a recurring expense out of one month
+
+A pending fixed expense paid on its own has the row action "Remover deste mês" in Despesas. It cancels only that month's occurrence: the row stays as "Cancelada", leaves every total, and the other months do not change. "Restaurar neste mês" makes it pending again. A paid month must be marked as pending first. Card purchases paid through an invoice, installments and imported purchases do not have the action.
+
 ## Overdue payments
 
 A scheduled expense becomes overdue only if it is pending and its scheduled calendar date precedes today's UTC calendar date. Settled and canceled occurrences are never marked overdue. The forecast page includes six past calendar months and the current month, so users can review and reconcile recently overdue expenses. The dashboard displays an overdue count and total for the previous six calendar months plus the current month; this is a bounded lookback, not an all-time debt balance.
