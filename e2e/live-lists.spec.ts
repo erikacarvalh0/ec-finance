@@ -210,7 +210,8 @@ test('a refresh that never shows up reloads the page', async ({ page, context })
     // The refresh is held, so only the watchdog's reload can bring the archived view.
     await expect(page.getByRole('heading', { name: 'Entradas arquivadas' })).toBeVisible({ timeout: 8000 });
     expect(blocked()).toBeGreaterThan(0);
-    expect(loads).toBe(1);
+    // The heading can show up before the reloaded page finishes loading.
+    await expect.poll(() => loads).toBe(1);
 });
 
 test('expense: an edit replaces the row and archiving removes it', async ({ page, context }) => {

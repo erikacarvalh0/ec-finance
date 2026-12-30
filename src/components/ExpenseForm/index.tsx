@@ -13,7 +13,7 @@ import { createExpenseAction, updateExpenseAction } from '@/app/(app)/expenses/a
 import { toCents, useFeedback } from '@/components/finance/form-utils';
 import { unwrapActionResult } from '@/lib/action-result';
 import { usePushLiveItems, useUpdateLiveItems, withPendingActions } from '@/components/live-list';
-import { LIVE_LISTS } from '@/components/live-list/keys';
+import { expenseRows, LIVE_LISTS } from '@/components/live-list/keys';
 import type { ExpenseTableRow } from '@/components/ExpenseTable';
 import { MoneyInput } from '@/components/form-kit/money-input';
 import kit from '@/components/form-kit/fields.module.css';
@@ -134,7 +134,10 @@ export function ExpenseForm({
                         );
                         // Replaces the expense's rows (or drops them if it left the current filters).
                         if (rows)
-                            updateRows({ remove: [record.id], upsert: withPendingActions<ExpenseTableRow>(rows) });
+                            updateRows({
+                                remove: [expenseRows(record.id)],
+                                upsert: withPendingActions<ExpenseTableRow>(rows),
+                            });
                     } else {
                         pushRows(
                             withPendingActions<ExpenseTableRow>(
