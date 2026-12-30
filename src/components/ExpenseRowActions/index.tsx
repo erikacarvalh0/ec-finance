@@ -8,6 +8,7 @@ import { ExpenseDelete } from '@/components/ExpenseDelete';
 import { ExpenseInstallments } from '@/components/ExpenseInstallments';
 import type { InstallmentOccurrence } from '@/components/ExpenseInstallments/utils';
 import { ExpensePayment } from '@/components/ExpensePayment';
+import { ExpenseSkipMonth } from '@/components/ExpenseSkipMonth';
 import { ExpenseArchiveButton } from '@/components/finance/expense-archive-button';
 import { ExpenseForm } from '@/components/ExpenseForm';
 import type { ExpenseTableRow } from '@/components/ExpenseTable';
@@ -58,6 +59,8 @@ export function ExpenseRowActions({
     function closeDialog() {
         setAction(null);
     }
+    // Repeats every month and is paid on its own: one month can be left out.
+    const skippable = settleable && expense.type === 'FIXED' && expense.installments === 1 && !expense.imported;
     const handlers: Partial<Record<ExpenseAction, () => void>> = {
         details: () => setAction('details'),
         installments: () => setAction('installments'),
@@ -68,6 +71,8 @@ export function ExpenseRowActions({
                   archive: () => setAction('archive'),
                   ...(settleable && row.state === 'PENDING' ? { pay: () => setAction('pay') } : {}),
                   ...(settleable && row.state === 'SETTLED' ? { reopen: () => setAction('reopen') } : {}),
+                  ...(skippable && row.state === 'PENDING' ? { skipMonth: () => setAction('skipMonth') } : {}),
+                  ...(skippable && row.state === 'CANCELED' ? { unskipMonth: () => setAction('unskipMonth') } : {}),
               }),
     };
     return (
@@ -96,11 +101,15 @@ export function ExpenseRowActions({
                               ? 'Editar despesa'
                               : action === 'pay' || action === 'reopen'
                                 ? `Marcar ${expense.description} de ${row.amount} como ${action === 'pay' ? 'paga' : 'pendente'}?`
-                                : action === 'archive'
-                                  ? expense.archiveFrom
-                                      ? `Arquivar ${expense.description} de ${formatMonth(expense.archiveFrom.month)} em diante?`
-                                      : `Deseja arquivar ${expense.description}?`
-                                  : expense.description
+                                : action === 'skipMonth'
+                                  ? `Remover ${expense.description} de ${formatMonth(row.month)}?`
+                                  : action === 'unskipMonth'
+                                    ? `Restaurar ${expense.description} em ${formatMonth(row.month)}?`
+                                    : action === 'archive'
+                                      ? expense.archiveFrom
+                                          ? `Arquivar ${expense.description} de ${formatMonth(expense.archiveFrom.month)} em diante?`
+                                          : `Deseja arquivar ${expense.description}?`
+                                      : expense.description
                     }
                 >
                     {action === 'details' && (
@@ -143,6 +152,14 @@ export function ExpenseRowActions({
                             month={row.month}
                             paid={row.state === 'SETTLED'}
                             direct
+                            onSuccess={closeDialog}
+                        />
+                    )}
+                    {(action === 'skipMonth' || action === 'unskipMonth') && (
+                        <ExpenseSkipMonth
+                            id={expense.id}
+                            month={row.month}
+                            skipped={action === 'unskipMonth'}
                             onSuccess={closeDialog}
                         />
                     )}
