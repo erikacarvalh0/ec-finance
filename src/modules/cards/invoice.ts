@@ -27,6 +27,7 @@ export interface CardExpense {
     installments: number;
     /** A fixed expense registered by hand charges every invoice (until `endsOn`); defaults to a one-off. */
     type?: 'FIXED' | 'VARIABLE';
+    startsOn?: Date | null;
     endsOn?: Date | null;
     date: Date | null;
     createdAt: Date;

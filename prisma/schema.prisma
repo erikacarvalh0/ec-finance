@@ -187,6 +187,8 @@ model Expense {
     fixedByUser   Boolean       @default(false)
     /// The invoice (YYYY-MM) this expense stands for as a whole, until its purchases are imported.
     invoiceTotalFor String?
+    /// First month it counts, when that is after `date`: the rest of an expense changed from that month on.
+    startsOn      DateTime?     @db.Date
     endsOn        DateTime?     @db.Date
     archivedAt    DateTime?
     createdAt     DateTime      @default(now())

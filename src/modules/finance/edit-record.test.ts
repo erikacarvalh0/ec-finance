@@ -4,7 +4,6 @@ import { updateOwnedExpense, updateOwnedIncome } from './edit-record';
 const cardFind = vi.fn();
 const expenseFind = vi.fn();
 const expenseUpdate = vi.fn();
-const expenseSettled = vi.fn();
 const incomeFind = vi.fn();
 const incomeUpdate = vi.fn();
 const incomeSettled = vi.fn();
@@ -13,20 +12,32 @@ const tx = {
     creditCard: { findFirst: cardFind },
     expense: { findFirst: expenseFind, update: expenseUpdate },
     income: { findFirst: incomeFind, update: incomeUpdate },
-    expenseOccurrence: { count: expenseSettled },
+    expenseOccurrence: { updateMany: vi.fn(), findMany: vi.fn(async () => []) },
     incomeOccurrence: { count: incomeSettled },
     category: { findFirst: vi.fn(), upsert: vi.fn(async () => ({ id: 'salary-category' })) },
 };
 const runTransaction = vi.fn(async (callback: (client: typeof tx) => unknown) => callback(tx));
 const database = { $transaction: runTransaction } as unknown as Parameters<typeof updateOwnedExpense>[0];
 
+const stored = {
+    id: 'expense-a',
+    userId: 'owner-a',
+    type: 'FIXED',
+    installments: 1,
+    source: 'MANUAL',
+    amountInCents: BigInt(100),
+    date: new Date('2026-11-15T00:00:00.000Z'),
+    startsOn: null,
+    endsOn: null,
+};
+
 describe('editing owned finance records', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         cardFind.mockResolvedValue(null);
-        expenseFind.mockResolvedValue({ id: 'expense-a', type: 'FIXED', installments: 1 });
+        expenseFind.mockResolvedValue(stored);
+        expenseUpdate.mockResolvedValue(stored);
         incomeFind.mockResolvedValue({ id: 'income-a', type: 'RECURRING' });
-        expenseSettled.mockResolvedValue(0);
         incomeSettled.mockResolvedValue(0);
     });
 
@@ -43,7 +54,6 @@ describe('editing owned finance records', () => {
 
         expect(expenseFind).toHaveBeenCalledWith({
             where: { id: 'expense-a', userId: 'owner-a' },
-            select: { id: true, type: true, installments: true, source: true, cardId: true, amountInCents: true },
         });
         expect(expenseUpdate).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -60,14 +70,13 @@ describe('editing owned finance records', () => {
     it.each([
         ['a purchase', BigInt(2500), BigInt(3000)],
         ['a refund', BigInt(-2500), BigInt(-3000)],
-    ])('edits %s imported from the invoice without moving it off its card', async (_, stored, saved) => {
+    ])('edits %s imported from the invoice without moving it off its card', async (_, amountInCents, saved) => {
         expenseFind.mockResolvedValue({
-            id: 'expense-a',
+            ...stored,
             type: 'VARIABLE',
-            installments: 1,
             source: 'IMPORTED',
             cardId: 'card-a',
-            amountInCents: stored,
+            amountInCents,
         });
         await updateOwnedExpense(database, 'owner-a', 'expense-a', {
             description: 'Mercado',
@@ -110,7 +119,7 @@ describe('editing owned finance records', () => {
         });
     });
 
-    it('checks settled occurrences and updates in one serializable transaction', async () => {
+    it('updates in one serializable transaction', async () => {
         await updateOwnedExpense(database, 'owner-a', 'expense-a', {
             description: 'Internet',
             amountInCents: '100',
@@ -126,7 +135,6 @@ describe('editing owned finance records', () => {
         expect(runTransaction).toHaveBeenCalledTimes(2);
         expect(runTransaction).toHaveBeenNthCalledWith(1, expect.any(Function), { isolationLevel: 'Serializable' });
         expect(runTransaction).toHaveBeenNthCalledWith(2, expect.any(Function), { isolationLevel: 'Serializable' });
-        expect(expenseSettled).toHaveBeenCalledTimes(1);
         expect(incomeSettled).toHaveBeenCalledTimes(1);
     });
 
@@ -157,20 +165,6 @@ describe('editing owned finance records', () => {
             }),
         ).rejects.toThrow('Record not found');
 
-        expect(expenseUpdate).not.toHaveBeenCalled();
-    });
-
-    it('prevents changing a source with already settled occurrences', async () => {
-        expenseSettled.mockResolvedValue(1);
-        await expect(
-            updateOwnedExpense(database, 'owner-a', 'expense-a', {
-                description: 'Changed',
-                amountInCents: '100',
-                type: 'VARIABLE',
-                paymentMethod: 'PIX',
-                installments: 1,
-            }),
-        ).rejects.toThrow('Settled occurrences prevent editing');
         expect(expenseUpdate).not.toHaveBeenCalled();
     });
 
