@@ -58,6 +58,7 @@ const row = {
     paymentMethod: 'PIX',
     installments: '1',
     amount: 'R$ 150,50',
+    countedInCents: '1000',
     status: 'Pendente',
     month: '2026-12',
     state: 'PENDING',

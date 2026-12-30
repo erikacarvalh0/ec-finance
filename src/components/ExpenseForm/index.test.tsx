@@ -83,6 +83,7 @@ it('adds the new expense to the history table from the action result, with no pa
                 paymentMethod: 'Pix',
                 installments: '1/1',
                 amount: 'R$ 12,50',
+                countedInCents: '1000',
                 status: 'Pendente',
             },
         ],

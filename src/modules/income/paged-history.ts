@@ -49,6 +49,14 @@ export const incomeHistoryInclude = {
 
 export type IncomeHistoryRecord = Prisma.IncomeGetPayload<{ include: typeof incomeHistoryInclude }>;
 
+/** Every income the filters find, whatever the page, with only what its total needs. */
+export async function listIncomesToTotal(db: Pick<PrismaClient, 'income'>, userId: string, filters: HistoryQuery) {
+    return db.income.findMany({
+        where: incomeHistoryWhere(userId, filters),
+        select: { amountInCents: true, type: true, date: true, createdAt: true, endsOn: true, ...incomeHistoryInclude },
+    });
+}
+
 export async function getPagedIncomeHistory(db: Pick<PrismaClient, 'income'>, userId: string, filters: HistoryQuery) {
     const where = incomeHistoryWhere(userId, filters);
     const size = PAGE_SIZES.find((option) => String(option) === filters.size) ?? DEFAULT_PAGE_SIZE;

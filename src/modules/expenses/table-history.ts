@@ -45,6 +45,8 @@ export function mapExpenseTableRow(
         paymentMethod: methods[entry.paymentMethod] ?? entry.paymentMethod,
         installments: entry.installmentNumber + '/' + entry.installmentCount,
         amount: formatCurrency(entry.status === 'SETTLED' ? entry.effectiveAmountInCents : entry.amountInCents),
+        /** What it adds to the total, in cents: nothing once canceled. */
+        countedInCents: entry.effectiveAmountInCents.toString(),
         status: labels[entry.status],
         imported: entry.source === 'IMPORTED',
     };

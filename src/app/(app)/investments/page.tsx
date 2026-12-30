@@ -21,6 +21,7 @@ import { currentDate, currentMonthStart } from '@/lib/local-date';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { PageHeader } from '@/components/page-header';
 import { TableFooter } from '@/components/table-footer';
+import { TableTotal } from '@/components/table-footer/table-total';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
 
@@ -65,6 +66,7 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
     const thisMonth = currentMonthStart(now);
     const start = new Date(Date.UTC(thisMonth.getUTCFullYear(), thisMonth.getUTCMonth() - 11, 1));
     const visible = investments.filter((i) => matchesInvestmentFilters(i, filters, now));
+    const found = summarizeInvestmentPortfolio(visible);
     const latest = (i: (typeof investments)[number]) =>
         i.snapshots.reduce<(typeof i.snapshots)[number] | null>(
             (a, v) => (!a || v.recordedAt > a.recordedAt ? v : a),
@@ -180,6 +182,14 @@ export default async function InvestmentsPage({ searchParams }: { searchParams: 
                             />
                         </tbody>
                     </DataTable>
+                    <TableTotal
+                        totalInCents={found.totalInCents}
+                        count={found.valuedCount}
+                        noun={['investimento', 'investimentos']}
+                        paged={visible.length > size}
+                        left={found.unvaluedCount}
+                        leftNoun={['sem saldo não entra', 'sem saldo não entram']}
+                    />
                     <TableFooter
                         label="Paginação de investimentos"
                         noun="investimentos"

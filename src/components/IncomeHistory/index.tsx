@@ -9,6 +9,7 @@ import type { OccurrenceStatus } from '@/components/finance/occurrence-status';
 import { categoryOptions, chosenLabel, INCOME_TYPE_OPTIONS } from '@/components/finance/select-options';
 import { FilterBar, FormField } from '@/components/form-field';
 import { TableFooter } from '@/components/table-footer';
+import { TableTotal } from '@/components/table-footer/table-total';
 import { formatMonth } from '@/lib/format';
 
 export type IncomeHistoryRow = {
@@ -33,6 +34,7 @@ export function IncomeHistory({
     page,
     size,
     total,
+    sum,
     hasActive,
     hasArchived,
 }: {
@@ -42,6 +44,8 @@ export function IncomeHistory({
     page: number;
     size: number;
     total: number;
+    /** The total of every income the filters find, not only of this page. */
+    sum: { totalInCents: bigint; count: number; left: number };
     hasActive: boolean;
     hasArchived: boolean;
 }) {
@@ -92,6 +96,12 @@ export function IncomeHistory({
             <IncomeHistoryTable
                 rows={rows}
                 categories={filters.archived ? undefined : categories.map(({ id, name }) => ({ id, name }))}
+            />
+            <TableTotal
+                {...sum}
+                noun={['entrada', 'entradas']}
+                paged={total > size}
+                leftNoun={['não recebida não entra', 'não recebidas não entram']}
             />
             <TableFooter
                 label="Paginação de entradas"
