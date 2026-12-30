@@ -3,7 +3,7 @@ import type { ExpenseTableRow } from '@/components/ExpenseTable';
 import { ExpenseRowActions } from '@/components/ExpenseRowActions';
 import { listUserCards } from '@/modules/cards/service';
 import { listCategories } from '@/modules/categories/service';
-import { repeatsEveryMonth } from '@/modules/ledger/charges';
+import { chargesOnce, repeatsEveryMonth } from '@/modules/ledger/charges';
 import { periodKey } from '@/lib/period';
 import { mapExpenseTableRow, type ExpenseTableRecord } from '@/modules/expenses/table-history';
 
@@ -66,6 +66,10 @@ export function buildExpenseRows(
                                   from: { month, chargeMonth: periodKey(entry.chargeDate) },
                               }
                             : { date: expense.date?.toISOString().slice(0, 10) ?? '' }),
+                        ...(chargesOnce(expense)
+                            ? {}
+                            : { archiveFrom: { month, chargeMonth: periodKey(entry.chargeDate) } }),
+                        startsOn: expense.startsOn?.toISOString().slice(0, 10),
                         firstDueDate: (expense.date ?? expense.createdAt).toISOString().slice(0, 10),
                         installments: expense.installments,
                         endsOn: expense.endsOn?.toISOString().slice(0, 10) ?? '',

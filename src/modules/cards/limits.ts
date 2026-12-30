@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { NotFoundError } from '@/lib/errors';
 import { parseCents } from '@/lib/money';
 import { requireOwnedCard } from './ownership';
+import { chargeAt, type ChargeSchedule } from '@/modules/ledger/charges';
 
 type Database = Pick<PrismaClient, 'creditCard' | 'expense' | 'invoicePayment'>;
 
@@ -47,6 +48,13 @@ export async function configureCardLimit(
     });
 }
 
+/** What an expense takes from the limit: an installment purchase, the installments it still has. */
+function recordedPurchase(expense: ChargeSchedule) {
+    if (!(expense.installments > 1)) return { amountInCents: expense.amountInCents };
+    const charges = Array.from({ length: expense.installments }, (_, offset) => chargeAt(expense, offset));
+    return { amountInCents: charges.reduce((sum, charge) => sum + (charge?.amountInCents ?? BigInt(0)), BigInt(0)) };
+}
+
 export async function getCardLimitOverview(database: Database, userId: string, cardId: string) {
     if (!userId.trim() || !cardId.trim()) throw new Error('Authenticated owner and card ID required');
     const card = await database.creditCard.findFirst({
@@ -59,9 +67,25 @@ export async function getCardLimitOverview(database: Database, userId: string, c
     const [expenses, payments] = await Promise.all([
         database.expense.findMany({
             // Archived records are out of every total. The rest of an expense changed from a
-            // month on (`startsOn`) is the same purchase, already counted once.
-            where: { userId, cardId, paymentMethod: 'CREDIT', archivedAt: null, startsOn: null },
-            select: { amountInCents: true },
+            // month on (`startsOn`) is the same purchase, already counted once, unless it is a
+            // part of an installment purchase: each part counts its own installments.
+            where: {
+                userId,
+                cardId,
+                paymentMethod: 'CREDIT',
+                archivedAt: null,
+                OR: [{ startsOn: null }, { installments: { gt: 1 } }],
+            },
+            select: {
+                amountInCents: true,
+                type: true,
+                installments: true,
+                date: true,
+                createdAt: true,
+                startsOn: true,
+                endsOn: true,
+                source: true,
+            },
         }),
         database.invoicePayment.findMany({
             where: { userId, cardId },
@@ -69,7 +93,7 @@ export async function getCardLimitOverview(database: Database, userId: string, c
         }),
     ]);
     const recordedPaid = payments.reduce((sum, item) => sum + item.amountInCents, BigInt(0));
-    const estimate = calculateCardLimit(card.creditLimitInCents, -recordedPaid, expenses);
+    const estimate = calculateCardLimit(card.creditLimitInCents, -recordedPaid, expenses.map(recordedPurchase));
     return {
         ...estimate,
         // This uses recorded purchases since account creation; bank-authorized

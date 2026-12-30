@@ -27,7 +27,12 @@ type RecordData = {
     categoryId: string;
     cardId?: string;
     imported?: boolean;
+    /** Repeats every month: the month an edit applies from. */
     from?: { month: string; chargeMonth: string };
+    /** Charges in several months: the month archiving applies from. */
+    archiveFrom?: { month: string; chargeMonth: string };
+    /** First month it counts, when archiving or editing split it (YYYY-MM-DD). */
+    startsOn?: string;
 };
 
 export function ExpenseRowActions({
@@ -101,7 +106,9 @@ export function ExpenseRowActions({
                                   : action === 'unskipMonth'
                                     ? `Restaurar ${expense.description} em ${formatMonth(row.month)}?`
                                     : action === 'archive'
-                                      ? `Deseja arquivar ${expense.description}?`
+                                      ? expense.archiveFrom
+                                          ? `Arquivar ${expense.description} de ${formatMonth(expense.archiveFrom.month)} em diante?`
+                                          : `Deseja arquivar ${expense.description}?`
                                       : expense.description
                     }
                 >
@@ -113,6 +120,7 @@ export function ExpenseRowActions({
                                     <ExpenseArchiveButton
                                         id={expense.id}
                                         archived={archived}
+                                        from={expense.archiveFrom}
                                         onSuccess={closeDialog}
                                         leading={additionalActions}
                                     />
@@ -160,6 +168,7 @@ export function ExpenseRowActions({
                         <ExpenseArchiveButton
                             id={expense.id}
                             archived={archived}
+                            from={expense.archiveFrom}
                             direct={action === 'archive'}
                             onSuccess={closeDialog}
                         />

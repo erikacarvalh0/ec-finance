@@ -6,17 +6,9 @@ import { withSerializableRetry } from '@/lib/serializable';
 import { repeatsMonthly } from '@/modules/income/recurrence';
 import { requireRoom } from '@/lib/account-limits';
 import { parseCents } from '@/lib/money';
-import {
-    addMonthsClamped,
-    clampedDay,
-    monthFromIndex,
-    monthIndex,
-    PERIOD,
-    periodIndex,
-    periodStart,
-    utcDate,
-} from '@/lib/period';
-import { chargeAt, chargeStart, repeatsEveryMonth } from '@/modules/ledger/charges';
+import { addMonthsClamped, clampedDay, monthFromIndex, monthIndex, periodStart, utcDate } from '@/lib/period';
+import { firstChargeMonth, fromMonthSchema, splitExpense } from '@/modules/expenses/split';
+import { chargeStart, repeatsEveryMonth } from '@/modules/ledger/charges';
 import { requireOwnedCard } from '@/modules/cards/ownership';
 import { requireOwnedCategory } from '@/modules/categories/ownership';
 
@@ -25,26 +17,12 @@ type Database = Pick<
     'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence' | 'category' | 'creditCard'
 >;
 
-const DAY = 24 * 60 * 60 * 1000;
 const isoDate = (date: Date) => date.toISOString().slice(0, 10);
 
 const optionalEndDate = z.iso.date().nullable().optional();
 
-/**
- * `from`: the month the edit applies from, for an expense that repeats every
- * month. `month` is the month on screen; `chargeMonth` the month of that
- * charge's own date (a card purchase can be from before its invoice's month).
- */
-const expenseEditSchema = expenseWithEndSchema.safeExtend({
-    from: z
-        .object({ month: z.string().regex(PERIOD), chargeMonth: z.string().regex(PERIOD) })
-        // An invoice counts at most two months after the purchase.
-        .refine(({ month, chargeMonth }) => {
-            const distance = periodIndex(month) - periodIndex(chargeMonth);
-            return distance >= 0 && distance <= 2;
-        })
-        .optional(),
-});
+/** `from`: the month the edit applies from, for an expense that repeats every month. */
+const expenseEditSchema = expenseWithEndSchema.safeExtend({ from: fromMonthSchema.optional() });
 
 const incomeEditSchema = z.discriminatedUnion('type', [
     z.object({
@@ -118,10 +96,21 @@ function editedDate(existing: Expense, data: ExpenseEdit, from: Date | null, cha
     const shown = repeated ? addMonthsClamped(start, monthIndex(chargeMonth) - monthIndex(start)) : start;
     const chosen = toDate(data.date) ?? shown;
     const unchanged = isoDate(chosen) === isoDate(shown);
+    const installments = existing.installments > 1 && data.installments > 1;
+    const sameSchedule = repeated
+        ? repeatsEveryMonth({ ...data, source: existing.source })
+        : installments || existing.installments === 1;
     // Kept as it was, so a charge on the 31st edited in February does not move to the 28th.
-    if (unchanged && (!repeated || repeatsEveryMonth({ ...data, source: existing.source }))) return start;
+    if (unchanged && sameSchedule) return start;
+    // Part of an installment purchase keeps the date of the whole one, which numbers its installments.
+    if (installments) return chosen;
     // Never before the month the edit applies from.
     return monthIndex(chosen) < monthIndex(from) ? clampedDay(from, chosen.getUTCDate()) : chosen;
+}
+
+/** The first day of the month `count` months later, for the months an expense is limited to. */
+function moveMonths(date: Date | null, count: number) {
+    return date && count ? monthFromIndex(monthIndex(date) + count) : date;
 }
 
 async function applyExpenseUpdate(
@@ -151,8 +140,7 @@ async function applyExpenseUpdate(
 
     if (!imported && data.cardId) await requireOwnedCard(database, userId, data.cardId);
 
-    const start = chargeStart(existing);
-    const firstMonth = Math.max(monthIndex(start), existing.startsOn ? monthIndex(existing.startsOn) : 0);
+    const firstMonth = firstChargeMonth(existing);
     const chargeMonth = data.from ? periodStart(data.from.chargeMonth) : monthFromIndex(firstMonth);
     const fields = {
         description: data.description,
@@ -171,39 +159,34 @@ async function applyExpenseUpdate(
     const newAmount = signedAmount !== existing.amountInCents;
 
     if (data.from && repeatsEveryMonth(existing) && monthIndex(chargeMonth) > firstMonth) {
-        if (!chargeAt(existing, monthIndex(chargeMonth) - monthIndex(start))) {
-            throw new ValidationError('The expense does not charge in this month');
-        }
         // Off the card, it is paid in the month on screen; the purchase may be from the month before.
         const from = data.paymentMethod === 'CREDIT' ? chargeMonth : periodStart(data.from.month);
-        await requireRoom(database, userId, 'expense');
-        await database.expense.update({
-            where: { id: expenseId, userId },
-            data: { endsOn: new Date(chargeMonth.getTime() - DAY) },
-        });
-        const created = await database.expense.create({
-            data: {
-                userId,
+        return splitExpense(
+            database,
+            existing,
+            chargeMonth,
+            {
                 ...fields,
                 paymentMethod: data.paymentMethod,
                 date: editedDate(existing, data, from, chargeMonth),
                 startsOn: from,
                 archivedAt: existing.archivedAt,
             },
-        });
-        await database.expenseOccurrence.updateMany({
-            where: { expenseId, userId, dueMonth: { gte: chargeMonth } },
-            data: { expenseId: created.id, ...(newAmount ? { actualAmountInCents: null } : {}) },
-        });
-        return created;
+            newAmount ? { actualAmountInCents: null } : {},
+        );
     }
 
     const date = editedDate(existing, data, existing.startsOn, chargeMonth);
+    const moved = monthIndex(date ?? existing.createdAt) - monthIndex(chargeStart(existing));
     const updated = await database.expense.update({
         where: { id: expenseId, userId },
         data: {
             ...fields,
             date,
+            // The part of an installment purchase left by archiving the rest stays that part, moving with its date.
+            ...(existing.installments > 1 && data.installments > 1
+                ? { startsOn: moveMonths(existing.startsOn, moved), endsOn: moveMonths(existing.endsOn, moved) }
+                : {}),
             // The next imports respect the user's choice (see expenses/fixed.ts).
             ...(imported && data.type !== existing.type ? { fixedByUser: true } : {}),
         },
@@ -222,7 +205,7 @@ async function keepMarks(database: Database, before: Expense, after: Expense, ne
     if (newAmount) {
         await database.expenseOccurrence.updateMany({ where, data: { actualAmountInCents: null } });
     }
-    const moved = monthIndex(chargeStart(after)) - monthIndex(chargeStart(before));
+    const moved = firstChargeMonth(after) - firstChargeMonth(before);
     if (moved === 0 || repeatsEveryMonth(before) || repeatsEveryMonth(after)) return;
     const marks = await database.expenseOccurrence.findMany({ where });
     if (marks.length === 0) return;

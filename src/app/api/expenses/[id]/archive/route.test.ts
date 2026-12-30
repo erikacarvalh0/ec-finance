@@ -28,12 +28,20 @@ describe('PATCH /api/expenses/[id]/archive', () => {
     it("archives the session user's expense", async () => {
         service.setExpenseArchived.mockResolvedValue(true);
         const response = await PATCH(jsonRequest('PATCH', { archived: true }), routeParams({ id: 'e1' }));
-        expect(service.setExpenseArchived).toHaveBeenCalledWith(expect.anything(), 'user-a', 'e1', true);
+        expect(service.setExpenseArchived).toHaveBeenCalledWith(expect.anything(), 'user-a', 'e1', true, undefined);
         expect(await response.json()).toEqual({ archived: true });
+
+        const from = { month: '2026-12', chargeMonth: '2026-11' };
+        await PATCH(jsonRequest('PATCH', { archived: true, from }), routeParams({ id: 'e1' }));
+        expect(service.setExpenseArchived).toHaveBeenLastCalledWith(expect.anything(), 'user-a', 'e1', true, from);
     });
 
     it('validates the body and reports missing records', async () => {
         expect((await PATCH(jsonRequest('PATCH', { archived: 1 }), routeParams({ id: 'e1' }))).status).toBe(400);
+        const from = { month: '2026-12', chargeMonth: '2027-01' };
+        expect((await PATCH(jsonRequest('PATCH', { archived: true, from }), routeParams({ id: 'e1' }))).status).toBe(
+            400,
+        );
         expect(service.setExpenseArchived).not.toHaveBeenCalled();
         service.setExpenseArchived.mockResolvedValue(false);
         expect((await PATCH(jsonRequest('PATCH', { archived: true }), routeParams({ id: 'x' }))).status).toBe(404);
