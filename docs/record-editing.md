@@ -4,7 +4,17 @@
 
 Users can edit expense and income details through the existing expense and income pages. Every PATCH request resolves the current user on the server and restricts the record lookup and update to that owner. Amounts are stored as integer cents and dates are validated.
 
-If a record has already been reconciled as paid or received, editing its original values or schedule is blocked with HTTP 409, to prevent rewriting financial history. Users can still edit the individual reconciled amount through the forecast page.
+If an income has already been reconciled as received, editing its original values or schedule is blocked with HTTP 409, to prevent rewriting financial history.
+
+## Editing an expense from a month
+
+Paid months never block editing an expense, and stay paid.
+
+An expense that repeats every month changes from the month on screen on. The original ends in the month before, and a new expense with the edited fields goes on from there (`startsOn`, its first month), taking the paid and canceled marks of its months. The dialog shows that month's date and says from when the changes apply. In the expense's first month there is nothing to keep, and the whole expense is edited in place.
+
+After a split these are two expenses: editing the first one later does not change the second.
+
+One-off and installment purchases are edited as a whole. If the purchase moves to another month, its paid marks move with it.
 
 ## Changing a recurring income from a date (e.g. a raise)
 

@@ -83,6 +83,7 @@ export async function getUserLedger(
                 date: true,
                 createdAt: true,
                 installments: true,
+                startsOn: true,
                 endsOn: true,
                 cardId: true,
                 categoryId: true,

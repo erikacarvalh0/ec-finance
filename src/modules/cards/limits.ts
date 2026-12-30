@@ -58,8 +58,9 @@ export async function getCardLimitOverview(database: Database, userId: string, c
 
     const [expenses, payments] = await Promise.all([
         database.expense.findMany({
-            // Archived records are out of every total.
-            where: { userId, cardId, paymentMethod: 'CREDIT', archivedAt: null },
+            // Archived records are out of every total. The rest of an expense changed from a
+            // month on (`startsOn`) is the same purchase, already counted once.
+            where: { userId, cardId, paymentMethod: 'CREDIT', archivedAt: null, startsOn: null },
             select: { amountInCents: true },
         }),
         database.invoicePayment.findMany({

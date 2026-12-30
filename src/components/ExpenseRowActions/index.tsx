@@ -27,6 +27,7 @@ type RecordData = {
     categoryId: string;
     cardId?: string;
     imported?: boolean;
+    from?: { month: string; chargeMonth: string };
 };
 
 export function ExpenseRowActions({

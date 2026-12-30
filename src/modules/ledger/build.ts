@@ -86,6 +86,8 @@ export interface LedgerExpense extends EntryBase {
     source: 'MANUAL' | 'IMPORTED';
     paymentMethod: PaymentMethod;
     fixed: boolean;
+    /** The date of this charge in the expense's own schedule: of a card purchase, before its invoice's `dueDate`. */
+    chargeDate: Date;
     installmentNumber: number;
     installmentCount: number;
     cardId: string | null;
@@ -280,6 +282,10 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
                         effectiveAmountInCents: charge.amountInCents,
                         status: 'PENDING',
                         dueDate,
+                        chargeDate: addMonthsClamped(
+                            chargeStart(expense),
+                            monthIndex(charge.scheduleMonth) - monthIndex(chargeStart(expense)),
+                        ),
                         installmentNumber: charge.installmentNumber,
                         installmentCount: charge.installmentCount,
                         invoice: { cardId: expense.cardId, period: invoicePeriod, purchasedOn: chargeStart(expense) },
@@ -302,6 +308,7 @@ export function buildLedger(input: LedgerInput): LedgerMonth[] {
                 amountInCents: charge.amountInCents,
                 ...effective(charge.amountInCents, adjustment),
                 dueDate: addMonthsClamped(firstDue, chargeOffset),
+                chargeDate: addMonthsClamped(firstDue, chargeOffset),
                 installmentNumber: charge.installmentNumber,
                 installmentCount: charge.installmentCount,
                 invoice: null,

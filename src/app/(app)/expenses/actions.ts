@@ -93,18 +93,16 @@ export async function updateExpenseAction(
         async () => {
             const userId = await requireCurrentUserId();
             if (typeof id !== 'string' || !id.trim()) throw new ValidationError('Invalid expense id');
-            await updateOwnedExpense(prisma, userId, id, input as UpdateExpenseInput);
+            // A new expense when the edit applies from a later month than its first (see updateOwnedExpense).
+            const saved = await updateOwnedExpense(prisma, userId, id, input as UpdateExpenseInput);
             revalidateExpenseViews();
             try {
-                const expense = await prisma.expense.findFirst({ where: { id, userId }, select: { archivedAt: true } });
-                return expense
-                    ? await expenseRows(
-                          userId,
-                          id,
-                          typeof search === 'string' ? search : '',
-                          expense.archivedAt !== null,
-                      )
-                    : null;
+                return await expenseRows(
+                    userId,
+                    saved.id,
+                    typeof search === 'string' ? search : '',
+                    saved.archivedAt !== null,
+                );
             } catch {
                 return null;
             }
