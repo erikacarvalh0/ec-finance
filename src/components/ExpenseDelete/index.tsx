@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { refreshServerData } from '@/components/server-render/watchdog';
 import { Button } from '@/components/ecds-v1/compat';
 import { useUpdateLiveItems } from '@/components/live-list';
-import { LIVE_LISTS } from '@/components/live-list/keys';
+import { expenseRows, LIVE_LISTS } from '@/components/live-list/keys';
 import { confirmSaved } from '@/components/FormFeedback';
 
 export function ExpenseDelete({ id, description, onClose }: { id: string; description: string; onClose: () => void }) {
@@ -28,7 +28,7 @@ export function ExpenseDelete({ id, description, onClose }: { id: string; descri
                 const body = await response.json().catch(() => ({}));
                 throw new Error(body.error ?? 'Não foi possível excluir.');
             }
-            updateExpenses({ remove: [id] });
+            updateExpenses({ remove: [expenseRows(id)] });
             refreshServerData(router);
             onClose();
             confirmSaved('Despesa excluída.');

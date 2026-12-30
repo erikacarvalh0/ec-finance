@@ -7,7 +7,7 @@ import { formatMonth } from '@/lib/format';
 import { sendJson } from '@/lib/send-json';
 import styles from './expense-archive-button.module.css';
 import { useUpdateLiveItems } from '@/components/live-list';
-import { LIVE_LISTS } from '@/components/live-list/keys';
+import { expenseRows, LIVE_LISTS } from '@/components/live-list/keys';
 
 export function ExpenseArchiveButton({
     id,
@@ -39,7 +39,7 @@ export function ExpenseArchiveButton({
                 errorMessage: 'Não foi possível atualizar o arquivo.',
             });
             // Archiving or restoring moves it out of the list on screen.
-            updateExpenses({ remove: [id] });
+            updateExpenses({ remove: [expenseRows(id)] });
             setConfirming(false);
             onSuccess?.();
             // Announced by the shared confirmation.

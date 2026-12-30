@@ -19,7 +19,7 @@ function Page({ onClose }: { onClose: () => void }) {
     return (
         <LiveListProvider>
             <ul>
-                <LiveRows liveKey={LIVE_LISTS.expenses} rows={[{ id: 'e/1', node: <li>Feira</li> }]} />
+                <LiveRows liveKey={LIVE_LISTS.expenses} rows={[{ id: 'expense:e/1:2026-12', node: <li>Feira</li> }]} />
             </ul>
             <ExpenseDelete id="e/1" description="Feira" onClose={onClose} />
         </LiveListProvider>
