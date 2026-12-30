@@ -131,7 +131,7 @@ model Category {
   type         CategoryType @default(EXPENSE)
   color        String @default("#929BAA")
   iconBackground String @default("#EDF0F5")
-  icon         String @default("ellipsis")
+  icon         String @default("🏷️")
   sortOrder    Int @default(1000)
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   expenses     Expense[]

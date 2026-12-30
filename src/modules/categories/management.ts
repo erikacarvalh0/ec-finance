@@ -2,6 +2,7 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { withSerializableRetry } from '@/lib/serializable';
 import { iconBackgroundFor } from './colors';
+import { isCategoryEmoji } from './emojis';
 import { requireRoom } from '@/lib/account-limits';
 
 export const categoryType = z.enum(['EXPENSE', 'INCOME']);
@@ -9,17 +10,7 @@ export const categoryInput = z
     .object({
         name: z.string().trim().min(1).max(100),
         color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-        icon: z.enum([
-            'shopping-cart',
-            'house',
-            'car-front',
-            'heart',
-            'ellipsis',
-            'wallet',
-            'briefcase',
-            'trending-up',
-            'arrow-left-right',
-        ]),
+        icon: z.string().refine(isCategoryEmoji),
     })
     .strict();
 export const command = z.discriminatedUnion('action', [

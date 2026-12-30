@@ -127,7 +127,7 @@ describe('concurrent category writes', () => {
                 manageCategory(prisma, u.id, {
                     action: 'create',
                     type: 'EXPENSE',
-                    category: { name: 'Pets', color: '#FF7043', icon: 'heart' },
+                    category: { name: 'Pets', color: '#FF7043', icon: '❤️' },
                 }),
             ),
         );
