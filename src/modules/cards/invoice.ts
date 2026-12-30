@@ -50,6 +50,8 @@ interface InvoiceLine {
     /** Unique within the invoice. */
     id: string;
     expenseId: string;
+    /** YYYY-MM month of this charge in the expense's own schedule. */
+    chargeMonth: string;
     description: string;
     amountInCents: bigint;
     installmentLabel: string | null;
@@ -118,6 +120,7 @@ export function buildCardInvoice(card: InvoiceCard, period: string, expenses: Ca
         lines.push({
             id: `${expense.id}:${charge.installmentNumber}`,
             expenseId: expense.id,
+            chargeMonth: periodKey(charge.scheduleMonth),
             description: expense.description,
             amountInCents: charge.amountInCents,
             installmentLabel:

@@ -39,7 +39,7 @@ export function IncomeHistory({
     hasArchived,
 }: {
     filters: HistoryQuery;
-    categories: Array<{ id: string; name: string }>;
+    categories: Array<{ id: string; name: string; color?: string }>;
     rows: IncomeHistoryRow[];
     page: number;
     size: number;
@@ -93,10 +93,7 @@ export function IncomeHistory({
                     <Input name="search" type="search" maxLength={100} defaultValue={filters.search ?? ''} />
                 </FormField>
             </FilterBar>
-            <IncomeHistoryTable
-                rows={rows}
-                categories={filters.archived ? undefined : categories.map(({ id, name }) => ({ id, name }))}
-            />
+            <IncomeHistoryTable rows={rows} categories={filters.archived ? undefined : categories} />
             <TableTotal
                 {...sum}
                 noun={['entrada', 'entradas']}

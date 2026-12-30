@@ -1,12 +1,15 @@
 'use client';
 
-import { useLiveItems } from '@/components/live-list';
+import { useSearchParams } from 'next/navigation';
+import { useLiveItems, useUpdateLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import type { IncomeHistoryRow } from './index';
 import { DataTable } from '@/components/data-table';
 import styles from './index.module.css';
 import { EmptyState } from '@/components/empty-state';
 import { CategoryBadge } from '@/components/category-badge';
+import { CategoryPicker, type CategoryOption } from '@/components/CategoryPicker';
+import { useCategoryChange } from '@/components/CategoryPicker/use-category-change';
 import { StatusBadge } from '@/components/status-badge';
 import { occurrenceStatusLabel } from '@/components/finance/occurrence-status';
 import { INCOME_TYPES } from '@/modules/income/types';
@@ -28,12 +31,32 @@ export function IncomeHistoryTable({
     categories,
 }: {
     rows: IncomeHistoryRow[];
-    categories?: Array<{ id: string; name: string }>;
+    categories?: CategoryOption[];
 }) {
     const rows = useLiveItems(LIVE_LISTS.incomes, serverRows);
+    const updateRows = useUpdateLiveItems<IncomeHistoryRow>(LIVE_LISTS.incomes);
+    const { change, error } = useCategoryChange('/api/incomes/bulk-category');
+    const filteredBy = useSearchParams().get('categoryId');
     const selection = useRowSelection(rows.map((row) => row.id));
     if (!rows.length) return <EmptyState message="Nenhuma entrada registrada." />;
     const checked = rows.filter((row) => selection.isSelected(row.id));
+
+    function pickCategory(row: IncomeHistoryRow, category: CategoryOption | null) {
+        const changed = {
+            ...row,
+            category: category?.name ?? 'Sem categoria',
+            categoryColor: category?.color ?? null,
+        };
+        const leaves = filteredBy && filteredBy !== category?.id;
+        return change(
+            { ids: [row.id], categoryId: category?.id ?? null },
+            {
+                show: () => updateRows(leaves ? { remove: [row.id] } : { upsert: [changed] }),
+                undo: () => updateRows({ upsert: [row] }),
+            },
+        );
+    }
+
     return (
         <RowSelectionProvider selection={selection}>
             {categories && (
@@ -42,7 +65,7 @@ export function IncomeHistoryTable({
                     noun={['entrada', 'entradas']}
                     categories={categories}
                     categoryUrl="/api/incomes/bulk-category"
-                    categoryIds={checked.map((row) => row.id)}
+                    categoryTarget={{ count: checked.length, body: { ids: checked.map((row) => row.id) } }}
                     status={{
                         label: 'Marcar como recebidas',
                         kind: 'income',
@@ -52,6 +75,7 @@ export function IncomeHistoryTable({
                     }}
                 />
             )}
+            {error}
             <DataTable label="Histórico de entradas" cards>
                 <thead>
                     <tr>
@@ -90,7 +114,17 @@ export function IncomeHistoryTable({
                                 />
                             </td>
                             <td data-card="tags">
-                                <CategoryBadge name={row.category} color={row.categoryColor} />
+                                {categories ? (
+                                    <CategoryPicker
+                                        of={row.description}
+                                        name={row.category}
+                                        color={row.categoryColor}
+                                        categories={categories}
+                                        onPick={(category) => pickCategory(row, category)}
+                                    />
+                                ) : (
+                                    <CategoryBadge name={row.category} color={row.categoryColor} />
+                                )}
                             </td>
                             <td data-card="amount" data-align="end" className={styles.amount}>
                                 {row.amount}

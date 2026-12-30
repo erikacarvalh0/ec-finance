@@ -12,7 +12,8 @@ import { formatCurrency } from '@/lib/money';
 import { requirePageUser } from '@/lib/auth/require-user';
 import { formatDate, formatMonth } from '@/lib/format';
 import { PageHeader } from '@/components/page-header';
-import { CategoryBadge } from '@/components/category-badge';
+import { InvoiceLineCategory } from '@/components/cards/invoice-line-category';
+import { listCategories } from '@/modules/categories/service';
 import { PagedTable } from '@/components/table-footer/paged-table';
 import { InvoiceImport } from '@/components/cards/invoice-import';
 import { PaymentNotices } from '@/components/cards/payment-notices';
@@ -62,6 +63,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
     const { invoice, payments, summary } = record;
     const card = await prisma.creditCard.findFirst({ where: { id, userId: user.id }, select: { name: true } });
     if (!card) notFound();
+    const categories = await listCategories(prisma, user.id);
     const date = periodStart(period);
     const closing = getInvoiceClosingDate(period, invoice.closingDay);
     const adjustments = summarizeInvoiceAdjustments(invoice.lines);
@@ -179,7 +181,14 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                                 </td>
                                 <td data-card="title">{line.description}</td>
                                 <td data-card="tags">
-                                    <CategoryBadge name={line.category ?? 'Sem categoria'} color={line.categoryColor} />
+                                    <InvoiceLineCategory
+                                        expenseId={line.expenseId}
+                                        from={{ month: period, chargeMonth: line.chargeMonth }}
+                                        of={line.description}
+                                        name={line.category ?? 'Sem categoria'}
+                                        color={line.categoryColor}
+                                        categories={categories}
+                                    />
                                 </td>
                                 <td data-card="end" data-label="Parcela">
                                     {line.installmentLabel ?? '—'}
