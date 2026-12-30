@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ecds-v1/compat';
 import { useSubmitAction } from '@/components/shared/use-submit-action';
+import { formatMonth } from '@/lib/format';
 import { sendJson } from '@/lib/send-json';
 import styles from './expense-archive-button.module.css';
 import { useUpdateLiveItems } from '@/components/live-list';
@@ -11,12 +12,15 @@ import { LIVE_LISTS } from '@/components/live-list/keys';
 export function ExpenseArchiveButton({
     id,
     archived,
+    from,
     direct = false,
     onSuccess,
     leading,
 }: {
     id: string;
     archived: boolean;
+    /** Archives only from this month on (an expense that charges in several months). */
+    from?: { month: string; chargeMonth: string };
     direct?: boolean;
     onSuccess?: () => void;
     /** Shown left of the button (a link such as "Ver fatura"). */
@@ -31,7 +35,7 @@ export function ExpenseArchiveButton({
         return submit.run(async () => {
             await sendJson(`/api/expenses/${encodeURIComponent(id)}/archive`, {
                 method: 'PATCH',
-                body: { archived: !archived },
+                body: { archived: !archived, ...(!archived && from ? { from } : {}) },
                 errorMessage: 'Não foi possível atualizar o arquivo.',
             });
             // Archiving or restoring moves it out of the list on screen.
@@ -71,12 +75,16 @@ export function ExpenseArchiveButton({
                 <div role="group" aria-label="Confirmar alteração de arquivamento">
                     {direct ? (
                         <p>
-                            Você poderá consultar essa despesa na seção “Despesas Arquivadas” e poderá alterar
-                            posteriormente.
+                            {from && 'Os meses anteriores não mudam. '}Você poderá consultar essa despesa na seção
+                            “Despesas Arquivadas” e poderá alterar posteriormente.
                         </p>
                     ) : (
                         <h3 className={styles['expense-archive__title']}>
-                            {archived ? 'Restaurar esta despesa?' : 'Arquivar esta despesa?'}
+                            {archived
+                                ? 'Restaurar esta despesa?'
+                                : from
+                                  ? `Arquivar de ${formatMonth(from.month)} em diante? Os meses anteriores não mudam.`
+                                  : 'Arquivar esta despesa?'}
                         </h3>
                     )}
                     <div className={styles['expense-archive__actions']}>

@@ -54,6 +54,6 @@ The confirmation names the month. Expenses archived before this change stay as t
 
 ## Done when
 
-- [ ] Integration tests cover each row of the tables
-- [ ] e2e tests repeat both cases with "Luz"
-- [ ] Lint, types, Prettier and the full e2e suite pass
+- [x] Integration tests cover each row of the tables
+- [x] e2e tests repeat both cases with "Luz"
+- [x] Lint, types, Prettier and the full e2e suite pass

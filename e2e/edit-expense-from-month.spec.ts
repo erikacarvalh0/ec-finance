@@ -87,3 +87,23 @@ test('edits a recurring expense with paid months from the month on screen on', a
         ['AUTOMATIC_DEBIT', '2020-12'],
     ]);
 });
+
+test('archives a recurring expense from the month on screen on, never its history', async ({ page, luz }) => {
+    const row = page.getByRole('table').getByRole('row').filter({ hasText: 'Luz' });
+    await page.goto('/expenses?month=2020-12');
+    await row.getByRole('button', { name: 'Ações de Luz' }).click();
+    await page.getByRole('button', { name: 'Arquivar despesa', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Arquivar Luz de dezembro de 2020 em diante?' });
+    await expect(dialog.getByText('Os meses anteriores não mudam.')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Confirmar' }).click();
+    await expect(page.getByText('Despesa arquivada.')).toBeVisible();
+    await expect(row).toHaveCount(0);
+
+    await page.goto('/expenses?month=2020-11');
+    await expect(row).toContainText('Paga');
+    await expect(page.getByLabel('Indicadores de despesas')).toContainText('R$ 160,00');
+
+    await page.goto('/expenses?month=2020-12&view=archived');
+    await expect(row).toContainText('30/12/2020');
+    expect(await luz.prisma.expense.count({ where: { userId: luz.userId, archivedAt: null } })).toBe(1);
+});

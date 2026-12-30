@@ -16,6 +16,10 @@ After a split these are two expenses: editing the first one later does not chang
 
 One-off and installment purchases are edited as a whole. If the purchase moves to another month, its paid marks move with it.
 
+## Archiving an expense from a month
+
+Archiving applies from the month on screen on, never to the months before, which stay in the list and in every total. An expense that repeats or has installments is split the same way as an edit: the rest is archived with its paid and canceled marks, and installments keep their numbers. In the first month, and for a one-off expense, everything is archived. Restoring brings the archived part back.
+
 ## Changing a recurring income from a date (e.g. a raise)
 
 When a recurring income that started before the current month gets a new amount, the edit dialog asks from which date the new amount applies ("Novo valor vale a partir de", today by default). The income is split there: the original keeps its amount and ends on the last day of the previous month, and a new recurring income with the edited fields starts on that date. Received/pending marks from that month on move to the new income, so earlier months, including already received ones, keep their values.

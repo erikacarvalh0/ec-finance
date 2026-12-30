@@ -11,6 +11,7 @@ import { ExpensePayment } from '@/components/ExpensePayment';
 import { ExpenseArchiveButton } from '@/components/finance/expense-archive-button';
 import { ExpenseForm } from '@/components/ExpenseForm';
 import type { ExpenseTableRow } from '@/components/ExpenseTable';
+import { formatMonth } from '@/lib/format';
 
 type RecordData = {
     id: string;
@@ -25,7 +26,12 @@ type RecordData = {
     categoryId: string;
     cardId?: string;
     imported?: boolean;
+    /** Repeats every month: the month an edit applies from. */
     from?: { month: string; chargeMonth: string };
+    /** Charges in several months: the month archiving applies from. */
+    archiveFrom?: { month: string; chargeMonth: string };
+    /** First month it counts, when archiving or editing split it (YYYY-MM-DD). */
+    startsOn?: string;
 };
 
 export function ExpenseRowActions({
@@ -91,7 +97,9 @@ export function ExpenseRowActions({
                               : action === 'pay' || action === 'reopen'
                                 ? `Marcar ${expense.description} de ${row.amount} como ${action === 'pay' ? 'paga' : 'pendente'}?`
                                 : action === 'archive'
-                                  ? `Deseja arquivar ${expense.description}?`
+                                  ? expense.archiveFrom
+                                      ? `Arquivar ${expense.description} de ${formatMonth(expense.archiveFrom.month)} em diante?`
+                                      : `Deseja arquivar ${expense.description}?`
                                   : expense.description
                     }
                 >
@@ -103,6 +111,7 @@ export function ExpenseRowActions({
                                     <ExpenseArchiveButton
                                         id={expense.id}
                                         archived={archived}
+                                        from={expense.archiveFrom}
                                         onSuccess={closeDialog}
                                         leading={additionalActions}
                                     />
@@ -142,6 +151,7 @@ export function ExpenseRowActions({
                         <ExpenseArchiveButton
                             id={expense.id}
                             archived={archived}
+                            from={expense.archiveFrom}
                             direct={action === 'archive'}
                             onSuccess={closeDialog}
                         />

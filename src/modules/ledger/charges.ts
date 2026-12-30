@@ -32,6 +32,11 @@ export function repeatsEveryMonth(expense: Pick<ChargeSchedule, 'type' | 'instal
     return expense.type === 'FIXED' && expense.installments === 1 && expense.source !== 'IMPORTED';
 }
 
+/** Whether it charges in a single month: neither repeats nor has installments. */
+export function chargesOnce(expense: Pick<ChargeSchedule, 'type' | 'installments' | 'source'>): boolean {
+    return expense.installments === 1 && !repeatsEveryMonth(expense);
+}
+
 /**
  * The `offset`-th charge of an expense (0 is the first), or null when it has none:
  * an installment plan charges its share for `installments` months, a fixed expense

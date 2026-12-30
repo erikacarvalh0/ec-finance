@@ -27,6 +27,7 @@ const stored = {
     source: 'MANUAL',
     amountInCents: BigInt(100),
     date: new Date('2026-11-15T00:00:00.000Z'),
+    createdAt: new Date('2026-11-15T12:00:00.000Z'),
     startsOn: null,
     endsOn: null,
 };
