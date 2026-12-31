@@ -2,8 +2,9 @@
 
 import { type ReactNode } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { Table } from '@erikacarvalho/design-system/Table';
-import { useLiveItems } from '@/components/live-list';
+import { PendingRowActions, useLiveItems, useUpdateLiveItems } from '@/components/live-list';
 import { LIVE_LISTS } from '@/components/live-list/keys';
 import { formatMonth } from '@/lib/format';
 
@@ -12,6 +13,8 @@ import { TableFooter, usePaging } from '@/components/table-footer';
 import { TableTotal } from '@/components/table-footer/table-total';
 import { EmptyState } from '@/components/empty-state';
 import { CategoryBadge } from '@/components/category-badge';
+import { CategoryPicker, type CategoryOption } from '@/components/CategoryPicker';
+import { useCategoryChange } from '@/components/CategoryPicker/use-category-change';
 import { StatusBadge, type StatusBadgeTone } from '@/components/status-badge';
 import {
     BulkActionsBar,
@@ -48,12 +51,21 @@ export type ExpenseTableRow = {
     /** For the bulk actions: the expense, the month of this row, its status and whether it is paid on its own. */
     sourceId?: string;
     month?: string;
+    chargeMonth?: string;
     state?: string;
     settleable?: boolean;
     /** The card invoice that pays it, if any. */
     invoice?: { cardId: string; period: string } | null;
     actions: ReactNode;
+    /** A category picked here is being saved. */
+    changing?: boolean;
 };
+
+/** What the category API takes for a row: a recurring expense changes from this row's month on. */
+const categoryItem = ({ sourceId, month, chargeMonth }: ExpenseTableRow) => ({
+    id: sourceId!,
+    ...(month && chargeMonth ? { from: { month, chargeMonth } } : {}),
+});
 
 /**
  * The month's expenses. With `categories` (the active list), rows can be checked
@@ -66,12 +78,15 @@ export function ExpenseTable({
     cards = [],
 }: {
     rows: ExpenseTableRow[];
-    categories?: Array<{ id: string; name: string }>;
+    categories?: CategoryOption[];
     /** To name the invoices of the checked card purchases. */
     cards?: Array<{ id: string; name: string }>;
 }) {
     // Includes expenses just added on this page (see live-list).
     const rows = useLiveItems(LIVE_LISTS.expenses, serverRows);
+    const updateRows = useUpdateLiveItems<ExpenseTableRow>(LIVE_LISTS.expenses);
+    const { change, error } = useCategoryChange('/api/expenses/bulk-category');
+    const filteredBy = useSearchParams().get('categoryId');
     const selection = useRowSelection(rows.map((row) => row.id));
     const checked = rows.filter((row) => selection.isSelected(row.id));
     const payable = [
@@ -89,7 +104,32 @@ export function ExpenseTable({
             ),
         ).values(),
     ];
+    // Each expense once, from its earliest checked month (one can be in two invoices of the same month).
+    const reclassified = new Map<string, ReturnType<typeof categoryItem>>();
+    for (const row of [...checked].sort((a, b) => (b.chargeMonth ?? '').localeCompare(a.chargeMonth ?? ''))) {
+        if (row.sourceId) reclassified.set(row.sourceId, categoryItem(row));
+    }
     const paging = usePaging(rows, 25);
+
+    function pickCategory(row: ExpenseTableRow, category: CategoryOption | null) {
+        const changed = {
+            ...row,
+            category: category?.name ?? 'Sem categoria',
+            categoryColor: category?.color ?? null,
+            // From this month on it can be another expense: its actions come with the refreshed page.
+            actions: <PendingRowActions />,
+            changing: true,
+        };
+        const leaves = filteredBy && filteredBy !== category?.id;
+        return change(
+            { items: [categoryItem(row)], categoryId: category?.id ?? null },
+            {
+                show: () => updateRows(leaves ? { remove: [row.id] } : { upsert: [changed] }),
+                undo: () => updateRows({ upsert: [row] }),
+            },
+        );
+    }
+
     const canceled = rows.filter((row) => row.state === 'CANCELED').length;
 
     if (!rows.length) {
@@ -104,7 +144,7 @@ export function ExpenseTable({
                     noun={['despesa', 'despesas']}
                     categories={categories}
                     categoryUrl="/api/expenses/bulk-category"
-                    categoryIds={[...new Set(checked.flatMap((row) => (row.sourceId ? [row.sourceId] : [])))]}
+                    categoryTarget={{ count: reclassified.size, body: { items: [...reclassified.values()] } }}
                     status={{
                         label: 'Marcar como pagas',
                         kind: 'expense',
@@ -128,6 +168,7 @@ export function ExpenseTable({
                     }}
                 />
             )}
+            {error}
             <div
                 className={[styles['expense-table'], categories && styles['expense-table--selectable']]
                     .filter(Boolean)
@@ -149,7 +190,19 @@ export function ExpenseTable({
                         ) : (
                             row.description
                         ),
-                        category: <CategoryBadge name={row.category} color={row.categoryColor} />,
+                        category:
+                            categories && row.sourceId && !row.changing ? (
+                                <CategoryPicker
+                                    key={row.id}
+                                    of={row.description}
+                                    name={row.category}
+                                    color={row.categoryColor}
+                                    categories={categories}
+                                    onPick={(category) => pickCategory(row, category)}
+                                />
+                            ) : (
+                                <CategoryBadge name={row.category} color={row.categoryColor} />
+                            ),
                         paymentMethod: row.paymentMethod,
                         installments: row.installments,
                         amount: row.amount,

@@ -1,0 +1,107 @@
+.picker {
+    display: inline-block;
+    max-width: 100%;
+}
+
+.picker > button.trigger {
+    /* globals.css forces every button's radius through this variable. */
+    --finance-button-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    text-transform: none;
+    cursor: pointer;
+
+    &:hover {
+        background: transparent;
+        filter: brightness(0.94);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--finance-color-primary);
+        outline-offset: 2px;
+    }
+}
+
+.menu {
+    display: grid;
+    position: fixed;
+    z-index: 1000;
+    width: max-content;
+    max-width: min(280px, calc(100vw - 16px));
+    max-height: min(320px, calc(100vh - 16px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    padding: var(--finance-space-8);
+    background: var(--finance-card-background, var(--finance-color-surface));
+    border: 1px solid var(--finance-card-border, var(--finance-color-border));
+    border-radius: 8px;
+    box-shadow: 0 4px 16px var(--finance-color-1011271a);
+}
+
+.menu > button.option {
+    --finance-button-radius: 6px;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 36px;
+    margin: 0;
+    padding: var(--finance-space-4) var(--finance-space-8);
+    border: 0;
+    background: transparent;
+    font: inherit;
+    line-height: 20px;
+    text-align: left;
+    text-transform: none;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        background: var(--finance-color-edf7f7);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--finance-color-primary);
+        outline-offset: -2px;
+    }
+
+    &[aria-pressed='true']::after {
+        content: '✓' / '';
+        margin-left: auto;
+        padding-left: var(--finance-space-12);
+        color: var(--finance-color-primary);
+        font-weight: 700;
+    }
+}
+
+/* Finger-sized, without making the row taller. */
+@media (max-width: 900px) {
+    .picker > button.trigger {
+        min-width: 44px;
+        min-height: 44px;
+        margin-block: -10px;
+    }
+    .menu > button.option {
+        min-height: 44px;
+    }
+}
+
+.error {
+    margin: 0;
+    color: var(--finance-color-danger);
+    font-size: 14px;
+
+    &:empty {
+        display: none;
+    }
+}
