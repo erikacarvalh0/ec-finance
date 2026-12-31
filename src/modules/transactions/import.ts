@@ -62,7 +62,7 @@ export async function importCardTransactions(
                 fixedByUser: true,
             },
         });
-        const categorize = await loadCategorizer(transaction, userId);
+        const categorize = await loadCategorizer(transaction, userId, cardId);
         const suggestions = preview.toImport.map(categorize);
         const createdCategories = await createMissingCategories(transaction, userId, suggestions);
         const purchases = preview.toImport.map((item, index) => ({

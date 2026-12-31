@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
+import { previousCategory, type ImportedCharge } from '@/modules/expenses/imported-series';
 import { iconBackgroundFor } from '@/modules/categories/colors';
 import { requireRoom } from '@/lib/account-limits';
 import { cleanStoreName } from './store-name';
@@ -122,14 +123,21 @@ export type SuggestedCategory = {
     name: string;
     color: string;
 };
-type Purchase = { description: string; category?: string };
+type Purchase = { description: string; category?: string; amountInCents?: bigint; occurredAt?: Date };
 type Known = {
     categories: readonly { id: string; name: string; color: string }[];
     /** The user's categorized expenses, newest first. */
     history: readonly { description: string; categoryId: string | null }[];
+    /** The categorized purchases already imported into the card. */
+    imported?: readonly (ImportedCharge & { categoryId: string | null })[];
+    cardId?: string;
 };
 
-export function categorizer({ categories, history }: Known) {
+/**
+ * Suggests a category: the one of the purchase's previous installment, or else
+ * of the store's newest expense, or else a known group.
+ */
+export function categorizer({ categories, history, imported = [], cardId }: Known) {
     const byId = new Map(categories.map((category) => [category.id, category]));
     const byName = new Map(categories.map((category) => [plain(category.name), category]));
     const byStore = new Map<string, string>();
@@ -139,7 +147,12 @@ export function categorizer({ categories, history }: Known) {
     }
 
     return (purchase: Purchase): SuggestedCategory | null => {
-        const learned = byId.get(byStore.get(storeOf(purchase.description)) ?? '');
+        const { description, amountInCents, occurredAt: date } = purchase;
+        const previous =
+            cardId && amountInCents !== undefined && date
+                ? previousCategory({ cardId, description, amountInCents, date, type: 'VARIABLE' }, imported)
+                : null;
+        const learned = byId.get(previous ?? byStore.get(storeOf(description)) ?? '');
         if (learned) return { id: learned.id, name: learned.name, color: learned.color };
         const group = knownGroup(purchase.description, purchase.category);
         if (!group) return null;
@@ -151,7 +164,11 @@ export function categorizer({ categories, history }: Known) {
 }
 
 /** Reads what the categorizer needs: the user's expense categories and categorized expenses. */
-export async function loadCategorizer(database: Pick<PrismaClient, 'category' | 'expense'>, userId: string) {
+export async function loadCategorizer(
+    database: Pick<PrismaClient, 'category' | 'expense'>,
+    userId: string,
+    cardId: string,
+) {
     const categories = await database.category.findMany({
         where: { userId, type: 'EXPENSE' },
         select: { id: true, name: true, color: true },
@@ -160,9 +177,21 @@ export async function loadCategorizer(database: Pick<PrismaClient, 'category' | 
         where: { userId, categoryId: { not: null }, archivedAt: null },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         take: 5000,
-        select: { description: true, categoryId: true },
+        select: {
+            description: true,
+            categoryId: true,
+            source: true,
+            cardId: true,
+            amountInCents: true,
+            type: true,
+            date: true,
+            createdAt: true,
+        },
     });
-    return categorizer({ categories, history });
+    const imported = history
+        .filter((item) => item.source === 'IMPORTED' && item.cardId === cardId)
+        .map((item) => ({ ...item, date: item.date ?? item.createdAt }));
+    return categorizer({ categories, history, imported, cardId });
 }
 
 /** Creates the suggested categories that do not exist yet; returns their ids by name. */
