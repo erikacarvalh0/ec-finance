@@ -62,10 +62,7 @@ describe('finance server actions', () => {
             expect.objectContaining({ month: '2026-10', type: 'FIXED', search: 'Mer', archived: false }),
             { ids: ['expense-new'] },
         );
-        expect(expenseRowData).toHaveBeenCalledWith(
-            { id: 'expense-new' },
-            expect.objectContaining({ month: '2026-10' }),
-        );
+        expect(expenseRowData).toHaveBeenCalledWith({ id: 'expense-new' }, { categories: [] });
     });
 
     it('returns no rows for the archived view, or when the rows cannot be built', async () => {

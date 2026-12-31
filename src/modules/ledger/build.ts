@@ -1,3 +1,4 @@
+import { MAX_RANGE_MONTHS } from '@/lib/month-range';
 import { cardChargeInPeriod, getInvoiceDueDate } from '@/modules/cards/invoice';
 import { cycleForPeriod, invoicePeriodFor, type PastCycle } from '@/modules/cards/cycles';
 import { incomeOccursIn, repeatsMonthly, type IncomeType } from '@/modules/income/recurrence';
@@ -141,7 +142,8 @@ export interface LedgerInput {
     expectFixedFrom?: Date;
 }
 
-export const MAX_LEDGER_MONTHS = 36;
+/** 5 years: the longest period the history filters offer. */
+export const MAX_LEDGER_MONTHS = MAX_RANGE_MONTHS;
 
 type CycledLedgerCard = {
     closingDay: number;
