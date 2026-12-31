@@ -1,0 +1,81 @@
+.picker {
+    display: grid;
+    gap: var(--gridSizeDefault, var(--finance-space-8));
+    margin-block: var(--gridSize2x, var(--finance-space-16));
+}
+
+.label {
+    font-size: var(--finance-font-12);
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--acquaDark, var(--finance-color-primary-soft));
+    padding-left: var(--gridSizeDefault, var(--finance-space-8));
+}
+
+.search {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 var(--finance-space-12, 12px);
+    border: 1px solid var(--finance-color-text-muted, #626b85);
+    border-radius: 8px;
+    background: var(--white, #fff);
+    color: inherit;
+    font: inherit;
+    /* Below 16px, iPhones zoom the page in when it takes focus. */
+    font-size: 16px;
+
+    &:focus-visible {
+        outline: 2px solid var(--finance-color-primary, #12786f);
+        outline-offset: 1px;
+    }
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 4px;
+    /* Ends in the middle of a row, to show that there is more below. */
+    max-height: 214px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px;
+}
+
+.grid > button.option {
+    /* globals.css forces every button's radius through this variable. */
+    --finance-button-radius: 8px;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 2px solid transparent;
+    background: transparent;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover {
+        background: var(--finance-color-surface-muted, #eef2f7);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--finance-color-primary, #12786f);
+        outline-offset: -2px;
+    }
+
+    &[aria-checked='true'] {
+        border-color: var(--finance-color-primary, #12786f);
+        background: var(--finance-color-surface-muted, #eef2f7);
+    }
+}
+
+.empty {
+    margin: 0;
+    padding: var(--finance-space-8);
+    font-size: 14px;
+}

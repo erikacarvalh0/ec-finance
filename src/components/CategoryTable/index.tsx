@@ -2,7 +2,7 @@ import { Button } from '@erikacarvalho/design-system/Button';
 import type { ManagedCategory } from '@/modules/categories/management';
 import styles from './index.module.css';
 import { EmptyState } from '@/components/empty-state';
-import { CATEGORY_SYMBOLS as symbols } from './symbols';
+import { categoryEmoji } from '@/modules/categories/emojis';
 
 function ActionIcon({ kind }: { kind: 'up' | 'down' | 'edit' | 'delete' }) {
     return (
@@ -83,10 +83,10 @@ export function CategoryTable({
                             <td>
                                 <span
                                     className={styles['category-table__symbol']}
-                                    style={{ backgroundColor: row.iconBackground, color: row.color }}
+                                    style={{ backgroundColor: row.iconBackground }}
                                     aria-hidden="true"
                                 >
-                                    {symbols[row.icon] ?? '…'}
+                                    {categoryEmoji(row.icon)}
                                 </span>{' '}
                                 {row.name}
                             </td>

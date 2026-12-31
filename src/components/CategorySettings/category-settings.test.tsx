@@ -30,7 +30,7 @@ const category = (id: string, name: string, type: 'EXPENSE' | 'INCOME', sortOrde
     type,
     color: '#929BAA',
     iconBackground: '#EDF0F5',
-    icon: 'ellipsis',
+    icon: '🏷️',
     sortOrder,
 });
 const initial = [
@@ -95,7 +95,7 @@ describe('CategorySettings', () => {
         expect(sent(fetch)).toEqual({
             action: 'create',
             type: 'INCOME',
-            category: { name: 'Bônus', color: '#929BAA', icon: 'ellipsis' },
+            category: { name: 'Bônus', color: '#929BAA', icon: '🏷️' },
         });
         expect(await screen.findByText('Categorias atualizadas.')).toBeTruthy();
         expect(screen.queryByRole('dialog')).toBeNull();

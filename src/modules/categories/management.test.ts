@@ -6,7 +6,7 @@ describe('category management validation', () => {
         for (const ids of [['a'], ['a', 'a'], ['a', 'foreign']]) expect(() => validateOrder(['a', 'b'], ids)).toThrow();
     });
     it('rejects injected ownership and invalid colors', () => {
-        const category = { name: 'Food', color: '#123456', icon: 'heart' };
+        const category = { name: 'Food', color: '#123456', icon: '❤️' };
         expect(command.safeParse({ action: 'create', type: 'EXPENSE', category }).success).toBe(true);
         expect(command.safeParse({ action: 'create', type: 'EXPENSE', category, userId: 'foreign' }).success).toBe(
             false,
