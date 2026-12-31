@@ -94,7 +94,9 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
         const lines = page.getByRole('region', { name: 'Compras e parcelas da fatura' });
         await expect(lines.getByRole('row', { name: /Padaria E2E/ })).toContainText('Importada');
         // The installment dated on the purchase lands in this invoice.
-        await expect(lines.getByRole('row', { name: /Móveis E2E - Parcela 3\/10/ })).toContainText('15/11/2026');
+        const furniture = page.getByRole('row', { name: /Móveis E2E - Parcela 3\/10/ });
+        await expect(furniture).toContainText('15/11/2026');
+        await expect(furniture.getByRole('cell', { name: '3/10', exact: true })).toBeVisible();
         expect(await count()).toBe(3);
 
         // The same file again: everything is recognized as already imported.
@@ -109,6 +111,7 @@ test('imports a Nubank CSV invoice into the card, once', async ({ page, context 
         // They can be edited and categorized like any expense, but are paid with the invoice
         // (no "pay" action of their own).
         await page.goto('/expenses?month=2026-12');
+        await expect(furniture.getByRole('cell', { name: '3/10', exact: true })).toBeVisible();
         const padaria = page.getByRole('row', { name: /Padaria E2E/ });
         await expect(padaria).toContainText('Importada');
         await expect(padaria).toContainText('Alimentação');

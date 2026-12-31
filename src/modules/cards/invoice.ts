@@ -1,3 +1,4 @@
+import { importedInstallment } from '@/modules/transactions/invoice-fields';
 import { ValidationError } from '@/lib/errors';
 import { chargeAt, chargeStart, type Charge, type ChargeSchedule } from '@/modules/ledger/charges';
 import { cycleForPeriod, invoicePeriodFor, type CycledCard, type PastCycle } from './cycles';
@@ -124,7 +125,11 @@ export function buildCardInvoice(card: InvoiceCard, period: string, expenses: Ca
             description: expense.description,
             amountInCents: charge.amountInCents,
             installmentLabel:
-                charge.installmentCount > 1 ? `${charge.installmentNumber}/${charge.installmentCount}` : null,
+                charge.installmentCount > 1
+                    ? `${charge.installmentNumber}/${charge.installmentCount}`
+                    : source === 'IMPORTED'
+                      ? importedInstallment(expense.description)
+                      : null,
             source,
             date: expense.date ?? expense.createdAt,
             category: expense.category?.name,
