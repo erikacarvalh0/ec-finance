@@ -28,6 +28,8 @@ vi.mock('@erikacarvalho/design-system/Table', () => ({
     ),
 }));
 
+// jsdom has no scrolling.
+Element.prototype.scrollIntoView = vi.fn();
 afterEach(cleanup);
 
 it('renders an empty state', () => {

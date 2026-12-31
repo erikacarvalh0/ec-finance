@@ -5,6 +5,7 @@ import { parseExpenseHistoryFilters, type ExpenseHistoryFilters } from './histor
 import { currentMonth } from '@/lib/local-date';
 import { formatCurrency } from '@/lib/money';
 import { periodKey, periodStart } from '@/lib/period';
+import { importedInstallment } from '@/modules/transactions/invoice-fields';
 
 const labels = { PENDING: 'Pendente', SETTLED: 'Paga', CANCELED: 'Cancelada' } as const;
 const methods: Record<string, string> = {
@@ -45,7 +46,9 @@ export function mapExpenseTableRow(
         category,
         categoryColor: categoryColor ?? null,
         paymentMethod: methods[entry.paymentMethod] ?? entry.paymentMethod,
-        installments: entry.installmentNumber + '/' + entry.installmentCount,
+        installments:
+            (entry.source === 'IMPORTED' && importedInstallment(entry.description)) ||
+            entry.installmentNumber + '/' + entry.installmentCount,
         amount: formatCurrency(entry.status === 'SETTLED' ? entry.effectiveAmountInCents : entry.amountInCents),
         /** What it adds to the total, in cents: nothing once canceled. */
         countedInCents: entry.effectiveAmountInCents.toString(),

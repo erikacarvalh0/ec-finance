@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Select } from '@/components/ecds-v1/compat';
 import { PAGE_SIZE_OPTIONS } from '@/components/finance/select-options';
@@ -23,9 +23,29 @@ type Props = {
     | { /** Client-side pages (see usePaging). */ onChange: (page: number, size: number) => void; url?: never }
 );
 
+/** Brings the top of the table right before the footer to the top of the window (or of its dialog). */
+function scrollToTable(footer: HTMLElement | null) {
+    const before = [...document.querySelectorAll('table')].filter(
+        (table) => footer && table.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    before.at(-1)?.scrollIntoView({ block: 'start' });
+}
+
 /** The footer of every table that can grow: "Itens por página", the range shown and the pages. Nothing while every row fits in the smallest page. */
 export function TableFooter({ label, noun, total, page, size, url, onChange }: Props) {
     const router = useRouter();
+    const footer = useRef<HTMLElement>(null);
+    const leaving = useRef(false);
+    const leave = () => {
+        leaving.current = true;
+    };
+    // Once the new rows are there: from a short last page, the window could not scroll far enough before.
+    useEffect(() => {
+        if (!leaving.current) return;
+        leaving.current = false;
+        const frame = requestAnimationFrame(() => scrollToTable(footer.current));
+        return () => cancelAnimationFrame(frame);
+    }, [page]);
     // Two tables may share a page, and the ECDS Select derives its id from the name.
     const name = 'size' + useId();
     if (total <= SMALLEST_SIZE) return null;
@@ -40,7 +60,7 @@ export function TableFooter({ label, noun, total, page, size, url, onChange }: P
     };
 
     return (
-        <footer className={styles.footer}>
+        <footer ref={footer} className={styles.footer}>
             <div className={`${styles.size} ${fields.selectField}`}>
                 <Select
                     name={name}
@@ -56,9 +76,15 @@ export function TableFooter({ label, noun, total, page, size, url, onChange }: P
                 Exibindo {(page - 1) * size + 1}–{Math.min(page * size, total)} de {total} {noun}
             </span>
             {onChange ? (
-                <Pagination label={label} page={page} pages={pages} onPageChange={(next) => onChange(next, size)} />
+                <Pagination
+                    label={label}
+                    page={page}
+                    pages={pages}
+                    onLeave={leave}
+                    onPageChange={(next) => onChange(next, size)}
+                />
             ) : (
-                <Pagination label={label} page={page} pages={pages} href={href} />
+                <Pagination label={label} page={page} pages={pages} onLeave={leave} href={href} />
             )}
         </footer>
     );

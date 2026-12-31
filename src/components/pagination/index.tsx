@@ -7,20 +7,30 @@ type Props = {
     label: string;
     page: number;
     pages: number;
+    /** Runs when going to another page (not when opening it in a new tab); then the link leaves the scrolling to it. */
+    onLeave?: () => void;
 } & (
     | { /** Server-side pages: links to each page's URL. */ href: (page: number) => string; onPageChange?: never }
     | { /** Client-side pages. */ onPageChange: (page: number) => void; href?: never }
 );
 
 /** "Anterior · Página 2 de 5 · Próxima". Renders nothing when there is a single page. */
-export function Pagination({ label, page, pages, href, onPageChange }: Props) {
+export function Pagination({ label, page, pages, href, onPageChange, onLeave }: Props) {
     if (pages <= 1) return null;
 
     const step = (target: number, text: string) => {
         const disabled = target < 1 || target > pages;
         if (onPageChange) {
             return (
-                <Button type="button" variant="secondary" disabled={disabled} onClick={() => onPageChange(target)}>
+                <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={disabled}
+                    onClick={() => {
+                        onLeave?.();
+                        onPageChange(target);
+                    }}
+                >
                     {text}
                 </Button>
             );
@@ -30,7 +40,7 @@ export function Pagination({ label, page, pages, href, onPageChange }: Props) {
                 {text}
             </span>
         ) : (
-            <Link className={styles.link} href={href(target)}>
+            <Link className={styles.link} href={href(target)} scroll={!onLeave} onNavigate={onLeave}>
                 {text}
             </Link>
         );
