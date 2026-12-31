@@ -39,6 +39,12 @@ describe('settleMonths', () => {
         expect(settleMonths({ ...salary, type: 'OTHER', date: '2026-11-20' }, '2026-12')).toEqual(['2026-11']);
     });
 
+    it('includes the month on screen, however old', () => {
+        const old = { ...salary, date: '2024-03-05', month: '2024-05' };
+        expect(settleMonths(old, '2026-12')).toContain('2024-05');
+        expect(settleMonths(old, '2026-12')).not.toContain('2024-04');
+    });
+
     it('stops at the end of a recurrence', () => {
         expect(settleMonths({ ...salary, endsOn: '2026-11-30' }, '2026-12')).toEqual(['2026-11', '2026-10']);
     });

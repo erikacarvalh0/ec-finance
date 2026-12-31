@@ -51,7 +51,8 @@ describe('createIncomeAction', () => {
             ok: true,
             data: [
                 {
-                    id: 'income-new',
+                    id: 'income-new:2026-11',
+                    sourceId: 'income-new',
                     date: '15/11/2026',
                     description: 'Projeto',
                     type: 'Eventual',
@@ -74,8 +75,12 @@ describe('createIncomeAction', () => {
     it("returns the edited income's row, searching the list it is in (active or archived)", async () => {
         updateOwnedIncome.mockResolvedValue({ ...income, archivedAt: new Date('2026-11-20T00:00:00Z') });
         findMany.mockResolvedValue([{ ...income, description: 'Projeto revisado' }]);
-        const result = await updateIncomeAction('income-new', { description: 'Projeto revisado' }, 'view=archived');
-        expect(result).toMatchObject({ ok: true, data: [{ id: 'income-new', description: 'Projeto revisado' }] });
+        const result = await updateIncomeAction(
+            'income-new',
+            { description: 'Projeto revisado' },
+            'view=archived&month=2026-11',
+        );
+        expect(result).toMatchObject({ ok: true, data: [{ sourceId: 'income-new', description: 'Projeto revisado' }] });
         expect(findMany.mock.calls[0][0].where.AND[0]).toMatchObject({ archivedAt: { not: null } });
     });
 
@@ -98,7 +103,11 @@ describe('updateIncomeAction with a change date', () => {
         findMany.mockImplementation(async ({ where }) => [{ ...income, id: where.AND[1].id }]);
         const edit = { type: 'RECURRING', amountInCents: '60000', description: 'Salário', date: '2026-01-05' };
 
-        const result = await updateIncomeAction('income-new', { ...edit, effectiveFrom: '2026-12-01' });
+        const result = await updateIncomeAction(
+            'income-new',
+            { ...edit, effectiveFrom: '2026-12-01' },
+            'month=2026-11',
+        );
 
         expect(changeOwnedIncomeFrom).toHaveBeenCalledWith(
             expect.anything(),
@@ -108,7 +117,7 @@ describe('updateIncomeAction with a change date', () => {
             '2026-12-01',
         );
         expect(updateOwnedIncome).not.toHaveBeenCalled();
-        expect(result).toMatchObject({ ok: true, data: [{ id: 'raise' }, { id: 'income-new' }] });
+        expect(result).toMatchObject({ ok: true, data: [{ sourceId: 'raise' }, { sourceId: 'income-new' }] });
     });
 
     it('edits the whole income without a change date', async () => {

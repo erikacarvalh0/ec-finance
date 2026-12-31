@@ -13,7 +13,8 @@ import { ExpenseFilters } from '@/components/ExpenseFilters';
 import { ExpenseHeader } from '@/components/ExpenseHeader';
 import { resolveExpenseHistoryView } from '@/modules/expenses/history-visibility';
 import { buildExpenseRows, loadExpenseRowContext } from './rows';
-import { MonthIndicators, PeriodIndicators } from './indicators';
+import { PeriodIndicators } from '@/components/period-indicators';
+import { MonthIndicators } from './indicators';
 import { parseExpensesView, type ExpensesSearchParams } from './view';
 
 import styles from './page.module.css';
@@ -42,6 +43,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         range.option ? null : getUserMonthlyCashflowReport(prisma, user.id, sixMonthsAgo, 6),
     ]);
 
+    const counted = history.filter(({ entry }) => entry.status !== 'CANCELED');
     const rows = buildExpenseRows(history, { archived, cards, categories });
 
     return (
@@ -52,7 +54,13 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                 {monthlyReport ? (
                     <MonthIndicators report={monthlyReport} />
                 ) : (
-                    <PeriodIndicators range={range} found={history} />
+                    <PeriodIndicators
+                        label="Indicadores de despesas"
+                        icon="expense"
+                        range={range}
+                        totalInCents={counted.reduce((sum, { entry }) => sum + entry.effectiveAmountInCents, BigInt(0))}
+                        months={counted.map(({ month }) => month)}
+                    />
                 )}
                 <LiveListGate liveKey={LIVE_LISTS.expenses} visible={visible}>
                     <Card padding="lg">

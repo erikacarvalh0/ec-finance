@@ -41,15 +41,17 @@ describe('PostgreSQL income lifecycle', () => {
         expect(await setIncomeArchived(prisma, otherId, income.id, true)).toBe(false);
         expect(await setIncomeArchived(prisma, ownerId, income.id, true)).toBe(true);
         expect(
-            (await getPagedIncomeHistory(prisma, ownerId, { search: 'Rent', archived: false })).incomes,
+            (await getPagedIncomeHistory(prisma, ownerId, { search: 'Rent', archived: false, month: '2027-01' }))
+                .entries,
         ).toHaveLength(0);
         expect(
-            (await getPagedIncomeHistory(prisma, ownerId, { archived: true, type: 'RECURRING' })).incomes[0].id,
+            (await getPagedIncomeHistory(prisma, ownerId, { archived: true, type: 'RECURRING', month: '2027-01' }))
+                .entries[0].income.id,
         ).toBe(income.id);
         expect(await setIncomeArchived(prisma, ownerId, income.id, false)).toBe(true);
         expect(
-            (await getPagedIncomeHistory(prisma, ownerId, { search: 'Rent', archived: false })).incomes[0]
-                .amountInCents,
+            (await getPagedIncomeHistory(prisma, ownerId, { search: 'Rent', archived: false, month: '2027-01' }))
+                .entries[0].amountInCents,
         ).toBe(BigInt(12000));
     });
 });

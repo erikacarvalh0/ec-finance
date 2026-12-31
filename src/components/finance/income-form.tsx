@@ -21,6 +21,8 @@ import { INCOME_TYPE_OPTIONS } from './select-options';
 export type IncomeRecord = {
     kind: 'income';
     id: string;
+    /** The month of the row it was opened from (YYYY-MM). */
+    month?: string;
     amountInCents: string;
     type: 'RECURRING' | 'OTHER';
     categoryId?: string;

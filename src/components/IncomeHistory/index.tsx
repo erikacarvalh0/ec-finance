@@ -1,4 +1,6 @@
-import { MonthSelector } from '@/components/dashboard/month-selector';
+'use client';
+
+import { PeriodFilter, rangeLabel, validPeriod } from '@/components/form-field/period-filter';
 import { Input, Select } from '@/components/ecds-v1/compat';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
@@ -10,11 +12,13 @@ import { categoryOptions, chosenLabel, INCOME_TYPE_OPTIONS } from '@/components/
 import { FilterBar, FormField } from '@/components/form-field';
 import { TableFooter } from '@/components/table-footer';
 import { TableTotal } from '@/components/table-footer/table-total';
-import { formatMonth } from '@/lib/format';
+import type { MonthRange } from '@/lib/month-range';
 
 export type IncomeHistoryRow = {
+    /** The income in one month; `sourceId` is the income itself. */
     id: string;
-    /** The month `status` is about, and the one "Marcar como recebidas" applies to (YYYY-MM). */
+    sourceId: string;
+    /** The month it is in, which `status` is about (YYYY-MM). */
     month: string;
     status: OccurrenceStatus;
     date: string;
@@ -29,6 +33,7 @@ export type IncomeHistoryRow = {
 
 export function IncomeHistory({
     filters,
+    range,
     categories,
     rows,
     page,
@@ -39,6 +44,7 @@ export function IncomeHistory({
     hasArchived,
 }: {
     filters: HistoryQuery;
+    range: MonthRange;
     categories: Array<{ id: string; name: string; color?: string }>;
     rows: IncomeHistoryRow[];
     page: number;
@@ -50,7 +56,14 @@ export function IncomeHistory({
     hasArchived: boolean;
 }) {
     const query = new URLSearchParams();
-    for (const key of ['type', 'search', 'month', 'categoryId'] as const) {
+    const { option, from, to } = range;
+    if (option) query.set('period', option);
+    if (option === 'custom') {
+        query.set('from', from);
+        query.set('to', to);
+    }
+    if (!option) query.set('month', from);
+    for (const key of ['type', 'search', 'categoryId'] as const) {
         const value = filters[key];
         if (value) query.set(key, value);
     }
@@ -67,8 +80,11 @@ export function IncomeHistory({
             </header>
             <FilterBar
                 action="/incomes"
+                onSubmit={(event) => {
+                    if (!validPeriod(event.currentTarget)) event.preventDefault();
+                }}
                 summary={[
-                    filters.month && formatMonth(filters.month),
+                    rangeLabel(range),
                     chosenLabel(INCOME_TYPE_OPTIONS, filters.type),
                     chosenLabel(categoryOptions(categories), filters.categoryId),
                     filters.search && `"${filters.search}"`,
@@ -76,7 +92,7 @@ export function IncomeHistory({
             >
                 {filters.size && <input type="hidden" name="size" value={size} />}
                 {filters.archived && <input type="hidden" name="view" value="archived" />}
-                <MonthSelector key={filters.month ?? ''} month={filters.month ?? ''} filter />
+                <PeriodFilter key={`${option} ${from} ${to}`} range={range} />
                 <Select
                     name="type"
                     label="Tipo"
@@ -95,7 +111,9 @@ export function IncomeHistory({
             </FilterBar>
             <IncomeHistoryTable rows={rows} categories={filters.archived ? undefined : categories} />
             <TableTotal
-                {...sum}
+                totalInCents={sum.totalInCents}
+                count={sum.count}
+                left={sum.left}
                 noun={['entrada', 'entradas']}
                 paged={total > size}
                 leftNoun={['não recebida não entra', 'não recebidas não entram']}

@@ -6,15 +6,10 @@ import styles from './month-selector.module.css';
 import { isPeriod } from '@/lib/period';
 
 /**
- * The dashboard's month: navigates on change. With `filter`, it is a plain
- * `month` field of the surrounding filter form instead.
+ * The dashboard's month: navigates on change.
  */
-export function MonthSelector({ month, filter = false }: { month: string; filter?: boolean }) {
+export function MonthSelector({ month }: { month: string }) {
     const router = useRouter();
-
-    if (filter) {
-        return <MonthField name="month" defaultValue={month} />;
-    }
 
     return (
         <MonthField

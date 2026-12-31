@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import { PrismaClient } from '@prisma/client';
+import { currentMonth } from '@/lib/local-date';
 import { getPagedIncomeHistory } from './paged-history';
 
 if (!(process.env.DATABASE_URL ?? '').includes('ec_finance_test')) {
@@ -61,29 +62,34 @@ describe('PostgreSQL income history filtering', () => {
     });
 
     it('returns stable non-overlapping pages without exposing other owners', async () => {
-        const filters = { type: 'RECURRING' as const, search: 'rental', archived: false, size: '10' };
+        const filters = { type: 'RECURRING' as const, search: 'rental', archived: false, month: '2026-11', size: '10' };
         const first = await getPagedIncomeHistory(prisma, ownerId, filters);
         const second = await getPagedIncomeHistory(prisma, ownerId, { ...filters, page: '2' });
         const third = await getPagedIncomeHistory(prisma, ownerId, { ...filters, page: '3' });
 
         expect(first).toMatchObject({ total: 23, pages: 3 });
-        expect(first.incomes).toHaveLength(10);
-        expect(second.incomes).toHaveLength(10);
-        expect(third.incomes).toHaveLength(3);
-        const all = [...first.incomes, ...second.incomes, ...third.incomes];
+        expect(first.entries).toHaveLength(10);
+        expect(second.entries).toHaveLength(10);
+        expect(third.entries).toHaveLength(3);
+        const all = [...first.entries, ...second.entries, ...third.entries].map(({ income }) => income);
         expect(new Set(all.map((item) => item.id)).size).toBe(23);
         expect(all.every((item) => item.userId === ownerId)).toBe(true);
     });
 
     it('filters by the specified income type and keeps owners isolated', async () => {
-        const eventual = await getPagedIncomeHistory(prisma, ownerId, { type: 'OTHER', archived: false });
-        expect(eventual.incomes).toHaveLength(1);
+        const eventual = await getPagedIncomeHistory(prisma, ownerId, {
+            type: 'OTHER',
+            archived: false,
+            month: currentMonth(),
+        });
+        expect(eventual.entries).toHaveLength(1);
 
         const privateRows = await getPagedIncomeHistory(prisma, otherId, {
             search: 'private',
             archived: false,
+            month: '2026-11',
         });
-        expect(privateRows.incomes).toHaveLength(1);
-        expect(privateRows.incomes[0].userId).toBe(otherId);
+        expect(privateRows.entries).toHaveLength(1);
+        expect(privateRows.entries[0].income.userId).toBe(otherId);
     });
 });

@@ -29,7 +29,7 @@ test('income actions confirm archive and restore without deleting records', asyn
                 date: new Date('2026-11-01T00:00:00Z'),
             },
         });
-        await page.goto('/incomes');
+        await page.goto('/incomes?month=2026-11');
         await expect(page.getByRole('heading', { name: 'Histórico de entradas' })).toBeVisible();
         await expect(page.getByRole('link', { name: 'Entradas arquivadas' })).toHaveCount(0);
         const row = page.getByRole('row').filter({ hasText: 'Projeto teste' });
@@ -164,7 +164,7 @@ test('changes the category of several incomes and marks them received from the t
         await db.incomeOccurrence.create({
             data: { userId, incomeId: incomes[1].id, dueMonth: new Date('2020-01-01T00:00:00Z'), status: 'PENDING' },
         });
-        await page.goto('/incomes');
+        await page.goto('/incomes?month=2020-01');
         const table = page.getByRole('region', { name: 'Histórico de entradas' });
         const rowB = table.getByRole('row').filter({ hasText: 'Projeto B' });
         await expect(table.getByRole('row').filter({ hasText: 'Projeto A' })).toContainText('Recebido');
