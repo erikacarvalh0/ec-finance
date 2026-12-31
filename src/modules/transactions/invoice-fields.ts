@@ -115,6 +115,13 @@ const tidy = (text: string) =>
         .replace(/^[\s|–-]+|[\s|–-]+$/g, '')
         .trim();
 
+/**
+ * The installment of an imported purchase ("6/12"), read from its description as
+ * `describe` writes it: each installment is imported as a single charge of its own.
+ */
+export const importedInstallment = (description: string) =>
+    / - parcela (\d+(?:\/\d+)?)$/i.exec(description.trim())?.[1] ?? null;
+
 /** One way to write installments, the one the rest of the app reads ("Loja - Parcela 3/10"). */
 export const describe = (store: string, installment: Installment | null) =>
     installment ? `${store} - Parcela ${installment.number}${installment.total ? `/${installment.total}` : ''}` : store;
