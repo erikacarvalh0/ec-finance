@@ -3,11 +3,11 @@ import type { LedgerExpense, LedgerIncome, LedgerMonth } from '@/modules/ledger/
 export type IndicatorCategory = { id: string; name: string; color: string; type: 'EXPENSE' | 'INCOME' };
 type Entry = { amountInCents: bigint; category: IndicatorCategory | null };
 
+/** Refunds are negative and come off their category and the total, as in the reports and budgets. */
 export function summarizeIndicators(entries: Entry[], type: IndicatorCategory['type']) {
     const groups = new Map<string, { id: string; name: string; color: string; cents: bigint }>();
     let total = BigInt(0);
     for (const entry of entries) {
-        if (entry.amountInCents < BigInt(0)) return null;
         total += entry.amountInCents;
         const category = entry.category;
         if (!category || category.type !== type || entry.amountInCents === BigInt(0)) continue;
@@ -19,10 +19,12 @@ export function summarizeIndicators(entries: Entry[], type: IndicatorCategory['t
             cents: (previous?.cents ?? BigInt(0)) + entry.amountInCents,
         });
     }
-    if (total > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+    const largest = BigInt(Number.MAX_SAFE_INTEGER);
+    if (total > largest || total < -largest) return null;
     return {
         total: Number(total),
         categories: [...groups.values()]
+            .filter((row) => row.cents !== BigInt(0))
             .map((row) => ({ ...row, cents: Number(row.cents) }))
             .sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name, 'pt-BR') || a.id.localeCompare(b.id)),
     };
