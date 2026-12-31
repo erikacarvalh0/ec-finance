@@ -23,6 +23,8 @@ export function FinancialIndicators({ data }: { data: Data }) {
     const tabs = useRef<Array<HTMLButtonElement | null>>([]);
     const selected = data[active];
     const total = selected?.categories.reduce((sum, row) => sum + row.cents, 0) ?? 0;
+    // The share of what was spent: a category with more refunds than purchases has none.
+    const spent = selected?.categories.reduce((sum, row) => sum + Math.max(0, row.cents), 0) ?? 0;
     const label = active === 'expense' ? 'despesas' : 'entradas';
     const income = data.income?.total;
     const expense = data.expense?.total;
@@ -61,7 +63,11 @@ export function FinancialIndicators({ data }: { data: Data }) {
                                         ? 'Nenhuma movimentação neste período'
                                         : income === 0
                                           ? 'Sem entradas no período para calcular a proporção'
-                                          : 'As despesas representam ' + percent(expense, income, 1) + ' das entradas.'}
+                                          : expense < 0
+                                            ? 'Os estornos superam as despesas neste período'
+                                            : 'As despesas representam ' +
+                                              percent(expense, income, 1) +
+                                              ' das entradas.'}
                                 </p>
                             </>
                         ) : (
@@ -127,7 +133,7 @@ export function FinancialIndicators({ data }: { data: Data }) {
                                             ? 'categoria registrada'
                                             : 'categorias registradas'}
                                     </p>
-                                    {total === 0 ? (
+                                    {selected.categories.length === 0 ? (
                                         <p>
                                             Nenhuma {active === 'expense' ? 'despesa' : 'entrada'} categorizada neste
                                             período
@@ -142,11 +148,17 @@ export function FinancialIndicators({ data }: { data: Data }) {
                                                             label={row.name}
                                                             detail={
                                                                 money(row.cents) +
-                                                                ' · ' +
-                                                                percent(row.cents, total, active === 'expense' ? 2 : 1)
+                                                                (row.cents < 0
+                                                                    ? ' · estorno'
+                                                                    : ' · ' +
+                                                                      percent(
+                                                                          row.cents,
+                                                                          spent,
+                                                                          active === 'expense' ? 2 : 1,
+                                                                      ))
                                                             }
                                                             value={row.cents}
-                                                            total={total}
+                                                            total={spent}
                                                             color={color}
                                                         />
                                                     </li>
