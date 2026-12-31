@@ -29,13 +29,13 @@ async function seed() {
 
     const categories = {};
     for (const [sortOrder, [name, color, iconBackground, icon, type = 'EXPENSE']] of [
-        ['Alimentação', '#16C6A2', '#D5F6EF', 'shopping-cart'],
-        ['Moradia', '#12BCE5', '#D5F3FA', 'house'],
-        ['Transporte', '#9B68E8', '#EDE4FB', 'car-front'],
-        ['Saúde', '#F45AA7', '#FDE1EF', 'heart'],
-        ['Lazer', '#F5A623', '#FDEFD7', 'ellipsis'],
-        ['Salário', '#43A047', '#DDEEDE', 'briefcase', 'INCOME'],
-        ['Freelance', '#3E7BFA', '#DCE7FE', 'wallet', 'INCOME'],
+        ['Alimentação', '#16C6A2', '#D5F6EF', '🛒'],
+        ['Moradia', '#12BCE5', '#D5F3FA', '🏠'],
+        ['Transporte', '#9B68E8', '#EDE4FB', '🚗'],
+        ['Saúde', '#F45AA7', '#FDE1EF', '💊'],
+        ['Lazer', '#F5A623', '#FDEFD7', '🎉'],
+        ['Salário', '#43A047', '#DDEEDE', '💰', 'INCOME'],
+        ['Freelance', '#3E7BFA', '#DCE7FE', '💻', 'INCOME'],
     ].entries())
         categories[name] = (
             await db.category.create({ data: { userId, name, color, iconBackground, icon, type, sortOrder } })

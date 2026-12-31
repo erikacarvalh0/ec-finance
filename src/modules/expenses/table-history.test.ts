@@ -79,6 +79,7 @@ describe('expense history table', () => {
                 effectiveAmountInCents: BigInt(400),
                 status: 'SETTLED',
                 dueDate: d('2026-11-15'),
+                chargeDate: d('2026-11-15'),
                 categoryId: null,
                 source: 'MANUAL',
                 paymentMethod: 'PIX',

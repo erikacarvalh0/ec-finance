@@ -1,4 +1,4 @@
-import { Prisma, type PrismaClient } from '@prisma/client';
+import { Prisma, type Expense, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { expenseWithEndSchema } from './validation';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
@@ -6,7 +6,10 @@ import { withSerializableRetry } from '@/lib/serializable';
 import { repeatsMonthly } from '@/modules/income/recurrence';
 import { requireRoom } from '@/lib/account-limits';
 import { parseCents } from '@/lib/money';
-import { monthFromIndex, monthIndex, utcDate } from '@/lib/period';
+import { currentDate } from '@/lib/local-date';
+import { addMonthsClamped, clampedDay, monthFromIndex, monthIndex, periodStart, utcDate } from '@/lib/period';
+import { firstChargeMonth, fromMonthSchema, splitExpense } from '@/modules/expenses/split';
+import { chargeAt, chargeStart, paidOnItsOwn, repeatsEveryMonth } from '@/modules/ledger/charges';
 import { requireOwnedCard } from '@/modules/cards/ownership';
 import { requireOwnedCategory } from '@/modules/categories/ownership';
 
@@ -15,9 +18,12 @@ type Database = Pick<
     'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence' | 'category' | 'creditCard'
 >;
 
+const isoDate = (date: Date) => date.toISOString().slice(0, 10);
+
 const optionalEndDate = z.iso.date().nullable().optional();
 
-const expenseEditSchema = expenseWithEndSchema;
+/** `from`: the month the edit applies from, for an expense that repeats every month. */
+const expenseEditSchema = expenseWithEndSchema.safeExtend({ from: fromMonthSchema.optional() });
 
 const incomeEditSchema = z.discriminatedUnion('type', [
     z.object({
@@ -54,8 +60,19 @@ function toDate(value: string | null | undefined): Date | null {
     return value ? utcDate(value) : null;
 }
 
-// Serializable: the "no settled occurrences" check and the update must not
-// interleave with a concurrent settlement (updateForecastOccurrence).
+/**
+ * Edits an expense. One that repeats every month changes from `input.from` on,
+ * and the months before keep what they had: the expense ends in the month
+ * before, and a new one with the edited fields goes on from there, taking the
+ * paid and canceled marks of its months. In the expense's first month there is
+ * nothing to keep, and it is edited in place, like any other expense.
+ *
+ * Paid months never block an edit, and stay paid. Returns the expense that has
+ * the edited fields (the new one when it was split).
+ *
+ * Serializable: the marks must not change between being read and moved
+ * (updateForecastOccurrence).
+ */
 export async function updateOwnedExpense(
     database: Pick<PrismaClient, '$transaction'>,
     userId: string,
@@ -67,6 +84,34 @@ export async function updateOwnedExpense(
             isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
         }),
     );
+}
+
+type ExpenseEdit = z.output<typeof expenseEditSchema>;
+
+/** The date an edited expense is stored with, given the month it counts from (null: its own date). */
+function editedDate(existing: Expense, data: ExpenseEdit, from: Date | null, chargeMonth: Date) {
+    if (!from) return toDate(data.date);
+    const start = chargeStart(existing);
+    const repeated = repeatsEveryMonth(existing);
+    // What the form showed: the charge of the edited month, or the purchase's own date.
+    const shown = repeated ? addMonthsClamped(start, monthIndex(chargeMonth) - monthIndex(start)) : start;
+    const chosen = toDate(data.date) ?? shown;
+    const unchanged = isoDate(chosen) === isoDate(shown);
+    const installments = existing.installments > 1 && data.installments > 1;
+    const sameSchedule = repeated
+        ? repeatsEveryMonth({ ...data, source: existing.source })
+        : installments || existing.installments === 1;
+    // Kept as it was, so a charge on the 31st edited in February does not move to the 28th.
+    if (unchanged && sameSchedule) return start;
+    // Part of an installment purchase keeps the date of the whole one, which numbers its installments.
+    if (installments) return chosen;
+    // Never before the month the edit applies from.
+    return monthIndex(chosen) < monthIndex(from) ? clampedDay(from, chosen.getUTCDate()) : chosen;
+}
+
+/** The first day of the month `count` months later, for the months an expense is limited to. */
+function moveMonths(date: Date | null, count: number) {
+    return date && count ? monthFromIndex(monthIndex(date) + count) : date;
 }
 
 async function applyExpenseUpdate(
@@ -81,10 +126,7 @@ async function applyExpenseUpdate(
 
     const data = expenseEditSchema.parse(input);
     const amountInCents = parseCents(data.amountInCents);
-    const existing = await database.expense.findFirst({
-        where: { id: expenseId, userId },
-        select: { id: true, type: true, installments: true, source: true, cardId: true, amountInCents: true },
-    });
+    const existing = await database.expense.findFirst({ where: { id: expenseId, userId } });
 
     if (!existing) {
         throw new NotFoundError('Record not found');
@@ -93,44 +135,118 @@ async function applyExpenseUpdate(
     const imported = existing.source === 'IMPORTED';
     const signedAmount = imported && existing.amountInCents < BigInt(0) ? -amountInCents : amountInCents;
 
-    const settledCount = await database.expenseOccurrence.count({
-        where: {
-            expenseId,
-            userId,
-            status: 'SETTLED',
-        },
-    });
-
-    if (settledCount > 0) {
-        throw new ConflictError('Settled occurrences prevent editing');
-    }
-
     if (data.categoryId) {
         await requireOwnedCategory(database, userId, data.categoryId, 'EXPENSE');
     }
 
     if (!imported && data.cardId) await requireOwnedCard(database, userId, data.cardId);
 
-    return database.expense.update({
+    const firstMonth = firstChargeMonth(existing);
+    const chargeMonth = data.from ? periodStart(data.from.chargeMonth) : monthFromIndex(firstMonth);
+    const fields = {
+        description: data.description,
+        amountInCents: signedAmount,
+        type: data.type,
+        categoryId: data.categoryId ?? null,
+        endsOn: toDate(data.endsOn),
+        ...(imported
+            ? {}
+            : {
+                  paymentMethod: data.paymentMethod,
+                  installments: data.installments,
+                  cardId: data.paymentMethod === 'CREDIT' ? (data.cardId ?? null) : null,
+              }),
+    };
+    const newAmount = signedAmount !== existing.amountInCents;
+    if (existing.paymentMethod === 'AUTOMATIC_DEBIT' && data.paymentMethod !== 'AUTOMATIC_DEBIT') {
+        await markDebited(database, existing, chargeMonth);
+    }
+
+    if (data.from && repeatsEveryMonth(existing) && monthIndex(chargeMonth) > firstMonth) {
+        // Off the card, it is paid in the month on screen; the purchase may be from the month before.
+        const from = data.paymentMethod === 'CREDIT' ? chargeMonth : periodStart(data.from.month);
+        return splitExpense(
+            database,
+            existing,
+            chargeMonth,
+            {
+                ...fields,
+                paymentMethod: data.paymentMethod,
+                date: editedDate(existing, data, from, chargeMonth),
+                startsOn: from,
+                archivedAt: existing.archivedAt,
+            },
+            newAmount ? { actualAmountInCents: null } : {},
+        );
+    }
+
+    const date = editedDate(existing, data, existing.startsOn, chargeMonth);
+    const moved = monthIndex(date ?? existing.createdAt) - monthIndex(chargeStart(existing));
+    const updated = await database.expense.update({
         where: { id: expenseId, userId },
         data: {
-            description: data.description,
-            amountInCents: signedAmount,
-            type: data.type,
-            date: toDate(data.date),
-            categoryId: data.categoryId ?? null,
-            endsOn: toDate(data.endsOn),
-            ...(imported
-                ? // The next imports respect the user's choice (see expenses/fixed.ts).
-                  data.type !== existing.type
-                    ? { fixedByUser: true }
-                    : {}
-                : {
-                      paymentMethod: data.paymentMethod,
-                      installments: data.installments,
-                      cardId: data.paymentMethod === 'CREDIT' ? (data.cardId ?? null) : null,
-                  }),
+            ...fields,
+            date,
+            // The part of an installment purchase left by archiving the rest stays that part, moving with its date.
+            ...(existing.installments > 1 && data.installments > 1
+                ? { startsOn: moveMonths(existing.startsOn, moved), endsOn: moveMonths(existing.endsOn, moved) }
+                : {}),
+            // The next imports respect the user's choice (see expenses/fixed.ts).
+            ...(imported && data.type !== existing.type ? { fixedByUser: true } : {}),
         },
+    });
+    await keepMarks(database, existing, updated, newAmount);
+    return updated;
+}
+
+/**
+ * Marks as paid the months an automatic debit already paid on its own, from
+ * `chargeMonth` on: they stay paid once it is paid another way.
+ */
+async function markDebited(database: Database, expense: Expense, chargeMonth: Date) {
+    const today = currentDate();
+    const start = chargeStart(expense);
+    const months: Date[] = [];
+    for (let offset = monthIndex(chargeMonth) - monthIndex(start); ; offset += 1) {
+        const dueDate = addMonthsClamped(start, offset);
+        if (!paidOnItsOwn(expense.paymentMethod, dueDate, today)) break;
+        const charge = chargeAt(expense, offset);
+        if (!charge) break;
+        months.push(charge.scheduleMonth);
+    }
+    if (months.length === 0) return;
+    await requireRoom(database, expense.userId, 'expenseOccurrence', months.length);
+    await database.expenseOccurrence.createMany({
+        data: months.map((dueMonth) => ({
+            userId: expense.userId,
+            expenseId: expense.id,
+            dueMonth,
+            status: 'SETTLED' as const,
+            settledAt: new Date(),
+        })),
+        // A month with a mark keeps it: paid early, failed or canceled.
+        skipDuplicates: true,
+    });
+}
+
+/**
+ * The paid marks of an expense edited in place: with a new amount, they take
+ * it; when a one-off or installment purchase moves to another month, they move
+ * with it.
+ */
+async function keepMarks(database: Database, before: Expense, after: Expense, newAmount: boolean) {
+    const where = { expenseId: before.id, userId: before.userId };
+    if (newAmount) {
+        await database.expenseOccurrence.updateMany({ where, data: { actualAmountInCents: null } });
+    }
+    const moved = firstChargeMonth(after) - firstChargeMonth(before);
+    if (moved === 0 || repeatsEveryMonth(before) || repeatsEveryMonth(after)) return;
+    const marks = await database.expenseOccurrence.findMany({ where });
+    if (marks.length === 0) return;
+    // Written again, not updated one by one: two marks cannot share a month, even for a moment.
+    await database.expenseOccurrence.deleteMany({ where });
+    await database.expenseOccurrence.createMany({
+        data: marks.map((mark) => ({ ...mark, dueMonth: monthFromIndex(monthIndex(mark.dueMonth) + moved) })),
     });
 }
 

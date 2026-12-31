@@ -29,7 +29,7 @@ function Harness({ unavailable }: { unavailable?: string }) {
                 noun={['despesa', 'despesas']}
                 categories={[{ id: 'c1', name: 'Casa' }]}
                 categoryUrl="/api/expenses/bulk-category"
-                categoryIds={checked.map((row) => row.sourceId)}
+                categoryTarget={{ count: checked.length, body: { ids: checked.map((row) => row.sourceId) } }}
                 status={{
                     label: 'Marcar como pagas',
                     kind: 'expense',

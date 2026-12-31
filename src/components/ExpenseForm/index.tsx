@@ -13,11 +13,12 @@ import { createExpenseAction, updateExpenseAction } from '@/app/(app)/expenses/a
 import { toCents, useFeedback } from '@/components/finance/form-utils';
 import { unwrapActionResult } from '@/lib/action-result';
 import { usePushLiveItems, useUpdateLiveItems, withPendingActions } from '@/components/live-list';
-import { LIVE_LISTS } from '@/components/live-list/keys';
+import { expenseRows, LIVE_LISTS } from '@/components/live-list/keys';
 import type { ExpenseTableRow } from '@/components/ExpenseTable';
 import { MoneyInput } from '@/components/form-kit/money-input';
 import kit from '@/components/form-kit/fields.module.css';
 import { validateDescription, validateInstallments } from './validation';
+import { formatMonth } from '@/lib/format';
 import { addMonthsClamped, utcDate } from '@/lib/period';
 
 const paymentOptions = [
@@ -55,6 +56,8 @@ export function ExpenseForm({
         cardId?: string;
         /** Imported from the card's invoice: card and payment come from it. */
         imported?: boolean;
+        /** An expense that repeats: the month the edit applies from (see updateOwnedExpense). */
+        from?: { month: string; chargeMonth: string };
     };
     monthlyExpenseCount?: number;
     /** Starting values for a new expense, e.g. paid with the card the page is about. */
@@ -108,6 +111,7 @@ export function ExpenseForm({
                               ? { cardId: String(values.cardId) }
                               : {}),
                         ...(values.date ? { date: String(values.date) } : {}),
+                        ...(record?.from ? { from: record.from } : {}),
                         ...(record
                             ? {
                                   endsOn:
@@ -130,7 +134,10 @@ export function ExpenseForm({
                         );
                         // Replaces the expense's rows (or drops them if it left the current filters).
                         if (rows)
-                            updateRows({ remove: [record.id], upsert: withPendingActions<ExpenseTableRow>(rows) });
+                            updateRows({
+                                remove: [expenseRows(record.id)],
+                                upsert: withPendingActions<ExpenseTableRow>(rows),
+                            });
                     } else {
                         pushRows(
                             withPendingActions<ExpenseTableRow>(
@@ -154,6 +161,7 @@ export function ExpenseForm({
 
     const fields = (
         <div aria-busy={feedback.saving}>
+            {record?.from && <p>As alterações valem de {formatMonth(record.from.month)} em diante.</p>}
             <fieldset
                 onChange={(event) => {
                     feedback.clear();

@@ -3,6 +3,8 @@ import type { ExpenseTableRow } from '@/components/ExpenseTable';
 import { ExpenseRowActions } from '@/components/ExpenseRowActions';
 import { listUserCards } from '@/modules/cards/service';
 import { listCategories } from '@/modules/categories/service';
+import { chargesOnce, repeatsEveryMonth } from '@/modules/ledger/charges';
+import { periodKey } from '@/lib/period';
 import { mapExpenseTableRow, type ExpenseTableRecord } from '@/modules/expenses/table-history';
 
 type Database = Parameters<typeof listUserCards>[0] & Parameters<typeof listCategories>[0];
@@ -57,7 +59,17 @@ export function buildExpenseRows(
                         amountInCents: expense.amountInCents.toString(),
                         type: expense.type,
                         paymentMethod: expense.paymentMethod,
-                        date: expense.date?.toISOString().slice(0, 10) ?? '',
+                        // An expense that repeats is edited from this month on: its date here is this month's.
+                        ...(repeatsEveryMonth(expense)
+                            ? {
+                                  date: entry.chargeDate.toISOString().slice(0, 10),
+                                  from: { month, chargeMonth: periodKey(entry.chargeDate) },
+                              }
+                            : { date: expense.date?.toISOString().slice(0, 10) ?? '' }),
+                        ...(chargesOnce(expense)
+                            ? {}
+                            : { archiveFrom: { month, chargeMonth: periodKey(entry.chargeDate) } }),
+                        startsOn: expense.startsOn?.toISOString().slice(0, 10),
                         firstDueDate: (expense.date ?? expense.createdAt).toISOString().slice(0, 10),
                         installments: expense.installments,
                         endsOn: expense.endsOn?.toISOString().slice(0, 10) ?? '',

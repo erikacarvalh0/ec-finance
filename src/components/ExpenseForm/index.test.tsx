@@ -83,6 +83,7 @@ it('adds the new expense to the history table from the action result, with no pa
                 paymentMethod: 'Pix',
                 installments: '1/1',
                 amount: 'R$ 12,50',
+                countedInCents: '1000',
                 status: 'Pendente',
             },
         ],
@@ -113,4 +114,56 @@ it('adds the new expense to the history table from the action result, with no pa
         expect.objectContaining({ description: 'Mercado ao vivo', amountInCents: '1250' }),
         'month=2026-11',
     );
+});
+
+it('replaces the row of an edited expense that continues as a new one, with no page re-render', async () => {
+    const { updateExpenseAction } = await import('@/app/(app)/expenses/actions');
+    const { ExpenseTable } = await import('@/components/ExpenseTable');
+    const { LiveListProvider } = await import('@/components/live-list');
+    const row = {
+        date: '30/12/2026',
+        purchaseDate: '30/12/2026',
+        description: 'Luz',
+        category: 'Sem categoria',
+        paymentMethod: 'Pix',
+        installments: '1/1',
+        amount: 'R$ 160,00',
+        countedInCents: '16000',
+        status: 'Paga',
+    };
+    const other = { ...row, id: 'expense:e10:2026-12', description: 'Aluguel', actions: null };
+    vi.mocked(updateExpenseAction).mockResolvedValue({
+        ok: true,
+        data: [{ ...row, id: 'expense:e2:2026-12', paymentMethod: 'Débito automático' }],
+    });
+    render(
+        <LiveListProvider>
+            <ExpenseForm
+                record={{
+                    id: 'e1',
+                    description: 'Luz',
+                    amountInCents: '16000',
+                    type: 'FIXED',
+                    paymentMethod: 'PIX',
+                    date: '2026-12-30',
+                    firstDueDate: '2026-10-30',
+                    installments: 1,
+                    endsOn: '',
+                    categoryId: '',
+                }}
+                onSuccess={() => {}}
+            />
+            <ExpenseTable rows={[{ ...row, id: 'expense:e1:2026-12', actions: null }, other]} />
+        </LiveListProvider>,
+    );
+    const description = screen.getByLabelText('Descrição');
+    fireEvent.change(description, { target: { value: 'Luz ' } });
+    fireEvent.blur(description);
+    const submit = description.closest('form')!.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    await waitFor(() => expect(submit.disabled).toBe(false));
+    fireEvent.click(submit);
+
+    await waitFor(() => expect(screen.getByRole('row', { name: /Débito automático/ })).toBeTruthy());
+    expect(screen.getAllByRole('row', { name: /Luz/ })).toHaveLength(1);
+    expect(screen.getByRole('row', { name: /Aluguel/ })).toBeTruthy();
 });

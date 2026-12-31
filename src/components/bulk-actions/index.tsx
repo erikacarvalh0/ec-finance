@@ -102,7 +102,7 @@ export function BulkActionsBar({
     noun,
     categories,
     categoryUrl,
-    categoryIds,
+    categoryTarget,
     status,
 }: {
     selection: RowSelection;
@@ -110,8 +110,8 @@ export function BulkActionsBar({
     noun: [string, string];
     categories: Array<{ id: string; name: string }>;
     categoryUrl: string;
-    /** The records behind the checked rows (one record can show in several rows). */
-    categoryIds: string[];
+    /** The records behind the checked rows (one record can show in several rows), as `categoryUrl` takes them. */
+    categoryTarget: { count: number; body: object };
     status: {
         label: string;
         kind: 'expense' | 'income';
@@ -180,10 +180,10 @@ export function BulkActionsBar({
                                     run(
                                         () =>
                                             post(categoryUrl, {
-                                                ids: categoryIds,
+                                                ...categoryTarget.body,
                                                 categoryId: categoryId === 'none' ? null : categoryId,
                                             }),
-                                        `Categoria alterada em ${plural(categoryIds.length)}.`,
+                                        `Categoria alterada em ${plural(categoryTarget.count)}.`,
                                     )
                                 }
                             >

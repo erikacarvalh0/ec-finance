@@ -3,7 +3,17 @@
 import { RowActions } from '@/components/row-actions';
 
 export type ExpenseAction =
-    'details' | 'edit' | 'pay' | 'reopen' | 'settle' | 'installments' | 'archive' | 'restore' | 'delete';
+    | 'details'
+    | 'edit'
+    | 'pay'
+    | 'reopen'
+    | 'skipMonth'
+    | 'unskipMonth'
+    | 'settle'
+    | 'installments'
+    | 'archive'
+    | 'restore'
+    | 'delete';
 
 export function ExpenseActions({
     description,
@@ -35,6 +45,8 @@ export function ExpenseActions({
                       ? ([
                             ['edit', 'Editar despesa'],
                             paid ? ['reopen', 'Marcar como pendente'] : ['pay', 'Marcar como paga'],
+                            ['skipMonth', 'Remover deste mês'],
+                            ['unskipMonth', 'Restaurar neste mês'],
                         ] as Array<[ExpenseAction, string]>)
                       : []),
                   ...(installments > 1

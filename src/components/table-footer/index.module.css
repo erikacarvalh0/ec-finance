@@ -17,3 +17,27 @@
 .size {
     width: 190px;
 }
+
+/* The sum of the table, right under its last row. */
+.total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--finance-space-8, 8px) var(--finance-space-16);
+    margin-top: var(--finance-space-16);
+    padding: var(--finance-space-16);
+    border-radius: 12px;
+    background: var(--finance-color-surface-highlight);
+    color: var(--finance-ink);
+
+    & small {
+        display: block;
+        font-size: var(--finance-font-12);
+    }
+
+    & strong {
+        margin-left: auto;
+        white-space: nowrap;
+    }
+}

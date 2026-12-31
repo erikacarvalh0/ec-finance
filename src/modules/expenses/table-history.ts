@@ -4,7 +4,7 @@ import { getUserLedger, type LedgerDatabase } from '@/modules/ledger/repository'
 import { parseExpenseHistoryFilters, type ExpenseHistoryFilters } from './history';
 import { currentMonth } from '@/lib/local-date';
 import { formatCurrency } from '@/lib/money';
-import { periodStart } from '@/lib/period';
+import { periodKey, periodStart } from '@/lib/period';
 
 const labels = { PENDING: 'Pendente', SETTLED: 'Paga', CANCELED: 'Cancelada' } as const;
 const methods: Record<string, string> = {
@@ -31,6 +31,8 @@ export function mapExpenseTableRow(
         /** The expense itself, for the bulk actions. */
         sourceId: entry.sourceId,
         month,
+        /** The month of the charge itself: a card purchase can be from before its invoice's month. */
+        chargeMonth: periodKey(entry.chargeDate),
         state: entry.status,
         /** Paid on its own (a card purchase is paid with its invoice). */
         settleable: entry.invoice === null,
@@ -45,6 +47,8 @@ export function mapExpenseTableRow(
         paymentMethod: methods[entry.paymentMethod] ?? entry.paymentMethod,
         installments: entry.installmentNumber + '/' + entry.installmentCount,
         amount: formatCurrency(entry.status === 'SETTLED' ? entry.effectiveAmountInCents : entry.amountInCents),
+        /** What it adds to the total, in cents: nothing once canceled. */
+        countedInCents: entry.effectiveAmountInCents.toString(),
         status: labels[entry.status],
         imported: entry.source === 'IMPORTED',
     };

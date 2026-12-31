@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { ExpenseTable } from './index';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ push: vi.fn() }),
+    useSearchParams: () => new URLSearchParams(),
+}));
 
 vi.mock('@erikacarvalho/design-system/Table', () => ({
     Table: ({ data, children }: { data: Record<string, ReactNode>[]; children: ReactNode }) => (
@@ -45,6 +48,7 @@ it('renders expense data and row actions without exposing the identifier', () =>
                     paymentMethod: 'Pix',
                     installments: '—',
                     amount: 'R$ 50,00',
+                    countedInCents: '1000',
                     status: 'Pendente',
                     actions: <button>Detalhes</button>,
                 },
@@ -66,6 +70,7 @@ it.each([10, 25, 26])('shows history pagination only when needed (%s rows)', (co
         paymentMethod: 'Pix',
         installments: '1/1',
         amount: 'R$ 50,00',
+        countedInCents: '1000',
         status: 'Pendente',
         actions: null,
     }));
@@ -89,6 +94,7 @@ describe('bulk payment', () => {
         category: 'Outros',
         installments: '1/1',
         amount: 'R$ 50,00',
+        countedInCents: '1000',
         status: 'Pendente',
         month: '2026-12',
         state: 'PENDING',
@@ -137,5 +143,20 @@ describe('bulk payment', () => {
         expect(payButton()?.disabled).toBe(true);
         expect(screen.getByText('Nenhuma das linhas selecionadas está pendente.')).toBeTruthy();
         expect(screen.queryByRole('link')).toBeNull();
+    });
+
+    it('totals every page of the table, and leaves canceled rows out', () => {
+        const rows = Array.from({ length: 30 }, (_, i) => ({ ...pix, id: 'e' + i }));
+        const canceled = { ...pix, id: 'gym', state: 'CANCELED', status: 'Cancelada', countedInCents: '0' };
+        render(<ExpenseTable rows={[...rows, canceled]} />);
+        const total = () => screen.getByRole('group', { name: 'Total da tabela' }).textContent?.replace(/\s/g, ' ');
+        const text = 'Total de 30 despesas (todas as páginas)1 cancelada não entra na somaR$ 300,00';
+        expect(total()).toBe(text);
+        fireEvent.click(screen.getByRole('button', { name: 'Próxima' }));
+        expect(total()).toBe(text);
+
+        cleanup();
+        render(<ExpenseTable rows={[pix]} />);
+        expect(total()).toBe('Total de 1 despesaR$ 10,00');
     });
 });

@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 import { listCategories } from '@/modules/categories/service';
 import { prisma } from '@/lib/prisma';
-import { getPagedIncomeHistory } from '@/modules/income/paged-history';
+import { getPagedIncomeHistory, listIncomesToTotal } from '@/modules/income/paged-history';
 import { IncomeHistory } from '@/components/IncomeHistory';
 import { IncomeCharts } from '@/components/IncomeCharts';
 import { IncomeSummary } from '@/components/IncomeSummary';
 import { getIncomeOverview } from '@/modules/income/overview';
 import { IncomeHeader } from '@/components/IncomeHeader';
 import styles from './page.module.css';
-import { buildIncomeRows } from './rows';
+import { buildIncomeRows, totalIncomes } from './rows';
 import { parseIncomesView, type IncomesSearchParams } from './view';
 import { requirePageUser } from '@/lib/auth/require-user';
 
@@ -28,9 +28,10 @@ export default async function IncomesPage({ searchParams }: { searchParams: Prom
     const filters = { ...view, archived };
     const { incomes, page, size, total } = await getPagedIncomeHistory(prisma, user.id, filters);
 
-    const [categories, { summary, charts }] = await Promise.all([
+    const [categories, { summary, charts }, filtered] = await Promise.all([
         listCategories(prisma, user.id, 'INCOME'),
         getIncomeOverview(prisma, user.id),
+        listIncomesToTotal(prisma, user.id, filters),
     ]);
 
     return (
@@ -47,6 +48,7 @@ export default async function IncomesPage({ searchParams }: { searchParams: Prom
                     page={page}
                     size={size}
                     total={total}
+                    sum={totalIncomes(filtered, filters.month)}
                     rows={buildIncomeRows(incomes, { categories, archived, month: filters.month })}
                 />
             </div>

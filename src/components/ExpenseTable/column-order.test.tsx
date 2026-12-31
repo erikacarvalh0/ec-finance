@@ -4,7 +4,10 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { ExpenseTable } from './index';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ push: vi.fn() }),
+    useSearchParams: () => new URLSearchParams(),
+}));
 
 vi.mock('@erikacarvalho/design-system/Table', () => ({
     Table: ({ data, children }: { data: Record<string, ReactNode>[]; children: ReactNode }) => (
@@ -35,6 +38,7 @@ it('keeps cells aligned with headers regardless of input property order', () => 
                     actions: 'Menu',
                     status: 'Pendente',
                     amount: 'R$ 10',
+                    countedInCents: '1000',
                     installments: '1/1',
                     paymentMethod: 'Pix',
                     category: 'Casa',

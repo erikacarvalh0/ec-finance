@@ -2,13 +2,12 @@
 import { useState } from 'react';
 import { Input } from '@erikacarvalho/design-system/Input';
 import { Form } from '@erikacarvalho/design-system/Form';
-import { Select } from '@erikacarvalho/design-system/Select';
 import { CATEGORY_COLORS, iconBackgroundFor } from '@/modules/categories/colors';
 import type { ManagedCategory } from '@/modules/categories/management';
-import { CATEGORY_SYMBOLS } from '@/components/CategoryTable/symbols';
+import { categoryEmoji } from '@/modules/categories/emojis';
+import { EmojiPicker } from '@/components/EmojiPicker';
 import styles from './index.module.css';
 
-const icons = Object.keys(CATEGORY_SYMBOLS);
 const DEFAULT_COLOR = '#929BAA';
 
 export function CategoryForm({
@@ -21,7 +20,7 @@ export function CategoryForm({
     save: (category: unknown) => void;
 }) {
     const [color, setColor] = useState((row?.color ?? DEFAULT_COLOR).toUpperCase());
-    const [icon, setIcon] = useState(row?.icon ?? 'ellipsis');
+    const [icon, setIcon] = useState(categoryEmoji(row?.icon));
     const preset = CATEGORY_COLORS.find((c) => c.value === color);
     return (
         <fieldset disabled={busy} className={styles['category-form']}>
@@ -71,14 +70,14 @@ export function CategoryForm({
                     </div>
                     <input type="hidden" name="color" value={color} />
                 </div>
-                <Select name="icon" label="Ícone" options={icons} value={icon} onValueChange={setIcon} isRequired />
+                <EmojiPicker value={icon} onChange={setIcon} />
                 <p className={styles['category-form__preview']} aria-live="polite">
                     <span
                         aria-hidden="true"
                         className={styles['category-form__symbol']}
-                        style={{ backgroundColor: iconBackgroundFor(color), color }}
+                        style={{ backgroundColor: iconBackgroundFor(color) }}
                     >
-                        {CATEGORY_SYMBOLS[icon] ?? '…'}
+                        {icon}
                     </span>
                     Cor: {preset?.label ?? color}
                 </p>

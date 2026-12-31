@@ -9,6 +9,7 @@ import type { OccurrenceStatus } from '@/components/finance/occurrence-status';
 import { categoryOptions, chosenLabel, INCOME_TYPE_OPTIONS } from '@/components/finance/select-options';
 import { FilterBar, FormField } from '@/components/form-field';
 import { TableFooter } from '@/components/table-footer';
+import { TableTotal } from '@/components/table-footer/table-total';
 import { formatMonth } from '@/lib/format';
 
 export type IncomeHistoryRow = {
@@ -33,15 +34,18 @@ export function IncomeHistory({
     page,
     size,
     total,
+    sum,
     hasActive,
     hasArchived,
 }: {
     filters: HistoryQuery;
-    categories: Array<{ id: string; name: string }>;
+    categories: Array<{ id: string; name: string; color?: string }>;
     rows: IncomeHistoryRow[];
     page: number;
     size: number;
     total: number;
+    /** The total of every income the filters find, not only of this page. */
+    sum: { totalInCents: bigint; count: number; left: number };
     hasActive: boolean;
     hasArchived: boolean;
 }) {
@@ -89,9 +93,12 @@ export function IncomeHistory({
                     <Input name="search" type="search" maxLength={100} defaultValue={filters.search ?? ''} />
                 </FormField>
             </FilterBar>
-            <IncomeHistoryTable
-                rows={rows}
-                categories={filters.archived ? undefined : categories.map(({ id, name }) => ({ id, name }))}
+            <IncomeHistoryTable rows={rows} categories={filters.archived ? undefined : categories} />
+            <TableTotal
+                {...sum}
+                noun={['entrada', 'entradas']}
+                paged={total > size}
+                leftNoun={['não recebida não entra', 'não recebidas não entram']}
             />
             <TableFooter
                 label="Paginação de entradas"

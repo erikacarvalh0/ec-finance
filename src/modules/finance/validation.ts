@@ -42,7 +42,8 @@ export const expenseWithEndSchema = expenseInputSchema
             });
         }
 
-        if (value.endsOn && value.date && value.endsOn < value.date) {
+        // It ends with its month: the 20th still includes that month's charge on the 30th.
+        if (value.endsOn && value.date && value.endsOn.slice(0, 7) < value.date.slice(0, 7)) {
             ctx.addIssue({
                 code: 'custom',
                 path: ['endsOn'],

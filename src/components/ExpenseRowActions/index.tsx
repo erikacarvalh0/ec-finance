@@ -8,9 +8,11 @@ import { ExpenseDelete } from '@/components/ExpenseDelete';
 import { ExpenseInstallments } from '@/components/ExpenseInstallments';
 import type { InstallmentOccurrence } from '@/components/ExpenseInstallments/utils';
 import { ExpensePayment } from '@/components/ExpensePayment';
+import { ExpenseSkipMonth } from '@/components/ExpenseSkipMonth';
 import { ExpenseArchiveButton } from '@/components/finance/expense-archive-button';
 import { ExpenseForm } from '@/components/ExpenseForm';
 import type { ExpenseTableRow } from '@/components/ExpenseTable';
+import { formatMonth } from '@/lib/format';
 
 type RecordData = {
     id: string;
@@ -25,6 +27,12 @@ type RecordData = {
     categoryId: string;
     cardId?: string;
     imported?: boolean;
+    /** Repeats every month: the month an edit applies from. */
+    from?: { month: string; chargeMonth: string };
+    /** Charges in several months: the month archiving applies from. */
+    archiveFrom?: { month: string; chargeMonth: string };
+    /** First month it counts, when archiving or editing split it (YYYY-MM-DD). */
+    startsOn?: string;
 };
 
 export function ExpenseRowActions({
@@ -51,6 +59,11 @@ export function ExpenseRowActions({
     function closeDialog() {
         setAction(null);
     }
+    // Repeats every month and is paid on its own: one month can be left out.
+    const skippable = settleable && expense.type === 'FIXED' && expense.installments === 1 && !expense.imported;
+    // An automatic debit is paid on its own once due: that does not mean it was charged.
+    const removable =
+        row.state === 'PENDING' || (row.state === 'SETTLED' && expense.paymentMethod === 'AUTOMATIC_DEBIT');
     const handlers: Partial<Record<ExpenseAction, () => void>> = {
         details: () => setAction('details'),
         installments: () => setAction('installments'),
@@ -61,6 +74,8 @@ export function ExpenseRowActions({
                   archive: () => setAction('archive'),
                   ...(settleable && row.state === 'PENDING' ? { pay: () => setAction('pay') } : {}),
                   ...(settleable && row.state === 'SETTLED' ? { reopen: () => setAction('reopen') } : {}),
+                  ...(skippable && removable ? { skipMonth: () => setAction('skipMonth') } : {}),
+                  ...(skippable && row.state === 'CANCELED' ? { unskipMonth: () => setAction('unskipMonth') } : {}),
               }),
     };
     return (
@@ -89,9 +104,15 @@ export function ExpenseRowActions({
                               ? 'Editar despesa'
                               : action === 'pay' || action === 'reopen'
                                 ? `Marcar ${expense.description} de ${row.amount} como ${action === 'pay' ? 'paga' : 'pendente'}?`
-                                : action === 'archive'
-                                  ? `Deseja arquivar ${expense.description}?`
-                                  : expense.description
+                                : action === 'skipMonth'
+                                  ? `Remover ${expense.description} de ${formatMonth(row.month)}?`
+                                  : action === 'unskipMonth'
+                                    ? `Restaurar ${expense.description} em ${formatMonth(row.month)}?`
+                                    : action === 'archive'
+                                      ? expense.archiveFrom
+                                          ? `Arquivar ${expense.description} de ${formatMonth(expense.archiveFrom.month)} em diante?`
+                                          : `Deseja arquivar ${expense.description}?`
+                                      : expense.description
                     }
                 >
                     {action === 'details' && (
@@ -102,6 +123,7 @@ export function ExpenseRowActions({
                                     <ExpenseArchiveButton
                                         id={expense.id}
                                         archived={archived}
+                                        from={expense.archiveFrom}
                                         onSuccess={closeDialog}
                                         leading={additionalActions}
                                     />
@@ -136,11 +158,20 @@ export function ExpenseRowActions({
                             onSuccess={closeDialog}
                         />
                     )}
+                    {(action === 'skipMonth' || action === 'unskipMonth') && (
+                        <ExpenseSkipMonth
+                            id={expense.id}
+                            month={row.month}
+                            skipped={action === 'unskipMonth'}
+                            onSuccess={closeDialog}
+                        />
+                    )}
                     {action === 'installments' && <ExpenseInstallments expense={expense} occurrences={occurrences} />}
                     {(action === 'archive' || action === 'restore') && (
                         <ExpenseArchiveButton
                             id={expense.id}
                             archived={archived}
+                            from={expense.archiveFrom}
                             direct={action === 'archive'}
                             onSuccess={closeDialog}
                         />

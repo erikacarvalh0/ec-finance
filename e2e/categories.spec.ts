@@ -25,7 +25,7 @@ test('category changes reach financial forms and dashboard', async ({ page, cont
             data: {
                 action: 'create',
                 type: 'INCOME',
-                category: { name: 'E2E Income', color: '#16C6A2', icon: 'wallet' },
+                category: { name: 'E2E Income', color: '#16C6A2', icon: '💰' },
             },
         });
         expect(response.ok()).toBeTruthy();
@@ -84,7 +84,7 @@ test('category changes reach financial forms and dashboard', async ({ page, cont
         });
         expect(salary.status()).toBe(400);
         await page.reload();
-        await expect(page.getByRole('cell', { name: 'E2E Income', exact: true }).first()).toBeVisible();
+        await expect(page.getByRole('button', { name: /^Categoria de .*: E2E Income$/ }).first()).toBeVisible();
         await db.expense.create({
             data: {
                 userId,

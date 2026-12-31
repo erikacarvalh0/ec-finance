@@ -1,32 +1,61 @@
-import type { PrismaClient } from '@prisma/client';
+import { Prisma, type PrismaClient } from '@prisma/client';
+import { z } from 'zod';
 import { NotFoundError } from '@/lib/errors';
+import { monthIndex, periodStart } from '@/lib/period';
+import { withSerializableRetry } from '@/lib/serializable';
 import { requireOwnedCategory } from '@/modules/categories/ownership';
+import { repeatsEveryMonth } from '@/modules/ledger/charges';
+import { firstChargeMonth, fromMonthSchema, splitExpense } from './split';
 
+export const expenseCategorySchema = z
+    .object({
+        /** `from`: the month on screen, which an expense that repeats every month changes from. */
+        items: z
+            .array(z.object({ id: z.string().trim().min(1), from: fromMonthSchema.optional() }).strict())
+            .min(1)
+            .max(100),
+        categoryId: z.string().trim().min(1).nullable(),
+    })
+    .strict()
+    .refine(({ items }) => new Set(items.map((item) => item.id)).size === items.length);
+
+/**
+ * Moves expenses to one category (or none), all or nothing. Like any other edit
+ * (see finance/edit-record.ts), one that repeats every month changes from the
+ * given month on, and the months before keep the category they had.
+ */
 export async function bulkReclassifyExpenses(
     database: Pick<PrismaClient, '$transaction'>,
     userId: string,
-    ids: string[],
-    categoryId: string | null,
+    input: z.input<typeof expenseCategorySchema>,
 ) {
-    if (
-        !userId.trim() ||
-        ids.length < 1 ||
-        ids.length > 100 ||
-        ids.some((id) => !id.trim()) ||
-        new Set(ids).size !== ids.length ||
-        (categoryId !== null && !categoryId.trim())
-    ) {
-        throw new Error('Invalid bulk classification');
-    }
-    return database.$transaction(async (tx) => {
-        if (categoryId !== null) await requireOwnedCategory(tx, userId, categoryId, 'EXPENSE');
-        const result = await tx.expense.updateMany({
-            where: { id: { in: ids }, userId },
-            data: { categoryId },
-        });
-        if (result.count !== ids.length) {
-            throw new NotFoundError('Expense selection not found');
-        }
-        return result.count;
-    });
+    if (!userId.trim()) throw new Error('Authenticated user is required');
+    const { items, categoryId } = expenseCategorySchema.parse(input);
+    return withSerializableRetry(() =>
+        database.$transaction(
+            async (tx) => {
+                if (categoryId !== null) await requireOwnedCategory(tx, userId, categoryId, 'EXPENSE');
+                const expenses = await tx.expense.findMany({
+                    where: { id: { in: items.map((item) => item.id) }, userId },
+                });
+                if (expenses.length !== items.length) throw new NotFoundError('Expense selection not found');
+
+                const whole: string[] = [];
+                for (const expense of expenses) {
+                    if (expense.categoryId === categoryId) continue;
+                    const from = items.find((item) => item.id === expense.id)!.from;
+                    const month = from && repeatsEveryMonth(expense) ? periodStart(from.chargeMonth) : null;
+                    if (month && monthIndex(month) > firstChargeMonth(expense)) {
+                        const rest = { ...expense, id: undefined, startsOn: month, categoryId };
+                        await splitExpense(tx, expense, month, rest);
+                    } else {
+                        whole.push(expense.id);
+                    }
+                }
+                await tx.expense.updateMany({ where: { id: { in: whole }, userId }, data: { categoryId } });
+                return items.length;
+            },
+            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+        ),
+    );
 }

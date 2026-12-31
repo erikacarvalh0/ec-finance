@@ -11,6 +11,7 @@ function entry(overrides: Partial<LedgerExpense>): LedgerExpense {
         effectiveAmountInCents: BigInt(1000),
         status: 'PENDING',
         dueDate: new Date('2026-11-10T00:00:00Z'),
+        chargeDate: new Date('2026-11-10T00:00:00Z'),
         categoryId: null,
         source: 'MANUAL',
         paymentMethod: 'PIX',

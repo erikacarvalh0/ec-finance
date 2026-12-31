@@ -1,3 +1,4 @@
+import { categoryEmoji } from '@/modules/categories/emojis';
 import Link from 'next/link';
 import { Card } from '@/components/ecds-v1/compat';
 import dashboardStyles from '@/components/DashboardLayout/index.module.css';
@@ -29,20 +30,9 @@ export async function BudgetsSection({ userId, year, month }: DashboardScope) {
                                 <span
                                     className={overviewStyles['dashboard-overview__category-icon']}
                                     aria-hidden="true"
-                                    style={{
-                                        backgroundColor: metadata?.iconBackground ?? '#E5F3EF',
-                                        color: metadata?.color ?? '#12786F',
-                                    }}
+                                    style={{ backgroundColor: metadata?.iconBackground ?? '#E5F3EF' }}
                                 >
-                                    {metadata?.icon === 'house'
-                                        ? '⌂'
-                                        : metadata?.icon === 'shopping-cart'
-                                          ? '🛒'
-                                          : metadata?.icon === 'car-front'
-                                            ? '🚗'
-                                            : metadata?.icon === 'heart'
-                                              ? '♥'
-                                              : '▣'}
+                                    {categoryEmoji(metadata?.icon)}
                                 </span>
                                 <div className={overviewStyles['dashboard-overview__budget-content']}>
                                     <div className={overviewStyles['dashboard-overview__budget-line']}>

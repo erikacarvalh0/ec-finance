@@ -11,3 +11,6 @@ export const LIVE_LISTS = {
     investmentSnapshots: (investmentId: string) => `investment-snapshots:${investmentId}`,
     investmentCashflows: (investmentId: string) => `investment-cashflows:${investmentId}`,
 } as const;
+
+/** Removes every row of an expense from its live list: the ledger names them `expense:<id>:<month>`. */
+export const expenseRows = (id: string) => `expense:${id}`;

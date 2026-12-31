@@ -57,7 +57,7 @@ test('invoices and budgets show the category as a tag in its color', async ({ co
                 .getByText(text, { exact: true })
                 .evaluate((tag) => (tag as HTMLElement).style.backgroundColor);
         await page.goto(`/cards/${card.id}/invoices/2026-12`);
-        await expect(page.getByRole('cell', { name: 'Viagem', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: /^Categoria de .*: Viagem$/ })).toBeVisible();
         expect(await tinted('Viagem')).toMatch(/^rgb/);
         expect(await tinted('Sem categoria')).toBe('');
 
