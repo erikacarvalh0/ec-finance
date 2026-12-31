@@ -1,11 +1,19 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { TableFooter } from '.';
 import { PagedTable } from './paged-table';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
-afterEach(cleanup);
+// jsdom has no scrolling.
+let scrolled: (string | null)[] = [];
+Element.prototype.scrollIntoView = function () {
+    scrolled.push(this.getAttribute('aria-label'));
+};
+afterEach(() => {
+    cleanup();
+    scrolled = [];
+});
 
 const noun = 'saldos';
 const rows = (count: number) =>
@@ -39,4 +47,19 @@ it('links to the pages of a server list, keeping its filters', () => {
     expect(screen.getByRole('link', { name: 'Próxima' }).getAttribute('href')).toBe(
         '/incomes?type=OTHER&page=2&size=25',
     );
+});
+
+it('goes to the top of its own table when the page changes, and only then', async () => {
+    render(
+        <>
+            <PagedTable label="Saldos" noun={noun} head={<thead />} rows={rows(12)} />
+            <PagedTable label="Aportes" noun={noun} head={<thead />} rows={rows(12)} />
+        </>,
+    );
+    expect(scrolled).toEqual([]);
+    const [first, second] = screen.getAllByRole('button', { name: 'Próxima' });
+    fireEvent.click(first);
+    await waitFor(() => expect(scrolled).toEqual(['Saldos']));
+    fireEvent.click(second);
+    await waitFor(() => expect(scrolled).toEqual(['Saldos', 'Aportes']));
 });
