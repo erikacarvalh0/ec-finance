@@ -415,6 +415,59 @@ const xp = pdf([
     [[40, '22/09/26'], [100, 'IOF SITE EXTERIOR'], end(450, '1,00'), end(520, '0,00')],
 ]);
 
+/** The year cut to one digit, a summary beside the charges, one list per card and the total on the payment slip. */
+const porto = pdf(
+    [
+        [
+            [402, 'CARTÃO Nº'],
+            [482, 'VENCIMENTO'],
+        ],
+        [
+            [405, '1111 11** **** 1111'],
+            [496, '10/10/2026'],
+        ],
+        [
+            [401, 'PAGAMENTO MÍNIMO'],
+            [481, 'PAGAMENTO TOTAL'],
+        ],
+        [end(446, '180,81'), end(528, '1.205,40')],
+        [
+            [32, 'Saldo da fatura anterior'],
+            end(285, '500,00'),
+            [293, 'Dia/Mês'],
+            [383, 'Descrição'],
+            [503, 'US$'],
+            [553, 'R$'],
+        ],
+        [[32, 'Pagamentos/Créditos (-)'], end(285, '530,00'), [293, 'DESPESAS NO BRASIL']],
+        [[32, 'Despesas/Debitos (+)'], end(285, '1.235,40'), [293, 'PESSOA TESTE - NR.1111: R$ 1.029,40']],
+        [[32, 'Saldo'], end(285, '1.205,40'), [293, '12/07/2'], [328, 'MOVEIS TESTE 03/10'], end(565, '59,30')],
+        [[293, '10/09/2'], [328, 'PAGAMENTO'], end(565, '-500,00')],
+        [[293, '05/09/2'], [328, 'MERCADO TESTE'], end(565, '1.000,10')],
+        [[293, '21/09/2'], [328, 'ESTORNO LOJA TESTE'], end(565, '-30,00')],
+        [[293, 'PESSOA TESTE - NR.2222: R$ 176,00']],
+        [[293, '20/09/2'], [328, 'POSTO TESTE     SAO PAULO'], end(565, '150,00')],
+        [[293, '22/09/2'], [328, 'SITE EXTERIOR'], end(565, '25,00')],
+        [[293, '22/09/2'], [328, 'IOF SITE EXTERIOR'], end(565, '1,00')],
+        [[293, 'DESPESAS NO EXTERIOR']],
+        [[293, 'Total Nacional'], end(565, '1.205,40')],
+    ],
+    [
+        [
+            [32, 'Total desta fatura:'],
+            [155, 'R$ 1.205,40'],
+        ],
+        [
+            [35, 'Data do documento'],
+            [440, 'Data de Vencimento'],
+        ],
+        [
+            [35, '10/10/2026'],
+            [440, '10/10/2026'],
+        ],
+    ],
+);
+
 export const PDF_INVOICES = {
     Itaú: itau,
     Santander: santander,
@@ -424,6 +477,7 @@ export const PDF_INVOICES = {
     Carrefour: carrefour,
     Neon: neon,
     'Mercado Pago': mercadoPago,
+    'Porto Seguro': porto,
     XP: xp,
 };
 
