@@ -1,3 +1,4 @@
+import type { LedgerExpense } from '@/modules/ledger/build';
 import { describe, expect, it } from 'vitest';
 import { fakeLedgerDatabase } from '@/modules/ledger/testing';
 import { listExpenseTableRecords, mapExpenseTableRow } from './table-history';
@@ -69,31 +70,38 @@ describe('expense history table', () => {
         expect(narrowed.map((record) => record.entry.sourceId)).toEqual(['pix']);
     });
 
+    const entry: LedgerExpense = {
+        key: 'expense:e1:2026-11',
+        sourceId: 'e1',
+        description: 'Curso',
+        amountInCents: BigInt(500),
+        effectiveAmountInCents: BigInt(400),
+        status: 'SETTLED',
+        dueDate: d('2026-11-15'),
+        chargeDate: d('2026-11-15'),
+        categoryId: null,
+        source: 'MANUAL',
+        paymentMethod: 'PIX',
+        fixed: false,
+        installmentNumber: 2,
+        installmentCount: 3,
+        cardId: null,
+        invoice: null,
+        occurrenceMonth: '2026-11',
+    };
+
     it('formats a row, with the settled amount once paid', () => {
-        const row = mapExpenseTableRow(
-            {
-                key: 'expense:e1:2026-11',
-                sourceId: 'e1',
-                description: 'Curso',
-                amountInCents: BigInt(500),
-                effectiveAmountInCents: BigInt(400),
-                status: 'SETTLED',
-                dueDate: d('2026-11-15'),
-                chargeDate: d('2026-11-15'),
-                categoryId: null,
-                source: 'MANUAL',
-                paymentMethod: 'PIX',
-                fixed: false,
-                installmentNumber: 2,
-                installmentCount: 3,
-                cardId: null,
-                invoice: null,
-                occurrenceMonth: '2026-11',
-            },
-            '2026-11',
-            'Educação',
-        );
+        const row = mapExpenseTableRow(entry, '2026-11', 'Educação');
         expect(row).toMatchObject({ date: '15/11/2026', installments: '2/3', status: 'Paga', category: 'Educação' });
         expect(row.amount).toContain('4,00');
+    });
+
+    it('shows the installment printed on the invoice for an imported purchase', () => {
+        const imported = { ...entry, source: 'IMPORTED' as const, installmentNumber: 1, installmentCount: 1 };
+        const installments = (description: string, more: Partial<LedgerExpense> = {}) =>
+            mapExpenseTableRow({ ...imported, description, ...more }, '2026-11', 'Looks').installments;
+        expect(installments('Sunglass - Parcela 6/10')).toBe('6/10');
+        expect(installments('Mercado')).toBe('1/1');
+        expect(installments('Curso - Parcela 6/10', { source: 'MANUAL' })).toBe('1/1');
     });
 });
