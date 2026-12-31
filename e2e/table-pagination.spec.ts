@@ -56,12 +56,24 @@ test('long tables have pages and a choice of rows per page', async ({ context, p
             })),
         });
 
+        // How far the top of a table is from the top of the window. It cannot get there when what is below is short.
+        const top = (name: string) =>
+            page.getByRole('table', { name }).evaluate((table) => {
+                const end = document.documentElement.scrollHeight - innerHeight - scrollY < 2;
+                const { top: y } = table.getBoundingClientRect();
+                return y >= 0 && (y < 100 || (end && y < innerHeight)) ? 'in view' : `at ${y}`;
+            });
+
         await page.goto(`/cards/${card.id}/invoices/2026-12`);
         const table = page.getByRole('region', { name: 'Compras e parcelas da fatura' });
         await expect(table.getByRole('row')).toHaveCount(26);
         await expect(page.getByText('Exibindo 1–25 de 30 lançamentos')).toBeVisible();
         await page.getByRole('button', { name: 'Próxima' }).click();
         await expect(table.getByRole('row')).toHaveCount(6);
+        await expect.poll(() => top('Compras e parcelas da fatura')).toBe('in view');
+        await page.getByRole('button', { name: 'Anterior' }).click();
+        await expect(table.getByRole('row')).toHaveCount(26);
+        await expect.poll(() => top('Compras e parcelas da fatura')).toBe('in view');
         await page.getByRole('combobox', { name: 'Itens por página' }).click();
         await page.getByRole('option', { name: '50' }).click();
         await expect(table.getByRole('row')).toHaveCount(31);
@@ -75,6 +87,10 @@ test('long tables have pages and a choice of rows per page', async ({ context, p
         await page.getByRole('link', { name: 'Próxima' }).click();
         await expect(page.getByText('Exibindo 11–12 de 12 entradas')).toBeVisible();
         expect(new URL(page.url()).searchParams.get('month')).toBe('2026-12');
+        await expect.poll(() => top('Histórico de entradas')).toBe('in view');
+        await page.getByRole('link', { name: 'Anterior' }).click();
+        await expect(page.getByText('Exibindo 1–10 de 12 entradas')).toBeVisible();
+        await expect.poll(() => top('Histórico de entradas')).toBe('in view');
     } finally {
         await db.user.deleteMany({ where: { id: userId } });
         await db.$disconnect();
