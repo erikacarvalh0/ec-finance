@@ -128,6 +128,7 @@ it('replaces the row of an edited expense that continues as a new one, with no p
         paymentMethod: 'Pix',
         installments: '1/1',
         amount: 'R$ 160,00',
+        countedInCents: '16000',
         status: 'Paga',
     };
     const other = { ...row, id: 'expense:e10:2026-12', description: 'Aluguel', actions: null };
