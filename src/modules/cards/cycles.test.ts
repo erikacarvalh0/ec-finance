@@ -113,6 +113,7 @@ describe('card billing cycles over time', () => {
             expenseAdjustments: [],
             incomeAdjustments: [],
             invoicePayments: [],
+            today: '2026-12-10',
         });
         expect(months[0].expenses.map((entry) => [entry.sourceId, entry.dueDate.toISOString().slice(0, 10)])).toEqual([
             ['january', '2027-02-05'],
@@ -151,6 +152,7 @@ describe('card billing cycles over time', () => {
             expenseAdjustments: [],
             incomeAdjustments: [],
             invoicePayments: [],
+            today: '2026-12-10',
         });
         expect(
             months.map((month) =>

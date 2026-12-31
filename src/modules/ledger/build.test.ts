@@ -31,6 +31,7 @@ function ledger(overrides: Partial<LedgerInput> & Pick<LedgerInput, 'from' | 'co
         expenseAdjustments: [],
         incomeAdjustments: [],
         invoicePayments: [],
+        today: '2026-12-10',
         ...overrides,
     });
 }
@@ -305,5 +306,49 @@ describe('buildLedger: incomes and balance', () => {
     it('rejects an invalid window', () => {
         expect(() => ledger({ from: d('2026-03-01'), count: 0 })).toThrow();
         expect(() => ledger({ from: d('2026-03-01'), count: 37 })).toThrow();
+    });
+});
+
+describe('buildLedger: automatic debits', () => {
+    const luz = (overrides: Partial<LedgerExpenseSource> = {}) =>
+        expense({ type: 'FIXED', paymentMethod: 'AUTOMATIC_DEBIT', ...overrides });
+    const statuses = (today: string, overrides: Partial<LedgerInput> = {}) =>
+        ledger({ from: d('2026-03-01'), count: 3, today, expenses: [luz()], ...overrides }).map(
+            (month) => month.expenses[0].status,
+        );
+
+    it('are paid from the due date on, earlier months included', () => {
+        expect(statuses('2026-04-09')).toEqual(['SETTLED', 'PENDING', 'PENDING']);
+        expect(statuses('2026-04-10')).toEqual(['SETTLED', 'SETTLED', 'PENDING']);
+    });
+
+    it('keep the status marked by hand', () => {
+        const mark = (month: string, status: 'PENDING' | 'SETTLED' | 'CANCELED') => ({
+            sourceId: 'e1',
+            dueMonth: d(month),
+            status,
+            actualAmountInCents: null,
+        });
+        const expenseAdjustments = [
+            mark('2026-03-01', 'PENDING'),
+            mark('2026-04-01', 'CANCELED'),
+            mark('2026-05-01', 'SETTLED'),
+        ];
+        expect(statuses('2026-04-30', { expenseAdjustments })).toEqual(['PENDING', 'CANCELED', 'SETTLED']);
+    });
+
+    it('count in the settled total, installments included', () => {
+        const [march, april] = ledger({
+            from: d('2026-03-01'),
+            count: 2,
+            today: '2026-03-31',
+            expenses: [luz({ type: 'VARIABLE', installments: 2 })],
+        });
+        expect([march.settledExpenseInCents, march.pendingExpenseInCents]).toEqual([cents(5000), cents(0)]);
+        expect([april.settledExpenseInCents, april.pendingExpenseInCents]).toEqual([cents(0), cents(5000)]);
+    });
+
+    it.each(['PIX', 'DEBIT', 'OTHER'] as const)('%s expenses still wait to be marked', (paymentMethod) => {
+        expect(statuses('2026-12-31', { expenses: [luz({ paymentMethod })] })).toEqual(Array(3).fill('PENDING'));
     });
 });

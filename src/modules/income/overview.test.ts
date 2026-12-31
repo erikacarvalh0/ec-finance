@@ -29,6 +29,7 @@ function overview(incomes: LedgerIncomeSource[], incomeAdjustments: LedgerAdjust
             expenseAdjustments: [],
             incomeAdjustments,
             invoicePayments: [],
+            today: '2026-12-10',
         }),
     );
 }

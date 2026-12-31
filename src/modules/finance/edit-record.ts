@@ -6,9 +6,10 @@ import { withSerializableRetry } from '@/lib/serializable';
 import { repeatsMonthly } from '@/modules/income/recurrence';
 import { requireRoom } from '@/lib/account-limits';
 import { parseCents } from '@/lib/money';
+import { currentDate } from '@/lib/local-date';
 import { addMonthsClamped, clampedDay, monthFromIndex, monthIndex, periodStart, utcDate } from '@/lib/period';
 import { firstChargeMonth, fromMonthSchema, splitExpense } from '@/modules/expenses/split';
-import { chargeStart, repeatsEveryMonth } from '@/modules/ledger/charges';
+import { chargeAt, chargeStart, paidOnItsOwn, repeatsEveryMonth } from '@/modules/ledger/charges';
 import { requireOwnedCard } from '@/modules/cards/ownership';
 import { requireOwnedCategory } from '@/modules/categories/ownership';
 
@@ -157,6 +158,9 @@ async function applyExpenseUpdate(
               }),
     };
     const newAmount = signedAmount !== existing.amountInCents;
+    if (existing.paymentMethod === 'AUTOMATIC_DEBIT' && data.paymentMethod !== 'AUTOMATIC_DEBIT') {
+        await markDebited(database, existing, chargeMonth);
+    }
 
     if (data.from && repeatsEveryMonth(existing) && monthIndex(chargeMonth) > firstMonth) {
         // Off the card, it is paid in the month on screen; the purchase may be from the month before.
@@ -193,6 +197,36 @@ async function applyExpenseUpdate(
     });
     await keepMarks(database, existing, updated, newAmount);
     return updated;
+}
+
+/**
+ * Marks as paid the months an automatic debit already paid on its own, from
+ * `chargeMonth` on: they stay paid once it is paid another way.
+ */
+async function markDebited(database: Database, expense: Expense, chargeMonth: Date) {
+    const today = currentDate();
+    const start = chargeStart(expense);
+    const months: Date[] = [];
+    for (let offset = monthIndex(chargeMonth) - monthIndex(start); ; offset += 1) {
+        const dueDate = addMonthsClamped(start, offset);
+        if (!paidOnItsOwn(expense.paymentMethod, dueDate, today)) break;
+        const charge = chargeAt(expense, offset);
+        if (!charge) break;
+        months.push(charge.scheduleMonth);
+    }
+    if (months.length === 0) return;
+    await requireRoom(database, expense.userId, 'expenseOccurrence', months.length);
+    await database.expenseOccurrence.createMany({
+        data: months.map((dueMonth) => ({
+            userId: expense.userId,
+            expenseId: expense.id,
+            dueMonth,
+            status: 'SETTLED' as const,
+            settledAt: new Date(),
+        })),
+        // A month with a mark keeps it: paid early, failed or canceled.
+        skipDuplicates: true,
+    });
 }
 
 /**

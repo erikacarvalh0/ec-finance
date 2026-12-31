@@ -64,3 +64,11 @@ export function chargeAt(expense: ChargeSchedule, offset: number): Charge | null
     if (!repeatsEveryMonth(expense) && offset > 0) return null;
     return { amountInCents: expense.amountInCents, installmentNumber: 1, installmentCount: 1, scheduleMonth };
 }
+
+/**
+ * Whether a charge counts as paid with no mark of its own: an automatic debit,
+ * from its due date on. `today` is YYYY-MM-DD in the app's time zone.
+ */
+export function paidOnItsOwn(paymentMethod: string, dueDate: Date, today: string): boolean {
+    return paymentMethod === 'AUTOMATIC_DEBIT' && dueDate.toISOString().slice(0, 10) <= today;
+}

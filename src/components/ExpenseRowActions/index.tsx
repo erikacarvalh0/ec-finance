@@ -61,6 +61,9 @@ export function ExpenseRowActions({
     }
     // Repeats every month and is paid on its own: one month can be left out.
     const skippable = settleable && expense.type === 'FIXED' && expense.installments === 1 && !expense.imported;
+    // An automatic debit is paid on its own once due: that does not mean it was charged.
+    const removable =
+        row.state === 'PENDING' || (row.state === 'SETTLED' && expense.paymentMethod === 'AUTOMATIC_DEBIT');
     const handlers: Partial<Record<ExpenseAction, () => void>> = {
         details: () => setAction('details'),
         installments: () => setAction('installments'),
@@ -71,7 +74,7 @@ export function ExpenseRowActions({
                   archive: () => setAction('archive'),
                   ...(settleable && row.state === 'PENDING' ? { pay: () => setAction('pay') } : {}),
                   ...(settleable && row.state === 'SETTLED' ? { reopen: () => setAction('reopen') } : {}),
-                  ...(skippable && row.state === 'PENDING' ? { skipMonth: () => setAction('skipMonth') } : {}),
+                  ...(skippable && removable ? { skipMonth: () => setAction('skipMonth') } : {}),
                   ...(skippable && row.state === 'CANCELED' ? { unskipMonth: () => setAction('unskipMonth') } : {}),
               }),
     };

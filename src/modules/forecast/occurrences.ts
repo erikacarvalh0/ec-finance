@@ -2,12 +2,13 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { z } from 'zod';
 import { ConflictError, NotFoundError, ValidationError } from '@/lib/errors';
 import { hasBillingCycle } from '@/modules/ledger/build';
-import { chargeAt, chargeStart } from '@/modules/ledger/charges';
+import { chargeAt, chargeStart, paidOnItsOwn } from '@/modules/ledger/charges';
 import { incomeOccursIn } from '@/modules/income/recurrence';
 import { withSerializableRetry } from '@/lib/serializable';
 import { requireRoom } from '@/lib/account-limits';
 import { parseCents } from '@/lib/money';
-import { monthIndex, periodStart, PERIOD } from '@/lib/period';
+import { currentDate } from '@/lib/local-date';
+import { addMonthsClamped, monthIndex, periodStart, PERIOD } from '@/lib/period';
 
 type Database = Pick<PrismaClient, 'expense' | 'income' | 'expenseOccurrence' | 'incomeOccurrence'>;
 
@@ -66,6 +67,9 @@ async function applyOccurrenceUpdate(
 
     // The month must be one the ledger charges (or credits) this source in.
     let exists: boolean;
+    // An automatic debit is paid on its own: see below.
+    let automatic = false;
+    let debited = false;
     if (kind === 'expense') {
         const expense = await database.expense.findFirst({
             where: { id: sourceId, userId },
@@ -75,7 +79,11 @@ async function applyOccurrenceUpdate(
         if (expense.paymentMethod === 'CREDIT' && hasBillingCycle(expense.card)) {
             throw new ConflictError('Compras no cartão são pagas pela fatura.');
         }
-        exists = chargeAt(expense, monthIndex(dueMonth) - monthIndex(chargeStart(expense))) !== null;
+        const start = chargeStart(expense);
+        const offset = monthIndex(dueMonth) - monthIndex(start);
+        exists = chargeAt(expense, offset) !== null;
+        automatic = expense.paymentMethod === 'AUTOMATIC_DEBIT';
+        debited = exists && paidOnItsOwn(expense.paymentMethod, addMonthsClamped(start, offset), currentDate());
     } else {
         const income = await database.income.findFirst({ where: { id: sourceId, userId } });
         if (!income) throw new NotFoundError('Forecast source not found');
@@ -96,13 +104,16 @@ async function applyOccurrenceUpdate(
 
     if (kind === 'expense') {
         await requireRoom(database, userId, 'expenseOccurrence');
-        return database.expenseOccurrence.upsert({
-            where: {
-                expenseId_dueMonth: {
-                    expenseId: sourceId,
-                    dueMonth,
-                },
-            },
+        const where = { expenseId_dueMonth: { expenseId: sourceId, dueMonth } };
+        // A pending mark on an automatic debit says that it failed. Undoing an early
+        // payment, or putting back a canceled month, says no such thing: with no mark,
+        // the month is paid on its due date again.
+        const unmark =
+            automatic &&
+            parsed.status === 'PENDING' &&
+            (!debited || (await database.expenseOccurrence.findUnique({ where }))?.status === 'CANCELED');
+        const saved = await database.expenseOccurrence.upsert({
+            where,
             create: {
                 ...data,
                 userId,
@@ -111,6 +122,8 @@ async function applyOccurrenceUpdate(
             },
             update: data,
         });
+        if (unmark) await database.expenseOccurrence.delete({ where });
+        return saved;
     }
 
     await requireRoom(database, userId, 'incomeOccurrence');
