@@ -44,7 +44,9 @@ function dateAt(words: readonly Word[], at: number): { date: PrintedDate; next: 
             .join(' ');
     let date: PrintedDate | null = null;
     let next = at + 1;
-    if (/^\d{2}[/.-]/.test(words[at].text)) date = parsePrintedDate(words[at].text);
+    // Porto Seguro cuts the year short ("27/11/2"): it is a date without one.
+    if (/^\d{2}[/.-]/.test(words[at].text))
+        date = parsePrintedDate(words[at].text.replace(/^(\d{2}\/\d{2})\/\d$/, '$1'));
     else if (/^\d{1,2}$/.test(words[at].text)) {
         const de = words[at + 1]?.text.toLowerCase() === 'de' ? 1 : 0;
         const month = monthNumber(words[at + 1 + de]?.text ?? '');
