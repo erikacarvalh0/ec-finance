@@ -61,7 +61,8 @@ test('long tables have pages and a choice of rows per page', async ({ context, p
             page.getByRole('table', { name }).evaluate((table) => {
                 const end = document.documentElement.scrollHeight - innerHeight - scrollY < 2;
                 const { top: y } = table.getBoundingClientRect();
-                return y >= 0 && (y < 100 || (end && y < innerHeight)) ? 'in view' : `at ${y}`;
+                // Scrolling stops at whole pixels.
+                return y > -1 && (y < 100 || (end && y < innerHeight)) ? 'in view' : `at ${y}`;
             });
 
         await page.goto(`/cards/${card.id}/invoices/2026-12`);

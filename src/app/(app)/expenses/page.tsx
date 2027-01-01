@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { IndicatorCard, IndicatorGrid } from '@/components/IndicatorCard';
 import { getUserMonthlyCashflowReport } from '@/modules/reports/monthly';
 import { Card } from '@/components/ecds-v1/compat';
 import { prisma } from '@/lib/prisma';
@@ -14,12 +13,11 @@ import { ExpenseFilters } from '@/components/ExpenseFilters';
 import { ExpenseHeader } from '@/components/ExpenseHeader';
 import { resolveExpenseHistoryView } from '@/modules/expenses/history-visibility';
 import { buildExpenseRows, loadExpenseRowContext } from './rows';
+import { MonthIndicators, PeriodIndicators } from './indicators';
 import { parseExpensesView, type ExpensesSearchParams } from './view';
-import { formatCurrency } from '@/lib/money';
 
 import styles from './page.module.css';
 import { requirePageUser } from '@/lib/auth/require-user';
-import { formatPercent } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'Despesas | Finance' };
 
@@ -28,7 +26,7 @@ export const dynamic = 'force-dynamic';
 export default async function ExpensesPage({ searchParams }: { searchParams: Promise<ExpensesSearchParams> }) {
     const user = await requirePageUser();
 
-    const { filters, selectedMonth, archiveRequested } = parseExpensesView(await searchParams);
+    const { filters, range, selectedMonth, archiveRequested } = parseExpensesView(await searchParams);
     const { type, paymentMethod, search, status, categoryId } = filters;
     // The indicators follow the month on screen, so "Total do mês" matches the table below.
     const [year, month] = selectedMonth.split('-').map(Number);
@@ -39,41 +37,23 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     ]);
     const { visible, archived } = resolveExpenseHistoryView(activeCount, archivedCount, archiveRequested);
     const [history, { cards, categories }, monthlyReport] = await Promise.all([
-        listExpenseTableRecords(prisma, user.id, { ...filters, month: selectedMonth, archived }),
+        listExpenseTableRecords(prisma, user.id, { ...filters, archived }),
         loadExpenseRowContext(prisma, user.id),
-        getUserMonthlyCashflowReport(prisma, user.id, sixMonthsAgo, 6),
+        range.option ? null : getUserMonthlyCashflowReport(prisma, user.id, sixMonthsAgo, 6),
     ]);
 
-    const total = monthlyReport[5].expenseInCents;
-    const previous = monthlyReport[4].expenseInCents;
-    const average = (monthlyReport.reduce((sum, item) => sum + item.expenseInCents, BigInt(0)) + BigInt(3)) / BigInt(6);
-    const variation = previous === BigInt(0) ? null : Number(total - previous) / Number(previous);
-
-    const rows = buildExpenseRows(history, { month: selectedMonth, archived, cards, categories });
+    const rows = buildExpenseRows(history, { archived, cards, categories });
 
     return (
         <>
             <div className={`finance-page ${styles['expenses-page']}`}>
                 <ExpenseHeader cards={cards} categories={categories} month={selectedMonth} />
-                {!archived && <PaymentNotices userId={user.id} period={selectedMonth} />}
-                <IndicatorGrid label="Indicadores de despesas">
-                    <IndicatorCard title="Total do mês" value={formatCurrency(total)} icon="expense" />
-                    <IndicatorCard
-                        title="Média mensal"
-                        value={formatCurrency(average)}
-                        icon="average"
-                        detail="Últimos 6 meses"
-                    />
-                    <IndicatorCard
-                        title="Variação"
-                        value={variation === null ? '—' : formatPercent(variation, { signed: true })}
-                        icon="variation"
-                        tone={
-                            variation === null || variation === 0 ? undefined : variation > 0 ? 'negative' : 'positive'
-                        }
-                        detail={variation === null ? 'Sem base de comparação' : 'Versus mês anterior'}
-                    />
-                </IndicatorGrid>
+                {!archived && !range.option && <PaymentNotices userId={user.id} period={selectedMonth} />}
+                {monthlyReport ? (
+                    <MonthIndicators report={monthlyReport} />
+                ) : (
+                    <PeriodIndicators range={range} found={history} />
+                )}
                 <LiveListGate liveKey={LIVE_LISTS.expenses} visible={visible}>
                     <Card padding="lg">
                         <ExpenseHistoryHeader
@@ -86,7 +66,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
                             search={search}
                             type={type}
                             paymentMethod={paymentMethod}
-                            month={selectedMonth}
+                            range={range}
                             categoryId={categoryId}
                             categories={categories}
                             status={status}

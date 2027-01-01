@@ -44,12 +44,12 @@ async function expenseRows(
     search: string,
     archived: boolean,
 ): Promise<RowData<ExpenseTableRow>[]> {
-    const { filters, selectedMonth } = expensesViewFromSearch(search);
+    const { filters } = expensesViewFromSearch(search);
     const [records, categories] = await Promise.all([
-        listExpenseTableRecords(prisma, userId, { ...filters, month: selectedMonth, archived }, { ids: [id] }),
+        listExpenseTableRecords(prisma, userId, { ...filters, archived }, { ids: [id] }),
         listCategories(prisma, userId),
     ]);
-    return records.flatMap((record) => expenseRowData(record, { month: selectedMonth, categories }));
+    return records.flatMap((record) => expenseRowData(record, { categories }));
 }
 
 /** A new expense is never archived: the archived view gets no rows. */

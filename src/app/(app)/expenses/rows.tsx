@@ -16,7 +16,6 @@ export async function loadExpenseRowContext(database: Database, userId: string) 
 }
 
 type RowContext = Awaited<ReturnType<typeof loadExpenseRowContext>> & {
-    month: string;
     archived: boolean;
 };
 
@@ -24,8 +23,8 @@ type Category = { id: string; name: string; color?: string };
 
 /** The history table row of one ledger entry, as plain data. */
 export function expenseRowData(
-    { entry }: ExpenseTableRecord,
-    { month, categories }: { month: string; categories: Category[] },
+    { entry, month }: ExpenseTableRecord,
+    { categories }: { categories: Category[] },
 ): ReturnType<typeof mapExpenseTableRow> {
     const category = categories.find((item) => item.id === entry.categoryId);
     return mapExpenseTableRow(entry, month, category?.name ?? 'Sem categoria', category?.color);
@@ -35,14 +34,29 @@ function invoiceHref(invoice: { cardId: string; period: string }) {
     return `/cards/${encodeURIComponent(invoice.cardId)}/invoices/${invoice.period}`;
 }
 
-/** History table rows of the month, with their row actions. */
+const occurrencesOf = (expense: NonNullable<ExpenseTableRecord['expense']>) =>
+    expense.occurrences.map((item) => ({
+        month: item.dueMonth.toISOString().slice(0, 7),
+        status: item.status,
+        actualAmountInCents: item.actualAmountInCents?.toString() ?? null,
+    }));
+
+/** History table rows, with their row actions. */
 export function buildExpenseRows(
     records: ExpenseTableRecord[],
-    { month, archived, cards, categories }: RowContext,
+    { archived, cards, categories }: RowContext,
 ): ExpenseTableRow[] {
+    // Shared by the rows: over several months, each object is sent to the browser once.
+    const choices = categories.map(({ id, name }) => ({ id, name }));
+    const marks = new Map<string, ReturnType<typeof occurrencesOf>>();
+    const marksOf = (expense: Parameters<typeof occurrencesOf>[0]) => {
+        const known = marks.get(expense.id) ?? occurrencesOf(expense);
+        marks.set(expense.id, known);
+        return known;
+    };
     return records.map((record) => {
-        const row = expenseRowData(record, { month, categories });
-        const { entry, expense } = record;
+        const row = expenseRowData(record, { categories });
+        const { entry, expense, month } = record;
         if (!expense) return { ...row, actions: null };
         return {
             ...row,
@@ -78,12 +92,8 @@ export function buildExpenseRows(
                         imported: expense.source === 'IMPORTED',
                     }}
                     cards={cards}
-                    categories={categories.map(({ id, name }) => ({ id, name }))}
-                    occurrences={expense.occurrences.map((item) => ({
-                        month: item.dueMonth.toISOString().slice(0, 7),
-                        status: item.status,
-                        actualAmountInCents: item.actualAmountInCents?.toString() ?? null,
-                    }))}
+                    categories={choices}
+                    occurrences={marksOf(expense)}
                     additionalActions={entry.invoice && <Link href={invoiceHref(entry.invoice)}>Ver fatura</Link>}
                 />
             ),

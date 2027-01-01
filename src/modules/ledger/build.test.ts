@@ -305,7 +305,7 @@ describe('buildLedger: incomes and balance', () => {
 
     it('rejects an invalid window', () => {
         expect(() => ledger({ from: d('2026-03-01'), count: 0 })).toThrow();
-        expect(() => ledger({ from: d('2026-03-01'), count: 37 })).toThrow();
+        expect(() => ledger({ from: d('2026-03-01'), count: 61 })).toThrow();
     });
 });
 

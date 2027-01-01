@@ -1,6 +1,5 @@
-import { currentMonth } from '@/lib/local-date';
+import { monthInRange, parseMonthRange } from '@/lib/month-range';
 import { parseExpenseArchiveView } from '@/modules/expenses/archive-view';
-import { isPeriod } from '@/lib/period';
 
 export type ExpensesSearchParams = {
     type?: string;
@@ -8,7 +7,10 @@ export type ExpensesSearchParams = {
     search?: string;
     cursor?: string;
     view?: string;
+    period?: string;
     month?: string;
+    from?: string;
+    to?: string;
     categoryId?: string;
     status?: string;
 };
@@ -24,7 +26,7 @@ const pick = <T extends string>(options: readonly T[], value: unknown) => option
  * the user is looking at.
  */
 export function parseExpensesView(query: ExpensesSearchParams) {
-    const month = isPeriod(query.month) ? query.month : undefined;
+    const range = parseMonthRange(query);
     const categoryId =
         typeof query.categoryId === 'string' ? query.categoryId.trim().slice(0, 200) || undefined : undefined;
     return {
@@ -33,11 +35,14 @@ export function parseExpensesView(query: ExpensesSearchParams) {
             paymentMethod: pick(PAYMENT_METHODS, query.paymentMethod),
             search: (typeof query.search === 'string' ? query.search : '').trim().slice(0, 100),
             status: pick(STATUSES, query.status),
-            month,
+            month: range.from,
+            ...(range.option ? { until: range.to } : {}),
             categoryId,
         },
-        /** Month shown in the table: the one in the URL, or the current one. */
-        selectedMonth: month ?? currentMonth(),
+        /** The months shown in the table: the ones in the URL, or the current one. */
+        range,
+        /** The month on screen, for what applies to a single one (e.g. a new expense's date). */
+        selectedMonth: range.option ? monthInRange(range) : range.from,
         archiveRequested: parseExpenseArchiveView(query.view),
     };
 }

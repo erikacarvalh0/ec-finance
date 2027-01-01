@@ -6,6 +6,8 @@ const filters = z.object({
     paymentMethod: z.enum(['PIX', 'CREDIT', 'DEBIT', 'AUTOMATIC_DEBIT', 'OTHER']).optional(),
     search: z.string().trim().max(100).optional(),
     month: z.string().regex(PERIOD).optional(),
+    /** The last month, to see several from `month` on. */
+    until: z.string().regex(PERIOD).optional(),
     categoryId: z.string().trim().min(1).max(200).optional(),
     status: z.enum(['PENDING', 'SETTLED', 'CANCELED']).optional(),
     archived: z.boolean().optional(),
@@ -27,6 +29,7 @@ export function parseExpenseHistoryFilters(input: ExpenseHistoryFilters) {
         paymentMethod: parsed.paymentMethod,
         search: parsed.search || undefined,
         ...(parsed.month ? { month: parsed.month } : {}),
+        ...(parsed.until ? { until: parsed.until } : {}),
         ...(parsed.categoryId ? { categoryId: parsed.categoryId } : {}),
         ...(parsed.status ? { status: parsed.status } : {}),
         archived: parsed.archived,

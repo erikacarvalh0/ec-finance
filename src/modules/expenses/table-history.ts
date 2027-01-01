@@ -4,6 +4,7 @@ import { getUserLedger, type LedgerDatabase } from '@/modules/ledger/repository'
 import { parseExpenseHistoryFilters, type ExpenseHistoryFilters } from './history';
 import { currentMonth } from '@/lib/local-date';
 import { formatCurrency } from '@/lib/money';
+import { rangeLength } from '@/lib/month-range';
 import { periodKey, periodStart } from '@/lib/period';
 import { importedInstallment } from '@/modules/transactions/invoice-fields';
 
@@ -69,14 +70,16 @@ async function loadRecords(database: Pick<PrismaClient, 'expense'>, userId: stri
 
 export type ExpenseTableRecord = {
     entry: LedgerExpense;
+    /** The month it counts in (YYYY-MM). */
+    month: string;
     /** The expense behind the entry (for its actions); null only if it vanished meanwhile. */
     expense: Awaited<ReturnType<typeof loadRecords>>[number] | null;
 };
 
 /**
- * The expense history of one month: exactly the ledger's expenses of that month
- * (manual and imported, card purchases in the month their invoice is due), so
- * the table always adds up to the month's total. `ids` narrows it to given
+ * The expense history of one month, or of several (`until`): exactly the
+ * ledger's expenses of those months (manual and imported, card purchases in the
+ * month their invoice is due), so the table always adds up to their total. `ids` narrows it to given
  * expenses (e.g. to render one just created with the page's filters).
  */
 export async function listExpenseTableRecords(
@@ -88,30 +91,32 @@ export async function listExpenseTableRecords(
     if (!userId.trim()) throw new Error('Authenticated user ID is required');
     const filters = parseExpenseHistoryFilters(input);
     const month = filters.month ?? currentMonth();
-    const [ledger] = await getUserLedger(database, userId, periodStart(month), 1, {
+    const count = rangeLength({ from: month, to: filters.until ?? month });
+    const months = await getUserLedger(database, userId, periodStart(month), count, {
         archived: filters.archived === true,
     });
     const search = filters.search?.toLocaleLowerCase('pt-BR');
-    const entries = ledger.expenses.filter(
-        (entry) =>
-            (!ids || ids.includes(entry.sourceId)) &&
-            (!filters.type || (filters.type === 'FIXED') === entry.fixed) &&
-            (!filters.paymentMethod || entry.paymentMethod === filters.paymentMethod) &&
-            (!filters.categoryId || entry.categoryId === filters.categoryId) &&
-            (!filters.status || entry.status === filters.status) &&
-            (!search || entry.description.toLocaleLowerCase('pt-BR').includes(search)),
+    const matches = (entry: LedgerExpense) =>
+        (!ids || ids.includes(entry.sourceId)) &&
+        (!filters.type || (filters.type === 'FIXED') === entry.fixed) &&
+        (!filters.paymentMethod || entry.paymentMethod === filters.paymentMethod) &&
+        (!filters.categoryId || entry.categoryId === filters.categoryId) &&
+        (!filters.status || entry.status === filters.status) &&
+        (!search || entry.description.toLocaleLowerCase('pt-BR').includes(search));
+    const entries = months.flatMap(({ period, expenses }) =>
+        expenses.filter(matches).map((entry) => ({ entry, month: period })),
     );
-    const sourceIds = [...new Set(entries.map((entry) => entry.sourceId))];
+    const sourceIds = [...new Set(entries.map(({ entry }) => entry.sourceId))];
     const records = new Map((await loadRecords(database, userId, sourceIds)).map((record) => [record.id, record]));
-    return (
-        entries
-            // Oldest purchase first; a card purchase by its own date, not its invoice's due date.
-            .sort(
-                (a, b) =>
-                    purchasedOn(a).getTime() - purchasedOn(b).getTime() ||
-                    a.dueDate.getTime() - b.dueDate.getTime() ||
-                    a.key.localeCompare(b.key),
-            )
-            .map((entry) => ({ entry, expense: records.get(entry.sourceId) ?? null }))
+    // Oldest purchase first; a card purchase by its own date, not its invoice's due date.
+    const sorted = entries.sort(
+        (a, b) =>
+            a.month.localeCompare(b.month) ||
+            purchasedOn(a.entry).getTime() - purchasedOn(b.entry).getTime() ||
+            a.entry.dueDate.getTime() - b.entry.dueDate.getTime() ||
+            a.entry.key.localeCompare(b.entry.key),
     );
+    // Over several months, what is recent comes first.
+    if (filters.until) sorted.reverse();
+    return sorted.map(({ entry, month }) => ({ entry, month, expense: records.get(entry.sourceId) ?? null }));
 }

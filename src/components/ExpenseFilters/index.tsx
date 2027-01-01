@@ -1,13 +1,15 @@
+'use client';
+
 import { Input, Select } from '@/components/ecds-v1/compat';
 import { FilterBar, FormField } from '@/components/form-field';
-import { MonthSelector } from '@/components/dashboard/month-selector';
+import { PeriodFilter, rangeLabel, validPeriod } from '@/components/form-field/period-filter';
 import {
     categoryOptions,
     chosenLabel,
     EXPENSE_TYPE_OPTIONS,
     PAYMENT_METHOD_OPTIONS,
 } from '@/components/finance/select-options';
-import { formatMonth } from '@/lib/format';
+import type { MonthRange } from '@/lib/month-range';
 
 const STATUS_OPTIONS = [
     { value: '', label: 'Todos' },
@@ -21,7 +23,7 @@ export function ExpenseFilters({
     search,
     type,
     paymentMethod,
-    month,
+    range,
     categoryId,
     categories = [],
     status,
@@ -30,7 +32,7 @@ export function ExpenseFilters({
     search: string;
     type?: string;
     paymentMethod?: string;
-    month?: string;
+    range: MonthRange;
     categoryId?: string;
     categories?: Array<{ id: string; name: string }>;
     status?: string;
@@ -38,8 +40,11 @@ export function ExpenseFilters({
     return (
         <FilterBar
             action="/expenses"
+            onSubmit={(event) => {
+                if (!validPeriod(event.currentTarget)) event.preventDefault();
+            }}
             summary={[
-                month && formatMonth(month),
+                rangeLabel(range),
                 chosenLabel(STATUS_OPTIONS, status),
                 chosenLabel(EXPENSE_TYPE_OPTIONS, type),
                 chosenLabel(categoryOptions(categories), categoryId),
@@ -49,7 +54,7 @@ export function ExpenseFilters({
         >
             {archived && <input type="hidden" name="view" value="archived" />}
             <Select name="status" label="Status" defaultValue={status ?? ''} options={STATUS_OPTIONS} />
-            <MonthSelector month={month ?? ''} filter />
+            <PeriodFilter range={range} />
             <Select
                 name="type"
                 label="Tipo"

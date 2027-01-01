@@ -80,7 +80,7 @@ describe('monthly cashflow report', () => {
     it('rejects anonymous users and excessive ranges before querying', async () => {
         const database = fakeLedgerDatabase();
         await expect(getUserMonthlyCashflowReport(database, ' ', d('2026-11-01'), 6)).rejects.toThrow();
-        await expect(getUserMonthlyCashflowReport(database, 'owner-a', d('2026-11-01'), 37)).rejects.toThrow();
+        await expect(getUserMonthlyCashflowReport(database, 'owner-a', d('2026-11-01'), 61)).rejects.toThrow();
         expect(database.expense.findMany).not.toHaveBeenCalled();
     });
 });
