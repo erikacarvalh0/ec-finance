@@ -193,7 +193,7 @@ test('a refresh that never shows up reloads the page', async ({ page, context })
             date: new Date('2026-11-01T00:00:00Z'),
         },
     });
-    await page.goto('/incomes');
+    await page.goto('/incomes?month=2026-11');
     await page.waitForLoadState('networkidle');
     const blocked = await blockRefreshes(page);
     let loads = 0;

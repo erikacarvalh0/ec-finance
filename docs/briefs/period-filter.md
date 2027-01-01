@@ -52,6 +52,6 @@ The "Mês" filter becomes "Período". Today is in December 2026.
 
 ## Done when
 
-- [ ] Tests cover each row of the tables
-- [ ] Checked on a phone, and with 5 years of expenses
-- [ ] Prettier, ESLint, types and the full e2e suite pass
+- [x] Tests cover each row of the tables
+- [x] Checked on a phone, and with 5 years of expenses
+- [x] Prettier, ESLint, types and the full e2e suite pass

@@ -40,19 +40,22 @@ export function IncomeHistoryTable({
     const selection = useRowSelection(rows.map((row) => row.id));
     if (!rows.length) return <EmptyState message="Nenhuma entrada registrada." />;
     const checked = rows.filter((row) => selection.isSelected(row.id));
+    // Each income once: its category is the same in every month.
+    const reclassified = [...new Set(checked.map((row) => row.sourceId))];
 
     function pickCategory(row: IncomeHistoryRow, category: CategoryOption | null) {
-        const changed = {
-            ...row,
+        const same = rows.filter((item) => item.sourceId === row.sourceId);
+        const changed = same.map((item) => ({
+            ...item,
             category: category?.name ?? 'Sem categoria',
             categoryColor: category?.color ?? null,
-        };
+        }));
         const leaves = filteredBy && filteredBy !== category?.id;
         return change(
-            { ids: [row.id], categoryId: category?.id ?? null },
+            { ids: [row.sourceId], categoryId: category?.id ?? null },
             {
-                show: () => updateRows(leaves ? { remove: [row.id] } : { upsert: [changed] }),
-                undo: () => updateRows({ upsert: [row] }),
+                show: () => updateRows(leaves ? { remove: [row.sourceId] } : { upsert: changed }),
+                undo: () => updateRows({ upsert: same }),
             },
         );
     }
@@ -65,13 +68,13 @@ export function IncomeHistoryTable({
                     noun={['entrada', 'entradas']}
                     categories={categories}
                     categoryUrl="/api/incomes/bulk-category"
-                    categoryTarget={{ count: checked.length, body: { ids: checked.map((row) => row.id) } }}
+                    categoryTarget={{ count: reclassified.length, body: { ids: reclassified } }}
                     status={{
                         label: 'Marcar como recebidas',
                         kind: 'income',
                         items: checked
                             .filter((row) => row.status !== 'SETTLED')
-                            .map((row) => ({ sourceId: row.id, month: row.month })),
+                            .map((row) => ({ sourceId: row.sourceId, month: row.month })),
                     }}
                 />
             )}

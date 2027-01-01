@@ -57,11 +57,40 @@ describe('PostgreSQL repeating incomes across months', () => {
 
     it('lists the salary in later months, and an ended recurrence only until it ends', async () => {
         const december = await getPagedIncomeHistory(prisma, userId, { archived: false, month: '2026-12' });
-        expect(december.incomes.map((income) => income.description).sort()).toEqual(['Reembolso', 'Salário']);
+        expect(december.entries.map(({ income }) => income.description).sort()).toEqual(['Reembolso', 'Salário']);
         const november = await getPagedIncomeHistory(prisma, userId, { archived: false, month: '2026-11' });
-        expect(november.incomes.map((income) => income.description).sort()).toEqual(['Aluguel recebido', 'Salário']);
+        expect(november.entries.map(({ income }) => income.description).sort()).toEqual([
+            'Aluguel recebido',
+            'Salário',
+        ]);
         const september = await getPagedIncomeHistory(prisma, userId, { archived: false, month: '2026-09' });
-        expect(september.incomes.map((income) => income.description)).toEqual(['Aluguel recebido']);
+        expect(september.entries.map(({ income }) => income.description)).toEqual(['Aluguel recebido']);
+    });
+
+    it('lists each month of a salary over several, newest first, with what came in', async () => {
+        const salary = await prisma.income.findFirstOrThrow({ where: { userId, description: 'Salário' } });
+        const mark = (month: string, data: { status: 'SETTLED' | 'CANCELED'; actualAmountInCents?: bigint }) =>
+            prisma.incomeOccurrence.create({
+                data: { userId, incomeId: salary.id, dueMonth: day(`${month}-01`), ...data },
+            });
+        await mark('2026-10', { status: 'CANCELED' });
+        await mark('2026-11', { status: 'SETTLED', actualAmountInCents: BigInt(510000) });
+        const { entries, total, sum } = await getPagedIncomeHistory(prisma, userId, {
+            archived: false,
+            month: '2026-01',
+            until: '2026-12',
+            search: 'salário',
+        });
+        expect(
+            entries.map(({ date, status, amountInCents }) => [date.toISOString().slice(0, 10), status, amountInCents]),
+        ).toEqual([
+            ['2026-12-05', 'SETTLED', BigInt(500000)],
+            ['2026-11-05', 'SETTLED', BigInt(510000)],
+            ['2026-10-05', 'CANCELED', BigInt(500000)],
+        ]);
+        expect(total).toBe(3);
+        expect(sum).toEqual({ totalInCents: BigInt(1010000), count: 2, left: 1, months: ['2026-12', '2026-11'] });
+        await prisma.incomeOccurrence.deleteMany({ where: { incomeId: salary.id } });
     });
 
     it('counts the same incomes in the totals, the charts, the report and the indicators', async () => {

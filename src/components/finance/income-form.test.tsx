@@ -177,7 +177,8 @@ describe('IncomeForm', () => {
         });
         const server = [
             {
-                id: 'income-a',
+                id: 'income-a:2026-11',
+                sourceId: 'income-a',
                 month: '2026-11',
                 status: 'SETTLED' as const,
                 date: '15/11/2026',

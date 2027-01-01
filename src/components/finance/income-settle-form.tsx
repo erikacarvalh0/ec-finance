@@ -21,18 +21,20 @@ const STATUS_OPTIONS = [
 
 /**
  * The months an income can be settled in: those it occurs in, from a year ago
- * to next month (a salary repeats; an eventual income has its own month only).
+ * to next month (a salary repeats; an eventual income has its own month only),
+ * and the month on screen, which can be older.
  */
-export function settleMonths(record: Pick<IncomeRecord, 'type' | 'date' | 'endsOn'>, today = currentMonth()) {
+export function settleMonths(record: Pick<IncomeRecord, 'type' | 'date' | 'endsOn' | 'month'>, today = currentMonth()) {
     const income = {
         type: record.type,
         date: record.date ? utcDate(record.date) : null,
         createdAt: periodStart(today),
         endsOn: record.endsOn ? utcDate(record.endsOn) : null,
     };
-    return Array.from({ length: 14 }, (_, index) => shiftPeriod(today, 1 - index)).filter((month) =>
-        incomeOccursIn(income, periodStart(month)),
-    );
+    const recent = Array.from({ length: 14 }, (_, index) => shiftPeriod(today, 1 - index));
+    const { month: shown } = record;
+    const months = shown && !recent.includes(shown) ? [...recent, shown].sort().reverse() : recent;
+    return months.filter((month) => incomeOccursIn(income, periodStart(month)));
 }
 
 /**
@@ -44,7 +46,7 @@ export function settleMonths(record: Pick<IncomeRecord, 'type' | 'date' | 'endsO
 export function IncomeSettleForm({ record, onSuccess }: { record: IncomeRecord; onSuccess?: () => void }) {
     const feedback = useFeedback('Recebimento atualizado.');
     const months = settleMonths(record);
-    const today = currentMonth();
+    const shown = record.month ?? currentMonth();
     const [status, setStatus] = useState('SETTLED');
     const saving = useRef(false);
 
@@ -86,7 +88,7 @@ export function IncomeSettleForm({ record, onSuccess }: { record: IncomeRecord; 
                         name="month"
                         label="Mês"
                         options={months.map((month) => ({ value: month, label: formatMonth(month) }))}
-                        defaultValue={months.includes(today) ? today : months[0]}
+                        defaultValue={months.includes(shown) ? shown : months[0]}
                         isRequired
                     />
                     <Select

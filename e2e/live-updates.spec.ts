@@ -83,7 +83,7 @@ test('a new income shows up in the list without reloading the page', async ({ pa
                 sameSite: 'Lax',
             },
         ]);
-        await page.goto('/incomes');
+        await page.goto('/incomes?month=2026-11');
         let reloads = 0;
         page.on('load', () => {
             reloads += 1;
