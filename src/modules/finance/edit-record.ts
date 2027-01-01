@@ -8,6 +8,7 @@ import { requireRoom } from '@/lib/account-limits';
 import { parseCents } from '@/lib/money';
 import { currentDate } from '@/lib/local-date';
 import { addMonthsClamped, clampedDay, monthFromIndex, monthIndex, periodStart, utcDate } from '@/lib/period';
+import { findLaterCharges } from '@/modules/expenses/imported-series';
 import { firstChargeMonth, fromMonthSchema, splitExpense } from '@/modules/expenses/split';
 import { chargeAt, chargeStart, paidOnItsOwn, repeatsEveryMonth } from '@/modules/ledger/charges';
 import { requireOwnedCard } from '@/modules/cards/ownership';
@@ -195,6 +196,14 @@ async function applyExpenseUpdate(
             ...(imported && data.type !== existing.type ? { fixedByUser: true } : {}),
         },
     });
+    if (imported && updated.categoryId !== existing.categoryId) {
+        // Its next installments already imported follow (see expenses/imported-series.ts).
+        const later = await findLaterCharges(database, userId, [existing]);
+        await database.expense.updateMany({
+            where: { id: { in: later }, userId },
+            data: { categoryId: updated.categoryId },
+        });
+    }
     await keepMarks(database, existing, updated, newAmount);
     return updated;
 }

@@ -25,6 +25,6 @@ export async function previewCardTransactionImport(database: Database, userId: s
     const existing = await findImported(database, userId, cardId, candidates);
     const result = reconcileImportedTransactions(candidates, existing);
     if (result.toImport.length === 0) return { ...result, toImport: [] };
-    const categorize = await loadCategorizer(database, userId);
+    const categorize = await loadCategorizer(database, userId, cardId);
     return { ...result, toImport: result.toImport.map((item) => ({ ...item, suggestedCategory: categorize(item) })) };
 }

@@ -5,6 +5,7 @@ import { monthIndex, periodStart } from '@/lib/period';
 import { withSerializableRetry } from '@/lib/serializable';
 import { requireOwnedCategory } from '@/modules/categories/ownership';
 import { repeatsEveryMonth } from '@/modules/ledger/charges';
+import { findLaterCharges } from './imported-series';
 import { firstChargeMonth, fromMonthSchema, splitExpense } from './split';
 
 export const expenseCategorySchema = z
@@ -22,7 +23,8 @@ export const expenseCategorySchema = z
 /**
  * Moves expenses to one category (or none), all or nothing. Like any other edit
  * (see finance/edit-record.ts), one that repeats every month changes from the
- * given month on, and the months before keep the category they had.
+ * given month on, and the months before keep the category they had. So does an
+ * imported purchase: its next installments already imported change with it.
  */
 export async function bulkReclassifyExpenses(
     database: Pick<PrismaClient, '$transaction'>,
@@ -40,7 +42,7 @@ export async function bulkReclassifyExpenses(
                 });
                 if (expenses.length !== items.length) throw new NotFoundError('Expense selection not found');
 
-                const whole: string[] = [];
+                const whole = await findLaterCharges(tx, userId, expenses);
                 for (const expense of expenses) {
                     if (expense.categoryId === categoryId) continue;
                     const from = items.find((item) => item.id === expense.id)!.from;
